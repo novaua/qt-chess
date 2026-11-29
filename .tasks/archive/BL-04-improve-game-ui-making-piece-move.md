@@ -2,7 +2,7 @@
 id: BL-04
 title: "Improve game UI making piece move and dragged by hands, use latest QLM techniques"
 type: task
-status: open
+status: done
 priority: medium
 ---
 
@@ -109,3 +109,8 @@ The owner ran BL-04's hand test (plan §5 rows 2, 3, 7, 11–14; results in `TAS
 
 #### Next
 - BL-04: only E.14 (touch) is open, for when a touch screen is at hand.
+
+### 2026-11-29 — closed without E.14 (branch: docs/mvpReleasePlan_291126)
+
+- The owner closed BL-04 without its last hand-test row, E.14 (dragging on a touch screen): no touch screen at
+  hand. Everything else passed (2026-11-12, rechecked 2026-11-13). Touch is to be checked with the Android port.
