@@ -47,3 +47,4 @@ Wanted:
   them, copied into the installer's `licenses\` by `release.yml` and `Build-Installer.ps1`; About credits it.
 - `make_pieces.py` draws only Obsidian now; scene `game-solstice` is `game-chessnut`.
 - Checked: `tst_pieceSets` (6 passed), the `pieces`, `game-chessnut` (also `@1400x900`, `-dark`) and `about` scenes.
+- The owner: `scripts/make_pieces.py` deleted (only the placeholder Obsidian used it); its SVGs stay as files.

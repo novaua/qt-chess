@@ -1,6 +1,6 @@
 # Active Handover
 
-- **Last completed:** BL-43 (`features/pieceSets_291126`): piece sets in Settings → Appearance → Pieces (Classic PNGs the default; Chessnut, lichess.org's set (Apache 2.0, credited in About, its licence in the installer), and Obsidian from `scripts/make_pieces.py`, a placeholder); `Theme.piece(key, set)`.
+- **Last completed:** BL-43 (`features/pieceSets_291126`): piece sets in Settings → Appearance → Pieces (Classic PNGs the default; Chessnut, lichess.org's set (Apache 2.0, credited in About, its licence in the installer), and Obsidian, a placeholder); `Theme.piece(key, set)`.
 - **Current focus:** None. BL-41's release decisions wait until the owner says it's time to prepare the release: don't ask before. BL-28 waits for a next occurrence in CI.
 - **Next up:** LI-18 step 5; when the release comes: BL-42 (the owner's hand tests, four sessions) and BL-41's list (README, signing, version).
 - **Active gotchas:**

@@ -15,7 +15,7 @@ that needs `ChessConnector`'s API, Read it or `chessconnector.h`.
 - **Assets:** `pics/` (the Classic pieces in `white/` and `black/`, PNGs whose letter case is FEN's reversed:
   `black/N.png` the black knight; the other piece sets' SVGs in `pieces/<set>/`, FEN-named `wN.svg` / `bN.svg`:
   `chessnut/` is Alexis Luengas's set (Apache 2.0, its `LICENSE.txt` beside it, installed in `licenses\`, credited
-  in About), `obsidian/` is written by `scripts/make_pieces.py` (change the script, not the files); an SVG needs
+  in About), `obsidian/` a placeholder drawn for BL-43; an SVG needs
   `width`/`height` (else Qt decodes it at its viewBox's size); `avatars/`, `icons/`, the window's photo,
   the app icon), `sounds/*.wav`; all bundled through `qml.qrc`. Pieces are reached only through `Theme.piece()`.
 - **A new file goes into every list that builds it:**
