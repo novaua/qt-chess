@@ -4,7 +4,7 @@ import QtQuick.Controls.impl
 import QtQuick.Layouts
 import ChessPlusPlus
 
-// "Who's playing?": the profiles, centred, with the Lichess account and when each last played.
+// "Who's playing?": the profiles, centred, with their online accounts and when each last played.
 // Shown at start with several profiles and after Switch user. Each card's menu exports or
 // deletes that profile; ChessGame.qml owns the dialogs.
 Page {
@@ -98,9 +98,11 @@ Page {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: Theme.s2; Layout.rightMargin: Theme.s2
                             }
-                            RowLayout {
+                            RowLayout {   // its online accounts' names (LI-18)
+                                readonly property string names: card.modelData.accounts.map(a => a.username).join(" · ")
+                                id: accountNames
                                 spacing: 2
-                                visible: card.modelData.lichessUsername !== ""
+                                visible: names !== ""
                                 Layout.alignment: Qt.AlignHCenter
                                 IconImage {
                                     source: Theme.icon("globe")
@@ -108,7 +110,7 @@ Page {
                                     color: Theme.accent
                                 }
                                 Label {
-                                    text: card.modelData.lichessUsername
+                                    text: accountNames.names
                                     font: Theme.caption
                                     color: Theme.textSecondary
                                     elide: Text.ElideRight

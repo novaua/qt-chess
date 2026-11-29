@@ -96,14 +96,16 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - `GameRecord` and `GameLibrary` (QML singleton `GameLibrary`; BL-19, BL-20): every local game (vs the robot, two
   players) kept from its first move, finished or left, newest first. It follows the active profile. `games`,
   `unfinishedGames`, `count`, `unfinishedCount`, `finishedCount`, `remove(id)`.
-  - **A Lichess game** (LI-14, plan `docs/LI-14-LichessAnalysisPlan.md`; replayed by `ChessConnector::openGame` with
-    the Lichess players on the cards, `lichessPlayersShown()`, and `LichessGameUrl` for More's lichess.org items):
-    only a finished one, `kind: "lichess"`, id
-    `GameRecord::lichessRecordId(<Lichess id>)` (`lichess-<id>`: never kept twice), and `LichessGameInfo` (the
-    JSON's `lichess` object: Lichess id, rated there, speed, days per move, both players as `gameFull` gave them,
-    `OnlinePlayer::toJson`). Never rated, continued (`continueGame`) or Played from here (`startFrom`); one cap
-    with the local games; statistics rebuilt count it under Lichess; its PGN has Site, the Lichess names,
-    the Event as lichess.org's, both Elo and the clock. `ChessConnector::keepLichessGame` writes it when the
+  - **An online game** (LI-14, plan `docs/LI-14-LichessAnalysisPlan.md`; replayed by `ChessConnector::openGame`
+    with the server's players on the cards, `lichessPlayersShown()`, and `OnlineGameUrl` for More's items): only a
+    finished one, `kind: "online"`, id `GameRecord::onlineRecordId(<server>, <its id>)` (`lichess-<id>`: never
+    kept twice), and `OnlineGameInfo` (the JSON's `online` object: the server's id and name and the game's page,
+    stored so it needs no plugin (LI-18 step 4), its id there, rated there, speed, days per move, both players as
+    `gameFull` gave them, `OnlinePlayer::toJson`). A record of LI-14's `kind: "lichess"` is read as one on
+    lichess.org (`OnlineGameInfo::fromOldLichessJson`). Never rated, continued (`continueGame`) or Played from
+    here (`startFrom`); one cap with the local games; statistics rebuilt count it under its server's id; its PGN
+    has Site (its page), the server's names, the Event as lichess.org's, both Elo and the clock. QML: `server`,
+    `serverName`, `gameUrl`, `gameHost`, `onlineRated`, `onlineSpeed`, `onlineDays`. `ChessConnector::keepOnlineGame` writes it when the
     result comes on the board (`setResult` → `updateRecord`): not an aborted game, nor one without a move or left
     before its end; its facts from the game's `gameFull` (`OnlineClient::currentGameFull`, kept at the start). A
     move the gate held past the end completes it (`playOnlineMoves` → `updateRecord`). The statistics count a
@@ -146,8 +148,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - `GamePgn` (`gamepgn.h/cpp`): a game as PGN, the seven standard tags plus the robot's Elo and `TimeControl`.
 
 ## Profiles and app services
-- `UserManager`: `users.json` (`backups/users-1..3.json`), version 3 (`kUsersVersion`); statistics per opponent,
-  each profile's signed (`statsSig`). An older file is trusted once and written as version 3 at once, never when a
+- `UserManager`: `users.json` (`backups/users-1..3.json`), version 3 (`kUsersVersion`); statistics per opponent
+  (an online server's games under its id, `"lichess"`; QML's row kind `"online"`), each profile's signed (`statsSig`). An older file is trusted once and written as version 3 at once, never when a
   profile already has signed files. Statistics that fail their check are restored from the newest backup whose
   statistics verify, else rebuilt from the kept games of every profile (`takeRestoredStatistics`,
   `statisticsRestored`). Its tests: `ChessQtTests/UserManagerTest.cpp`.
@@ -160,10 +162,17 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     swapped in by rename, the old folder kept as `<id>.replaced` until `users.json` is saved; `load()` recovers an
     interrupted swap (`recoverInterruptedImports`). An export fails on a game file it can't read
     (`AppConfig::failWritesForTest` for the tests). `[Timing] profile import/export` lines in the log.
-  - **Lichess sign-in** through the server's `OnlineAuth` (`setOnlineServer`, from `AppServices`; Lichess's is
-    `LichessAuth`); the token is kept here: `lichessToken()`, C++ only. A token this
+  - **Online accounts** (LI-18 step 4): at most one per server, `users.json`'s `"accounts": [{ server, address,
+    token, username, kind, expired, ratings }]`; a profile from before it gets its `lichess…` fields as a Lichess
+    account at lichess.org, and those fields are still written for one release (an older Chess++ finds the
+    sign-in; it drops `accounts`, migrated again then). QML: `accounts`, `currentAccount` (the server the app
+    plays on, `setCurrentServer`; every field there without one), `linkingServer`; `linkAccount(server,
+    "browser" | "token", token)`, `createUserWithAccount(server)`, `cancelLink()`, `unlinkAccount(server)`,
+    `linkFailed(server, error)`, `accountsChanged`. Each sign-in through its server's `OnlineAuth`
+    (`setOnlineServers`, from `AppServices`; Lichess's is `LichessAuth`); the token is bound to that server's
+    `apiUrl` and kept here: `accountToken(server, address)`, C++ only, "" for another address. A token this
     Windows account can't decrypt (a data folder copied from another PC) marks the link expired: "reconnect".
-    Written and `lichessChanged` once the call that asked is done.
+    Written and `accountsChanged` once the call that asked is done. An account whose plugin isn't there stays.
 - `AvatarProvider`: the avatars (`avatarNames()`), the opponent's flair.
 - `AppInfo`: version, data and log folders, the engine's name. The engine is looked for at start
   (`AppServices::start()`) and again while it is missing (Settings, each game page's moves panel: a first start
@@ -173,12 +182,14 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   `useOwnQmlCache()` (BL-39): the executable's compiled QML in a cache folder of its own,
   `<CacheLocation>/qml/<exe>-<hash of its path>` (`QML_DISK_CACHE_PATH`), called by `main.cpp` and `TestSetup`
   before the QML engine.
-- `AppServices` (`appservices.h/cpp`): the QML services, how they work together (the Lichess token, account,
+- `AppServices` (`appservices.h/cpp`): the QML services, how they work together (the online tokens, accounts,
   ongoing games) and their registration; `main.cpp` and the UI tests' `TestSetup` both use it. LI-18: it makes
   the `OnlineHub` and loads the server plugins from `pluginDir` (`defaultPluginDir()`: "online" beside the
-  exe; the tests' `tst_noOnline`: none); `onlineClient()` (the hub's current, `ChessConnector`'s) and
-  `lichessAccountClient()` (the profile's Lichess token goes only there); without a plugin both are null and
-  the app plays locally. The screenshot scenes need the Lichess plugin (exit code 5 without it).
+  exe; the tests' `tst_noOnline`: none); `onlineClient()` (the hub's current, `ChessConnector`'s, and
+  `UserManager::setCurrentServer`); `updateTokens()`: each client gets the active profile's account on its
+  server (`accountToken(id, apiUrl)`), and its `accountFetched` / `authExpired` go to that account; without a
+  plugin there is no client and the app plays locally. The screenshot scenes need the Lichess plugin (exit code
+  5 without it).
 
 ## Infrastructure
 - `AppLog` (`applog.h/cpp`): `<data>/logs/ChessPlusPlus_AppDebug.log` (a screenshot scene's beside its picture,
@@ -198,13 +209,14 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 ## Invariants
 - A game file or `rating.json` that fails its check is never loaded: it goes to `games/rejected/`.
 - On import, only `games/<id>.json` names are written under `games/`.
-- Exports never carry the Lichess token; it never reaches QML.
+- Exports never carry an online token; it never reaches QML, and goes only to its server's client, at the address
+  it was linked at (`accountToken`).
 - Only `GameRecord::rateable()` games are rated: a finished robot game (a result, two plies or more, a valid
   level) without takeback or fork, never Chess960. Removing games never changes the rating.
 - A rated game copied from another profile doesn't move the rating.
 - Unfinished kept games are never removed on their own.
-- Only finished Lichess games have a record (`kind: "lichess"`, id `lichess-<id>`; LI-14, the owner's decision):
-  never rated, continued or Played from here.
+- Only finished online games have a record (`kind: "online"`, id `<server>-<id>`; LI-14, the owner's decision):
+  never rated, continued or Played from here; it carries its server's name and its page, so it needs no plugin.
 - No analysis of the game going on (no hints): `CanAnalyse` is false while it is played; `GameAnalyzer`
   itself analyses any kept record it is given.
 - A premove that isn't legal when its turn comes is dropped silently.

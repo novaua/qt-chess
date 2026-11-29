@@ -14,7 +14,7 @@ struct GameRecord;
 class QJsonArray;
 class QJsonObject;
 
-// Local profiles (users.json): identity, statistics, saves and an optional linked Lichess account.
+// Local profiles (users.json): identity, statistics, saves and the linked online accounts (one per server).
 // Writes are atomic (QSaveFile); on start a readable users.json is copied to backups/ (3 kept).
 class UserManager : public QObject
 {
@@ -30,13 +30,16 @@ class UserManager : public QObject
     Q_PROPERTY(QVariantList statistics      READ statistics      NOTIFY statsChanged)
     Q_PROPERTY(QVariantMap  totals          READ totals          NOTIFY statsChanged)
     Q_PROPERTY(QString      statsCreatedDate READ statsCreatedDate NOTIFY statsChanged)
-    // Lichess: connected = a token Lichess still accepts; needs reconnect = linked once, but the token
-    // was rejected (401) or isn't there (an imported profile).
-    Q_PROPERTY(bool         lichessConnected    READ lichessConnected    NOTIFY lichessChanged)
-    Q_PROPERTY(bool         lichessNeedsReconnect READ lichessNeedsReconnect NOTIFY lichessChanged)
-    Q_PROPERTY(QString      lichessUsername     READ lichessUsername     NOTIFY lichessChanged)
-    Q_PROPERTY(QVariantMap  lichessRatings      READ lichessRatings      NOTIFY lichessChanged)
-    Q_PROPERTY(bool         lichessLinking      READ lichessLinking      NOTIFY lichessLinkingChanged)
+    // LI-18: the active profile's online accounts, one per server (its plugin's id), never a token:
+    // { server, address, username, kind, linked, connected, needsReconnect, ratings }. connected = a token
+    // the server still accepts; needsReconnect = linked once, but the token was rejected (401), can't be
+    // decrypted here, or isn't there (an imported profile).
+    Q_PROPERTY(QVariantList accounts        READ accounts        NOTIFY accountsChanged)
+    // The account on the server the app plays on (setCurrentServer: Online.current's); every field there,
+    // linked false, when the profile has none.
+    Q_PROPERTY(QVariantMap  currentAccount  READ currentAccount  NOTIFY accountsChanged)
+    // The server a sign-in is running for; "" when none.
+    Q_PROPERTY(QString      linkingServer   READ linkingServer   NOTIFY linkingChanged)
     Q_PROPERTY(bool         hasPendingChallenge READ hasPendingChallenge NOTIFY pendingChallengeChanged)
     Q_PROPERTY(QString      pendingChallengeId  READ pendingChallengeId  NOTIFY pendingChallengeChanged)
     Q_PROPERTY(QString      pendingChallengeUrl READ pendingChallengeUrl NOTIFY pendingChallengeChanged)
@@ -75,7 +78,7 @@ public:
         int     losses = 0;
     };
     // Statistics keys: "computer:<level>" (level 0: before levels were recorded), "user:<id>",
-    // "guest", "lichess", "earlier" (two-player games from before results were kept).
+    // "guest", an online server's id ("lichess"), "earlier" (two-player games from before results were kept).
     static QString computerKey(int level) { return QStringLiteral("computer:%1").arg(level); }
     static QString userKey(const QString& userId) { return QStringLiteral("user:") + userId; }
 
@@ -99,16 +102,17 @@ public:
     QVariantList statistics()           const;
     QVariantMap  totals()               const;
     QString      statsCreatedDate()     const;
-    bool         lichessConnected()     const;
-    bool         lichessNeedsReconnect() const;
-    QString      lichessUsername()      const;
-    QVariantMap  lichessRatings()       const;
-    bool         lichessLinking()       const { return _lichessAuth != nullptr; }
-    QString      lichessTokenEncrypted() const;   // C++ only — never expose to QML
-    // The active profile's Lichess token, decrypted (C++ only, never QML); "" when not connected. A token
-    // this Windows account can't decrypt (a data folder copied from another PC or Windows account: it is
-    // encrypted for the account that linked it) marks the link expired: the profile asks to reconnect.
-    QString      lichessToken();
+    QVariantList accounts()             const;
+    QVariantMap  currentAccount()       const;
+    QString      linkingServer()        const { return _auth ? _authServer : QString(); }
+    bool         accountConnected(const QString& serverId) const;
+    QString      accountUsername(const QString& serverId)  const;
+    QString      accountTokenEncrypted(const QString& serverId) const; // C++ only — never expose to QML
+    // The active profile's token on that server, decrypted (C++ only, never QML), only for the address it
+    // was linked at (a token goes only to the server that issued it); "" when not connected or for another
+    // address. A token this Windows account can't decrypt (a data folder copied from another PC or Windows
+    // account: it is encrypted for the account that linked it) marks the link expired: reconnect.
+    QString      accountToken(const QString& serverId, const QString& address);
     bool         hasPendingChallenge()  const;
     QString      pendingChallengeId()   const;
     QString      pendingChallengeUrl()  const;
@@ -134,11 +138,18 @@ public:
     void         clearAutoSaveInfo();
     void         clearSavedGameInfo();
 
-    void saveLichessCredentials(const QString& plainToken, const QString& username);
-    void setLichessAccount(const QString& username, const QVariantMap& ratings); // after /api/account
-    void setLichessExpired();                                                     // a 401
-    // LI-18: the server the Lichess sign-in goes to (its OnlineAuth); none: linking fails, said.
-    void setOnlineServer(std::shared_ptr<OnlineServer> server) { _onlineServer = std::move(server); }
+    // The active profile's account on that server, linked at `address` (its apiUrl), with this token.
+    void saveAccount(const QString& serverId, const QString& address, const QString& plainToken,
+                     const QString& username, const QString& kind = QStringLiteral("user"));
+    void setAccountState(const QString& serverId, const QString& username, const QVariantMap& ratings); // /api/account
+    void setAccountExpired(const QString& serverId);                                                    // a 401
+    // LI-18: the servers a sign-in can go to (their OnlineAuth); a server not there: linking fails, said.
+    void setOnlineServers(const QList<std::shared_ptr<OnlineServer>>& servers);
+    // The server whose account is currentAccount (the hub's current; "" none).
+    void setCurrentServer(const QString& serverId);
+    // The Lichess account of before LI-18 step 4 (users.json's lichess… fields): its server and address.
+    static QString oldLichessServer()  { return QStringLiteral("lichess"); }
+    static QString oldLichessAddress() { return QStringLiteral("https://lichess.org"); }
 
     static QString usersFilePath();
     static QString backupFilePath(int n); // backups/users-<n>.json, 1 = newest
@@ -151,19 +162,20 @@ public slots:
     // Removes the profile, its statistics and its saves. The active profile is logged out first.
     Q_INVOKABLE void deleteUser(const QString& userId);
 
-    // Lichess sign-in. linkLichess / linkLichessToken link the active profile;
-    // createUserWithLichess makes a profile named after the account (or logs in to the one already
-    // linked to it). Ends with lichessChanged, or lichessLinkFailed; cancelLichessLink ends it silently.
-    Q_INVOKABLE void linkLichess();
-    Q_INVOKABLE void linkLichessToken(const QString& token);
-    Q_INVOKABLE void createUserWithLichess();
-    Q_INVOKABLE void cancelLichessLink();
-    Q_INVOKABLE void clearLichessToken();
+    // Signing in to a server. linkAccount links the active profile: method "browser", or "token" with the
+    // token pasted; createUserWithAccount makes a profile named after the account (or logs in to the one
+    // already linked to it on that server). Ends with accountsChanged, or linkFailed; cancelLink ends it
+    // silently. One sign-in at a time: a new one ends the last.
+    Q_INVOKABLE void linkAccount(const QString& serverId, const QString& method, const QString& token = {});
+    Q_INVOKABLE void createUserWithAccount(const QString& serverId);
+    Q_INVOKABLE void cancelLink();
+    // This PC forgets the profile's sign-in on that server (the account goes).
+    Q_INVOKABLE void unlinkAccount(const QString& serverId);
 
     Q_INVOKABLE void savePendingChallenge(const QString& id, const QString& url);
     Q_INVOKABLE void clearPendingChallenge();
 
-    // Export: one JSON file with the profile, statistics and both saves, never the Lichess token.
+    // Export: one JSON file with the profile, statistics and both saves, never a token.
     // Returns "" or an error message.
     Q_INVOKABLE QString exportProfile(const QString& userId, const QUrl& file);
     Q_INVOKABLE QString exportFileName(const QString& userId) const; // "<name>.chessprofile"
@@ -185,21 +197,34 @@ public slots:
     Q_INVOKABLE bool backupNow();
     // Backup <n> replaces users.json; the current profiles become the newest backup first. The
     // active profile stays logged in when the backup has it. A profile that exists now keeps its
-    // saved-game info (the files aren't in backups) and its Lichess sign-in.
+    // saved-game info (the files aren't in backups) and its online accounts.
     Q_INVOKABLE bool restoreBackup(int n);
 
 signals:
     void usersChanged();
     void activeUserChanged();
     void statsChanged();
-    void lichessChanged();
-    void lichessLinkingChanged();
-    void lichessLinkFailed(QString error);
+    void accountsChanged();
+    void linkingChanged();
+    void linkFailed(QString serverId, QString error);
     void pendingChallengeChanged();
     void backupsChanged();
     void statisticsRestored(); // takeRestoredStatistics() has some
 
 private:
+    // LI-18: one online account: a server's (its plugin's id), bound to the address it was linked at.
+    // users.json: "accounts": [{ server, address, token (encrypted), username, kind, expired, ratings }].
+    struct Account {
+        QString      server;            // "lichess"
+        QString      address;           // the server's apiUrl when linked: the token goes only there
+        QString      tokenEncrypted;    // DPAPI (OnlineClient::encryptToken); "" after an import
+        QString      username;
+        QString      kind = QStringLiteral("user");
+        bool         expired = false;
+        QVariantMap  ratings;
+        bool connected() const { return !tokenEncrypted.isEmpty() && !expired; }
+    };
+
     struct User {
         QString      id;
         QString      name;
@@ -210,10 +235,7 @@ private:
         QDate        lastPlayed;
         GameSaveInfo autoSave;
         GameSaveInfo savedGame;
-        QString      lichessTokenEncrypted;
-        QString      lichessUsername;
-        bool         lichessExpired = false;
-        QVariantMap  lichessRatings;
+        QList<Account> accounts;           // at most one per server
         QString      pendingChallengeId;
         QString      pendingChallengeUrl;
     };
@@ -222,14 +244,27 @@ private:
     QString     _activeUserId;
     bool        _isLoggedIn = false;
     bool        _damaged    = false;
-    OnlineAuth* _lichessAuth = nullptr;
-    std::shared_ptr<OnlineServer> _onlineServer; // setOnlineServer: its sign-in (LI-18)
-    bool         _lichessNewUser = false; // the sign-in creates a profile
+    OnlineAuth* _auth = nullptr;      // the sign-in running
+    QString     _authServer;          // its server's id
+    QString     _authAddress;         // the address its account is linked at (the server's apiUrl)
+    bool        _authNewUser = false; // the sign-in creates a profile
+    QMap<QString, std::shared_ptr<OnlineServer>> _servers; // setOnlineServers, by id
+    QString     _currentServer;
+
+    static QJsonArray accountsToJson(const QList<Account>& accounts, bool withTokens);
+    // "accounts", else the lichess… fields of a users.json from before LI-18 step 4 (one Lichess account).
+    static QList<Account> accountsFromJson(const QJsonObject& user);
+    static QVariantMap accountToMap(const Account* account, const QString& serverId);
+    static Account*       accountOf(User& user, const QString& serverId);
+    static const Account* accountOf(const User& user, const QString& serverId);
+    const Account* activeAccount(const QString& serverId) const;
+    // The account the old lichess… fields are written from (Lichess's, at lichess.org); null when none.
+    static const Account* oldLichessAccount(const User& user);
 
     QVariantList _restoredStatistics; // takeRestoredStatistics()
     QVariantMap  _lastImport;         // lastImport()
 
-    // Without the Lichess token and pending challenge; with the statistics' signature (statsSig).
+    // Without the tokens and pending challenge; with the statistics' signature (statsSig).
     static QJsonObject userToJson(const User& u);
     // signedStats: the file is of a version that signs statistics, so each user's are checked
     // (statsVerified); else they are trusted.
@@ -259,8 +294,8 @@ private:
     static QString swapInProfileDir(const QString& userId, const QString& staging);
     // At load: what a crash mid-swap left (a staging folder; an old folder set aside and not put back).
     static void recoverInterruptedImports();
-    bool startLichessAuth(bool newUser); // false (said with lichessLinkFailed): no server to sign in to
-    void finishLichessAuth();
+    bool startAuth(const QString& serverId, bool newUser); // false (said with linkFailed): no such server
+    void finishAuth();
     User*       activeUser();
     const User* activeUser() const;
     User*       userById(const QString& id);

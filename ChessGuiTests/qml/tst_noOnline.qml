@@ -38,11 +38,11 @@ TestCase {
     // The profile's Lichess account (a token in users.json) isn't lost: only not used, and not shown.
     function test_3_accountKept() {
         TestRun.linkLichess("testerchess")
-        tryVerify(() => UserManager.lichessConnected, 3000, "the profile is linked")
+        tryVerify(() => UserManager.accounts.some(a => a.server === "lichess" && a.connected), 3000, "the profile is linked")
         verify(!app.item("onlineCard").visible, "still no Play online")
         app.chooseFromMenu("accountButton", "profileItem")
         app.waitForPage("profile")
-        verify(!app.item("lichessSection").visible, "no Lichess section without its plugin")
+        verify(!app.item("onlineAccounts").visible, "no online accounts without a plugin")
         keyClick(Qt.Key_Escape)   // Back
         app.waitForPage("home")
     }

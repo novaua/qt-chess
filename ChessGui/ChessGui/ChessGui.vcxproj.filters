@@ -263,6 +263,9 @@
     <None Include="qml\ProfilePage.qml">
       <Filter>Source Files\Qml</Filter>
     </None>
+    <None Include="qml\OnlineAccount.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
     <None Include="qml\AvatarPicker.qml">
       <Filter>Source Files\Qml</Filter>
     </None>

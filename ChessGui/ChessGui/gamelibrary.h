@@ -54,29 +54,38 @@ private:
 	int _games = 0;
 };
 
-// LI-14: what a kept Lichess game knows beyond a local record: its id on lichess.org, whether it was rated
-// there, its speed and days per move, and both players as its gameFull gave them, with the ratings from
-// before the game (the change isn't in the Board API's stream: the profile's Lichess ratings catch up at the
-// next account sync). A record of kind "lichess" has one, as its JSON's "lichess" object.
-class LichessGameInfo
+// LI-14, LI-18 step 4: what a kept online game knows beyond a local record: its server (id and name, kept
+// so the game needs no plugin to be listed, replayed and linked), its page, its id there, whether it was
+// rated there, its speed and days per move, and both players as its gameFull gave them, with the ratings
+// from before the game (the change isn't in the Board API's stream: the profile's ratings there catch up at
+// the next account sync). A record of kind "online" has one, as its JSON's "online" object.
+class OnlineGameInfo
 {
 public:
-	LichessGameInfo() = default;
-	LichessGameInfo(const QString& gameId, bool rated, const QString& speed, int daysPerTurn,
-	                const OnlinePlayer& white, const OnlinePlayer& black);
+	OnlineGameInfo() = default;
+	OnlineGameInfo(const QString& server, const QString& serverName, const QString& url, const QString& gameId,
+	               bool rated, const QString& speed, int daysPerTurn, const OnlinePlayer& white, const OnlinePlayer& black);
 
+	QString server() const { return _server; }           // the server's id, "lichess": its statistics' key
+	QString serverName() const { return _serverName; }   // "Lichess"
+	QString url() const { return _url; }                 // the game's page, https://lichess.org/<id>
+	QString urlHost() const;                             // "lichess.org": "Open on lichess.org"
 	QString gameId() const { return _gameId; }
 	bool    isEmpty() const { return _gameId.isEmpty(); }
 	bool    rated() const { return _rated; }
 	QString speed() const { return _speed; }             // "rapid", "classical", "correspondence", …; "" unknown
 	int     daysPerTurn() const { return _daysPerTurn; } // a correspondence game's; 0 otherwise
 	const OnlinePlayer& player(bool white) const { return white ? _white : _black; }
-	QString url() const;                                 // https://lichess.org/<id>
 
 	QJsonObject toJson() const;
-	static LichessGameInfo fromJson(const QJsonObject& o); // empty when there is none
+	static OnlineGameInfo fromJson(const QJsonObject& o); // empty when there is none
+	// A record of kind "lichess" (LI-14, before LI-18 step 4): its "lichess" object, a game on lichess.org.
+	static OnlineGameInfo fromOldLichessJson(const QJsonObject& o);
 
 private:
+	QString _server;
+	QString _serverName;
+	QString _url;
 	QString _gameId;
 	bool    _rated = false;
 	QString _speed;
@@ -88,13 +97,13 @@ private:
 // One game of the active profile, as the games library keeps it (BL-19): who, when, the moves in UCI, the
 // result, the clock as it was left. Every game vs the robot or between two players is kept from its first
 // move, finished or left, so Continue, the Games page, the rating and the analysis all read from here; a
-// Lichess game only once it has finished here (LI-14). The player's own name isn't stored: it is the
+// online game only once it has finished here (LI-14). The player's own name isn't stored: it is the
 // profile's (renamed with it).
 struct GameRecord
 {
-	QString   id;                 // a uuid; a Lichess game's: lichessRecordId(its Lichess id)
-	// "computer" (vs the robot), "local" (two players on this computer) or "lichess" (LI-14: a finished
-	// Lichess game, never rated, continued or Played from here).
+	QString   id;                 // a uuid; an online game's: onlineRecordId(its server, its id there)
+	// "computer" (vs the robot), "local" (two players on this computer) or "online" (LI-14: a finished
+	// online game, never rated, continued or Played from here; "lichess" before LI-18 step 4, read as one).
 	QString   kind;
 	bool      finished = false;   // false: Continue offers it
 	QDateTime startedAt;
@@ -128,11 +137,12 @@ struct GameRecord
 	// BL-20: the player's rated games after this one, so the newest rated game gives the whole rating
 	// (ratingBefore + ratingChange, ratedGames) when rating.json fails its check; 0 in records rated before.
 	int       ratedGames = 0;
-	LichessGameInfo lichess;      // a Lichess game's own facts (kind "lichess"); empty otherwise
+	OnlineGameInfo online;        // an online game's own facts (kind "online"); empty otherwise
 
-	// A Lichess game's record id: "lichess-<gameId>", a file name (isFileId), so a game is never kept twice.
-	static QString lichessRecordId(const QString& lichessGameId) { return QStringLiteral("lichess-") + lichessGameId; }
-	bool isLichess() const { return kind == QLatin1String("lichess"); }
+	// An online game's record id: "<server>-<gameId>" ("lichess-<id>"), a file name (isFileId), so a game is
+	// never kept twice.
+	static QString onlineRecordId(const QString& server, const QString& gameId) { return server + QLatin1Char('-') + gameId; }
+	bool isOnline() const { return kind == QLatin1String("online"); }
 	bool chess960() const { return !startFen.isEmpty() || !start; }
 	// The standard one unless startFen is a Chess960 start (also for one that can't be read: replay() fails then).
 	Chess::StartPosition startPosition() const { return start.value_or(Chess::StartPosition()); }
@@ -162,8 +172,8 @@ struct GameRecord
 
 	QJsonObject toJson() const;
 	static GameRecord fromJson(const QJsonObject& o);
-	// For QML: the fields above plus plyCount, playerToMove, lastMove; a Lichess game's lichessUrl, lichessRated,
-	// lichessSpeed, lichessDays, opponentTitle and opponentRating ("1523?").
+	// For QML: the fields above plus plyCount, playerToMove, lastMove; an online game's server, serverName,
+	// gameUrl, gameHost, onlineRated, onlineSpeed, onlineDays, opponentTitle and opponentRating ("1523?").
 	QVariantMap toVariant() const;
 };
 

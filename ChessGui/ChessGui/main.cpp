@@ -14,6 +14,7 @@
 #include "AvatarProvider.h"
 #include "UserManager.h"
 #include "OnlineClient.h"
+#include "OnlineHub.h"
 #include "gamelibrary.h"
 #include "gameanalysis.h"
 
@@ -106,15 +107,16 @@ static void seedScreenshotProfiles(UserManager* um, const OnlineClient* lichess,
 	um->createUser("Tester", "wizard");
 	const QString me = um->activeUserId();
 	if (scene != "profile-local") {
-		um->saveLichessCredentials("screenshot-token", "TesterChess");
-		um->setLichessAccount("TesterChess", {
+		const QString server = lichess->server().id();
+		um->saveAccount(server, lichess->server().apiUrl(), "screenshot-token", "TesterChess");
+		um->setAccountState(server, "TesterChess", {
 			{ "blitz",     QVariantMap{ { "rating", 1612 }, { "games", 214 }, { "prov", false } } },
 			{ "rapid",     QVariantMap{ { "rating", 1688 }, { "games", 57 },  { "prov", false } } },
 			{ "classical", QVariantMap{ { "rating", 1500 }, { "games", 3 },   { "prov", true } } },
 			{ "chess960",  QVariantMap{ { "rating", 1534 }, { "games", 9 },   { "prov", true } } }, // LI-01A stage 2
 		});
 		if (scene == "profile-expired")
-			um->setLichessExpired();
+			um->setAccountExpired(server);
 	}
 	const struct { QString key; QString name; int outcome; } games[] = {
 		{ UserManager::computerKey(1), "Robot", 1 }, { UserManager::computerKey(1), "Robot", 1 },
@@ -202,7 +204,7 @@ static void playPremoveScene(ChessConnector* connector, OnlineClient* lichess, c
 // Scenes "games" and "games-filter" (BL-19): the Games page with kept games of Tester (Bob and Alice
 // are main.cpp's profiles). Fixed days, so the cards read the same on every run. Also "profile": its two
 // finished robot games are rated (step 5), the Statistics card shows the rating.
-static void seedScreenshotGames(GameLibrary* library, const QString& scene)
+static void seedScreenshotGames(GameLibrary* library, const OnlineClient* lichess, const QString& scene)
 {
 	if (scene == "analysis") {
 		// BL-19 step 7: a game with the engine's analysis, made up so it reads the same every run: 3… Qa5?!,
@@ -243,8 +245,8 @@ static void seedScreenshotGames(GameLibrary* library, const QString& scene)
 		};
 		for (const auto& k : kept) {
 			GameRecord r;
-			r.id = GameRecord::lichessRecordId(QString::fromLatin1(k.id));
-			r.kind = QStringLiteral("lichess");
+			r.id = GameRecord::onlineRecordId(lichess->server().id(), QString::fromLatin1(k.id));
+			r.kind = QStringLiteral("online");
 			r.playerPlaysWhite = k.white;
 			r.opponentName = *k.opponent ? QString::fromLatin1(k.opponent) : QStringLiteral("Anonymous");
 			r.startedAt = QDateTime(k.day, QTime(18, 0));
@@ -266,8 +268,9 @@ static void seedScreenshotGames(GameLibrary* library, const QString& scene)
 				opponent["title"] = QString::fromLatin1(k.title);
 			const OnlinePlayer me = OnlinePlayer::fromJson(QJsonObject{ { "id", "testerchess" }, { "name", "TesterChess" }, { "rating", 1688 } });
 			const OnlinePlayer them = OnlinePlayer::fromJson(opponent);
-			r.lichess = LichessGameInfo(QString::fromLatin1(k.id), k.rated, QString::fromLatin1(k.speed), k.days,
-			                            k.white ? me : them, k.white ? them : me);
+			r.online = OnlineGameInfo(lichess->server().id(), lichess->server().name(),
+			                          lichess->server().gameUrl(QString::fromLatin1(k.id)), QString::fromLatin1(k.id),
+			                          k.rated, QString::fromLatin1(k.speed), k.days, k.white ? me : them, k.white ? them : me);
 			library->put(r);
 		}
 		return;
@@ -572,7 +575,7 @@ int main(int argc, char* argv[])
 	AppServices services(&app, screenshotMode, AppServices::defaultPluginDir());
 	auto* connector = services.connector();
 	auto* userManager = services.userManager();
-	auto* lichessClient = services.lichessAccountClient(); // the scenes play on Lichess (a fake one)
+	auto* lichessClient = services.onlineHub()->client(QStringLiteral("lichess")); // the scenes play on Lichess (a fake one)
 	if (screenshotMode && !lichessClient) {
 		qCritical() << "Screenshot: no Lichess plugin in" << AppServices::defaultPluginDir() << "(LichessOnline.dll)";
 		return 5;
@@ -623,7 +626,7 @@ int main(int argc, char* argv[])
 
 	services.start(); // after the scene's profiles: the active one's Lichess token
 	if (screenshotMode)
-		seedScreenshotGames(services.gameLibrary(), scene); // Tester's, the active profile's
+		seedScreenshotGames(services.gameLibrary(), lichessClient, scene); // Tester's, the active profile's
 	// The online scene's games (no network in screenshot mode): after the token, which resets the list.
 	if (screenshotMode && connector->screenshotScene().contains("ongoingGames"))
 		lichessClient->setOngoingGames(connector->screenshotScene().value("ongoingGames").toList());

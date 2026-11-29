@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include <QString>
 
@@ -31,20 +32,19 @@ public:
 	OnlineHub* onlineHub() const { return _onlineHub; }
 	// The client the app plays on (OnlineHub::current), null without a plugin.
 	OnlineClient* onlineClient() const { return _onlineClient; }
-	// Lichess's client: the profile's Lichess account (its token) goes there only; null without the plugin.
-	OnlineClient* lichessAccountClient() const { return _lichessAccountClient; }
 	AppInfo* appInfo() const { return _appInfo; }
 	GameLibrary* gameLibrary() const { return _gameLibrary; }
 
-	// The active profile's Lichess token to Lichess's client, the account, the ongoing games, the event
-	// stream. After the profiles are loaded (and a screenshot scene's are seeded): it reads the active one.
+	// Each of the active profile's online accounts to its server's client (the token, the account, the
+	// ongoing games, the event stream). After the profiles are loaded (and a screenshot scene's are seeded):
+	// it reads the active one.
 	void start();
 
 	// `import ChessPlusPlus`: the six services as singletons (Online: the OnlineHub), and LayoutGate. Once per process.
 	void registerQmlTypes() const;
 
 private:
-	void updateLichessToken();
+	void updateTokens();
 
 	ChessConnector* _connector;
 	AvatarProvider* _avatarProvider;
@@ -53,8 +53,7 @@ private:
 	AppInfo* _appInfo;
 	GameLibrary* _gameLibrary; // BL-19: the active profile's kept games
 	OnlineClient* _onlineClient = nullptr;
-	OnlineClient* _lichessAccountClient = nullptr;
-	QString _lastToken;
+	QHash<OnlineClient*, QString> _lastTokens; // what each client was given
 	// The context of the connections that call back into this object: they go when it does (last
 	// member, so first destroyed), while the services, children of the app, live on a little longer.
 	QObject _guard;

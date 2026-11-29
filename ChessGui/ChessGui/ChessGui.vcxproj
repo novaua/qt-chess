@@ -504,6 +504,7 @@
     <None Include="qml\WelcomePage.qml" />
     <None Include="qml\ProfilePickerPage.qml" />
     <None Include="qml\ProfilePage.qml" />
+    <None Include="qml\OnlineAccount.qml" />
     <None Include="qml\AvatarPicker.qml" />
     <None Include="qml\ScreenshotScene.qml" />
     <None Include="qml\SectionCard.qml" />

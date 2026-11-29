@@ -25,11 +25,20 @@ Page {
         { label: "All",         shows: g => true },
         { label: "vs Robot",    shows: g => g.kind === "computer" },
         { label: "Two players", shows: g => g.kind === "local" },
-        { label: "Lichess",     shows: g => g.kind === "lichess" },   // LI-14: finished Lichess games
+        { label: _onlineLabel,  shows: g => g.kind === "online" },    // LI-14: finished online games
         { label: "Unfinished",  shows: g => !g.finished },
     ]
     property int filter: 0
     readonly property var _allGames: GameLibrary.games
+    // The online games' filter: its server's name ("Lichess") when the kept games and the plugins name only
+    // one, else "Online".
+    readonly property string _onlineLabel: {
+        const names = new Set(Online.providers.map(p => p.name))
+        for (const g of _allGames)
+            if (g.kind === "online" && g.serverName !== "")
+                names.add(g.serverName)
+        return names.size === 1 ? names.values().next().value : "Online"
+    }
     readonly property var _games: _allGames.filter(_filters[filter].shows)
     readonly property var _levels: ChessConnector.Levels
     readonly property int _unfinished: GameLibrary.unfinishedCount
@@ -135,9 +144,9 @@ Page {
                             deleteConfirm.open()
                         }
 
-                        // LI-14: a kept Lichess game's menu (a right click, or the Menu key on its button), as
-                        // OngoingGameCard's (LI-10): the game and its analysis on lichess.org, its link.
-                        readonly property bool lichess: modelData.kind === "lichess"
+                        // LI-14: a kept online game's menu (a right click, or the Menu key on its button), as
+                        // OngoingGameCard's (LI-10): the game and its analysis on its server, its link.
+                        readonly property bool lichess: modelData.kind === "online"
                         hasMenu: lichess
                         onMenuRequested: lichessMenu.popup(this, Theme.s3, height - Theme.s3)
                         TapHandler {
@@ -150,21 +159,21 @@ Page {
                             objectName: "gameMenu"
                             MenuItem {
                                 objectName: "gameMenuOpen"
-                                text: "Open on lichess.org"
+                                text: "Open on " + modelData.gameHost
                                 icon.source: Theme.icon("link")
-                                onTriggered: Qt.openUrlExternally(modelData.lichessUrl)
+                                onTriggered: Qt.openUrlExternally(modelData.gameUrl)
                             }
                             MenuItem {
                                 objectName: "gameMenuAnalysis"
-                                text: "Open the analysis on lichess.org"
+                                text: "Open the analysis on " + modelData.gameHost
                                 icon.source: Theme.icon("analyse")
-                                onTriggered: Qt.openUrlExternally(modelData.lichessUrl + "/analysis")
+                                onTriggered: Qt.openUrlExternally(modelData.gameUrl + "/analysis")
                             }
                             MenuItem {
                                 objectName: "gameMenuCopyLink"
                                 text: "Copy link"
                                 icon.source: Theme.icon("copy")
-                                onTriggered: AppInfo.copyToClipboard(modelData.lichessUrl, "Link copied")
+                                onTriggered: AppInfo.copyToClipboard(modelData.gameUrl, "Link copied")
                             }
                         }
                     }

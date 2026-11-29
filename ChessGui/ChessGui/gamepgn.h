@@ -8,7 +8,7 @@
 #include "StartPosition.h"
 
 struct GameRecord;
-class LichessGameInfo;
+class OnlineGameInfo;
 
 // A game as PGN (BL-19): the tags that say what game it was, then its moves in SAN. The game on the
 // board (ChessConnector::pgn) and a kept game (a Games card's Export PGN) are both written by it, so
@@ -33,11 +33,11 @@ public:
 	void setRobot(int level, bool robotPlaysWhite);  // vs the robot: the Event names the level, its Elo is tagged
 	void setTwoPlayers();                            // two players at this computer
 	void setPlayerElo(int elo, bool playerPlaysWhite); // the player's rating before a rated game (after setRobot)
-	void setLichessGame(const QString& gameId);      // Site: the game on lichess.org
-	// LI-14: a kept Lichess game: Site, the Event as lichess.org names it ("Rated Rapid game", a Chess960 one
-	// "Rated Chess960 game"), both players' ratings from before the game. Its TimeControl is the record's
-	// (setTimeControl).
-	void setLichessRecord(const LichessGameInfo& info, bool chess960);
+	void setOnlineGame(const QString& url);          // Site: the game's page on its server
+	// LI-14: a kept online game: Site (its page), the Event as lichess.org names it ("Rated Rapid game", a
+	// Chess960 one "Rated Chess960 game"), both players' ratings from before the game. Its TimeControl is the
+	// record's (setTimeControl).
+	void setOnlineRecord(const OnlineGameInfo& info, bool chess960);
 	void setTimeControl(int limitSec, int incSec);   // a local game's clock; 0 and 0: none
 	void setStartPosition(const Chess::StartPosition& start); // a Chess960 one is tagged
 

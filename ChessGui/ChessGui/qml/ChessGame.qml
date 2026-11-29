@@ -25,7 +25,7 @@ ApplicationWindow {
         || computerDialog.visible || twoPlayerDialog.visible
         || challengeDialog.visible || createUserDialog.visible || seekDialog.visible
         || applyMovesDialog.visible || leaveFlow.dialogOpen
-        || pgnExportDialog.visible || profileFiles.dialogOpen || disconnectLichessConfirm.visible
+        || pgnExportDialog.visible || profileFiles.dialogOpen || disconnectAccountConfirm.visible
         || recentFlyout.visible
         || (stack.currentItem?.dialogOpen ?? false)
 
@@ -342,7 +342,7 @@ ApplicationWindow {
             onBackRequested:     root.closeProfile()
             onExportRequested:   userId => profileFiles.exportProfile(userId)
             onDeleteRequested:   userId => profileFiles.deleteProfile(userId)
-            onDisconnectLichessRequested: disconnectLichessConfirm.open()
+            onDisconnectAccountRequested: (serverId, serverName, username) => disconnectAccountConfirm.ask(serverId, serverName, username)
         }
     }
 
@@ -836,14 +836,19 @@ ApplicationWindow {
     Binding { target: ChessConnector; property: "AnalysisDepth"; value: AppSettings.analysisDepth } // BL-19 step 6
     Binding { target: ChessConnector; property: "RematchSwapsColours"; value: AppSettings.rematchSwapsColours }
 
-    // Profiles: the Lichess disconnect (export, import and delete: ProfileFiles).
+    // Profiles: an online account's disconnect (export, import and delete: ProfileFiles).
     ConfirmDialog {
-        id: disconnectLichessConfirm
-        title: "Disconnect Lichess?"
-        text: "This PC forgets the Lichess sign-in of " + UserManager.lichessUsername
+        id: disconnectAccountConfirm
+        objectName: "disconnectAccountConfirm"
+        property string serverId
+        property string serverName
+        property string username
+        function ask(server, name, user) { serverId = server; serverName = name; username = user; open() }
+        title: "Disconnect " + serverName + "?"
+        text: "This PC forgets the " + serverName + " sign-in of " + username
               + ". You can link the account again at any time."
         acceptText: "Disconnect"
-        onAccepted: UserManager.clearLichessToken()
+        onAccepted: UserManager.unlinkAccount(serverId)
     }
 
     // Move-input cheat (Alt+S in a two-player game).

@@ -26,7 +26,7 @@ Page {
 
     // BL-17: every unfinished game, the kept local ones (BL-19: vs the robot and two players) and the
     // Lichess ones (LI-04). Continue opens the only one directly, else the list of them all.
-    readonly property var _onlineGames: UserManager.lichessConnected ? (Online.current?.ongoingGames ?? []) : []
+    readonly property var _onlineGames: UserManager.currentAccount.connected ? (Online.current?.ongoingGames ?? []) : []
     readonly property int _challengeCount: Online.current?.incomingChallenges.length ?? 0
     readonly property var _localGames: GameLibrary.unfinishedGames
     readonly property int _myTurnCount: _onlineGames.filter(g => g.isMyTurn).length
@@ -44,7 +44,7 @@ Page {
     // A fresh list each time Home shows (back from a game, Settings, the profile): an opponent may
     // have moved or ended a game meanwhile.
     StackView.onActivated: {
-        if (UserManager.lichessConnected && Online.current && !Online.current.ongoingGamesLoading)
+        if (UserManager.currentAccount.connected && Online.current && !Online.current.ongoingGamesLoading)
             Online.current.refreshOngoingGames()
     }
 
@@ -83,8 +83,8 @@ Page {
                 }
                 Label {   // the Lichess blitz rating, once linked
                     visible: text !== ""
-                    text: UserManager.lichessConnected && UserManager.lichessRatings.blitz
-                          ? "Lichess " + UserManager.lichessRatings.blitz.rating : ""
+                    text: UserManager.currentAccount.connected && UserManager.currentAccount.ratings.blitz
+                          ? (Online.current?.server.name ?? "") + " " + UserManager.currentAccount.ratings.blitz.rating : ""
                     font: Theme.caption
                     color: Theme.textSecondary
                     anchors.verticalCenter: parent.verticalCenter
@@ -201,13 +201,13 @@ Page {
                     visible: Online.available   // LI-18: no online server's plugin, no online play
                     text: "Play online"
                     // BL-10: the challenges waiting for an answer are on the Online page.
-                    description: UserManager.lichessConnected
+                    description: UserManager.currentAccount.connected
                                  ? (page._challengeCount === 1 ? "1 challenge waiting for you"
                                     : page._challengeCount > 1 ? page._challengeCount + " challenges waiting for you"
                                     : "Challenge a friend on Lichess")
-                               : UserManager.lichessNeedsReconnect ? "Lichess sign-in expired: reconnect in your profile"
+                               : UserManager.currentAccount.needsReconnect ? "Lichess sign-in expired: reconnect in your profile"
                                : "Link your Lichess account in your profile first"
-                    dimmed: !UserManager.lichessConnected
+                    dimmed: !UserManager.currentAccount.connected
                     icon.source: Theme.icon("globe")
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                     onClicked: page.onlineGameRequested()

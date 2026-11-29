@@ -23,7 +23,7 @@ class ONLINECORE_EXPORT OnlineHub : public QObject
 
 public:
 	// What a plugin's "coreVersion" must be: raised when OnlineServer or OnlineProviderPlugin change.
-	static constexpr int CoreVersion = 1;
+	static constexpr int CoreVersion = 2; // 2: OnlineServer's profileUrl, tokenHint (LI-18 step 4)
 
 	explicit OnlineHub(QObject* parent = nullptr);
 	~OnlineHub() override;
