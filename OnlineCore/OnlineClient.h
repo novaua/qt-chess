@@ -32,6 +32,11 @@ public:
 	QString id() const { return _id; }          // Lichess's user id (lowercase); "" for the AI, an anonymous player
 	QString flairUrl() const { return _flairUrl; } // LI-11: the flair's image, "" without one (or not known yet)
 	void    setFlairUrl(const QString& url) { _flairUrl = url; }
+	// LI-20: a rated game's change of the player's rating, once the server has told it (gameRatingChanged);
+	// rating() stays the one from before the game.
+	bool    hasRatingDiff() const { return _hasRatingDiff; }
+	int     ratingDiff() const { return _ratingDiff; }
+	void    setRatingDiff(int diff) { _ratingDiff = diff; _hasRatingDiff = true; }
 
 private:
 	QString _id;
@@ -41,6 +46,8 @@ private:
 	int     _rating = 0;
 	bool    _provisional = false;
 	int     _aiLevel = 0;
+	int     _ratingDiff = 0;
+	bool    _hasRatingDiff = false;
 };
 
 // Settings of the last game, kept so a rematch can recreate it with colors swapped.
@@ -297,6 +304,10 @@ public:
 	// One line of the Board API game stream (from _gameStream; tests feed lines here).
 	// Returns false once the game has ended: the stream is closed, the rest not read.
 	bool handleGameStreamLine(const QByteArray& line);
+	// LI-20: a finished game's export (GET /game/export/<id>, JSON): emits gameRatingChanged and returns true
+	// when both players' ratingDiff are in it; false otherwise (not computed yet, a casual game). Tests and the
+	// lichess-result scene feed it.
+	bool handleGameExport(const QString& gameId, const QByteArray& json);
 
 signals:
 	void tokenValidated(bool ok, QString username);
@@ -318,6 +329,9 @@ signals:
 	void clockStarted(qint64 limitMs, qint64 incrementMs, bool correspondence);
 	void clockUpdated(qint64 whiteMs, qint64 blackMs, bool whiteToMove, bool running); // Lichess's times
 	void gameEnded(QString status, QString winner);
+	// LI-20: a rated game's rating changes, once the server has computed them (after gameEnded; never for a
+	// casual or aborted game, nor when the server doesn't tell them). The ratings before are gameFull's.
+	void gameRatingChanged(QString gameId, int whiteRatingDiff, int blackRatingDiff);
 	void networkError(QString message);
 	// LI-13: resign, abort, draw or takeback (also an answer to the opponent's offer) failed: refused, or no
 	// answer. action: "resign", "abort", "draw", "takeback"; message: "Resign failed: <Lichess's reason>".
@@ -370,6 +384,10 @@ private:
 	void setAcceptingId(const QString& challengeId);
 	void stopAll(bool keepAccept); // stopStream(); keepAccept: streamGame() of the game being accepted
 	void fetchPlayerFlairs(); // LI-11: POST /api/users for the game's players' flairs (one request a game)
+	// LI-20: the game just ended (status: gameState's): when it was rated, its export for the rating changes,
+	// asked again a few times while they aren't there yet (attempt 0, 1, 2: after 1, 2 and 4 s).
+	void fetchRatingChange(const QString& status);
+	void requestGameExport(const QString& gameId, int attempt);
 	void gameStreamRefused(bool authExpired, int httpStatus); // mid-game: Lichess said no, no more reconnects
 	bool resyncMoves(const QStringList& moves); // a gameFull after a reconnect; true: our move was lost
 	void applyStreamMoves(const QStringList& moves); // a gameState's moves against ours

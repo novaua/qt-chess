@@ -52,6 +52,11 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `POST /api/users` for both players' flairs (`fetchPlayerFlairs`, never on a resync); `gamePlayersChanged` when
   they come. `flairUrl()`: `<asset base>/assets/flair/img/<flair>.webp` (the server's `assetUrl()`: lichess1.org);
   `setAssetBaseUrl` for the fakes.
+- **Rating change (LI-20):** the game stream doesn't carry it. A rated game that ends (not aborted, nor
+  `noStart`) asks `GET /game/export/<id>` (JSON) after 1 s, again after 2 and 4 s while its players' `ratingDiff`
+  isn't there yet; `handleGameExport` (tests and the `lichess-result` scene feed it) emits
+  `gameRatingChanged(gameId, whiteDiff, blackDiff)`. Not stopped by `stopStream()`: a kept game wants it after
+  the player has left. `OnlinePlayer::ratingDiff()` / `hasRatingDiff()` (`toJson` writes it as the export names it).
 - **The game stream (LI-06, BL-10 step 1):** lost mid-game (closed, or 20 s without even a keep-alive line), it
   reconnects on its own (`OnlineStream`: the 1 → 15 s backoff, a 4xx stops it); its `gameFull` is then a resync,
   as is a move POST without an answer: `gameConnectionChanged`, `ChessConnector.Reconnecting`.

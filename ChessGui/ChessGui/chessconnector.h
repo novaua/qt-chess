@@ -107,6 +107,9 @@ class ChessConnector : public QObject
 		// LI-11: the player's Lichess flair (an image URL) in a Lichess game, "" without one; shown small after
 		// the name. The opponent's flair is their avatar (AvatarProvider.opponentUrl).
 		Q_PROPERTY(QString PlayerFlair    READ playerFlair     NOTIFY gameInfoChanged)
+		// LI-20: a rated online game's change of the player's rating, once the server has told it (after the
+		// end): { rating: the new one, diff: +8 / -8 / 0 }; {} before, in a casual game and in other games.
+		Q_PROPERTY(QVariantMap PlayerRatingChange READ playerRatingChange NOTIFY gameInfoChanged)
 		// LI-14: the online game on the board, played or a kept one replayed: its page; "" otherwise.
 		Q_PROPERTY(QString OnlineGameUrl READ onlineGameUrl  NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString ResultText READ resultText NOTIFY gameResultChanged) // e.g. "Bob wins by checkmate"
@@ -207,6 +210,7 @@ public:
 	QString playerDetail() const;
 	QString opponentDetail() const;
 	QString playerFlair() const;
+	QVariantMap playerRatingChange() const;
 	QString onlineGameUrl() const;
 	// The cards show the Lichess players (LI-07): a Lichess game, or a kept one replayed (LI-14).
 	bool    lichessPlayersShown() const { return isOnlineGame() || !_keptOnlineGame.isEmpty(); }
@@ -431,6 +435,7 @@ private slots:
 	void onOnlineGameStarted(const QString& gameId, bool playingAsWhite, const QString& opponentName,
 		const QString& opponentAvatar, const QStringList& moves, const QString& variant, const QString& startFen);
 	void onOnlineGameEnded(const QString& status, const QString& winner);
+	void onOnlineRatingChanged(const QString& gameId, int whiteDiff, int blackDiff); // LI-20
 	void onOnlineOpponentGone(bool gone, int claimWinInSeconds);
 	void onOnlineClockStarted(qint64 limitMs, qint64 incrementMs, bool correspondence);
 	void onOnlineConnectionChanged(bool connected);

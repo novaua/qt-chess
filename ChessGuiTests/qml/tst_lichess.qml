@@ -29,6 +29,10 @@ TestCase {
     function bar() { return app.item("challengeBar") }
     function status() { return app.item("statusMessage") }
     // A request the app sent to Lichess, within `timeout`.
+    // LI-20: the app asked for the game's export (GET /game/export/<id>?…).
+    function exportAsked(gameId) {
+        return FakeLichess.requests.some(r => r.startsWith("GET /game/export/" + gameId + "?"))
+    }
     function waitRequest(request, timeout) {
         tryVerify(() => FakeLichess.received(request), timeout ?? 3000,
                   request + " (last: " + FakeLichess.requests[FakeLichess.requests.length - 1] + ")")
@@ -207,6 +211,10 @@ TestCase {
         tryVerify(() => ChessConnector.AnalysingThisGame, 3000)
         tryVerify(() => ChessConnector.Analysis.depth !== undefined, 15000, "analysed")
         verify(GameLibrary.game("lichess-game0001").analysed, "kept on the record")
+        // LI-20: a casual game: no rating change asked for or shown.
+        verify(!exportAsked("game0001"), "no export of a casual game")
+        verify(!app.item("ratingChange").visible, "no rating change on the card")
+        compare(Object.keys(ChessConnector.PlayerRatingChange).length, 0)
         app.leaveToHome()
         verify(!app.item("leaveOnlineDialog").visible, "a finished game: no Leave the game?")
     }
@@ -764,5 +772,35 @@ TestCase {
         app.clickIn("leaveOnlineDialog", "resignButton")
         app.waitForPage("home", 5000)
         compare(FakeLichess.status("game0022"), "resign")
+    }
+
+    // LI-20: a rated game ends; Lichess computes its rating changes a moment later (the first export hasn't
+    // them yet): the result card shows the player's new rating and its change, the kept game's PGN tags both
+    // changes, and the profile's ratings are fetched again.
+    function test_22_ratingChange() {
+        FakeLichess.challenge("game0023", "Ranked", 1700, "white")
+        FakeLichess.setRatingChange("game0023", -9, 9, 1)   // the player is Black
+        tryVerify(() => bar().visible && bar().text.indexOf("Ranked") === 0, 3000, "its challenge on the bar: " + bar().text)
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        FakeLichess.play("game0023", "e2e4")
+        tryCompare(ChessConnector, "MoveCount", 1, 3000, "1. e4 from Lichess")
+        const accountFetches = () => FakeLichess.requests.filter(r => r === "GET /api/account").length
+        const fetchesBefore = accountFetches()
+        FakeLichess.endGame("game0023", "resign", "black")   // Ranked (White) resigned: the player won
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        verify(!app.item("ratingChange").visible, "nothing until Lichess has told it")
+        tryVerify(() => app.item("ratingChange").visible, 10000, "the rating change, asked again")
+        verify(FakeLichess.requests.filter(r => r.startsWith("GET /game/export/game0023?")).length >= 2, "asked twice")
+        compare(app.item("ratingChangeRating").text, "Rating 1659")   // TesterChess 1650, +9
+        compare(app.item("ratingChangeDiff").text, "+9")
+        compare(ChessConnector.PlayerRatingChange.diff, 9)
+        tryVerify(() => ChessConnector.pgn("lichess-game0023").indexOf("[BlackRatingDiff \"+9\"]") >= 0, 3000,
+                  "the kept game's PGN: " + ChessConnector.pgn("lichess-game0023"))
+        const pgn = ChessConnector.pgn("lichess-game0023")
+        verify(pgn.indexOf("[Event \"Rated Rapid game\"]") >= 0, pgn)
+        verify(pgn.indexOf("[WhiteRatingDiff \"-9\"]") >= 0, pgn)
+        tryVerify(() => accountFetches() > fetchesBefore, 3000, "the profile's ratings fetched again")
+        app.leaveToHome()
     }
 }

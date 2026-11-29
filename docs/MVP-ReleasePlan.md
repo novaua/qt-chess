@@ -24,7 +24,7 @@ on a Lichess game's result card** (LI-20). Then the README, signing and the inst
 | Game view: move list, captured pieces, clocks | done | LI-02 (hand tests left), BL-13 |
 | Resign, draw offer, takeback, abort | done, with failures told | LI-03, LI-13 |
 | Result card: winner, Rematch, New opponent | coded | LI-16 (hand tests left), TSK-04 |
-| Result card: **rating change** | **not there** for Lichess games (only the local robot rating) | **LI-20** |
+| Result card: **rating change** | coded (2026-11-29; hand test in BL-42) | LI-20 |
 
 Beyond the MVP, also done: Stockfish robot with levels, games library, local profiles, Lichess challenges
 (to a friend, incoming as notifications), rejoining unfinished games, game analysis with an eval bar and the
@@ -43,7 +43,7 @@ download, signed CI builds, Fluent UI with System/Light/Dark.
 
 ## 3. What blocks the release
 
-1. **LI-20:** the rating change on a rated Lichess game's result card (small, C++ and QML).
+1. ~~**LI-20:** the rating change on a rated Lichess game's result card~~ (done 2026-11-29).
 2. **BL-42:** one pass of the open hand tests (§4), sorted into sessions by what they need: the app alone, one
    Lichess account, two Lichess accounts, a clean PC. A failed test becomes a bug ticket, which then blocks
    the release too.

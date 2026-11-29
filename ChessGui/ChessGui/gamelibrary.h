@@ -57,8 +57,9 @@ private:
 // LI-14, LI-18 step 4: what a kept online game knows beyond a local record: its server (id and name, kept
 // so the game needs no plugin to be listed, replayed and linked), its page, its id there, whether it was
 // rated there, its speed and days per move, and both players as its gameFull gave them, with the ratings
-// from before the game (the change isn't in the Board API's stream: the profile's ratings there catch up at
-// the next account sync). A record of kind "online" has one, as its JSON's "online" object.
+// from before the game and, a rated game's, their changes once the server told them (LI-20: the game's
+// export, after its end; the record is written again then). A record of kind "online" has one, as its
+// JSON's "online" object.
 class OnlineGameInfo
 {
 public:
@@ -76,6 +77,7 @@ public:
 	QString speed() const { return _speed; }             // "rapid", "classical", "correspondence", …; "" unknown
 	int     daysPerTurn() const { return _daysPerTurn; } // a correspondence game's; 0 otherwise
 	const OnlinePlayer& player(bool white) const { return white ? _white : _black; }
+	void setRatingDiffs(int white, int black) { _white.setRatingDiff(white); _black.setRatingDiff(black); } // LI-20
 
 	QJsonObject toJson() const;
 	static OnlineGameInfo fromJson(const QJsonObject& o); // empty when there is none

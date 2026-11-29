@@ -14,7 +14,7 @@ it is there. This ticket is the release itself and lists what blocks it.
 
 **Blocks the release:**
 
-- [ ] LI-20: the rating change on a rated Lichess game's result card.
+- [x] LI-20: the rating change on a rated Lichess game's result card.
 - [ ] BL-42: the hand-test pass. Every failure gets its own bug ticket, listed here.
 - [ ] TSK-02: the VC++ runtime installed on a PC without it (part of BL-42's clean-PC session).
 - [ ] README: the signing scope's binaries (`ChessGui.exe`, `OnlineCore.dll`, `online\LichessOnline.dll`, not

@@ -1335,6 +1335,7 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         updateClock(state, ended);
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
+            fetchRatingChange(status); // before gameEnded: its receiver stops the stream (the game's id)
             emit gameEnded(status, state.value(QStringLiteral("winner")).toString());
             return false;
         }
@@ -1358,6 +1359,7 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
             const QString winner = obj.value(QStringLiteral("winner")).toString();
+            fetchRatingChange(status); // before gameEnded: its receiver stops the stream (the game's id)
             emit gameEnded(status, winner);
             return false;
         }
@@ -1953,6 +1955,56 @@ void OnlineClient::fetchPlayerFlairs()
     });
 }
 
+// LI-20: the Board API's stream doesn't carry a rated game's rating changes; the game's export does, once
+// Lichess has computed them, which can take a moment after the end. Not for a casual game, nor one aborted
+// or never started (no change). Not stopped by stopStream(): the change is the finished game's, wanted
+// also when the player has left it (its kept record).
+void OnlineClient::fetchRatingChange(const QString& status)
+{
+    if (_offline || _currentGameId.isEmpty() || !_gameFull.value(QStringLiteral("rated")).toBool()
+            || status == QLatin1String("aborted") || status == QLatin1String("noStart"))
+        return;
+    requestGameExport(_currentGameId, 0);
+}
+
+void OnlineClient::requestGameExport(const QString& gameId, int attempt)
+{
+    QTimer::singleShot(1000 << attempt, this, [this, gameId, attempt]() {
+        QNetworkRequest req = makeRequest(QStringLiteral("/game/export/") + gameId
+            + QStringLiteral("?moves=false&clocks=false&evals=false&opening=false"));
+        req.setRawHeader("Accept", "application/json");
+        req.setTransferTimeout(10000);
+        auto* reply = _nam.get(req);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, gameId, attempt]() {
+            reply->deleteLater();
+            const QByteArray raw = reply->readAll();
+            if (reply->error() == QNetworkReply::NoError && handleGameExport(gameId, raw))
+                return;
+            if (reply->error() != QNetworkReply::NoError)
+                qDebug() << "OnlineClient: the game's export not read:" << gameId << errorMessage(raw, reply);
+            if (attempt < 2)
+                requestGameExport(gameId, attempt + 1);
+            else
+                qDebug() << "OnlineClient: no rating change for" << gameId;
+        });
+    });
+}
+
+bool OnlineClient::handleGameExport(const QString& gameId, const QByteArray& json)
+{
+    const QJsonObject players = QJsonDocument::fromJson(json).object().value(QStringLiteral("players")).toObject();
+    const QJsonObject white = players.value(QStringLiteral("white")).toObject();
+    const QJsonObject black = players.value(QStringLiteral("black")).toObject();
+    const QString diff = QStringLiteral("ratingDiff");
+    if (!white.value(diff).isDouble() || !black.value(diff).isDouble())
+        return false;
+    const int whiteDiff = white.value(diff).toInt();
+    const int blackDiff = black.value(diff).toInt();
+    qDebug() << "OnlineClient: rating change of" << gameId << ": white" << whiteDiff << "| black" << blackDiff;
+    emit gameRatingChanged(gameId, whiteDiff, blackDiff);
+    return true;
+}
+
 // static
 OnlinePlayer OnlinePlayer::fromJson(const QJsonObject& player)
 {
@@ -1964,6 +2016,8 @@ OnlinePlayer OnlinePlayer::fromJson(const QJsonObject& player)
     p._provisional = player.value(QStringLiteral("provisional")).toBool();
     p._aiLevel     = player.value(QStringLiteral("aiLevel")).toInt();
     p._flairUrl    = player.value(QStringLiteral("flairUrl")).toString(); // not in gameFull: a kept game's (LI-14)
+    if (const QJsonValue diff = player.value(QStringLiteral("ratingDiff")); diff.isDouble())
+        p.setRatingDiff(diff.toInt()); // not in gameFull either: a kept game's (LI-20), named as the export names it
     return p;
 }
 
@@ -1977,6 +2031,7 @@ QJsonObject OnlinePlayer::toJson() const
     if (_provisional)         o[QStringLiteral("provisional")] = true;
     if (_aiLevel > 0)         o[QStringLiteral("aiLevel")]     = _aiLevel;
     if (!_flairUrl.isEmpty()) o[QStringLiteral("flairUrl")]    = _flairUrl;
+    if (_hasRatingDiff)       o[QStringLiteral("ratingDiff")]  = _ratingDiff;
     return o;
 }
 

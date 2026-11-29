@@ -138,6 +138,14 @@ namespace GamePgnTests
 			Assert::IsTrue(has(text, "[BlackElo \"1500\"]"));
 			Assert::IsTrue(has(text, "[TimeControl \"600+5\"]"));
 			Assert::IsTrue(has(text, "1. e4 e5 1-0"), text.toStdWString().c_str());
+			Assert::IsFalse(has(text, "RatingDiff"), L"no change known yet");
+
+			// LI-20: the rating changes, once the export told them, as lichess.org writes them.
+			r.online.setRatingDiffs(0, -6);
+			const QString withDiffs = GamePgn::ofRecord(r, QStringLiteral("Alice"))->text();
+			Assert::IsTrue(has(withDiffs, "[WhiteRatingDiff \"+0\"]"), withDiffs.toStdWString().c_str());
+			Assert::IsTrue(has(withDiffs, "[BlackRatingDiff \"-6\"]"));
+			Assert::IsTrue(withDiffs.indexOf("[BlackElo") < withDiffs.indexOf("[WhiteRatingDiff"), L"after the Elo, as Lichess");
 
 			// A casual correspondence game against an anonymous player, without ratings.
 			r.clockLimitSec = r.clockIncSec = 0;

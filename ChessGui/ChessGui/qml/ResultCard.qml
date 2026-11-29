@@ -3,8 +3,9 @@ import QtQuick.Controls
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 
-// The end of a game, over the board: who won and how (with the players' names), then Rematch,
-// New game (New opponent for a Lichess game from Quick pairing, LI-16), Review moves and Analyse.
+// The end of a game, over the board: who won and how (with the players' names), a rated online game's
+// new rating and its change once the server has told it (LI-20: "Rating 1531 +8", as lichess.org), then
+// Rematch, New game (New opponent for a Lichess game from Quick pairing, LI-16), Review moves and Analyse.
 Rectangle {
     id: card
 
@@ -13,6 +14,15 @@ Rectangle {
     property bool   canAnalyse: false   // BL-19 step 7: a kept game, the engine there
     property bool   canSeekAgain: false // LI-16: New opponent in New game's place
     property bool   seeking: false      // its seek waits: the button says so (Cancel: the command bar's seek icon)
+    // LI-20: ChessConnector.PlayerRatingChange, { rating, diff } or {} (none: nothing shown)
+    property var    ratingChange: ({})
+
+    readonly property bool hasRatingChange: ratingChange !== undefined && ratingChange.diff !== undefined
+    // "+8", "−8" (a minus sign, as lichess.org), "±0"
+    readonly property string ratingDiffText: !hasRatingChange ? ""
+        : ratingChange.diff > 0 ? "+" + ratingChange.diff
+        : ratingChange.diff < 0 ? "−" + (-ratingChange.diff)
+        : "±0"
 
     signal analyseRequested()
 
@@ -28,7 +38,7 @@ Rectangle {
     border.color: Theme.cardStroke
 
     Accessible.role: Accessible.Dialog
-    Accessible.name: resultText
+    Accessible.name: hasRatingChange ? resultText + ". Rating " + ratingChange.rating + " " + ratingDiffText : resultText
 
     MouseArea { anchors.fill: parent }   // keep clicks off the board
 
@@ -60,6 +70,26 @@ Rectangle {
             font: Theme.subtitle
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
+        }
+        RowLayout {
+            objectName: "ratingChange"
+            visible: card.hasRatingChange
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: -Theme.s2
+            spacing: Theme.s2
+            Label {
+                objectName: "ratingChangeRating"
+                text: card.hasRatingChange ? "Rating " + card.ratingChange.rating : ""
+                font: Theme.body
+                color: Theme.textSecondary
+            }
+            Label {
+                objectName: "ratingChangeDiff"
+                text: card.ratingDiffText
+                font: Theme.bodyStrong
+                color: !card.hasRatingChange || card.ratingChange.diff === 0 ? Theme.textSecondary
+                     : card.ratingChange.diff > 0 ? Theme.success : Theme.critical
+            }
         }
 
         // A row when there's room, else stacked.

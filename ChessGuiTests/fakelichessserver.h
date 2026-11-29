@@ -53,6 +53,10 @@ public:
 	                                const QString& variant = QStringLiteral("standard"), const QString& startFen = {});
 	// LI-14: the game becomes a correspondence game, `days` per move (its gameFull from then on: no clock).
 	Q_INVOKABLE void setDaysPerTurn(const QString& gameId, int days);
+	// LI-20: the game (or the challenge's game, before it is accepted) is rated: its gameFull says so, and its
+	// export (GET /game/export/<id>) gives these rating changes once it has ended, after `exportsWithout`
+	// exports without them (Lichess still computing them).
+	Q_INVOKABLE void setRatingChange(const QString& gameId, int whiteDiff, int blackDiff, int exportsWithout = 0);
 	// LI-07: a player's Lichess title ("GM", "BOT", "" none) and rating (0: none) in a game's gameFull from
 	// now on. A challenger has the rating of its challenge; TesterChess 1650, the account's rapid rating.
 	// LI-11: flair ("activity.lichess", "" none): what POST /api/users says of them; its image is served at
@@ -116,6 +120,7 @@ private:
 	QByteArray playing() const;
 	QJsonObject player(const QString& name) const;
 	QByteArray gameFull(const Game& game) const;
+	QByteArray gameExport(const Game& game); // LI-20
 	QJsonObject gameState(const Game& game) const;
 	void sendState(Game& game);
 	void sendEvent(const QJsonObject& event);
@@ -134,6 +139,12 @@ private:
 		QString flair; // LI-11
 	};
 	QHash<QString, Player> _players; // setPlayer(), by name
+	struct RatingChange // LI-20: setRatingChange()
+	{
+		int whiteDiff = 0, blackDiff = 0;
+		int exportsWithout = 0;
+	};
+	QHash<QString, RatingChange> _ratingChanges; // by game id
 	QList<QPointer<QTcpSocket>> _eventStreams;
 	qint64 _streamsDownUntil = 0; // ms since epoch: game streams answer 503 until then
 	QPointer<QTcpSocket> _seek;   // the open real-time seek's request

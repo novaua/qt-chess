@@ -1399,6 +1399,111 @@ namespace LichessTests
 		}
 	};
 
+	// LI-20: a rated game's rating changes, from the game's export once it has ended.
+	TEST_CLASS(LichessRatingChangeTests)
+	{
+		static constexpr const char* RatedGameFull = R"({"type":"gameFull","id":"g1","rated":true,"speed":"rapid",
+			"white":{"id":"me","name":"Me","rating":1500},"black":{"id":"friend","name":"Friend","rating":1600},
+			"state":{"moves":"e2e4 e7e5","status":"started"}})";
+
+		static void record(LichessClient& client, QStringList& events)
+		{
+			QObject::connect(&client, &LichessClient::gameRatingChanged, [&](QString gameId, int white, int black) {
+				events << QString("%1 %2 %3").arg(gameId).arg(white).arg(black);
+			});
+		}
+
+	public:
+		TEST_METHOD(Export_BothDiffs_Told)
+		{
+			LichessClient client;
+			QStringList events;
+			record(client, events);
+
+			Assert::IsTrue(client.handleGameExport("g1", R"({"id":"g1","rated":true,"players":{
+				"white":{"user":{"name":"Me"},"rating":1500,"ratingDiff":8},
+				"black":{"user":{"name":"Friend"},"rating":1600,"ratingDiff":-8}}})"));
+			Assert::IsTrue(client.handleGameExport("g2", R"({"players":{"white":{"ratingDiff":0},"black":{"ratingDiff":0}}})"),
+				L"no change is a change too");
+			Assert::IsFalse(client.handleGameExport("g3", R"({"id":"g3","rated":true,"players":{
+				"white":{"rating":1500},"black":{"rating":1600}}})"), L"not computed yet");
+			Assert::IsFalse(client.handleGameExport("g4", R"({"players":{"white":{"ratingDiff":5},"black":{}}})"), L"one of two");
+			Assert::IsFalse(client.handleGameExport("g5", "not json"));
+			LichessStaticTests::areEqual({ "g1 8 -8", "g2 0 0" }, events);
+		}
+
+		// A kept game's player keeps the change (OnlinePlayer::toJson / fromJson, as the export names it).
+		TEST_METHOD(Player_RatingDiff_RoundTrip)
+		{
+			OnlinePlayer player = OnlinePlayer::fromJson(QJsonObject{ { "name", "Me" }, { "rating", 1500 } });
+			Assert::IsFalse(player.hasRatingDiff());
+			Assert::IsFalse(player.toJson().contains("ratingDiff"));
+			player.setRatingDiff(-12);
+			const OnlinePlayer back = OnlinePlayer::fromJson(player.toJson());
+			Assert::IsTrue(back.hasRatingDiff());
+			Assert::AreEqual(-12, back.ratingDiff());
+			Assert::AreEqual(1500, back.rating(), L"the rating from before the game stays");
+			player.setRatingDiff(0);
+			Assert::IsTrue(OnlinePlayer::fromJson(player.toJson()).hasRatingDiff(), L"a change of 0 is kept");
+		}
+
+		// The end of a rated game: its export asked for, and again while Lichess hasn't computed the changes.
+		TEST_METHOD(RatedGameEnds_ExportAskedAgainUntilTheDiffs)
+		{
+			FakeLichess lichess;
+			int exports = 0;
+			lichess.onRequest = [&](QTcpSocket* socket, const QString&, const QString& path) {
+				if (!path.startsWith("/game/export/g1?"))
+					return FakeLichess::answer(socket, 404, "Not Found");
+				++exports;
+				if (exports == 1)
+					FakeLichess::json(socket, R"({"id":"g1","players":{"white":{"rating":1500},"black":{"rating":1600}}})");
+				else
+					FakeLichess::json(socket, R"({"id":"g1","players":{"white":{"rating":1500,"ratingDiff":-7},
+						"black":{"rating":1600,"ratingDiff":7}}})");
+			};
+			LichessClient client;
+			client.setBaseUrl(lichess.url());
+			client.setToken("token");
+			client.setUsername("me");
+			QStringList events;
+			record(client, events);
+
+			client.setCurrentGameId("g1");
+			client.handleGameStreamLine(RatedGameFull);
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5","status":"resign","winner":"black"})");
+			waitUntil([&] { return !events.isEmpty(); }, 8000);
+
+			Assert::AreEqual(2, exports, L"asked again once the first had no changes");
+			LichessStaticTests::areEqual({ "g1 -7 7" }, events);
+			const QStringList asked = lichess.requests.filter("/game/export/");
+			Assert::AreEqual(2, int(asked.size()), ToString(lichess.requests.join(", ")).c_str());
+			Assert::IsTrue(asked.first().startsWith("GET /game/export/g1?"), ToString(asked.first()).c_str());
+		}
+
+		// A casual game, or an aborted rated one: no export asked for.
+		TEST_METHOD(CasualOrAborted_NoExport)
+		{
+			FakeLichess lichess;
+			lichess.onRequest = [](QTcpSocket* socket, const QString&, const QString&) { FakeLichess::answer(socket, 404, "Not Found"); };
+			LichessClient client;
+			client.setBaseUrl(lichess.url());
+			client.setToken("token");
+			client.setUsername("me");
+
+			client.setCurrentGameId("g1");
+			client.handleGameStreamLine(R"({"type":"gameFull","id":"g1","rated":false,"white":{"id":"me"},"black":{"id":"friend"},
+				"state":{"moves":"e2e4","status":"started"}})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4","status":"resign","winner":"white"})");
+			client.setCurrentGameId("g2");
+			client.handleGameStreamLine(QByteArray(RatedGameFull).replace("\"g1\"", "\"g2\""));
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4","status":"aborted"})");
+			waitUntil([] { return false; }, 1500);
+
+			Assert::IsTrue(lichess.requests.filter("/game/export/").isEmpty(), ToString(lichess.requests.join(", ")).c_str());
+		}
+	};
+
 	// LI-12: a request Lichess never answers (a silently dead connection, a stalled server) ends after
 	// the request timeout, said as "Lichess didn't answer", and the busy state it holds clears.
 	TEST_CLASS(LichessTimeoutTests)

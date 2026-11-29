@@ -527,6 +527,7 @@ Page {
                 canAnalyse: ChessConnector.CanAnalyse && AppInfo.engineFound
                 canSeekAgain: ChessConnector.CanSeekAgain
                 seeking: Online.current?.seeking ?? false
+                ratingChange: ChessConnector.PlayerRatingChange
                 onAnalyseRequested: page.analyse()
                 onRematchRequested: ChessConnector.rematch()
                 onNewGameRequested: page.newGameRequested()
