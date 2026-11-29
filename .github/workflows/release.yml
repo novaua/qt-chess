@@ -107,6 +107,9 @@ jobs:
           # LI-18: the online servers' plugins, loaded from the folder "online" beside the app
           New-Item -Path deploy\online -ItemType Directory -Force
           Copy-Item x64\Release\online\*.dll deploy\online\
+          # BL-43: the Chessnut pieces' licence (Apache 2.0) goes with them
+          New-Item -Path deploy\licenses -ItemType Directory -Force
+          Copy-Item ChessGui\ChessGui\pics\pieces\chessnut\LICENSE.txt deploy\licenses\chessnut-pieces-LICENSE.txt
           # windeployqt bundles vc_redist.x64.exe only when VCINSTALLDIR is set
           # (setup-msbuild, unlike a VS dev prompt, doesn't set it).
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath

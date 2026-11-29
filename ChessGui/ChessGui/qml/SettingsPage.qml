@@ -416,6 +416,11 @@ Page {
                           + "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License v3</a>. "
                           + "<a href=\"https://github.com/official-stockfish/Stockfish\">Stockfish source code</a>."
                 }
+                LinkLabel {   // BL-43: its LICENSE.txt is installed beside the app (licenses\)
+                    text: "The Chessnut pieces are by Alexis Luengas, under the "
+                          + "<a href=\"https://www.apache.org/licenses/LICENSE-2.0\">Apache License 2.0</a>. "
+                          + "<a href=\"https://github.com/LexLuengas/chessnut-pieces\">Chessnut source</a>."
+                }
 
                 Label { text: "Keyboard shortcuts"; font: Theme.bodyStrong }
                 GridLayout {

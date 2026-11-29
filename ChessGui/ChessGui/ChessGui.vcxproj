@@ -451,18 +451,18 @@
     <Image Include="pics\pieces\obsidian\bB.svg" />
     <Image Include="pics\pieces\obsidian\bN.svg" />
     <Image Include="pics\pieces\obsidian\bP.svg" />
-    <Image Include="pics\pieces\solstice\wK.svg" />
-    <Image Include="pics\pieces\solstice\wQ.svg" />
-    <Image Include="pics\pieces\solstice\wR.svg" />
-    <Image Include="pics\pieces\solstice\wB.svg" />
-    <Image Include="pics\pieces\solstice\wN.svg" />
-    <Image Include="pics\pieces\solstice\wP.svg" />
-    <Image Include="pics\pieces\solstice\bK.svg" />
-    <Image Include="pics\pieces\solstice\bQ.svg" />
-    <Image Include="pics\pieces\solstice\bR.svg" />
-    <Image Include="pics\pieces\solstice\bB.svg" />
-    <Image Include="pics\pieces\solstice\bN.svg" />
-    <Image Include="pics\pieces\solstice\bP.svg" />
+    <Image Include="pics\pieces\chessnut\wK.svg" />
+    <Image Include="pics\pieces\chessnut\wQ.svg" />
+    <Image Include="pics\pieces\chessnut\wR.svg" />
+    <Image Include="pics\pieces\chessnut\wB.svg" />
+    <Image Include="pics\pieces\chessnut\wN.svg" />
+    <Image Include="pics\pieces\chessnut\wP.svg" />
+    <Image Include="pics\pieces\chessnut\bK.svg" />
+    <Image Include="pics\pieces\chessnut\bQ.svg" />
+    <Image Include="pics\pieces\chessnut\bR.svg" />
+    <Image Include="pics\pieces\chessnut\bB.svg" />
+    <Image Include="pics\pieces\chessnut\bN.svg" />
+    <Image Include="pics\pieces\chessnut\bP.svg" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="pics\app-icon.png" />

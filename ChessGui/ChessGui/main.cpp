@@ -518,7 +518,7 @@ int main(int argc, char* argv[])
 		"opponent-left-error", "lichess-result", "lichess-new-opponent", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
 		"chess960", "chess960-select", "chess960-castled", "computer-960", "capture", "capture-ep",
 		"quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days",
-		"pieces", "game-solstice", "game-obsidian"
+		"pieces", "game-chessnut", "game-obsidian"
 	};
 	QCommandLineParser parser;
 	const QCommandLineOption helpOption = parser.addHelpOption();

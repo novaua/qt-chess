@@ -137,10 +137,11 @@ QtObject {
         return mark === "??" ? blunder : mark === "?" ? mistake : mark === "?!" ? inaccuracy : textPrimary
     }
     // The piece sets (Settings → Pieces, AppSettings.pieceSet; BL-43). Classic: the PNGs in pics/white/ and
-    // pics/black/; the others: SVGs in pics/pieces/<id>/, made by scripts/make_pieces.py.
+    // pics/black/; the others: SVGs in pics/pieces/<id>/ (Chessnut: Alexis Luengas, Apache 2.0; Obsidian:
+    // scripts/make_pieces.py).
     readonly property var pieceSets: [
         { id: "classic",  name: "Classic" },
-        { id: "solstice", name: "Solstice" },
+        { id: "chessnut", name: "Chessnut" },
         { id: "obsidian", name: "Obsidian" }
     ]
     // Piece image by key: "N" white knight, "n" black knight, in `set` (the chosen one when left out). Every

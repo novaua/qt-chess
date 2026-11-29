@@ -102,18 +102,18 @@
         <file>pics/pieces/obsidian/bB.svg</file>
         <file>pics/pieces/obsidian/bN.svg</file>
         <file>pics/pieces/obsidian/bP.svg</file>
-        <file>pics/pieces/solstice/wK.svg</file>
-        <file>pics/pieces/solstice/wQ.svg</file>
-        <file>pics/pieces/solstice/wR.svg</file>
-        <file>pics/pieces/solstice/wB.svg</file>
-        <file>pics/pieces/solstice/wN.svg</file>
-        <file>pics/pieces/solstice/wP.svg</file>
-        <file>pics/pieces/solstice/bK.svg</file>
-        <file>pics/pieces/solstice/bQ.svg</file>
-        <file>pics/pieces/solstice/bR.svg</file>
-        <file>pics/pieces/solstice/bB.svg</file>
-        <file>pics/pieces/solstice/bN.svg</file>
-        <file>pics/pieces/solstice/bP.svg</file>
+        <file>pics/pieces/chessnut/wK.svg</file>
+        <file>pics/pieces/chessnut/wQ.svg</file>
+        <file>pics/pieces/chessnut/wR.svg</file>
+        <file>pics/pieces/chessnut/wB.svg</file>
+        <file>pics/pieces/chessnut/wN.svg</file>
+        <file>pics/pieces/chessnut/wP.svg</file>
+        <file>pics/pieces/chessnut/bK.svg</file>
+        <file>pics/pieces/chessnut/bQ.svg</file>
+        <file>pics/pieces/chessnut/bR.svg</file>
+        <file>pics/pieces/chessnut/bB.svg</file>
+        <file>pics/pieces/chessnut/bN.svg</file>
+        <file>pics/pieces/chessnut/bP.svg</file>
     </qresource>
     <qresource prefix="/app">
         <file>pics/app-icon.png</file>

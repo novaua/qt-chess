@@ -27,10 +27,10 @@ Item {
         Theme.forceReduceMotion = true   // repeatable pictures for Compare-Screenshots.ps1
         // BL-43: the piece set, Classic but in the scenes of the others (set in each scene: the profile is
         // shared by a run's scenes). pieces: Settings with Obsidian chosen; game-<set>: the game scene in it.
-        AppSettings.pieceSet = ({ pieces: "obsidian", "game-solstice": "solstice", "game-obsidian": "obsidian" })[shot.scene]
+        AppSettings.pieceSet = ({ pieces: "obsidian", "game-chessnut": "chessnut", "game-obsidian": "obsidian" })[shot.scene]
                                ?? "classic"
         var name = ({ menu: "home", board: "game", login: "profiles", pieces: "settings",
-                      "game-solstice": "game", "game-obsidian": "game" })[shot.scene] ?? shot.scene
+                      "game-chessnut": "game", "game-obsidian": "game" })[shot.scene] ?? shot.scene
 
         // welcome and create-user: first run. profiles and import: profiles made by main.cpp, nobody
         // logged in. The profile scenes: main.cpp's profiles, logged in as Tester.

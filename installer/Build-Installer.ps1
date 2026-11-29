@@ -96,6 +96,9 @@ try {
     # LI-18: the online servers' plugins, loaded from the folder "online" beside the app
     New-Item -ItemType Directory deploy\online | Out-Null
     Copy-Item x64\Release\online\*.dll deploy\online\
+    # BL-43: the Chessnut pieces' licence (Apache 2.0) goes with them
+    New-Item -ItemType Directory deploy\licenses | Out-Null
+    Copy-Item ChessGui\ChessGui\pics\pieces\chessnut\LICENSE.txt deploy\licenses\chessnut-pieces-LICENSE.txt
     # windeployqt bundles vc_redist.x64.exe only when VCINSTALLDIR is set (as in a VS
     # developer prompt); ChessSetup.iss requires it and runs it when the runtime is missing.
     if (-not $env:VCINSTALLDIR -and (Test-Path $vswhere)) {

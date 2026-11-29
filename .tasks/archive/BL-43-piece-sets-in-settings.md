@@ -39,3 +39,11 @@ Wanted:
   load, Obsidian on the board and in the promotion choices, back to Classic); all UI test files pass but
   `tst_lichess` test 22, which fails on `develop` too (BL-44); 15 piece scenes offscreen identical to `develop`'s
   but `settings` (the new row).
+
+### 2026-11-29 — Solstice replaced by Chessnut (branch: features/pieceSets_291126)
+- The owner: Solstice doesn't look good; Chessnut instead (from `docs/temp/chessnut`, not committed): Alexis
+  Luengas's set as lichess.org has it, Apache 2.0 (lichess's COPYING.md). Files as they were, only
+  `width`/`height` 320 added (without them Qt decodes the 800 px viewBox: 2.5 MB each); its `LICENSE.txt` beside
+  them, copied into the installer's `licenses\` by `release.yml` and `Build-Installer.ps1`; About credits it.
+- `make_pieces.py` draws only Obsidian now; scene `game-solstice` is `game-chessnut`.
+- Checked: `tst_pieceSets` (6 passed), the `pieces`, `game-chessnut` (also `@1400x900`, `-dark`) and `about` scenes.

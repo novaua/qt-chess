@@ -1,12 +1,12 @@
-"""The SVG piece sets (BL-43): each set's 6 shapes drawn in two palettes, white and black.
+"""The drawn SVG piece sets (BL-43): each set's 6 shapes in two palettes, white and black.
 
     python scripts/make_pieces.py          (no packages needed)
 
 Writes ChessGui/ChessGui/pics/pieces/<set>/{w,b}{K,Q,R,B,N,P}.svg (named as in FEN: wN the white knight).
-The default set, Classic, is the PNGs in pics/white/ and pics/black/, not made here.
+Not made here: Classic, the PNGs in pics/white/ and pics/black/, and Chessnut (pics/pieces/chessnut/: Alexis
+Luengas's set as lichess.org has it, Apache 2.0, its LICENSE.txt beside it; only width/height 320 added).
 
   obsidian   hourglass bodies with crossing lines, gold diamonds, a stepped base
-  solstice   the "Solstice Chess" drawings: bold outlines (light on the black pieces), gold gems and lines
 
 A shape is a list of (role, element); the role gives its colours and stroke:
   body    filled with the side's body colour, outlined in its edge colour
@@ -138,70 +138,7 @@ OBSIDIAN = {
     },
 }
 
-# ── Solstice ──────────────────────────────────────────────────────────────────────────────────────────
-# The original drawings with their faults fixed: each body now reaches down under the base (they ended
-# 2-7 units above it), the knight's mane and the king's bars are gold lines (they were filled shapes), the
-# king's cross reaches the crown, the queen's side gems sit on her crown's points, the rook's lowest line
-# stays inside the body, and the base ends at y 97 (it reached the edge, where its stroke was cut off).
-
-SOLSTICE_BASE = [
-    ('body', path('M29 66 H71 L75 71 L70 76 H30 L25 71 Z')),
-    ('body', path('M22 78 H78 L82 83 L77 88 H23 L18 83 Z')),
-    ('body', path('M13 89 H87 L91 93.5 L86 97 H14 L9 93.5 Z')),
-    ('accent', path('M50 79 L54 83 L50 87 L46 83 Z')),
-]
-
-SOLSTICE = {
-    'title': 'Solstice',
-    'palettes': {
-        'w': {'body': '#f4ead7', 'edge': '#29262a', 'line': '#29262a', 'gold': '#ad9361'},
-        'b': {'body': '#191a20', 'edge': '#f0e5d1', 'line': '#f0e5d1', 'gold': '#c5b28a'},
-    },
-    'widths': {'body': 2.4, 'line': 2.0, 'accent': 1.4, 'gold': 2.4},
-    'pieces': {
-        'king': [
-            ('body', path('M36 29 Q27 22 22 34 Q20 42 31 47 L34 55 L31 68 H69 L66 55 L69 47 '
-                          'Q80 42 78 34 Q73 22 64 29 L58 35 H42 Z')),
-            ('gold', '<path stroke-width="4" d="M50 10 V34 M43 18 H57"/>'),
-            ('gold', path('M40 48 H60 M36 56 H64')),
-            *SOLSTICE_BASE,
-        ],
-        'queen': [
-            ('body', path('M25 32 L37 44 L50 19 L63 44 L75 32 L69 55 L63 68 H37 L31 55 Z')),
-            ('accent', path('M20 27 L25 22 L30 27 L25 32 Z M45 15 L50 10 L55 15 L50 20 Z '
-                            'M70 27 L75 22 L80 27 L75 32 Z')),
-            ('line', path('M34 49 H66 M40 57 H60')),
-            *SOLSTICE_BASE,
-        ],
-        'bishop': [
-            ('body', path('M50 14 C61 26 65 34 58 44 Q70 50 65 59 L61 68 H39 L35 59 Q30 50 42 44 '
-                          'C35 34 39 26 50 14 Z')),
-            ('accent', path('M50 23 Q45 31 50 38 Q55 31 50 23 Z')),
-            ('line', path('M42 49 L58 49 M45 56 L55 56')),
-            *SOLSTICE_BASE,
-        ],
-        'knight': [
-            ('body', path('M31 68 L24 53 Q27 44 36 35 L31 22 L44 28 L55 18 Q67 26 72 39 L69 49 L61 51 '
-                          'L58 45 L50 49 L57 59 L65 68 Z')),
-            ('gold', path('M38 35 L45 40 L54 39 L49 45 L41 44 L34 53')),
-            ('gold', path('M60 29 L64 35')),
-            *SOLSTICE_BASE,
-        ],
-        'rook': [
-            ('body', path('M25 25 H34 V17 H43 V25 H57 V17 H66 V25 H75 V39 L66 46 V68 H34 V46 L25 39 Z')),
-            ('line', path('M33 39 H67 M38 46 H62 M37 55 H63 M37 62 H63')),
-            *SOLSTICE_BASE,
-        ],
-        'pawn': [
-            ('body', '<circle cx="50" cy="28" r="13"/>'),
-            ('body', path('M40 40 H60 L65 52 L61 68 H39 L35 52 Z')),
-            ('gold', path('M43 48 H57 M45 55 H55')),
-            *SOLSTICE_BASE,
-        ],
-    },
-}
-
-SETS = {'obsidian': OBSIDIAN, 'solstice': SOLSTICE}
+SETS = {'obsidian': OBSIDIAN}
 
 
 def styled(role, element, pal, widths):

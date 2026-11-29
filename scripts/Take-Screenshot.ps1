@@ -34,7 +34,7 @@ param(
     # profile, profile-local, profile-expired, import, online, online-empty, online-disconnected, computer, players, captures, games, games-empty, games-filter,
     # chess960, chess960-select, chess960-castled, computer-960 (LI-01A), capture, capture-ep, premove-capture (BL-21), online-game-menu (LI-10),
     # quick-pairing, quick-pairing-waiting, quick-pairing-indicator, seek-dialog, seek-dialog-blitz, seek-dialog-days (LI-09),
-    # pieces, game-solstice, game-obsidian (BL-43), or all
+    # pieces, game-chessnut, game-obsidian (BL-43), or all
     # A scene can name its own window size and side: scene@WxH[@black], e.g. game@1920x1080 (all runs
     # the list in $sizedScenes after the others).
     # (not in all: robot, premove-robot, slides, takeback, timing, play)
@@ -82,7 +82,7 @@ $allScenes = 'welcome', 'create-user', 'profiles', 'home', 'continue', 'continue
              'games', 'games-empty', 'games-filter', 'games-lichess', 'play-from-here', 'play-from-here-menu', 'replay', 'analysis', 'robot', 'premove-robot',
              'chess960', 'chess960-select', 'chess960-castled', 'computer-960', 'capture', 'capture-ep', 'premove-capture', 'online-game-menu',
              'quick-pairing', 'quick-pairing-waiting', 'quick-pairing-indicator', 'seek-dialog', 'seek-dialog-blitz', 'seek-dialog-days',
-             'pieces', 'game-solstice', 'game-obsidian'
+             'pieces', 'game-chessnut', 'game-obsidian'
 # The scenes with the robot play against FakeUci (BL-05 step 3), the game it follows: robot (White)
 # mates with Qh5#; premove-robot: 1... e5 after e4, then Nc6 after the premoved Nf3; play: its first
 # legal moves. -Stockfish: the real engine instead (their pictures then vary).

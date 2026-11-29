@@ -19,5 +19,7 @@ The Windows installer: Inno Setup (`ChessSetup.iss`) over the windeployqt'd Rele
   files count; FakeUci as the engine), checks exit codes, pictures, logs and the TLS backend, uninstalls.
   Results in `test-results\installer\`; the exit code is the number of failed checks. Locally only
   `-AppDir <folder>` (e.g. `deploy`): with an installer it refuses to run where Chess++ is installed.
+- **Third-party licences** beside the app: `deploy\licenses\` (both scripts copy them; BL-43: the Chessnut pieces'
+  Apache 2.0 `LICENSE.txt`); the About section credits each.
 - **Art**: `art\wizard-*.bmp`, the app icon `ChessGui/ChessGui/chess.ico` and `pics/app-icon.png` are drawn by
   `python scripts\make_icons.py` (Pillow), from the board's white knight. Change the script, not the pictures.
