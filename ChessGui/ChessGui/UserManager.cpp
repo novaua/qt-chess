@@ -432,16 +432,21 @@ void UserManager::saveAccount(const QString& serverId, const QString& address, c
         a = &u->accounts.last();
         a->server = serverId;
     }
-    if (a->username.compare(username, Qt::CaseInsensitive) != 0 || a->address != address)
+    const bool another = a->username.compare(username, Qt::CaseInsensitive) != 0 || a->address != address;
+    if (another)
         a->ratings.clear(); // another account's ratings
     a->address        = address;
     a->tokenEncrypted = OnlineClient::encryptToken(plainToken);
     a->username       = username;
     a->kind           = kind;
     a->expired        = false;
+    // The waiting challenge was the last account's (made on the current server): the new one can't resume it.
+    const bool dropChallenge = another && serverId == _currentServer && dropPendingChallenge(*u);
     save();
     emit accountsChanged();
     emit usersChanged(); // the profile picker's account badge
+    if (dropChallenge)
+        emit pendingChallengeChanged();
 }
 
 void UserManager::setAccountState(const QString& serverId, const QString& username, const QVariantMap& ratings)
@@ -473,9 +478,23 @@ void UserManager::unlinkAccount(const QString& serverId)
     if (_auth && _authServer == serverId)
         cancelLink();
     u->accounts.removeIf([&](const Account& a) { return a.server == serverId; });
+    // The waiting challenge (made on the current server) goes with its account: a later one can't resume it.
+    const bool dropChallenge = serverId == _currentServer && dropPendingChallenge(*u);
     save();
     emit accountsChanged();
     emit usersChanged();
+    if (dropChallenge)
+        emit pendingChallengeChanged();
+}
+
+// static
+bool UserManager::dropPendingChallenge(User& user)
+{
+    if (user.pendingChallengeId.isEmpty() && user.pendingChallengeUrl.isEmpty())
+        return false;
+    user.pendingChallengeId.clear();
+    user.pendingChallengeUrl.clear();
+    return true;
 }
 
 void UserManager::setOnlineServers(const QList<std::shared_ptr<OnlineServer>>& servers)
@@ -622,13 +641,6 @@ QList<UserManager::Account> UserManager::accountsFromJson(const QJsonObject& use
     if (!lichess.tokenEncrypted.isEmpty() || !lichess.username.isEmpty())
         accounts.append(lichess);
     return accounts;
-}
-
-// static
-const UserManager::Account* UserManager::oldLichessAccount(const User& user)
-{
-    const Account* a = accountOf(user, oldLichessServer());
-    return a && a->address == oldLichessAddress() ? a : nullptr;
 }
 
 void UserManager::savePendingChallenge(const QString& id, const QString& url)
@@ -875,13 +887,6 @@ QJsonObject UserManager::userToJson(const User& u)
     obj[QStringLiteral("autoSave")]    = saveInfoToJson(u.autoSave);
     obj[QStringLiteral("savedGame")]   = saveInfoToJson(u.savedGame);
     obj[QStringLiteral("accounts")]    = accountsToJson(u.accounts, false);
-    // For one release also the fields of before LI-18 step 4, so an older Chess++ still finds the Lichess
-    // account (it drops "accounts" when it writes; they are then migrated again from these).
-    if (const Account* lichess = oldLichessAccount(u)) {
-        obj[QStringLiteral("lichessUsername")] = lichess->username;
-        if (!lichess->ratings.isEmpty())
-            obj[QStringLiteral("lichessRatings")] = QJsonObject::fromVariantMap(lichess->ratings);
-    }
     return obj;
 }
 
@@ -1122,11 +1127,6 @@ void UserManager::save()
     for (const auto& u : _users) {
         QJsonObject obj = userToJson(u);
         obj[QStringLiteral("accounts")] = accountsToJson(u.accounts, true);
-        if (const Account* lichess = oldLichessAccount(u)) { // for one release (userToJson)
-            obj[QStringLiteral("lichessToken")] = lichess->tokenEncrypted;
-            if (lichess->expired)
-                obj[QStringLiteral("lichessExpired")] = true;
-        }
         obj[QStringLiteral("pendingChallengeId")]  = u.pendingChallengeId;
         obj[QStringLiteral("pendingChallengeUrl")] = u.pendingChallengeUrl;
         usersArray.append(obj);
@@ -1263,8 +1263,10 @@ QString UserManager::importProfile(const QUrl& file, bool replace)
     const QString error = readImport(file, imported, files, conflict);
     if (!error.isEmpty())
         return error;
-    for (Account& a : imported.accounts)
-        a.expired = false; // no token: the profile asks to reconnect
+    for (Account& a : imported.accounts) {
+        a.tokenEncrypted.clear(); // never a token through an export, even one written into the file
+        a.expired = false;        // no token: the profile asks to reconnect
+    }
     QElapsedTimer timer;
     timer.start();
 

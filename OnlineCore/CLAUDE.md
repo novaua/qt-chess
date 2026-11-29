@@ -27,7 +27,9 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   own server's token.
 - `OnlineHub` — the servers the app has (QML singleton `Online`): `loadPlugins(dir)` (the folder "online" beside
   the app, `AppServices::defaultPluginDir`) reads each DLL's metadata first and skips one of another
-  `coreVersion` (`CoreVersion`), without an id, or of an id already there (logged); `addPlugin` for the tests.
+  `coreVersion` (`CoreVersion`), without an id, of an id already there, of an id that isn't lowercase letters and
+  digits or is a local statistics kind (`computer`, `user`, `guest`, `online`, `earlier`), or whose server's
+  `id()` isn't its JSON's (logged); `addPlugin` for the tests.
   One `OnlineClient` per plugin; `current` (the first by the plugin's `order`), `available`, `client(id)`,
   `providers` (`{ id, name }`).
 - `OnlineProviderPlugin` — a server's plugin: `createServer(address)`; `Q_PLUGIN_METADATA(IID

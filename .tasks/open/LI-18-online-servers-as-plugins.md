@@ -83,5 +83,19 @@ Related: TSK-13 (fast games on a service of our own), LI-15, LI-01B.
   the accounts section). Screenshots: 140 offscreen `-dark` scenes against `develop`'s of 2026-11-27: only the
   three `profile*` scenes changed (the new section: linked, expired, none); 0.003–0.015 % specks on
   `continue-list*`, `play-from-here*` and `replay*` are today's date.
-- Left: step 5 (the rookrelay plugin, its sign-in and address, the traits in QML, the Online page's server
-  switch), step 6.
+
+### 2026-11-29 — review fixes for steps 2–4 (branch: bugs/li18ReviewFixes_291126)
+
+- From `/code-review` of LI-18's PRs: `OnlineHub` skips a plugin whose server's `id()` isn't its JSON's id, and an
+  id that isn't lowercase letters and digits or is a local statistics kind (`guest`, `user`, `computer`,
+  `online`, `earlier`); an import clears any token written into the file (the account asks to reconnect);
+  another account linked on the current server, or unlinking it, drops the waiting challenge (it was the old
+  account's).
+- The owner (2026-11-29): no old formats are written for an older Chess++ before the first public release.
+  `users.json` and exports no longer write the `lichess…` fields (still read: a `users.json` from before step 4
+  becomes `accounts`); kept online games stay kind `"online"` only.
+- Checked: Debug and Release build without warnings; ChessQtTests 375/375 (4 new: a server id not the JSON's,
+  ids not a word or reserved, the waiting challenge dropped, a token in an imported file; the migration and
+  export tests now check that the old fields aren't written); UI tests (Debug) 14 files: all passed.
+- Left for step 5: the "lichess.org" / "Lichess" wording that is now any server's (More's Open on / Analysis
+  items, Home's online card, `OngoingGamesRefresh`, `ChessConnector::onOnlineGameStarted`). Then step 6.
