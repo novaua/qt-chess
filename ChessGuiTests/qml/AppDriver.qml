@@ -99,6 +99,9 @@ QtObject {
     function pageName() { return window && find("pages")?.currentItem ? page().objectName : "" }
     function waitForPage(name, timeout) {
         test.tryVerify(() => pageName() === name, timeout ?? 5000, "page " + name + " (on " + pageName() + ")")
+        // LI-20 (#269, GitHub's Debug build): the StackView takes no input while its transition runs, so a
+        // click right after the page changed (the challenge bar's Accept) was lost.
+        test.tryVerify(() => !item("pages").busy, timeout ?? 5000, "page " + name + ": its transition over")
         // Not waitForRendering(): on a page that is already drawn and doesn't change it waits its whole
         // timeout (5 s) for a frame that never comes.
     }
