@@ -80,6 +80,10 @@ void GamePgn::setOnlineRecord(const OnlineGameInfo& info, bool chess960)
 	_event = (info.rated() ? QStringLiteral("Rated ") : QStringLiteral("Casual ")) + kind + QStringLiteral("game");
 	_whiteElo = info.player(true).rating();
 	_blackElo = info.player(false).rating();
+	const OnlinePlayer& white = info.player(true);
+	const OnlinePlayer& black = info.player(false);
+	_whiteRatingDiff = white.hasRatingDiff() ? std::optional<int>(white.ratingDiff()) : std::nullopt;
+	_blackRatingDiff = black.hasRatingDiff() ? std::optional<int>(black.ratingDiff()) : std::nullopt;
 }
 
 void GamePgn::setTimeControl(int limitSec, int incSec)
@@ -114,6 +118,12 @@ QString GamePgn::text() const
 		tags.push_back(tag("WhiteElo", QString::number(_whiteElo)));
 	if (_blackElo > 0)
 		tags.push_back(tag("BlackElo", QString::number(_blackElo)));
+	// As Lichess writes them: "+8", "-8", "+0".
+	auto diff = [](int d) { return (d >= 0 ? QStringLiteral("+") : QString()) + QString::number(d); };
+	if (_whiteRatingDiff)
+		tags.push_back(tag("WhiteRatingDiff", diff(*_whiteRatingDiff)));
+	if (_blackRatingDiff)
+		tags.push_back(tag("BlackRatingDiff", diff(*_blackRatingDiff)));
 	if (!_timeControl.isEmpty())
 		tags.push_back(tag("TimeControl", _timeControl));
 	if (!_chess960Fen.isEmpty()) {

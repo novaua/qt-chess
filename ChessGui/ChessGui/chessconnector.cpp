@@ -779,6 +779,14 @@ QString ChessConnector::playerFlair() const
 	return lichessPlayersShown() ? _lichessMe.flairUrl() : QString();
 }
 
+QVariantMap ChessConnector::playerRatingChange() const
+{
+	if (!lichessPlayersShown() || !_lichessMe.hasRatingDiff() || _lichessMe.rating() <= 0)
+		return {};
+	return { { QStringLiteral("rating"), _lichessMe.rating() + _lichessMe.ratingDiff() },
+	         { QStringLiteral("diff"),   _lichessMe.ratingDiff() } };
+}
+
 QString ChessConnector::onlineGameUrl() const
 {
 	if (isOnlineGame())
@@ -1198,6 +1206,26 @@ void ChessConnector::onOnlineGameEnded(const QString& status, const QString& win
 	setResult(result, text);
 }
 
+// LI-20: a rated online game's rating changes came after its end: the result card shows the player's
+// (PlayerRatingChange) while the game is on the board, and its kept record has both (its PGN tags them),
+// also when the player has left it already.
+void ChessConnector::onOnlineRatingChanged(const QString& gameId, int whiteDiff, int blackDiff)
+{
+	if (isOnlineGame() && gameId == _onlineGameId) {
+		const bool white = _config.playerPlaysWhite;
+		_lichessMe.setRatingDiff(white ? whiteDiff : blackDiff);
+		_lichessOpponent.setRatingDiff(white ? blackDiff : whiteDiff);
+		emit gameInfoChanged();
+	}
+	if (!_library || !_onlineClient)
+		return;
+	const QString recordId = GameRecord::onlineRecordId(_onlineClient->server().id(), gameId);
+	if (auto kept = _library->find(recordId)) {
+		kept->online.setRatingDiffs(whiteDiff, blackDiff);
+		_library->put(*kept);
+	}
+}
+
 void ChessConnector::onOnlineOpponentGone(bool gone, int claimWinInSeconds)
 {
 	if (_gameOver && gone)
@@ -1580,6 +1608,7 @@ void ChessConnector::setOnlineClient(OnlineClient* lc)
 			_onlineClient->refreshOngoingGames();
 		});
 		connect(_onlineClient, &OnlineClient::gameEnded,   this, &ChessConnector::onOnlineGameEnded);
+		connect(_onlineClient, &OnlineClient::gameRatingChanged, this, &ChessConnector::onOnlineRatingChanged);
 		connect(_onlineClient, &OnlineClient::opponentGone, this, &ChessConnector::onOnlineOpponentGone);
 		connect(_onlineClient, &OnlineClient::clockStarted, this, &ChessConnector::onOnlineClockStarted);
 		connect(_onlineClient, &OnlineClient::gameConnectionChanged, this, &ChessConnector::onOnlineConnectionChanged);

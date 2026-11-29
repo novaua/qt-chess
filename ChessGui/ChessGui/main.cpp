@@ -398,7 +398,8 @@ static void playOpponentLeftScene(ChessConnector* connector, OnlineClient* liche
 }
 
 // Scene "lichess-result" (LI-14): a rated Rapid game on Lichess, the opponent (FM Friend, Black) resigned after
-// 3. Bc4 Nf6: its result card has Analyse (when an engine is found), as a local game's, and the game is kept.
+// 3. Bc4 Nf6: its result card has Analyse (when an engine is found), as a local game's, and the game is kept;
+// LI-20: Lichess's rating change has come, "Rating 1531 +8" under the result.
 // "lichess-new-opponent" (LI-16): the same game paired by Quick pairing: New opponent in New game's place.
 static void playLichessResultScene(ChessConnector* connector, OnlineClient* lichess, const QString& scene)
 {
@@ -413,6 +414,9 @@ static void playLichessResultScene(ChessConnector* connector, OnlineClient* lich
 	QObject::connect(connector, &ChessConnector::boardIdle, lichess, [=]() {
 		lichess->handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5 g1f3 b8c6 f1c4 g8f6",
 			"wtime":431000,"btime":398000,"winc":5000,"binc":5000,"status":"resign","winner":"white"})");
+		lichess->handleGameExport(QStringLiteral("result1"), R"({"id":"result1","rated":true,"players":{
+			"white":{"user":{"name":"TesterChess"},"rating":1523,"ratingDiff":8},
+			"black":{"user":{"name":"Friend","title":"FM"},"rating":2105,"ratingDiff":-8}}})");
 		emit connector->screenshotSceneReady();
 	}, Qt::SingleShotConnection);
 }

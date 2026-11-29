@@ -86,6 +86,8 @@ void AppServices::start()
 				client->refreshOngoingGames(); // that game is no longer ongoing
 			});
 		});
+		// LI-20: the server has computed a rated game's rating changes: the profile's ratings now are current.
+		QObject::connect(client, &OnlineClient::gameRatingChanged, client, [client]() { client->refreshAccount(); });
 	}
 }
 

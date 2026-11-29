@@ -269,6 +269,13 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 			qWarning() << "FakeLichess: no WebP plugin: the flair can't be made";
 		return FakeLichess::bytes(socket, webp, "image/webp");
 	}
+	// LI-20: /game/export/<id> (JSON): a finished game's players and their rating changes.
+	if (get && parts.size() == 3 && parts[0] == QLatin1String("game") && parts[1] == QLatin1String("export")) {
+		auto game = _games.find(parts[2]);
+		if (game == _games.end())
+			return FakeLichess::answer(socket, 404, "Not Found");
+		return FakeLichess::json(socket, gameExport(*game));
+	}
 	// /api/board/game/stream/<id>
 	if (get && parts.size() == 5 && parts[1] == QLatin1String("board") && parts[3] == QLatin1String("stream"))
 		return openGameStream(socket, parts[4]);
@@ -406,7 +413,7 @@ QByteArray FakeLichessServer::gameFull(const Game& game) const
 		{ "type", "gameFull" },
 		{ "id", game.id },
 		{ "createdAt", 1795176000000LL }, // 2026-11-20 12:00 UTC: a kept game's startedAt (LI-14)
-		{ "rated", game.rated },
+		{ "rated", game.rated || _ratingChanges.contains(game.id) },
 		{ "variant", QJsonObject{ { "key", game.variant } } },
 		{ "speed", "rapid" },
 		{ "clock", QJsonObject{ { "initial", game.clockMs }, { "increment", game.incrementMs } } },
@@ -421,6 +428,35 @@ QByteArray FakeLichessServer::gameFull(const Game& game) const
 		full["daysPerTurn"] = game.daysPerTurn;
 	}
 	return compact(full);
+}
+
+void FakeLichessServer::setRatingChange(const QString& gameId, int whiteDiff, int blackDiff, int exportsWithout)
+{
+	_ratingChanges.insert(gameId, RatingChange{ whiteDiff, blackDiff, exportsWithout });
+}
+
+// LI-20: as lichess.org's JSON export: the players with their ratings from before the game, and each one's
+// ratingDiff once a rated game has ended and its changes are computed.
+QByteArray FakeLichessServer::gameExport(const Game& game)
+{
+	QJsonObject white = player(game.whiteName);
+	QJsonObject black = player(game.blackName);
+	const bool ended = game.status != QLatin1String("started");
+	const auto change = _ratingChanges.find(game.id);
+	if (ended && change != _ratingChanges.end()) {
+		if (change->exportsWithout > 0)
+			--change->exportsWithout;
+		else {
+			white.insert("ratingDiff", change->whiteDiff);
+			black.insert("ratingDiff", change->blackDiff);
+		}
+	}
+	return compact(QJsonObject{
+		{ "id", game.id },
+		{ "rated", game.rated || _ratingChanges.contains(game.id) },
+		{ "status", game.status },
+		{ "players", QJsonObject{ { "white", white }, { "black", black } } },
+	});
 }
 
 void FakeLichessServer::setDaysPerTurn(const QString& gameId, int days)

@@ -86,7 +86,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   Lichess's words for a game, shared with the Continue list.
 - `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (in a wide
   window where that gives a bigger board, the cards go `stacked` in a column left of the board, `area.side`); the
-  moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard` over the board; `EvalBar`
+  moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard` over the board (a rated
+  online game's "Rating 1531 +8" once the server told it: `ChessConnector.PlayerRatingChange`, LI-20); `EvalBar`
   and `AnalysisSummary` (the moves panel; "Best was …" in green) for an analysed game; Analyse on the result card
   and in More. A Lichess game from Quick pairing (`ChessConnector.CanSeekAgain`, LI-16) has **New opponent** in
   New game's place, on the result card and in the moves panel (`ChessConnector.newOpponent()`; busy "Looking for

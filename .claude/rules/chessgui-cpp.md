@@ -45,6 +45,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   avatar is their flair (`AvatarProvider::setOpponentOnline`), else the standard `online-player.png` (a pawn
   before a globe, `scripts/make_icons.py avatar`; never in the picker's `avatarNames()`; `opponentFallbackUrl`
   under a flair that loads or fails); the player's own flair, `PlayerFlair`, shows small after the name.
+  `PlayerRatingChange` (LI-20): `{ rating, diff }` once `OnlineClient::gameRatingChanged` came for the game on
+  the board (`onOnlineRatingChanged`, which also writes both changes into its kept record), else `{}`.
 - **Starting on Lichess:** `onLichessGameStarted` starts from the game's variant and start FEN or refuses it
   (`gameStartFailed`); `startOnlineGame(…, joinedMoves)` puts a joined game's moves on the board before the page
   opens.
@@ -102,7 +104,9 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     kept twice), and `OnlineGameInfo` (the JSON's `online` object: the server's id and name and the game's page,
     stored so it needs no plugin (LI-18 step 4), its id there, rated there, speed, days per move, both players as
     `gameFull` gave them, `OnlinePlayer::toJson`). A record of LI-14's `kind: "lichess"` is read as one on
-    lichess.org (`OnlineGameInfo::fromOldLichessJson`). Never rated, continued (`continueGame`) or Played from
+    lichess.org (`OnlineGameInfo::fromOldLichessJson`). A rated game's rating changes come after its end
+    (LI-20, `setRatingDiffs`: the record written again) and its PGN tags them (`WhiteRatingDiff`,
+    `BlackRatingDiff`). Never rated, continued (`continueGame`) or Played from
     here (`startFrom`); one cap with the local games; statistics rebuilt count it under its server's id; its PGN
     has Site (its page), the server's names, the Event as lichess.org's, both Elo and the clock. QML: `server`,
     `serverName`, `gameUrl`, `gameHost`, `onlineRated`, `onlineSpeed`, `onlineDays`. `ChessConnector::keepOnlineGame` writes it when the
