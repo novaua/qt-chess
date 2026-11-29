@@ -68,8 +68,6 @@ steps 2–4 on Lichess (one account per server on the Profile page).
 | LI-01B Crazyhouse, CE-01 rules | The roadmap's "Variants" step. |
 | BL-06 engine selection, BL-22 broadcast, TSK-13 | Not in the roadmap. |
 | BL-12 smaller deployment | Frozen by the owner. |
-| BL-04 E.14 (touch) | Kept for a touch screen (Android later). BL-04 can close without it, if the owner agrees. |
-| BL-07 | An umbrella with nothing left of its own (its chat is LI-08): close it? |
 | LI-19, BL-30, BL-28 | Low; any time. |
 
 ## 5. The 12-month roadmap against the app
@@ -94,10 +92,17 @@ before most of the rest. After the release, the next steps would be: chat (LI-08
 then rookrelay for Bullet and Blitz. Puzzles, TV, the explorer, Arena and Studies get tickets only when the
 owner picks them.
 
+Closed on 2026-11-29 by the owner: BL-07 (an umbrella with nothing of its own left) and BL-04 without E.14
+(touch, for the Android port).
+
 ## 6. To decide (the owner)
+
+Decisions 1 and 2 wait until the owner says it is time to prepare the release; until then the work goes on as
+before (LI-20, LI-18 step 5).
 
 1. **Release before LI-18 step 5** (*recommended*): v0.2.0 on Lichess only, then rookrelay. Or finish step 5
    first, if a public rookrelay server will be up at the release.
 2. **The version**: v0.2.0 (*recommended*), or v1.0.0 for the first public one.
-3. **Right-click arrows and circles** after the release (*recommended*), or in it.
-4. **Close BL-07** (nothing of its own left), and **BL-04** without E.14 (touch).
+3. **Right-click arrows and circles** after the release (*recommended*). The owner (2026-11-29): likely yes,
+   after looking at how lichess.org's work.
+4. ~~Close BL-07, and BL-04 without E.14~~: done (§4).
