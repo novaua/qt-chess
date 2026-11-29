@@ -91,4 +91,33 @@ TestCase {
         compare(UserManager.users[0].name, "Tester")
         app.waitForPage("login")
     }
+
+    // LI-18 step 4: the Profile page's Online accounts, one row per server (here Lichess's): linked, the
+    // name and the ratings from /api/account; Disconnect… asks, naming the server, and the row offers Link.
+    function test_6_onlineAccounts() {
+        app.pickProfile("Tester")
+        TestRun.linkLichess(FakeLichess.username)
+        tryVerify(() => UserManager.currentAccount.connected, 3000, "the profile is linked")
+        compare(UserManager.currentAccount.server, "lichess")
+        app.chooseFromMenu("accountButton", "profileItem")
+        app.waitForPage("profile")
+        verify(app.item("onlineAccounts").visible)
+        const row = app.item("account-lichess")
+        tryVerify(() => row.account.connected && row.account.username === FakeLichess.username, 3000, "Lichess's row, linked")
+        tryVerify(() => row.account.ratings.rapid !== undefined, 3000, "the ratings from /api/account")
+        verify(!app.item("link-lichess").visible, "no Link while linked")
+
+        app.scrollIntoView("disconnect-lichess")
+        app.click("disconnect-lichess")
+        const confirm = app.item("disconnectAccountConfirm")
+        tryVerify(() => confirm.opened, 3000, "the disconnect confirm")
+        compare(confirm.title, "Disconnect Lichess?")
+        app.clickIn("disconnectAccountConfirm", "acceptButton")
+        app.waitClosed(confirm)
+        tryVerify(() => !UserManager.currentAccount.linked, 3000, "the account gone")
+        compare(UserManager.accounts.length, 0)
+        verify(app.item("link-lichess").visible, "Link again")
+        keyClick(Qt.Key_Escape)   // Back
+        app.waitForPage("home")
+    }
 }

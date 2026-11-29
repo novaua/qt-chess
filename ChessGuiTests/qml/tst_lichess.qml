@@ -36,9 +36,9 @@ TestCase {
 
     // Linked: the account and its rating, the ongoing games asked for, the event stream open.
     function test_01_linked() {
-        tryCompare(UserManager, "lichessConnected", true, 3000)
-        tryVerify(() => UserManager.lichessRatings.rapid !== undefined, 3000, "the rapid rating from /api/account")
-        compare(UserManager.lichessRatings.rapid.rating, 1650)
+        tryVerify(() => UserManager.currentAccount.connected, 3000, "the profile is linked")
+        tryVerify(() => UserManager.currentAccount.ratings.rapid !== undefined, 3000, "the rapid rating from /api/account")
+        compare(UserManager.currentAccount.ratings.rapid.rating, 1650)
         waitRequest("GET /api/account/playing?nb=50")
         tryCompare(FakeLichess, "eventStreamOpen", true, 3000, "the event stream")
         verify(!bar().visible, "no challenge yet")
@@ -183,7 +183,7 @@ TestCase {
         verify(ChessConnector.GameResult !== "", "a result: " + ChessConnector.GameResult)
 
         const kept = GameLibrary.game("lichess-game0001")
-        compare(kept.kind, "lichess")
+        compare(kept.kind, "online")
         verify(kept.finished)
         compare(kept.result, "0-1")
         compare(kept.opponentName, "FriendlyRival")
@@ -257,7 +257,7 @@ TestCase {
         app.waitClosed(dialog)
         compare(FakeLichess.status("game0002"), "resign")
         // LI-14: the resignation's result came before the page was left: kept, lost.
-        compare(GameLibrary.game("lichess-game0002").kind, "lichess")
+        compare(GameLibrary.game("lichess-game0002").kind, "online")
         compare(GameLibrary.game("lichess-game0002").result, "1-0")
         compare(GameLibrary.game("lichess-game0002").plyCount, 4)
     }
@@ -642,7 +642,7 @@ TestCase {
         ChessConnector.setBoardSettled(true)
         tryCompare(ChessConnector, "MoveCount", 4, 3000, "the held move played")
         tryVerify(() => GameLibrary.game("lichess-game0018").plyCount === 4, 3000, "the record completed")
-        compare(GameLibrary.game("lichess-game0018").lichessDays, 3, "a correspondence game")
+        compare(GameLibrary.game("lichess-game0018").onlineDays, 3, "a correspondence game")
         app.leaveToHome()
     }
 

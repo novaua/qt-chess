@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import ChessPlusPlus
 import "games.js" as Games
 
-// The active profile: name and avatar (applied right away), the linked Lichess account, the
+// The active profile: name and avatar (applied right away), the linked online accounts (one per server), the
 // statistics per opponent, and export / delete. Pushed over Home or the game; Back pops it.
 Page {
     id: page
@@ -14,16 +14,7 @@ Page {
     signal backRequested()
     signal exportRequested(string userId)
     signal deleteRequested(string userId)
-    signal disconnectLichessRequested()
-
-    property string _linkError
-    property bool   _showToken: false
-
-    Connections {
-        target: UserManager
-        function onLichessLinkFailed(error) { page._linkError = error }
-        function onLichessChanged() { if (UserManager.lichessConnected) page._linkError = "" }
-    }
+    signal disconnectAccountRequested(string serverId, string serverName, string username)
 
     function _levelName(level) {
         var levels = ChessConnector.Levels
@@ -34,7 +25,7 @@ Page {
         switch (row.kind) {
         case "computer": return "Robot · " + _levelName(row.level)
         case "guest":    return "Guest"
-        case "lichess":  return "Lichess games"
+        case "online":   return row.name + " games"   // a server's: "Lichess games"
         case "earlier":  return "Two players, before results were kept"
         default:         return row.name
         }
@@ -111,178 +102,24 @@ Page {
                 }
             }
 
-            // ── Lichess ── (LI-18: only with its plugin; the profile keeps the account either way)
+            // ── Online accounts ── (LI-18: one row per server whose plugin is there; an account of a server
+            // without its plugin stays in the profile, unshown)
             SectionCard {
-                objectName: "lichessSection"
+                objectName: "onlineAccounts"
                 visible: Online.available
-                title: "Lichess account"
-                subtitle: UserManager.lichessConnected || UserManager.lichessNeedsReconnect ? ""
-                          : "Link your Lichess account to play online. The app can then create challenges and play your moves."
+                title: "Online accounts"
                 Layout.fillWidth: true
 
-                // Expired or imported: the account is known, but this PC has no working sign-in.
-                InfoBar {
-                    visible: UserManager.lichessNeedsReconnect && !UserManager.lichessLinking
-                    closable: false
-                    severity: "caution"
-                    text: "Lichess sign-in expired for " + UserManager.lichessUsername + "."
-                    Layout.fillWidth: true
-                    Button {
-                        text: "Reconnect"
-                        highlighted: true
-                        onClicked: { page._linkError = ""; UserManager.linkLichess() }
-                    }
-                }
-
-                // Linked: who, ratings, links.
-                RowLayout {
-                    visible: UserManager.lichessConnected
-                    spacing: Theme.s2
-                    Layout.fillWidth: true
-                    IconImage {
-                        source: Theme.icon("globe")
-                        sourceSize.width: Theme.iconSize; sourceSize.height: Theme.iconSize
-                        color: Theme.accent
-                    }
-                    Label {
-                        text: UserManager.lichessUsername
-                        font: Theme.bodyStrong
+                Repeater {
+                    model: Online.providers
+                    delegate: OnlineAccount {
+                        required property var modelData
+                        objectName: "account-" + modelData.id
+                        server: Online.client(modelData.id).server
+                        ratingPools: page._ratingPools
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
-                    Label {
-                        text: "Connected"
-                        color: Theme.success
-                        font: Theme.caption
-                    }
-                }
-                Flow {
-                    visible: UserManager.lichessConnected || UserManager.lichessNeedsReconnect
-                    spacing: Theme.s2
-                    Layout.fillWidth: true
-
-                    Repeater {
-                        model: page._ratingPools.filter(p => UserManager.lichessRatings[p.key] !== undefined)
-                        delegate: Rectangle {
-                            required property var modelData
-                            readonly property var perf: UserManager.lichessRatings[modelData.key]
-                            width: 112; height: 56
-                            radius: Theme.radiusCard
-                            color: Theme.layerBg
-                            border.color: Theme.cardStroke
-                            Accessible.name: modelData.name + " rating " + perf.rating
-                            Column {
-                                anchors.centerIn: parent
-                                Label {
-                                    text: perf.rating + (perf.prov ? "?" : "")
-                                    font: Theme.subtitle
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                }
-                                Label {
-                                    text: modelData.name
-                                    font: Theme.caption
-                                    color: Theme.textSecondary
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                }
-                            }
-                        }
-                    }
-                }
-                Label {
-                    visible: UserManager.lichessConnected && Object.keys(UserManager.lichessRatings).length === 0
-                    text: "No rated games yet."
-                    font: Theme.caption
-                    color: Theme.textSecondary
-                }
-                RowLayout {
-                    visible: UserManager.lichessConnected || UserManager.lichessNeedsReconnect
-                    spacing: Theme.s2
-                    Button {
-                        text: "Open profile on lichess.org"
-                        icon.source: Theme.icon("link")
-                        flat: true
-                        onClicked: Qt.openUrlExternally("https://lichess.org/@/" + UserManager.lichessUsername)
-                    }
-                    Button {
-                        text: "Disconnect…"
-                        icon.source: Theme.icon("sign-out")
-                        flat: true
-                        enabled: !UserManager.lichessLinking
-                        onClicked: page.disconnectLichessRequested()
-                    }
-                }
-
-                // Not linked: OAuth, or a personal API token behind Advanced.
-                Button {
-                    visible: !UserManager.lichessConnected && !UserManager.lichessNeedsReconnect
-                    text: UserManager.lichessLinking ? "Waiting for the browser…" : "Link Lichess account"
-                    icon.source: Theme.icon("globe")
-                    highlighted: true
-                    enabled: !UserManager.lichessLinking
-                    onClicked: { page._linkError = ""; UserManager.linkLichess() }
-                }
-
-                // Waiting for the browser, with Cancel (BL-08).
-                RowLayout {
-                    visible: UserManager.lichessLinking
-                    spacing: Theme.s2
-                    Layout.fillWidth: true
-                    BusyIndicator {
-                        running: UserManager.lichessLinking
-                        Layout.preferredWidth: 20; Layout.preferredHeight: 20
-                    }
-                    Label {
-                        text: "Sign in on lichess.org and allow Chess++ to play for you. Didn't see a browser tab? Cancel and try again."
-                        font: Theme.caption
-                        color: Theme.textSecondary
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                    }
-                    Button {
-                        text: "Cancel"
-                        onClicked: UserManager.cancelLichessLink()
-                    }
-                }
-
-                Label {
-                    visible: page._linkError !== "" && !UserManager.lichessLinking
-                    text: "Couldn't link the account: " + page._linkError
-                    color: Theme.critical
-                    font: Theme.caption
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-
-                ColumnLayout {
-                    visible: !UserManager.lichessConnected && !UserManager.lichessLinking
-                    spacing: Theme.s2
-                    Layout.fillWidth: true
-
-                    Button {
-                        text: "Advanced: use an API token"
-                        icon.source: Theme.icon(page._showToken ? "prev" : "next")
-                        flat: true
-                        onClicked: page._showToken = !page._showToken
-                    }
-                    RowLayout {
-                        visible: page._showToken
-                        spacing: Theme.s2
-                        Layout.fillWidth: true
-                        TextField {
-                            id: tokenField
-                            placeholderText: "Personal API token (scopes board:play, challenge:write)"
-                            echoMode: TextInput.Password
-                            Layout.fillWidth: true
-                        }
-                        Button {
-                            text: "Link"
-                            enabled: tokenField.text.trim() !== ""
-                            onClicked: {
-                                page._linkError = ""
-                                UserManager.linkLichessToken(tokenField.text)
-                                tokenField.text = ""
-                            }
-                        }
+                        onDisconnectRequested: (serverId, serverName, username) =>
+                            page.disconnectAccountRequested(serverId, serverName, username)
                     }
                 }
             }
@@ -371,7 +208,7 @@ Page {
             SectionCard {
                 title: "Profile data"
                 subtitle: "An export is one file with this profile, its statistics and games, for another PC or "
-                          + "as a backup. It never contains your Lichess sign-in."
+                          + "as a backup. It never contains your online sign-ins."
                 Layout.fillWidth: true
 
                 RowLayout {

@@ -72,7 +72,7 @@ FakeUci, ChessTests → ChessCore;   ChessQtTests, ChessGuiTests → all five ab
   1. Anything that reads or changes the game — including flows that combine the game with users or Lichess (start a local or online game, game end, rematch, switch user during a game) — goes through `ChessConnector`, as **one call per user action**. QML never strings game steps together itself, and never sees `Chess::` types (`Game`, `Board`, engine).
   2. `UserManager` and `Online.current` (the `OnlineClient`) stay separate services. QML may call them directly for non-game work: profiles, login, Lichess account and challenge setup, ratings. Don't forward their API through `ChessConnector`.
   3. Expose QML-visible services as typed singletons (`qmlRegisterSingletonInstance`), not context properties: `ChessConnector`, `UserManager`, `Online`, `AvatarProvider`, `AppInfo` and `GameLibrary` in module `ChessPlusPlus` (`AppServices`: made, wired and registered there, for `main.cpp` and the UI tests alike). A QML file that uses them has `import ChessPlusPlus`.
-- The Lichess token never reaches QML and is never exported (`UserManager::lichessToken()` is C++ only).
+- An online token never reaches QML or an export; only its server, at its address, gets it (`UserManager::accountToken`).
 - **A new ChessGui source goes into `ChessGuiTests.vcxproj` too** (the link fails without it); the other lists it goes into: `ChessGui/ChessGui/CLAUDE.md`.
 
 ## Tasks and Bugs (`.tasks/`)

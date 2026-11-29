@@ -8,7 +8,7 @@
 // Who the player played: "Robot · Level 3 · Club Player", "GM Magnus (2850)" on Lichess, or the other
 // player's name.
 function title(game, levels) {
-    if (game.kind === "lichess")
+    if (game.kind === "online")
         return (game.opponentTitle ? game.opponentTitle + " " : "") + game.opponentName
                + (game.opponentRating ? " (" + game.opponentRating + ")" : "")
     if (game.kind !== "computer")
@@ -36,9 +36,9 @@ function minutesText(seconds) {
 
 // A kept Lichess game's speed and clock: "Rapid 10+5", "Correspondence · 3 days" (LI-14).
 function lichessClock(game) {
-    const speed = Lichess.speedName(game.lichessSpeed)
-    if (game.lichessDays > 0)
-        return speed + " · " + game.lichessDays + (game.lichessDays === 1 ? " day" : " days")
+    const speed = Lichess.speedName(game.onlineSpeed)
+    if (game.onlineDays > 0)
+        return speed + " · " + game.onlineDays + (game.onlineDays === 1 ? " day" : " days")
     if (game.clockLimitSec > 0 || game.clockIncSec > 0)
         return (speed ? speed + " " : "") + minutesText(game.clockLimitSec) + "+" + game.clockIncSec
     return speed
@@ -50,13 +50,13 @@ function details(game) {
     var parts = []
     if (game.chess960)   // LI-01A: first, so a narrow card still shows it
         parts.push(game.startPosition >= 0 ? "Chess960 #" + game.startPosition : "Chess960")   // -1: its start can't be read
-    if (game.kind === "lichess") {
+    if (game.kind === "online") {
         const clock = lichessClock(game)
         if (clock !== "")
             parts.push(clock)
-        parts.push(game.lichessRated ? "Rated" : "Casual")
+        parts.push(game.onlineRated ? "Rated" : "Casual")
     }
-    parts.push(game.kind === "computer" || game.kind === "lichess" ? "you play " + (game.playerPlaysWhite ? "White" : "Black")
+    parts.push(game.kind === "computer" || game.kind === "online" ? "you play " + (game.playerPlaysWhite ? "White" : "Black")
                                         : (game.playerPlaysWhite ? "White" : "Black") + " vs " + (game.playerPlaysWhite ? "Black" : "White"))
     if (game.forkOfId)   // Play from here: where it began
         parts.push("from move " + moveNumberAfter(game.forkPly))
@@ -75,7 +75,7 @@ function resultWord(game) {
     if (game.result === "1/2-1/2")
         return "Draw"
     const whiteWon = game.result === "1-0"
-    if (game.kind === "computer" || game.kind === "lichess")
+    if (game.kind === "computer" || game.kind === "online")
         return whiteWon === game.playerPlaysWhite ? "You won" : "You lost"
     return whiteWon ? "White won" : "Black won"
 }

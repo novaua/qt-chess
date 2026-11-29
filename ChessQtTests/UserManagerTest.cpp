@@ -45,6 +45,25 @@ namespace UserManagerTests
 		return {};
 	}
 
+	// LI-18 step 4: the profile's Lichess account, linked at lichess.org's address.
+	static const QString kLichessAddress = QStringLiteral("https://lichess.org");
+	static void linkLichess(UserManager& um, const QString& token, const QString& username)
+	{
+		um.saveAccount("lichess", kLichessAddress, token, username);
+	}
+	static QString lichessToken(UserManager& um)
+	{
+		return um.accountToken("lichess", kLichessAddress);
+	}
+	// The active profile's account on that server as QML has it ({} when none).
+	static QVariantMap account(const UserManager& um, const QString& serverId)
+	{
+		for (const auto& a : um.accounts())
+			if (a.toMap().value("server").toString() == serverId)
+				return a.toMap();
+		return {};
+	}
+
 	static QStringList damagedFiles(const QString& dir)
 	{
 		return QDir(dir).entryList({ "users.damaged-*.json" }, QDir::Files);
@@ -90,6 +109,10 @@ namespace UserManagerTests
 		r.opponentName = !opponentName.isEmpty() ? opponentName : kind == QLatin1String("computer") ? QString("Robot") : QString("Guest");
 		r.resultRecorded = resultRecorded;
 		r.moves = { "e2e4", "e7e5" };
+		if (kind == QLatin1String("online")) { // a Lichess game: id "lichess-<its id>"
+			const QString gameId = id.section('-', 1);
+			r.online = OnlineGameInfo("lichess", "Lichess", "https://lichess.org/" + gameId, gameId, false, "rapid", 0, {}, {});
+		}
 		writeFile(GameLibrary::gameFilePathOf(userId, id), GameLibrary::gameFileContent(r));
 	}
 
@@ -241,7 +264,7 @@ namespace UserManagerTests
 			keepGame(alice, "guest-draw", "local", "1/2-1/2");
 			keepGame(alice, "bob-loss", "local", "0-1", bob, "Bob");
 			keepGame(alice, "not-counted", "computer", "1-0", {}, {}, false);
-			keepGame(alice, "lichess-abcd1234", "lichess", "0-1", {}, "Magnus"); // LI-14: lost on Lichess, kept here
+			keepGame(alice, "lichess-abcd1234", "online", "0-1", {}, "Magnus"); // LI-14: lost on Lichess, kept here
 			addAWinByHand(alice);
 			addAWinByHand(bob);
 			QDir(QFileInfo(UserManager::backupFilePath(1)).absolutePath()).removeRecursively();
@@ -403,8 +426,8 @@ namespace UserManagerTests
 			{
 				UserManager um;
 				um.createUser("A", "cat");
-				um.saveLichessCredentials("token-123", "a_li");
-				Assert::AreEqual(QString("token-123"), um.lichessToken(), L"decrypted on the account that linked it");
+				linkLichess(um, "token-123", "a_li");
+				Assert::AreEqual(QString("token-123"), lichessToken(um), L"decrypted on the account that linked it");
 			}
 			// Another account's encryption: bytes this one can't decrypt.
 			QByteArray users = readFile(UserManager::usersFilePath());
@@ -415,17 +438,17 @@ namespace UserManagerTests
 			writeFile(UserManager::usersFilePath(), users);
 
 			UserManager um;
-			Assert::IsTrue(um.lichessConnected(), L"still says linked until the token is read");
-			QSignalSpy changed(&um, &UserManager::lichessChanged);
-			Assert::IsTrue(um.lichessToken().isEmpty());
-			Assert::IsFalse(um.lichessConnected());
-			Assert::IsTrue(um.lichessNeedsReconnect(), L"reconnect in your profile");
-			Assert::AreEqual(QString("a_li"), um.lichessUsername(), L"the account it was linked to is kept");
+			Assert::IsTrue(um.accountConnected("lichess"), L"still says linked until the token is read");
+			QSignalSpy changed(&um, &UserManager::accountsChanged);
+			Assert::IsTrue(lichessToken(um).isEmpty());
+			Assert::IsFalse(um.accountConnected("lichess"));
+			Assert::IsTrue(account(um, "lichess").value("needsReconnect").toBool(), L"reconnect in your profile");
+			Assert::AreEqual(QString("a_li"), um.accountUsername("lichess"), L"the account it was linked to is kept");
 			Assert::AreEqual(0, (int)changed.count(), L"not told inside the call that asked (review of #187-#190)");
 			QCoreApplication::processEvents();
 			Assert::AreEqual(1, (int)changed.count(), L"told once that call is done");
 			Assert::IsTrue(readFile(UserManager::usersFilePath()).contains("\"lichessExpired\": true"), L"and written");
-			Assert::IsTrue(um.lichessToken().isEmpty(), L"asked again: still nothing, no second change");
+			Assert::IsTrue(lichessToken(um).isEmpty(), L"asked again: still nothing, no second change");
 			QCoreApplication::processEvents();
 			Assert::AreEqual(1, (int)changed.count());
 		}
@@ -435,19 +458,19 @@ namespace UserManagerTests
 			{
 				UserManager um;
 				um.createUser("A", "cat");
-				um.saveLichessCredentials("token", "a_li");
+				linkLichess(um, "token", "a_li");
 				um.createUser("B", "fox");   // active: B
 			}
 			UserManager um;                  // backup 1: A (linked) and B, B active
 			const QString a = idOf(um, "A");
 			um.login(a);
-			um.clearLichessToken();          // signed out of Lichess since the backup
+			um.unlinkAccount("lichess");          // signed out of Lichess since the backup
 			um.recordResult(a, 1, UserManager::computerKey(3), "Robot");
 
 			Assert::IsTrue(um.restoreBackup(1));
 			Assert::AreEqual(a, um.activeUserId(), L"A stays logged in, not the backup's B");
 			Assert::AreEqual(0, um.gamesPlayed(), L"statistics from the backup");
-			Assert::IsFalse(um.lichessConnected(), L"the removed sign-in doesn't come back");
+			Assert::IsFalse(um.accountConnected("lichess"), L"the removed sign-in doesn't come back");
 
 			const QVariantList list = um.backups();
 			Assert::AreEqual(2, (int)list.size());
@@ -557,6 +580,114 @@ namespace UserManagerTests
 			Assert::AreEqual(qint64(62000), info.blackMs);
 		}
 
+		// ── Online accounts (LI-18 step 4) ──────────────────────────────────
+
+		// A users.json from before LI-18 step 4: the Lichess sign-in in the profile's own fields becomes its
+		// Lichess account, at lichess.org; written back as "accounts", and (for one release) as the old
+		// fields too, so an older Chess++ still finds it.
+		TEST_METHOD(Accounts_OldLichessFields_Migrated_AndStillWritten)
+		{
+			QString encrypted;
+			{
+				UserManager um;
+				um.createUser("A", "cat");
+				linkLichess(um, "token-123", "a_li");
+				um.setAccountState("lichess", "a_li", { { "blitz", QVariantMap{ { "rating", 1500 } } } });
+				encrypted = um.accountTokenEncrypted("lichess");
+			}
+			// The file as the version before wrote it: no "accounts".
+			QJsonObject root = QJsonDocument::fromJson(readFile(UserManager::usersFilePath())).object();
+			QJsonArray users = root["users"].toArray();
+			QJsonObject a = users[0].toObject();
+			a.remove("accounts");
+			users[0] = a;
+			root["users"] = users;
+			writeFile(UserManager::usersFilePath(), QJsonDocument(root).toJson());
+
+			UserManager um;
+			Assert::IsTrue(um.accountConnected("lichess"));
+			Assert::AreEqual(QString("a_li"), um.accountUsername("lichess"));
+			Assert::AreEqual(QString("token-123"), lichessToken(um), L"its token, at lichess.org's address");
+			const QVariantMap lichess = account(um, "lichess");
+			Assert::AreEqual(kLichessAddress, lichess.value("address").toString());
+			Assert::AreEqual(1500, lichess.value("ratings").toMap().value("blitz").toMap().value("rating").toInt());
+
+			um.updateProfile("A2", "cat"); // written
+			const QJsonObject user = QJsonDocument::fromJson(readFile(UserManager::usersFilePath())).object()["users"].toArray()[0].toObject();
+			const QJsonArray accounts = user["accounts"].toArray();
+			Assert::AreEqual(1, (int)accounts.size());
+			Assert::AreEqual(QString("lichess"), accounts[0].toObject()["server"].toString());
+			Assert::AreEqual(encrypted, accounts[0].toObject()["token"].toString());
+			Assert::AreEqual(encrypted, user["lichessToken"].toString(), L"the old fields too, for one release");
+			Assert::AreEqual(QString("a_li"), user["lichessUsername"].toString());
+		}
+
+		// A token goes only to the server that issued it: to the address it was linked at, never another
+		// server's, nor the same server at another address.
+		TEST_METHOD(Accounts_TokenOnlyForItsServerAndAddress)
+		{
+			UserManager um;
+			um.createUser("A", "cat");
+			linkLichess(um, "lichess-token", "a_li");
+			um.saveAccount("other", "http://127.0.0.1:3000", "other-token", "a_other", "guest");
+
+			Assert::AreEqual(QString("lichess-token"), um.accountToken("lichess", kLichessAddress));
+			Assert::AreEqual(QString("other-token"), um.accountToken("other", "http://127.0.0.1:3000"));
+			Assert::IsTrue(um.accountToken("lichess", "http://127.0.0.1:3000").isEmpty(), L"another address");
+			Assert::IsTrue(um.accountToken("other", kLichessAddress).isEmpty(), L"another address");
+			Assert::IsTrue(um.accountToken("third", kLichessAddress).isEmpty(), L"no account there");
+			Assert::AreEqual(2, (int)um.accounts().size());
+			Assert::AreEqual(QString("guest"), account(um, "other").value("kind").toString());
+
+			// One account per server: linking again replaces it (another account: its ratings go).
+			um.setAccountState("lichess", "a_li", { { "blitz", QVariantMap{ { "rating", 1500 } } } });
+			linkLichess(um, "new-token", "b_li");
+			Assert::AreEqual(2, (int)um.accounts().size());
+			Assert::AreEqual(QString("b_li"), um.accountUsername("lichess"));
+			Assert::IsTrue(account(um, "lichess").value("ratings").toMap().isEmpty());
+
+			// A 401 on one server leaves the other alone; unlinking one too.
+			um.setAccountExpired("other");
+			Assert::IsFalse(um.accountConnected("other"));
+			Assert::IsTrue(account(um, "other").value("needsReconnect").toBool());
+			Assert::IsTrue(um.accountConnected("lichess"));
+			um.unlinkAccount("lichess");
+			Assert::IsFalse(um.accountConnected("lichess"));
+			Assert::AreEqual(1, (int)um.accounts().size());
+		}
+
+		// The account of the server the app plays on (Online.current's), every field there without one.
+		TEST_METHOD(Accounts_CurrentAccount_FollowsTheServer)
+		{
+			UserManager um;
+			um.createUser("A", "cat");
+			linkLichess(um, "token", "a_li");
+			Assert::IsFalse(um.currentAccount().value("linked").toBool(), L"no server yet");
+			QSignalSpy changed(&um, &UserManager::accountsChanged);
+			um.setCurrentServer("lichess");
+			Assert::AreEqual(1, (int)changed.count());
+			Assert::IsTrue(um.currentAccount().value("connected").toBool());
+			Assert::AreEqual(QString("a_li"), um.currentAccount().value("username").toString());
+			um.setCurrentServer("other");
+			const QVariantMap none = um.currentAccount();
+			Assert::IsFalse(none.value("linked").toBool());
+			Assert::IsFalse(none.value("connected").toBool());
+			Assert::IsFalse(none.value("needsReconnect").toBool());
+			Assert::IsTrue(none.contains("ratings"));
+		}
+
+		// No server to sign in to (its plugin isn't there): linking fails, said, and nothing waits.
+		TEST_METHOD(Accounts_LinkWithoutTheServer_Fails)
+		{
+			UserManager um;
+			um.createUser("A", "cat");
+			QSignalSpy failed(&um, &UserManager::linkFailed);
+			um.linkAccount("lichess", "browser");
+			Assert::AreEqual(1, (int)failed.count());
+			Assert::AreEqual(QString("lichess"), failed.first().at(0).toString());
+			Assert::IsTrue(um.linkingServer().isEmpty());
+		}
+
 		// ── Export / import ─────────────────────────────────────────────────
 
 		TEST_METHOD(Export_HasProfileAndSaves_NeverTheToken)
@@ -564,16 +695,20 @@ namespace UserManagerTests
 			UserManager um;
 			um.createUser("Alice", "girl");
 			const QString alice = um.activeUserId();
-			um.saveLichessCredentials("secret-token-123", "alice_li");
+			linkLichess(um, "secret-token-123", "alice_li");
 			writeFile(AppConfig::autoSaveFilePath(alice), "autosave-bytes");
 			const QString file = _dir->path() + "/Alice.chessprofile";
 
 			Assert::AreEqual(QString(), um.exportProfile(alice, QUrl::fromLocalFile(file)));
 			const QByteArray text = readFile(file);
 			Assert::IsFalse(text.contains("lichessToken"), L"no token field");
-			Assert::IsFalse(text.contains(um.lichessTokenEncrypted().toUtf8()), L"no encrypted token");
+			Assert::IsFalse(text.contains("\"token\""), L"no account's token field");
+			Assert::IsFalse(text.contains(um.accountTokenEncrypted("lichess").toUtf8()), L"no encrypted token");
 			const QJsonObject root = QJsonDocument::fromJson(text).object();
 			Assert::AreEqual(QString("alice_li"), root["profile"].toObject()["lichessUsername"].toString());
+			const QJsonObject exported = root["profile"].toObject()["accounts"].toArray()[0].toObject();
+			Assert::AreEqual(QString("alice_li"), exported["username"].toString(), L"the account, without its token");
+			Assert::AreEqual(QString("lichess"), exported["server"].toString());
 			Assert::IsTrue(QByteArray::fromBase64(root["files"].toObject()["chess.autosave"].toString().toLatin1())
 				== "autosave-bytes");
 		}
@@ -585,7 +720,7 @@ namespace UserManagerTests
 			{
 				UserManager um;
 				um.createUser("Alice", "girl");
-				um.saveLichessCredentials("token", "alice_li");
+				linkLichess(um, "token", "alice_li");
 				um.recordResult(um.activeUserId(), 1, "guest", "Guest");
 				writeFile(AppConfig::savedGameFilePath(um.activeUserId()), "saved-bytes");
 				Assert::AreEqual(QString(), um.exportProfile(um.activeUserId(), QUrl::fromLocalFile(file)));
@@ -604,8 +739,8 @@ namespace UserManagerTests
 			const QString id = idOf(um, "Alice");
 			um.login(id);
 			Assert::AreEqual(1, um.gamesPlayed());
-			Assert::IsFalse(um.lichessConnected());
-			Assert::IsTrue(um.lichessNeedsReconnect());
+			Assert::IsFalse(um.accountConnected("lichess"));
+			Assert::IsTrue(account(um, "lichess").value("needsReconnect").toBool());
 			Assert::IsTrue(readFile(AppConfig::savedGameFilePath(id)) == "saved-bytes");
 		}
 

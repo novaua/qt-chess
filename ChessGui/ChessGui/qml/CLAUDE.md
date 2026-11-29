@@ -10,7 +10,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - Online play is `Online.current` (LI-18: the `OnlineClient` of the first server plugin), **null without a
   plugin**: what is always there (the window, Home, the command bars, the game page, the Continue list) reads it
   with `?.` and `??`, and hides online play by `Online.available` (Home's `onlineCard`, Welcome's
-  `continueWithLichess`, the profile's `lichessSection`); the Online page and its parts are reached only with it.
+  `continueWithLichess`, the profile's `onlineAccounts`); the Online page and its parts are reached only with it.
+- The profile's account on the server the app plays on is `UserManager.currentAccount` (`connected`,
+  `needsReconnect`, `username`, `ratings`; every field there without one), not a server's own fields.
 - Pages ask for the app's dialogs through signals; `ChessGame.qml` and its parts (`ProfileFiles`, …) own them and
   the window's InfoBars. A page's own confirm or note stays in it (`GamesPage`'s Delete and `SettingsPage`'s
   "Games kept" `ConfirmDialog`; the InfoBars of `MovesPanel`, `OnlinePage`, `ProfilePage`). A page with a dialog
@@ -68,9 +70,10 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `ContinueGamesPage.qml` — every unfinished game: the kept local games first as `GameCard`s
   (`GameLibrary.unfinishedGames`), then the Lichess ones as `OngoingGameCard`s.
 - `GamesPage.qml` — the games library, objectName `library`: every kept game as a `GameCard`, Open (a replay) or
-  Continue, Export PGN, Delete; the filters All · vs Robot · Two players · Lichess · Unfinished. A kept Lichess game
-  (LI-14) is only opened: its card's menu (a right click, the Menu key) has Open on lichess.org, Open the analysis
-  on lichess.org and Copy link, as `OngoingGameCard`'s. `games.js`: the words for a kept game (a Lichess one:
+  Continue, Export PGN, Delete; the filters All · vs Robot · Two players · Lichess (the server's name when only one
+  is named, else "Online": `kind === "online"`) · Unfinished. A kept online game (LI-14) is only opened: its card's
+  menu (a right click, the Menu key) has Open on <its host>, Open the analysis there and Copy link, as
+  `OngoingGameCard`'s. `games.js`: the words for a kept game (a Lichess one:
   "GM Magnus (2850)", "Rapid 10+5 · Rated · you play White · …"), shared with Home and the Continue list.
 - `OnlinePage.qml` — pushed by "Play online" (`onlineCard`): the challenges to the player with Accept and
   Decline… with Lichess's reasons; Quick pairing (`QuickPairingGrid`, lichess.org's tiles: Rapid and Classical
@@ -90,7 +93,10 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   an opponent…" while `Online.current.seeking`; the page stays until the seek's game replaces it; Ctrl+N too). The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
   (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`.
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
-  the settings.
+  the settings. The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
+  server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
+  ratings, its public page from `server.profileUrl`, Disconnect… → the window's `disconnectAccountConfirm`), its
+  sign-in expired (Reconnect), or Link in the browser / with a token (`server.tokenHint`).
 
 ## The board
 - `ChessBoard.qml` — one geometry for all layers (`squareX/Y`, `squareAt`, a1 bottom left; turned for Black by

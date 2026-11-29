@@ -9,7 +9,7 @@ class OnlineServer;
 // class implements this and declares
 //   Q_PLUGIN_METADATA(IID OnlineProviderPlugin_iid FILE "<server>.json")
 //   Q_INTERFACES(OnlineProviderPlugin)
-// Its JSON: { "id": "lichess", "name": "Lichess", "order": 10, "coreVersion": 1 }. OnlineHub reads it before it
+// Its JSON: { "id": "lichess", "name": "Lichess", "order": 10, "coreVersion": 2 }. OnlineHub reads it before it
 // loads the DLL, and skips a plugin of another coreVersion (OnlineHub::CoreVersion) or a second one of an id.
 class OnlineProviderPlugin
 {

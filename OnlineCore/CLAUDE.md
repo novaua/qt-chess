@@ -10,18 +10,21 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 
 ## Files
 - `OnlineClient` — an account on one server: everything below; most of its contract is in the header's comments.
-  Made with its server (`std::shared_ptr<OnlineServer>`): its addresses (`setBaseUrl` / `setAssetBaseUrl` only
+  Made with its server (`std::shared_ptr<OnlineServer>`; QML: `client.server`): its addresses (`setBaseUrl` / `setAssetBaseUrl` only
   for the tests' fakes), `canPlay` / `playsVariant` (a challenge's or ongoing game's `canPlayHere`), the links
   (`gameIdFromUrl`, `colorFromUrl`), and its name in the messages ("Lichess didn't answer", "Lichess sign-in
   expired": `noAnswerMessage()`, `signInExpiredMessage()`). Its comments name Lichess where the Board API's
   behaviour is Lichess's.
 - `OnlineStream` — one ndjson GET that stays open (the game stream, the event stream) with a silence watchdog;
   its owner gives it the server's "didn't answer" (`setNoAnswerMessage`).
-- `OnlineServer` — the interface of what differs: `id`, `name`, `apiUrl` / `assetUrl` / `webUrl`, `gameUrl`,
-  `gameIdFromUrl`, `colorFromUrl`, `playsVariant`, `canPlay(speed, source, variant)`, `seekRateLimitMessage`,
-  `createAuth`.
+- `OnlineServer` — the interface of what differs: `id`, `name`, `apiUrl` / `assetUrl` / `webUrl` (`webHost`),
+  `gameUrl`, `gameIdFromUrl`, `colorFromUrl`, `playsVariant`, `canPlay(speed, source, variant)`,
+  `seekRateLimitMessage`, `createAuth`; for the Profile page's account `profileUrl(username)` ("" none) and
+  `tokenHint` (LI-18 step 4, `CoreVersion` 2).
 - `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `cancel`; `loginSucceeded` /
-  `loginFailed`), made by the server. The token goes to `UserManager` (ChessGui), which stores it.
+  `loginFailed`), made by the server. The token goes to `UserManager` (ChessGui), which stores it as the
+  profile's account on that server, bound to the server's `apiUrl`; `AppServices` gives each client only its
+  own server's token.
 - `OnlineHub` — the servers the app has (QML singleton `Online`): `loadPlugins(dir)` (the folder "online" beside
   the app, `AppServices::defaultPluginDir`) reads each DLL's metadata first and skips one of another
   `coreVersion` (`CoreVersion`), without an id, or of an id already there (logged); `addPlugin` for the tests.
@@ -77,7 +80,8 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - **Screenshot mode:** no refreshes of its own, our moves aren't posted, the token is a placeholder.
 
 ## Invariants
-- The token never reaches QML: `UserManager::lichessToken()` is C++ only, and profile exports never carry it.
+- A token never reaches QML: `UserManager::accountToken(server, address)` is C++ only, profile exports never
+  carry one, and a client gets only its own server's, linked at that server's `apiUrl`.
 - One event stream per token.
 - Every request ends after 30 s without a byte (`RequestTimeoutMs`, an inactivity timeout on `OnlineClient`'s
   and `LichessAuth`'s `QNetworkAccessManager`; `setRequestTimeout` for the tests); the streams live on

@@ -12,7 +12,7 @@ RowLayout {
     spacing: Theme.s2
 
     function refresh() {
-        if (UserManager.lichessConnected && Online.current && !Online.current.ongoingGamesLoading)
+        if (UserManager.currentAccount.connected && Online.current && !Online.current.ongoingGamesLoading)
             Online.current.refreshOngoingGames()
     }
 

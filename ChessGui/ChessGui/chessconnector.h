@@ -107,7 +107,7 @@ class ChessConnector : public QObject
 		// LI-11: the player's Lichess flair (an image URL) in a Lichess game, "" without one; shown small after
 		// the name. The opponent's flair is their avatar (AvatarProvider.opponentUrl).
 		Q_PROPERTY(QString PlayerFlair    READ playerFlair     NOTIFY gameInfoChanged)
-		// LI-14: the Lichess game on the board, played or a kept one replayed: its lichess.org page; "" otherwise.
+		// LI-14: the online game on the board, played or a kept one replayed: its page; "" otherwise.
 		Q_PROPERTY(QString OnlineGameUrl READ onlineGameUrl  NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString ResultText READ resultText NOTIFY gameResultChanged) // e.g. "Bob wins by checkmate"
 		Q_PROPERTY(QString PendingOffer READ pendingOffer NOTIFY pendingOfferChanged) // Lichess opponent offers: "", "draw", "takeback", "rematch"
@@ -209,7 +209,7 @@ public:
 	QString playerFlair() const;
 	QString onlineGameUrl() const;
 	// The cards show the Lichess players (LI-07): a Lichess game, or a kept one replayed (LI-14).
-	bool    lichessPlayersShown() const { return isOnlineGame() || !_keptLichessGameId.isEmpty(); }
+	bool    lichessPlayersShown() const { return isOnlineGame() || !_keptOnlineGame.isEmpty(); }
 	QString resultText() const { return _resultText; }
 	QString pendingOffer() const { return _pendingOffer; }
 	bool    canOfferDraw() const;
@@ -511,9 +511,9 @@ private:
 	void setFlaggedKing(int square);
 	// BL-19: the game on the board into its record in the library (made at its first move, updated
 	// with every move, the result and when it is left); a Lichess game only once its result came
-	// (keepLichessGame); never a replay.
+	// (keepOnlineGame); never a replay.
 	void updateRecord();
-	void keepLichessGame(); // LI-14: a finished Lichess game (not an aborted one) into its record, lichess-<id>
+	void keepOnlineGame(); // LI-14: a finished online game (not an aborted one) into its record, <server>-<id>
 	void setRecordPosition(GameRecord& r) const; // the board's game into a record: start, moves, the position after them
 	void keepGameOnLeave(); // updateRecord() for a game being left: a promotion still being chosen doesn't stand
 	void replayMoves(const QStringList& uciMoves); // on the game, quietly (no check sounds), up to the first that can't be played
@@ -577,7 +577,7 @@ private:
 	void applyStartFrom();    // a new game just restarted: the fork's first moves on the board
 	int  clockPly() const;    // the moves of this game the clock counts (a fork's first ones aren't)
 	QString   _replayResult;  // the kept game's result while it is replayed (the PGN's Result tag)
-	QString   _keptLichessGameId; // LI-14: the Lichess id of a kept Lichess game being replayed; "" otherwise
+	OnlineGameInfo _keptOnlineGame; // LI-14: a kept online game being replayed; empty otherwise
 	bool      _loadingRecord = false; // openGame replays the moves: the mate at their end isn't a game end now
 	bool _wasVsComputer = false;
 	bool _resuming = false; // Continue replays the saved moves: their checks were heard already
@@ -610,7 +610,9 @@ private:
 	QDate _gameDate;                    // when the game started (a kept game: its record's day)
 	QVariantMap  _screenshotScene;
 	QString _onlineStartUserId; // the profile that started continueOnlineGame(): another one drops it
-	void checkOnlineStart();    // the profile or its Lichess account changed: a rejoin of the other's is dropped
+	void checkOnlineStart();    // the profile or its online account changed: a rejoin of the other's is dropped
+	// The active profile has a working account on the online client's server (LI-18 step 4).
+	bool onlineAccountConnected() const;
 };
 
 #endif // CHESSCONNECTOR_H

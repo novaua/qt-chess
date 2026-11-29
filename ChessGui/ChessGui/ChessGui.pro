@@ -160,6 +160,7 @@ DISTFILES += \
     qml/WelcomePage.qml \
     qml/ProfilePickerPage.qml \
     qml/ProfilePage.qml \
+    qml/OnlineAccount.qml \
     qml/AvatarPicker.qml \
     qml/ScreenshotScene.qml \
     qml/SectionCard.qml \

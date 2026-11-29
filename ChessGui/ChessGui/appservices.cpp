@@ -32,13 +32,18 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	for (OnlineClient* client : _onlineHub->clients())
 		client->setOffline(offline);
 	_onlineClient = _onlineHub->current();
-	// Until a profile has an account per server (LI-18 step 4), its one account is Lichess's: the profile's
-	// sign-in and token go to Lichess's client only, never to another server's.
-	_lichessAccountClient = _onlineHub->client(QStringLiteral("lichess"));
 	if (_onlineClient)
 		_connector->setOnlineClient(_onlineClient);
-	if (_lichessAccountClient)
-		_userManager->setOnlineServer(_lichessAccountClient->sharedServer()); // its sign-in
+	// A profile has an account per server (LI-18 step 4): each signs in through its server, and its token
+	// goes to that server's client only (updateTokens).
+	QList<std::shared_ptr<OnlineServer>> servers;
+	for (OnlineClient* client : _onlineHub->clients())
+		servers << client->sharedServer();
+	_userManager->setOnlineServers(servers);
+	_userManager->setCurrentServer(_onlineClient ? _onlineClient->server().id() : QString());
+	QObject::connect(_onlineHub, &OnlineHub::currentChanged, _userManager, [hub = _onlineHub, um = _userManager]() {
+		um->setCurrentServer(hub->current() ? hub->current()->server().id() : QString());
+	});
 }
 
 // static
@@ -55,14 +60,18 @@ void AppServices::start()
 
 	QObject::connect(_userManager, &UserManager::activeUserChanged, &_guard, [this]() {
 		_avatarProvider->setPlayerFromUser(_userManager->activeUserAvatar());
-		updateLichessToken();
+		updateTokens();
 	});
-	QObject::connect(_userManager, &UserManager::lichessChanged, &_guard, [this]() { updateLichessToken(); });
-	updateLichessToken(); // load() sets the active user silently: seed the token now
+	QObject::connect(_userManager, &UserManager::accountsChanged, &_guard, [this]() { updateTokens(); });
+	updateTokens(); // load() sets the active user silently: seed the tokens now
 
-	if (_lichessAccountClient) {
-		QObject::connect(_lichessAccountClient, &OnlineClient::accountFetched, _userManager, &UserManager::setLichessAccount);
-		QObject::connect(_lichessAccountClient, &OnlineClient::authExpired, _userManager, &UserManager::setLichessExpired);
+	auto* users = _userManager;
+	for (OnlineClient* client : _onlineHub->clients()) {
+		const QString serverId = client->server().id();
+		QObject::connect(client, &OnlineClient::accountFetched, users, [users, serverId](const QString& username, const QVariantMap& ratings) {
+			users->setAccountState(serverId, username, ratings);
+		});
+		QObject::connect(client, &OnlineClient::authExpired, users, [users, serverId]() { users->setAccountExpired(serverId); });
 	}
 	// An online game left unfinished (Home, switch user) is now one of the ongoing games (LI-04).
 	auto* connector = _connector;
@@ -89,28 +98,30 @@ void AppServices::registerQmlTypes() const
 	// LI-18: the online servers; Online.current is the client the app plays on (null without a plugin).
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Online", _onlineHub);
 	qmlRegisterUncreatableType<OnlineClient>("ChessPlusPlus", 1, 0, "OnlineClient", QStringLiteral("Online.current"));
+	qmlRegisterUncreatableType<OnlineServer>("ChessPlusPlus", 1, 0, "OnlineServer", QStringLiteral("a client's server"));
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "AppInfo", _appInfo);
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "GameLibrary", _gameLibrary); // BL-19
 	qmlRegisterType<LayoutGate>("ChessPlusPlus", 1, 0, "LayoutGate"); // BL-11
 }
 
-// The active profile's Lichess token goes to Lichess's client (none while it is expired; nowhere without
-// the Lichess plugin). A new token: fetch the account for the ratings; a 401 on any call, or a token this
-// Windows account can't decrypt (UserManager::lichessToken), marks the link expired.
-void AppServices::updateLichessToken()
+// Each client gets the active profile's token on its server, only when the account was linked at that
+// server's address (none while it is expired, nor for a server without an account). A new token: fetch
+// the account for the ratings; a 401 on any call, or a token this Windows account can't decrypt
+// (UserManager::accountToken), marks the link expired.
+void AppServices::updateTokens()
 {
-	auto* client = _lichessAccountClient;
-	if (!client)
-		return;
-	const QString token = _userManager->lichessToken();
-	client->setUsername(_userManager->lichessUsername());
-	if (token == _lastToken)
-		return;
-	_lastToken = token;
-	client->setToken(token);
-	if (!token.isEmpty()) { // each does nothing offline (setOffline)
-		client->refreshAccount();
-		client->refreshOngoingGames(); // LI-04: Continue and the Online page
-		client->startEventStream();    // BL-10: challenges, games started elsewhere
+	for (OnlineClient* client : _onlineHub->clients()) {
+		const OnlineServer& server = client->server();
+		const QString token = _userManager->accountToken(server.id(), server.apiUrl());
+		client->setUsername(_userManager->accountUsername(server.id()));
+		if (token == _lastTokens.value(client)) // "" at first: nothing to clear
+			continue;
+		_lastTokens.insert(client, token);
+		client->setToken(token);
+		if (!token.isEmpty()) { // each does nothing offline (setOffline)
+			client->refreshAccount();
+			client->refreshOngoingGames(); // LI-04: Continue and the Online page
+			client->startEventStream();    // BL-10: challenges, games started elsewhere
+		}
 	}
 }

@@ -170,8 +170,8 @@ namespace GameLibraryTests
 		{
 			const QString user = addUser("Alice");
 			const QDateTime t0 = QDateTime::currentDateTime().addDays(-1);
-			GameRecord r = makeRecord("lichess", true, { "e2e4", "e7e5" }, t0);
-			r.id = GameRecord::lichessRecordId("abcd1234");
+			GameRecord r = makeRecord("online", true, { "e2e4", "e7e5" }, t0);
+			r.id = GameRecord::onlineRecordId("lichess", "abcd1234");
 			r.opponentName = QStringLiteral("Magnus");
 			r.clockLimitSec = 600;
 			r.clockIncSec = 5;
@@ -181,8 +181,8 @@ namespace GameLibraryTests
 			OnlinePlayer them = OnlinePlayer::fromJson(QJsonObject{
 				{ "id", "magnus" }, { "name", "Magnus" }, { "title", "GM" }, { "rating", 2850 } });
 			them.setFlairUrl(QStringLiteral("https://lichess1.org/assets/flair/img/people.crown.webp"));
-			r.lichess = LichessGameInfo("abcd1234", true, "rapid", 0, me, them);
-			Assert::IsTrue(r.isLichess());
+			r.online = OnlineGameInfo("lichess", "Lichess", "https://lichess.org/abcd1234", "abcd1234", true, "rapid", 0, me, them);
+			Assert::IsTrue(r.isOnline());
 			Assert::IsFalse(r.rateable(), L"only robot games are rated here");
 			Assert::IsTrue(GameLibrary::isFileId(r.id));
 			Assert::AreEqual(QStringLiteral("lichess-abcd1234"), _library->put(r), L"the id is kept as given");
@@ -191,14 +191,17 @@ namespace GameLibraryTests
 			makeLibrary(); // read again from the signed file
 			const auto kept = _library->find(QStringLiteral("lichess-abcd1234"));
 			Assert::IsTrue(kept.has_value());
-			Assert::IsTrue(kept->isLichess());
+			Assert::IsTrue(kept->isOnline());
 			Assert::IsTrue(kept->finished);
 			Assert::IsFalse(kept->rated);
 			Assert::AreEqual(1200, _library->rating());
 			Assert::AreEqual(0, _library->ratedGames());
-			const LichessGameInfo& info = kept->lichess;
+			const OnlineGameInfo& info = kept->online;
 			Assert::AreEqual(QStringLiteral("abcd1234"), info.gameId());
 			Assert::AreEqual(QStringLiteral("https://lichess.org/abcd1234"), info.url());
+			Assert::AreEqual(QStringLiteral("lichess"), info.server());
+			Assert::AreEqual(QStringLiteral("Lichess"), info.serverName());
+			Assert::AreEqual(QStringLiteral("lichess.org"), info.urlHost());
 			Assert::IsTrue(info.rated());
 			Assert::AreEqual(QStringLiteral("rapid"), info.speed());
 			Assert::AreEqual(QStringLiteral("Alice"), info.player(true).name());
@@ -214,15 +217,15 @@ namespace GameLibraryTests
 			Assert::IsTrue(ai.isAi());
 			Assert::AreEqual(QStringLiteral("Stockfish level 3"), ai.name());
 			Assert::IsTrue(OnlinePlayer().toJson().isEmpty());
-			Assert::IsTrue(GameRecord::fromJson(makeRecord("local", true, { "e2e4" }).toJson()).lichess.isEmpty(),
+			Assert::IsTrue(GameRecord::fromJson(makeRecord("local", true, { "e2e4" }).toJson()).online.isEmpty(),
 				L"a local game has none");
 
 			// Listed by when it ended here: a correspondence game begun weeks ago, just finished, comes first
 			// (review of #250-#252); its startedAt stays Lichess's.
-			GameRecord slow = makeRecord("lichess", true, { "d2d4", "d7d5" }, t0.addDays(-20));
-			slow.id = GameRecord::lichessRecordId("slow0001");
+			GameRecord slow = makeRecord("online", true, { "d2d4", "d7d5" }, t0.addDays(-20));
+			slow.id = GameRecord::onlineRecordId("lichess", "slow0001");
 			slow.finishedAt = QDateTime::currentDateTime();
-			slow.lichess = LichessGameInfo("slow0001", false, "correspondence", 3, me, them);
+			slow.online = OnlineGameInfo("lichess", "Lichess", "https://lichess.org/slow0001", "slow0001", false, "correspondence", 3, me, them);
 			_library->put(makeRecord("local", true, { "e2e4" }, t0.addSecs(7200)));
 			_library->put(slow);
 			Assert::AreEqual(QStringLiteral("lichess-slow0001"), _library->records().first().id, L"the game just finished first");
@@ -235,6 +238,29 @@ namespace GameLibraryTests
 			_library->setKeepCount(1);
 			Assert::IsFalse(_library->find(QStringLiteral("lichess-abcd1234")).has_value());
 			Assert::AreEqual(1, _library->count());
+		}
+
+		// LI-18 step 4: a record of kind "lichess" (LI-14's, before step 4) is read as an online game on
+		// lichess.org: its server, name and page from its "lichess" object; written back as kind "online".
+		TEST_METHOD(AnOldLichessRecord_ReadAsAnOnlineGame)
+		{
+			QJsonObject o = makeRecord("local", true, { "e2e4", "e7e5" }).toJson();
+			o["id"] = "lichess-old00001";
+			o["kind"] = "lichess";
+			o["lichess"] = QJsonObject{ { "gameId", "old00001" }, { "rated", true }, { "speed", "blitz" },
+				{ "white", QJsonObject{ { "name", "Alice" } } }, { "black", QJsonObject{ { "name", "Magnus" }, { "rating", 2850 } } } };
+			const GameRecord r = GameRecord::fromJson(o);
+			Assert::IsTrue(r.isOnline());
+			Assert::AreEqual(QStringLiteral("lichess"), r.online.server());
+			Assert::AreEqual(QStringLiteral("Lichess"), r.online.serverName());
+			Assert::AreEqual(QStringLiteral("https://lichess.org/old00001"), r.online.url());
+			Assert::AreEqual(QStringLiteral("old00001"), r.online.gameId());
+			Assert::IsTrue(r.online.rated());
+			Assert::AreEqual(2850, r.online.player(false).rating());
+			const QJsonObject back = r.toJson();
+			Assert::AreEqual(QStringLiteral("online"), back["kind"].toString());
+			Assert::AreEqual(QStringLiteral("lichess"), back["online"].toObject()["server"].toString());
+			Assert::AreEqual(QStringLiteral("https://lichess.org/old00001"), back["online"].toObject()["url"].toString());
 		}
 
 		TEST_METHOD(PutWithTheSameIdReplaces)

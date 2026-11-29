@@ -16,6 +16,8 @@ public:
 	QString apiUrl() const override { return QStringLiteral("https://lichess.org"); }
 	QString assetUrl() const override { return QStringLiteral("https://lichess1.org"); } // Lichess's asset host
 	QString webUrl() const override { return QStringLiteral("https://lichess.org"); }
+	QString profileUrl(const QString& username) const override { return webUrl() + QStringLiteral("/@/") + username; }
+	QString tokenHint() const override { return QStringLiteral("Personal API token (scopes board:play, challenge:write)"); }
 
 	QString gameUrl(const QString& gameId, const QString& color = {}) const override;
 	// https://lichess.org/XXXXXXXX, …/XXXXXXXX/white, and the challenge links Lichess gives out

@@ -60,3 +60,28 @@ Related: TSK-13 (fast games on a service of our own), LI-15, LI-01B.
   (Debug) 14 files: all passed; `tst_games` test 10 (Copy link) failed once while the tests DLL was being
   compiled beside it, then passed twice alone. Screenshots: all 137 scenes of `-Scene all`, offscreen, identical
   to `develop`'s taken just before (one 0.004 % antialiasing speck on `online-challenge`).
+
+### 2026-11-29 — step 4: accounts per server (branch: features/li18Accounts_281126)
+
+- `UserManager`: a profile has online accounts, at most one per server (`users.json` `accounts`: server, address,
+  encrypted token, username, kind, expired, ratings); each token is bound to the address it was linked at
+  (`accountToken(server, address)`: "" for any other). The old `lichess…` fields are read as Lichess's account at
+  lichess.org and still written for one release. QML: `accounts`, `currentAccount`, `linkAccount`,
+  `createUserWithAccount`, `unlinkAccount`, `linkFailed(server, error)`; never a token.
+- `AppServices::updateTokens`: each account's token goes to its own server's client only.
+- `OnlineServer`: `profileUrl`, `tokenHint`; `OnlineHub::CoreVersion` 2 (`lichess.json` too).
+- `GameLibrary`: a kept online game is kind `"online"` with `OnlineGameInfo` (server id and name, page, id), so it
+  lists, replays and links without its plugin; old `"lichess"` records are read as Lichess's. `GamePgn` writes
+  its server's Site.
+- QML: the Profile page's "Online accounts" (`OnlineAccount.qml`, one per loaded server); Welcome, Home, Online,
+  the games pages and the profile picker read `currentAccount`.
+- `LiChessConnector.vcxproj`: `lichess.json` is now an input of the plugin's moc. Before, a changed JSON left an
+  incremental build's plugin with the old metadata (a Release plugin still at coreVersion 1, skipped by the hub).
+- Checked: Debug and Release build without warnings; ChessTests 165/165, ChessQtTests 371/371 (5 new: the old
+  fields migrated and still written, a token only for its server and address, `currentAccount` following the
+  server, linking without the server, an old `"lichess"` record); UI tests (Debug) 14 files: all passed (`tst_profiles`:
+  the accounts section). Screenshots: 140 offscreen `-dark` scenes against `develop`'s of 2026-11-27: only the
+  three `profile*` scenes changed (the new section: linked, expired, none); 0.003–0.015 % specks on
+  `continue-list*`, `play-from-here*` and `replay*` are today's date.
+- Left: step 5 (the rookrelay plugin, its sign-in and address, the traits in QML, the Online page's server
+  switch), step 6.

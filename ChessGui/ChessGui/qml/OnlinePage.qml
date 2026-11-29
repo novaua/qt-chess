@@ -35,7 +35,7 @@ Page {
     // pool for every speed (LI-01A stage 2).
     readonly property string _mode: variant.chess960 ? "Chess960"
                                   : _realTime ? tcClock.speed : tcType.checkedIndex === 2 ? "Correspondence" : ""
-    readonly property var _perf: UserManager.lichessRatings[_mode.toLowerCase()]
+    readonly property var _perf: UserManager.currentAccount.ratings[_mode.toLowerCase()]
 
     readonly property var _games: Online.current.ongoingGames
     readonly property int _myTurnCount: _games.filter(g => g.isMyTurn).length
@@ -78,9 +78,9 @@ Page {
     }
     // Linked, reconnected or signed out (expired) while the page is open, e.g. the browser sign-in
     // ended after Back from the Profile page: what was starting belonged to the other account. The
-    // list is refreshed by main.cpp, which sees the new token. (UserManager.lichessChanged also
+    // list is refreshed by AppServices, which sees the new token. (UserManager.accountsChanged also
     // fires for a ratings update: not that.)
-    readonly property bool _connected: UserManager.lichessConnected
+    readonly property bool _connected: UserManager.currentAccount.connected
     on_ConnectedChanged: _dropStarting()
     // Back while something is starting: drop it. Not a quick pairing seek: it goes on, shown in every
     // page's command bar (LI-09 D5: SeekIndicator; ChessGame says so on Back).
@@ -180,10 +180,10 @@ Page {
 
             // ── Not connected: link the account first ──
             SectionCard {
-                visible: !UserManager.lichessConnected
+                visible: !UserManager.currentAccount.connected
                 title: "Lichess account"
-                subtitle: UserManager.lichessNeedsReconnect
-                          ? "The Lichess sign-in of " + UserManager.lichessUsername + " expired. Reconnect it in your profile to play online."
+                subtitle: UserManager.currentAccount.needsReconnect
+                          ? "The Lichess sign-in of " + UserManager.currentAccount.username + " expired. Reconnect it in your profile to play online."
                           : "Link your Lichess account in your profile to play online."
                 Layout.fillWidth: true
 
@@ -200,7 +200,7 @@ Page {
             SectionCard {
                 id: challengesCard
                 objectName: "challengesCard"
-                visible: UserManager.lichessConnected && page._challenges.length > 0
+                visible: UserManager.currentAccount.connected && page._challenges.length > 0
                 title: "Challenges to you"
                 subtitle: page._challenges.length === 1 ? "1 player is waiting for your answer."
                                                         : page._challenges.length + " players are waiting for your answer."
@@ -292,7 +292,7 @@ Page {
             SectionCard {
                 id: quickCard
                 objectName: "quickPairingCard"
-                visible: UserManager.lichessConnected
+                visible: UserManager.currentAccount.connected
                 title: "Quick pairing"
                 subtitle: "Play someone of about your rating: Lichess pairs you as soon as someone takes your seek."
                 Layout.fillWidth: true
@@ -355,7 +355,7 @@ Page {
             // ── New game: a challenge with a link for the friend, or to a named player ──
             SectionCard {
                 objectName: "challengeCard"
-                visible: UserManager.lichessConnected
+                visible: UserManager.currentAccount.connected
                 title: "Challenge a friend"
                 subtitle: "You get a link to send, or name a Lichess player to challenge them directly."
                 Layout.fillWidth: true
@@ -465,7 +465,7 @@ Page {
 
             // ── Join by link or id: the fallback ──
             SectionCard {
-                visible: UserManager.lichessConnected
+                visible: UserManager.currentAccount.connected
                 title: "Join a game"
                 subtitle: "Paste the link a friend sent you, or a game's id."
                 Layout.fillWidth: true
@@ -503,7 +503,7 @@ Page {
             // Continue lists them too) ──
             SectionCard {
                 id: gamesCard
-                visible: UserManager.lichessConnected
+                visible: UserManager.currentAccount.connected
                 title: "Your games"
                 subtitle: Online.current.ongoingGamesError !== "" ? "Couldn't load your games: " + Online.current.ongoingGamesError
                         : page._games.length === 0 ? (Online.current.ongoingGamesLoading ? "Loading…"

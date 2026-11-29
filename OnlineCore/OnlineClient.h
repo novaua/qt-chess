@@ -89,6 +89,8 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	// The seconds the seek has waited, counted here once for every view (the grid's tile, each page's
 	// SeekIndicator): it changes once a second, only while seeking.
 	Q_PROPERTY(int seekWaitedSec READ seekWaitedSec NOTIFY seekWaitedChanged)
+	// LI-18: its server, for QML (id, name, webHost, profileUrl, tokenHint).
+	Q_PROPERTY(OnlineServer* server READ serverObject CONSTANT)
 
 public:
 	explicit OnlineClient(std::shared_ptr<OnlineServer> server, QObject* parent = nullptr);
@@ -96,6 +98,7 @@ public:
 
 	const OnlineServer& server() const { return *_server; }
 	std::shared_ptr<OnlineServer> sharedServer() const { return _server; }
+	OnlineServer* serverObject() const { return _server.get(); }
 
 	void setToken(const QString& decryptedToken);
 	void setUsername(const QString& username);

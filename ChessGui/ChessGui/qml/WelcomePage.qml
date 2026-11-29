@@ -12,12 +12,12 @@ Page {
     signal createProfileRequested()
     signal importRequested()
 
-    readonly property bool _linking: UserManager.lichessLinking
+    readonly property bool _linking: UserManager.linkingServer !== ""
     property string _error
 
     Connections {
         target: UserManager
-        function onLichessLinkFailed(error) { page._error = error }
+        function onLinkFailed(serverId, error) { page._error = error }
     }
 
     // Transparent: the window's photo shows through (ChessGame.qml, BL-11).
@@ -59,7 +59,7 @@ Page {
             Layout.fillWidth: true
             onClicked: {
                 page._error = ""
-                UserManager.createUserWithLichess()
+                UserManager.createUserWithAccount(Online.current.server.id)
             }
         }
 
@@ -82,7 +82,7 @@ Page {
             }
             Button {
                 text: "Cancel"
-                onClicked: UserManager.cancelLichessLink()
+                onClicked: UserManager.cancelLink()
             }
         }
 

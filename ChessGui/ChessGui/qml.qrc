@@ -28,6 +28,7 @@
         <file>qml/WelcomePage.qml</file>
         <file>qml/ProfilePickerPage.qml</file>
         <file>qml/ProfilePage.qml</file>
+        <file>qml/OnlineAccount.qml</file>
         <file>qml/SettingsPage.qml</file>
         <file>qml/SettingRow.qml</file>
         <file>qml/RestoreBackupDialog.qml</file>

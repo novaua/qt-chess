@@ -107,7 +107,7 @@ namespace GamePgnTests
 		{
 			GamePgn pgn("Alice", "Bob", { "e4" });
 			pgn.setTimeControl(180, 2);
-			pgn.setLichessGame("abcd1234");
+			pgn.setOnlineGame("https://lichess.org/abcd1234");
 			const QString text = pgn.text();
 			Assert::IsTrue(has(text, "[Site \"https://lichess.org/abcd1234\"]"));
 			Assert::IsFalse(has(text, "TimeControl"), L"Lichess's own PGN has it");
@@ -118,13 +118,13 @@ namespace GamePgnTests
 		// the profile's), the Event, both ratings from before the game, the record's clock.
 		TEST_METHOD(LichessRecord_SiteEventNamesEloAndClock)
 		{
-			GameRecord r = record("lichess", false, { "e2e4", "e7e5" });
+			GameRecord r = record("online", false, { "e2e4", "e7e5" });
 			r.opponentName = QStringLiteral("Magnus");
 			r.finished = true;
 			r.result = QStringLiteral("1-0");
 			r.clockLimitSec = 600;
 			r.clockIncSec = 5;
-			r.lichess = LichessGameInfo("abcd1234", true, "rapid", 0,
+			r.online = OnlineGameInfo("lichess", "Lichess", "https://lichess.org/abcd1234", "abcd1234", true, "rapid", 0,
 				OnlinePlayer::fromJson(QJsonObject{ { "name", "Magnus" }, { "title", "GM" }, { "rating", 2850 } }),
 				OnlinePlayer::fromJson(QJsonObject{ { "name", "alice_lichess" }, { "rating", 1500 } }));
 			const auto pgn = GamePgn::ofRecord(r, QStringLiteral("Alice"));
@@ -142,7 +142,7 @@ namespace GamePgnTests
 			// A casual correspondence game against an anonymous player, without ratings.
 			r.clockLimitSec = r.clockIncSec = 0;
 			r.opponentName = QStringLiteral("Anonymous");
-			r.lichess = LichessGameInfo("efgh5678", false, "correspondence", 3, OnlinePlayer(),
+			r.online = OnlineGameInfo("lichess", "Lichess", "https://lichess.org/efgh5678", "efgh5678", false, "correspondence", 3, OnlinePlayer(),
 				OnlinePlayer::fromJson(QJsonObject{ { "name", "alice_lichess" } }));
 			const QString casual = GamePgn::ofRecord(r, QStringLiteral("Alice"))->text();
 			Assert::IsTrue(has(casual, "[Event \"Casual Correspondence game\"]"), casual.toStdWString().c_str());
@@ -151,9 +151,9 @@ namespace GamePgnTests
 			Assert::IsTrue(has(casual, "[TimeControl \"-\"]"));
 
 			// A Chess960 game: lichess.org names it by the variant, not the speed (review of #250-#252).
-			GameRecord c960 = record("lichess", true, { "f1g1", "f8g8" });
+			GameRecord c960 = record("online", true, { "f1g1", "f8g8" });
 			c960.setStartPosition(Chess::StartPosition::Chess960(3));
-			c960.lichess = LichessGameInfo("c9600001", true, "blitz", 0, OnlinePlayer(), OnlinePlayer());
+			c960.online = OnlineGameInfo("lichess", "Lichess", "https://lichess.org/c9600001", "c9600001", true, "blitz", 0, OnlinePlayer(), OnlinePlayer());
 			const auto pgn960 = GamePgn::ofRecord(c960, QStringLiteral("Alice"));
 			Assert::IsTrue(pgn960.has_value());
 			Assert::AreEqual(QStringLiteral("Rated Chess960 game"), pgn960->event());

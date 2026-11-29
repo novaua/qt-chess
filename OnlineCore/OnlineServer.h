@@ -2,6 +2,7 @@
 #include "onlinecore_global.h"
 #include <QObject>
 #include <QString>
+#include <QUrl>
 
 class OnlineAuth;
 
@@ -13,6 +14,8 @@ class ONLINECORE_EXPORT OnlineServer : public QObject
 	Q_OBJECT
 	Q_PROPERTY(QString id READ id CONSTANT)
 	Q_PROPERTY(QString name READ name CONSTANT)
+	Q_PROPERTY(QString webHost READ webHost CONSTANT)     // "lichess.org": "Sign in on lichess.org"
+	Q_PROPERTY(QString tokenHint READ tokenHint CONSTANT) // the token field's placeholder
 
 public:
 	using QObject::QObject;
@@ -23,6 +26,16 @@ public:
 	virtual QString apiUrl() const = 0;   // the Board API's base, "https://lichess.org"
 	virtual QString assetUrl() const = 0; // the flairs' images: <assetUrl>/assets/flair/img/<flair>.webp
 	virtual QString webUrl() const = 0;   // the game pages: gameUrl()
+	QString webHost() const               // webUrl()'s host (and port)
+	{
+		const QUrl url(webUrl());
+		return url.port() > 0 ? url.host() + QLatin1Char(':') + QString::number(url.port()) : url.host();
+	}
+
+	// A player's public page; "" when the server has none (LI-18 step 4: the Profile page's account).
+	Q_INVOKABLE virtual QString profileUrl(const QString& username) const { Q_UNUSED(username); return {}; }
+	// What to paste to link with a token ("Personal API token (scopes …)").
+	virtual QString tokenHint() const { return QStringLiteral("Personal API token"); }
 
 	// A game's page; color "white" / "black": that player's link (the side it joins as), "" the game's.
 	virtual QString gameUrl(const QString& gameId, const QString& color = {}) const = 0;

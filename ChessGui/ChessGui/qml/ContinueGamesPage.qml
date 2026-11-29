@@ -16,7 +16,7 @@ Page {
     signal backRequested()
 
     readonly property var _local: GameLibrary.unfinishedGames
-    readonly property var _games: UserManager.lichessConnected ? (Online.current?.ongoingGames ?? []) : []
+    readonly property var _games: UserManager.currentAccount.connected ? (Online.current?.ongoingGames ?? []) : []
     readonly property int _count: _local.length + _games.length
     // "Your turn" as the cards say it: a game vs the robot on the player's move (a two-player game is
     // both players' at this computer), a Lichess game on theirs.
@@ -114,7 +114,7 @@ Page {
             // The Lichess games come from lichess.org: refresh them, or say why they're missing.
             OngoingGamesRefresh {
                 id: refreshRow
-                visible: UserManager.lichessConnected
+                visible: UserManager.currentAccount.connected
                 showError: true
                 Layout.fillWidth: true
             }

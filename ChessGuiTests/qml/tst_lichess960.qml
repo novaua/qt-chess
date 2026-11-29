@@ -27,7 +27,7 @@ TestCase {
         app.start()
         app.createFirstProfile("Tester")
         TestRun.linkLichess(me)
-        tryCompare(UserManager, "lichessConnected", true, 3000)
+        tryVerify(() => UserManager.currentAccount.connected, 3000, "the profile is linked")
         tryCompare(FakeLichess, "eventStreamOpen", true, 3000, "the event stream")
     }
     function cleanup() { app.afterTest() }
@@ -84,7 +84,7 @@ TestCase {
         tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
         // LI-14: kept with its start position, and analysed from it.
         const kept = GameLibrary.game("lichess-c9600001")
-        compare(kept.kind, "lichess")
+        compare(kept.kind, "online")
         verify(kept.chess960)
         compare(kept.startPosition, 3)
         compare(kept.plyCount, 3)

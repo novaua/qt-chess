@@ -5,6 +5,7 @@
 #include "fakelichessserver.h"
 #include "gamelibrary.h"
 #include "OnlineClient.h"
+#include "OnlineHub.h"
 #include "UserManager.h"
 
 #include <QClipboard>
@@ -59,7 +60,7 @@ void TestSetup::applicationAvailable()
 	const QString pluginDir = online ? AppServices::defaultPluginDir() : _dataDir + QStringLiteral("/no-plugins");
 	_lichess = new FakeLichessServer(QCoreApplication::instance());
 	_services = std::make_unique<AppServices>(QCoreApplication::instance(), false, pluginDir);
-	if (OnlineClient* lichess = _services->lichessAccountClient()) {
+	if (OnlineClient* lichess = _services->onlineHub()->client(QStringLiteral("lichess"))) {
 		lichess->setBaseUrl(_lichess->url());
 		lichess->setAssetBaseUrl(_lichess->url()); // LI-11: the flairs' images too
 		// A lost stream is tried again after 0.2 s (then 0.4, 0.8, …), a move without an answer gives up
@@ -88,7 +89,10 @@ void TestSetup::setEngine(const QString& moves, int delayMs)
 
 void TestSetup::linkLichess(const QString& username)
 {
-	_services->userManager()->saveLichessCredentials(QStringLiteral("fake-token"), username);
+	// Lichess's account at lichess.org's address (its client's base is FakeLichess's: setBaseUrl), also
+	// without the plugin (tst_noOnline: the profile keeps it).
+	_services->userManager()->saveAccount(QStringLiteral("lichess"), QStringLiteral("https://lichess.org"),
+	                                      QStringLiteral("fake-token"), username);
 }
 
 void TestSetup::addFinishedGames(int count)
@@ -112,8 +116,8 @@ void TestSetup::addFinishedGames(int count)
 QString TestSetup::addLichessGame()
 {
 	GameRecord r;
-	r.id = GameRecord::lichessRecordId(QStringLiteral("kept0001"));
-	r.kind = QStringLiteral("lichess");
+	r.id = GameRecord::onlineRecordId(QStringLiteral("lichess"), QStringLiteral("kept0001"));
+	r.kind = QStringLiteral("online");
 	r.opponentName = QStringLiteral("Magnus");
 	r.setMoves({ "e2e4", "e7e5", "g1f3", "b8c6", "f1b5" });
 	r.startedAt = QDateTime(QDate(2026, 11, 20), QTime(12, 0));
@@ -124,7 +128,8 @@ QString TestSetup::addLichessGame()
 	r.resultRecorded = true;
 	r.clockLimitSec = 600;
 	r.clockIncSec = 5;
-	r.lichess = LichessGameInfo(QStringLiteral("kept0001"), true, QStringLiteral("rapid"), 0,
+	r.online = OnlineGameInfo(QStringLiteral("lichess"), QStringLiteral("Lichess"), QStringLiteral("https://lichess.org/kept0001"),
+		QStringLiteral("kept0001"), true, QStringLiteral("rapid"), 0,
 		OnlinePlayer::fromJson(QJsonObject{ { "id", "testerchess" }, { "name", "TesterChess" }, { "rating", 1650 } }),
 		OnlinePlayer::fromJson(QJsonObject{ { "id", "magnus" }, { "name", "Magnus" }, { "title", "GM" }, { "rating", 2850 } }));
 	return _services->gameLibrary()->put(r);

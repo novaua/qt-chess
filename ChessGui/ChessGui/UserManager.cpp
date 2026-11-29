@@ -131,7 +131,10 @@ QVariantList UserManager::users() const
         m[QStringLiteral("name")]      = u.name;
         m[QStringLiteral("avatarName")] = u.avatarName;
         m[QStringLiteral("avatarUrl")]  = "qrc:/app/pics/avatars/" + u.avatarName + ".png";
-        m[QStringLiteral("lichessUsername")] = u.lichessUsername;
+        QVariantList accounts; // the picker's badges: { server, username }
+        for (const Account& a : u.accounts)
+            accounts << QVariantMap{ { QStringLiteral("server"), a.server }, { QStringLiteral("username"), a.username } };
+        m[QStringLiteral("accounts")]   = accounts;
         m[QStringLiteral("lastPlayed")]      = dayText(u.lastPlayed);
         result << m;
     }
@@ -164,18 +167,21 @@ QVariantMap UserManager::totals() const
              { QStringLiteral("draws"), t.draws }, { QStringLiteral("losses"), t.losses } };
 }
 
-// The active profile's records, in display order: the robot by level, people by name, Guest,
-// Lichess, older games. Each: { kind, level, name, games, wins, draws, losses }.
+// The active profile's records, in display order: the robot by level, people by name, Guest, the online
+// servers (key: the server's id, "lichess"; kind "online"), older games. Each: { kind, level, name, games, wins,
+// draws, losses }.
 QVariantList UserManager::statistics() const
 {
     const auto* u = activeUser();
     if (!u) return {};
 
-    static const QStringList kindOrder = { "computer", "user", "guest", "lichess", "earlier" };
+    static const QStringList kindOrder = { "computer", "user", "guest", "online", "earlier" };
     struct Row { int kindIndex; int level; QString name; QVariantMap map; };
     QList<Row> rows;
     for (auto it = u->stats.cbegin(); it != u->stats.cend(); ++it) {
-        const QString kind = it.key().section(':', 0, 0);
+        QString kind = it.key().section(':', 0, 0);
+        if (!kindOrder.contains(kind))
+            kind = QStringLiteral("online"); // an online server's games: "lichess" (LI-18 step 4)
         const QString arg  = it.key().section(':', 1);
         const int level = kind == QLatin1String("computer") ? arg.toInt() : 0;
         QString name = it->opponentName;
@@ -215,11 +221,6 @@ QVariantList UserManager::takeRestoredStatistics()
     return std::exchange(_restoredStatistics, {});
 }
 
-bool    UserManager::lichessConnected()     const { const auto* u = activeUser(); return u && !u->lichessTokenEncrypted.isEmpty() && !u->lichessExpired; }
-bool    UserManager::lichessNeedsReconnect() const { const auto* u = activeUser(); return u && !u->lichessUsername.isEmpty() && !lichessConnected(); }
-QString UserManager::lichessUsername()      const { const auto* u = activeUser(); return u ? u->lichessUsername       : QString(); }
-QVariantMap UserManager::lichessRatings()   const { const auto* u = activeUser(); return u ? u->lichessRatings        : QVariantMap(); }
-QString UserManager::lichessTokenEncrypted() const { const auto* u = activeUser(); return u ? u->lichessTokenEncrypted : QString(); }
 bool    UserManager::hasPendingChallenge()  const { const auto* u = activeUser(); return u && !u->pendingChallengeId.isEmpty(); }
 QString UserManager::pendingChallengeId()   const { const auto* u = activeUser(); return u ? u->pendingChallengeId   : QString(); }
 QString UserManager::pendingChallengeUrl()  const { const auto* u = activeUser(); return u ? u->pendingChallengeUrl  : QString(); }
@@ -246,19 +247,19 @@ void UserManager::createUser(const QString& name, const QString& avatarName)
 void UserManager::login(const QString& userId)
 {
     if (!userById(userId)) return;
-    cancelLichessLink(); // a late browser sign-in must not switch or link another profile
+    cancelLink(); // a late browser sign-in must not switch or link another profile
     _activeUserId = userId;
     _isLoggedIn   = true;
     save();
     emit activeUserChanged();
     emit statsChanged();
-    emit lichessChanged();
+    emit accountsChanged();
     emit pendingChallengeChanged();
 }
 
 void UserManager::logout()
 {
-    cancelLichessLink();
+    cancelLink();
     _isLoggedIn = false;
     // _activeUserId kept so the profile list can highlight the last user
     emit activeUserChanged();
@@ -282,7 +283,7 @@ void UserManager::deleteUser(const QString& userId)
     if (it == _users.end()) return;
     const bool wasActive = userId == _activeUserId;
     if (wasActive) {
-        cancelLichessLink();
+        cancelLink();
         _isLoggedIn = false;
         _activeUserId.clear();
     }
@@ -293,7 +294,7 @@ void UserManager::deleteUser(const QString& userId)
     if (wasActive) {
         emit activeUserChanged();
         emit statsChanged();
-        emit lichessChanged();
+        emit accountsChanged();
         emit pendingChallengeChanged();
     }
 }
@@ -328,89 +329,192 @@ void UserManager::setSavedGameInfo(const GameSaveInfo& info)
     save();
 }
 
-void UserManager::saveLichessCredentials(const QString& plainToken, const QString& username)
+// ── Online accounts (LI-18) ───────────────────────────────────────────────
+
+UserManager::Account* UserManager::accountOf(User& user, const QString& serverId)
 {
-    auto* u = activeUser();
-    if (!u) return;
-    if (u->lichessUsername.compare(username, Qt::CaseInsensitive) != 0)
-        u->lichessRatings.clear(); // another account's ratings
-    u->lichessTokenEncrypted = OnlineClient::encryptToken(plainToken);
-    u->lichessUsername       = username;
-    u->lichessExpired        = false;
-    save();
-    emit lichessChanged();
-    emit usersChanged(); // the Lichess badge
+    for (Account& a : user.accounts)
+        if (a.server == serverId)
+            return &a;
+    return nullptr;
 }
 
-void UserManager::setLichessAccount(const QString& username, const QVariantMap& ratings)
+const UserManager::Account* UserManager::accountOf(const User& user, const QString& serverId)
 {
-    auto* u = activeUser();
-    if (!u || u->lichessUsername.compare(username, Qt::CaseInsensitive) != 0) return;
-    if (u->lichessRatings == ratings && u->lichessUsername == username) return;
-    u->lichessUsername = username; // Lichess's spelling of the name
-    u->lichessRatings  = ratings;
-    save();
-    emit lichessChanged();
+    for (const Account& a : user.accounts)
+        if (a.server == serverId)
+            return &a;
+    return nullptr;
 }
 
-QString UserManager::lichessToken()
+const UserManager::Account* UserManager::activeAccount(const QString& serverId) const
 {
-    if (!lichessConnected())
+    const User* u = activeUser();
+    return u ? accountOf(*u, serverId) : nullptr;
+}
+
+// static
+QVariantMap UserManager::accountToMap(const Account* a, const QString& serverId)
+{
+    const bool connected = a && a->connected();
+    return {
+        { QStringLiteral("server"),         serverId },
+        { QStringLiteral("address"),        a ? a->address : QString() },
+        { QStringLiteral("username"),       a ? a->username : QString() },
+        { QStringLiteral("kind"),           a ? a->kind : QString() },
+        { QStringLiteral("linked"),         a != nullptr },
+        { QStringLiteral("connected"),      connected },
+        { QStringLiteral("needsReconnect"), a && !a->username.isEmpty() && !connected },
+        { QStringLiteral("ratings"),        a ? a->ratings : QVariantMap() },
+    };
+}
+
+QVariantList UserManager::accounts() const
+{
+    QVariantList result;
+    if (const User* u = activeUser())
+        for (const Account& a : u->accounts)
+            result << accountToMap(&a, a.server);
+    return result;
+}
+
+QVariantMap UserManager::currentAccount() const
+{
+    return accountToMap(activeAccount(_currentServer), _currentServer);
+}
+
+bool UserManager::accountConnected(const QString& serverId) const
+{
+    const Account* a = activeAccount(serverId);
+    return a && a->connected();
+}
+
+QString UserManager::accountUsername(const QString& serverId) const
+{
+    const Account* a = activeAccount(serverId);
+    return a ? a->username : QString();
+}
+
+QString UserManager::accountTokenEncrypted(const QString& serverId) const
+{
+    const Account* a = activeAccount(serverId);
+    return a ? a->tokenEncrypted : QString();
+}
+
+QString UserManager::accountToken(const QString& serverId, const QString& address)
+{
+    const Account* a = activeAccount(serverId);
+    if (!a || !a->connected() || a->address != address)
         return {};
-    const QString token = OnlineClient::decryptToken(lichessTokenEncrypted());
+    const QString token = OnlineClient::decryptToken(a->tokenEncrypted);
     if (token.isEmpty()) {
-        qWarning() << "UserManager: the Lichess sign-in of" << activeUserId()
+        qWarning() << "UserManager: the" << serverId << "sign-in of" << activeUserId()
                    << "can't be decrypted here (linked on another PC or Windows account): reconnect";
-        // Expired now (lichessConnected() says so at once), but written and told once the caller is done:
-        // the one asking (AppServices::updateLichessToken, on lichessChanged) isn't run again inside itself.
-        activeUser()->lichessExpired = true;
+        // Expired now (accountConnected() says so at once), but written and told once the caller is done:
+        // the one asking (AppServices::updateTokens, on accountsChanged) isn't run again inside itself.
+        accountOf(*activeUser(), serverId)->expired = true;
         QMetaObject::invokeMethod(this, [this]() {
             save();
-            emit lichessChanged();
+            emit accountsChanged();
         }, Qt::QueuedConnection);
     }
     return token;
 }
 
-void UserManager::setLichessExpired()
+void UserManager::saveAccount(const QString& serverId, const QString& address, const QString& plainToken,
+                              const QString& username, const QString& kind)
 {
     auto* u = activeUser();
-    if (!u || u->lichessTokenEncrypted.isEmpty() || u->lichessExpired) return;
-    u->lichessExpired = true;
+    if (!u || serverId.isEmpty()) return;
+    Account* a = accountOf(*u, serverId);
+    if (!a) {
+        u->accounts.append(Account{});
+        a = &u->accounts.last();
+        a->server = serverId;
+    }
+    if (a->username.compare(username, Qt::CaseInsensitive) != 0 || a->address != address)
+        a->ratings.clear(); // another account's ratings
+    a->address        = address;
+    a->tokenEncrypted = OnlineClient::encryptToken(plainToken);
+    a->username       = username;
+    a->kind           = kind;
+    a->expired        = false;
     save();
-    emit lichessChanged();
+    emit accountsChanged();
+    emit usersChanged(); // the profile picker's account badge
 }
 
-void UserManager::clearLichessToken()
+void UserManager::setAccountState(const QString& serverId, const QString& username, const QVariantMap& ratings)
 {
     auto* u = activeUser();
-    if (!u) return;
-    u->lichessTokenEncrypted.clear();
-    u->lichessUsername.clear();
-    u->lichessRatings.clear();
-    u->lichessExpired = false;
+    Account* a = u ? accountOf(*u, serverId) : nullptr;
+    if (!a || a->username.compare(username, Qt::CaseInsensitive) != 0) return;
+    if (a->ratings == ratings && a->username == username) return;
+    a->username = username; // the server's spelling of the name
+    a->ratings  = ratings;
     save();
-    emit lichessChanged();
+    emit accountsChanged();
+}
+
+void UserManager::setAccountExpired(const QString& serverId)
+{
+    auto* u = activeUser();
+    Account* a = u ? accountOf(*u, serverId) : nullptr;
+    if (!a || a->tokenEncrypted.isEmpty() || a->expired) return;
+    a->expired = true;
+    save();
+    emit accountsChanged();
+}
+
+void UserManager::unlinkAccount(const QString& serverId)
+{
+    auto* u = activeUser();
+    if (!u || !accountOf(*u, serverId)) return;
+    if (_auth && _authServer == serverId)
+        cancelLink();
+    u->accounts.removeIf([&](const Account& a) { return a.server == serverId; });
+    save();
+    emit accountsChanged();
     emit usersChanged();
 }
 
-bool UserManager::startLichessAuth(bool newUser)
+void UserManager::setOnlineServers(const QList<std::shared_ptr<OnlineServer>>& servers)
 {
-    cancelLichessLink();
-    if (!_onlineServer) {
-        emit lichessLinkFailed(QStringLiteral("Online play isn't available"));
+    _servers.clear();
+    for (const auto& server : servers)
+        if (server)
+            _servers.insert(server->id(), server);
+}
+
+void UserManager::setCurrentServer(const QString& serverId)
+{
+    if (_currentServer == serverId) return;
+    _currentServer = serverId;
+    emit accountsChanged(); // currentAccount
+}
+
+bool UserManager::startAuth(const QString& serverId, bool newUser)
+{
+    cancelLink();
+    const std::shared_ptr<OnlineServer> server = _servers.value(serverId);
+    if (!server) {
+        emit linkFailed(serverId, QStringLiteral("Online play isn't available"));
         return false;
     }
-    _lichessNewUser = newUser;
-    _lichessAuth = _onlineServer->createAuth(this);
+    _authServer  = serverId;
+    _authAddress = server->apiUrl(); // the token is bound to the address it was checked at
+    _authNewUser = newUser;
+    _auth = server->createAuth(this);
 
-    connect(_lichessAuth, &OnlineAuth::loginSucceeded, this, [this](const QString& token, const QString& username) {
-        const bool newUser = _lichessNewUser;
-        finishLichessAuth();
+    connect(_auth, &OnlineAuth::loginSucceeded, this, [this](const QString& token, const QString& username) {
+        const QString serverId = _authServer, address = _authAddress;
+        const bool newUser = _authNewUser;
+        finishAuth();
         if (newUser) {
-            // Signed in with an account a profile is already linked to: that profile.
+            // Signed in with an account a profile is already linked to on that server: that profile.
             const auto it = std::find_if(_users.cbegin(), _users.cend(), [&](const User& u) {
-                return u.lichessUsername.compare(username, Qt::CaseInsensitive) == 0;
+                const Account* a = accountOf(u, serverId);
+                return a && a->username.compare(username, Qt::CaseInsensitive) == 0;
             });
             if (it != _users.cend()) {
                 login(it->id);
@@ -419,49 +523,112 @@ bool UserManager::startLichessAuth(bool newUser)
                 createUser(uniqueName(username), avatars[QRandomGenerator::global()->bounded((int)avatars.size())]);
             }
         }
-        saveLichessCredentials(token, username);
+        saveAccount(serverId, address, token, username);
     });
-    connect(_lichessAuth, &OnlineAuth::loginFailed, this, [this](const QString& error) {
+    connect(_auth, &OnlineAuth::loginFailed, this, [this](const QString& error) {
         qDebug() << "[OnlineAuth] sign-in failed:" << error;
-        finishLichessAuth();
-        emit lichessLinkFailed(error);
+        const QString serverId = _authServer;
+        finishAuth();
+        emit linkFailed(serverId, error);
     });
-    emit lichessLinkingChanged();
+    emit linkingChanged();
     return true;
 }
 
-void UserManager::finishLichessAuth()
+void UserManager::finishAuth()
 {
-    if (!_lichessAuth) return;
-    _lichessAuth->cancel();
-    _lichessAuth->deleteLater();
-    _lichessAuth = nullptr;
-    emit lichessLinkingChanged();
+    if (!_auth) return;
+    _auth->cancel();
+    _auth->deleteLater();
+    _auth = nullptr;
+    emit linkingChanged();
 }
 
-void UserManager::linkLichess()
+void UserManager::linkAccount(const QString& serverId, const QString& method, const QString& token)
 {
     if (!activeUser()) return;
-    if (startLichessAuth(false))
-        _lichessAuth->startLogin();
+    if (method == QLatin1String("token")) {
+        if (token.trimmed().isEmpty()) return;
+        if (startAuth(serverId, false))
+            _auth->useToken(token.trimmed());
+    } else if (startAuth(serverId, false)) {
+        _auth->startLogin();
+    }
 }
 
-void UserManager::linkLichessToken(const QString& token)
+void UserManager::createUserWithAccount(const QString& serverId)
 {
-    if (!activeUser() || token.trimmed().isEmpty()) return;
-    if (startLichessAuth(false))
-        _lichessAuth->useToken(token.trimmed());
+    if (startAuth(serverId, true))
+        _auth->startLogin();
 }
 
-void UserManager::createUserWithLichess()
+void UserManager::cancelLink()
 {
-    if (startLichessAuth(true))
-        _lichessAuth->startLogin();
+    finishAuth();
 }
 
-void UserManager::cancelLichessLink()
+// static
+QJsonArray UserManager::accountsToJson(const QList<Account>& accounts, bool withTokens)
 {
-    finishLichessAuth();
+    QJsonArray array;
+    for (const Account& a : accounts) {
+        QJsonObject obj;
+        obj[QStringLiteral("server")]   = a.server;
+        obj[QStringLiteral("address")]  = a.address;
+        obj[QStringLiteral("username")] = a.username;
+        obj[QStringLiteral("kind")]     = a.kind;
+        if (!a.ratings.isEmpty())
+            obj[QStringLiteral("ratings")] = QJsonObject::fromVariantMap(a.ratings);
+        if (withTokens) {
+            obj[QStringLiteral("token")] = a.tokenEncrypted;
+            if (a.expired)
+                obj[QStringLiteral("expired")] = true;
+        }
+        array.append(obj);
+    }
+    return array;
+}
+
+// static
+QList<UserManager::Account> UserManager::accountsFromJson(const QJsonObject& user)
+{
+    QList<Account> accounts;
+    if (user.contains(QStringLiteral("accounts"))) {
+        for (const auto& value : user.value(QStringLiteral("accounts")).toArray()) {
+            const QJsonObject obj = value.toObject();
+            Account a;
+            a.server         = obj.value(QStringLiteral("server")).toString();
+            a.address        = obj.value(QStringLiteral("address")).toString();
+            a.tokenEncrypted = obj.value(QStringLiteral("token")).toString();
+            a.username       = obj.value(QStringLiteral("username")).toString();
+            a.kind           = obj.value(QStringLiteral("kind")).toString(QStringLiteral("user"));
+            a.expired        = obj.value(QStringLiteral("expired")).toBool(false);
+            a.ratings        = obj.value(QStringLiteral("ratings")).toObject().toVariantMap();
+            const bool known = std::any_of(accounts.cbegin(), accounts.cend(),
+                                           [&](const Account& b) { return b.server == a.server; });
+            if (!a.server.isEmpty() && !known) // one per server
+                accounts.append(a);
+        }
+        return accounts;
+    }
+    // Before LI-18 step 4: one Lichess sign-in in the profile's own fields.
+    Account lichess;
+    lichess.server         = oldLichessServer();
+    lichess.address        = oldLichessAddress();
+    lichess.tokenEncrypted = user.value(QStringLiteral("lichessToken")).toString();
+    lichess.username       = user.value(QStringLiteral("lichessUsername")).toString();
+    lichess.expired        = user.value(QStringLiteral("lichessExpired")).toBool(false);
+    lichess.ratings        = user.value(QStringLiteral("lichessRatings")).toObject().toVariantMap();
+    if (!lichess.tokenEncrypted.isEmpty() || !lichess.username.isEmpty())
+        accounts.append(lichess);
+    return accounts;
+}
+
+// static
+const UserManager::Account* UserManager::oldLichessAccount(const User& user)
+{
+    const Account* a = accountOf(user, oldLichessServer());
+    return a && a->address == oldLichessAddress() ? a : nullptr;
 }
 
 void UserManager::savePendingChallenge(const QString& id, const QString& url)
@@ -676,8 +843,8 @@ QMap<QString, UserManager::Record> UserManager::statisticsFromGames(const QStrin
             continue;
         if (r.kind == QLatin1String("computer"))
             add(computerKey(r.level), QStringLiteral("Robot"), r.playerScore());
-        else if (r.isLichess()) // LI-14: as ChessConnector::recordResult counts it
-            add(QStringLiteral("lichess"), QStringLiteral("Lichess"), r.playerScore());
+        else if (r.isOnline()) // LI-14: as ChessConnector::recordResult counts it, under its server ("lichess")
+            add(r.online.server(), r.online.serverName(), r.playerScore());
         else if (r.opponentUserId.isEmpty())
             add(QStringLiteral("guest"), QStringLiteral("Guest"), r.playerScore());
         else
@@ -707,9 +874,14 @@ QJsonObject UserManager::userToJson(const User& u)
     obj[QStringLiteral("statsSig")]    = GameSignature::sign(GameSignature::Kind::Statistics, stats);
     obj[QStringLiteral("autoSave")]    = saveInfoToJson(u.autoSave);
     obj[QStringLiteral("savedGame")]   = saveInfoToJson(u.savedGame);
-    obj[QStringLiteral("lichessUsername")] = u.lichessUsername;
-    if (!u.lichessRatings.isEmpty())
-        obj[QStringLiteral("lichessRatings")] = QJsonObject::fromVariantMap(u.lichessRatings);
+    obj[QStringLiteral("accounts")]    = accountsToJson(u.accounts, false);
+    // For one release also the fields of before LI-18 step 4, so an older Chess++ still finds the Lichess
+    // account (it drops "accounts" when it writes; they are then migrated again from these).
+    if (const Account* lichess = oldLichessAccount(u)) {
+        obj[QStringLiteral("lichessUsername")] = lichess->username;
+        if (!lichess->ratings.isEmpty())
+            obj[QStringLiteral("lichessRatings")] = QJsonObject::fromVariantMap(lichess->ratings);
+    }
     return obj;
 }
 
@@ -729,10 +901,7 @@ QList<UserManager::User> UserManager::usersFromJson(const QJsonArray& array, boo
         u.statsVerified = !signedStats || statsVerify(obj);
         u.autoSave              = saveInfoFromJson(obj.value(QStringLiteral("autoSave")).toObject());
         u.savedGame             = saveInfoFromJson(obj.value(QStringLiteral("savedGame")).toObject());
-        u.lichessTokenEncrypted = obj.value(QStringLiteral("lichessToken")).toString();
-        u.lichessUsername       = obj.value(QStringLiteral("lichessUsername")).toString();
-        u.lichessExpired        = obj.value(QStringLiteral("lichessExpired")).toBool(false);
-        u.lichessRatings        = obj.value(QStringLiteral("lichessRatings")).toObject().toVariantMap();
+        u.accounts              = accountsFromJson(obj);
         u.pendingChallengeId    = obj.value(QStringLiteral("pendingChallengeId")).toString();
         u.pendingChallengeUrl   = obj.value(QStringLiteral("pendingChallengeUrl")).toString();
         if (!u.id.isEmpty() && !u.name.isEmpty())
@@ -860,7 +1029,7 @@ bool UserManager::restoreBackup(int n)
     const QList<User> before = _users;
     bool restored = false;
     loadFrom(json, &restored);
-    // What belongs to this PC now stays: the save files on disk weren't restored, and a Lichess
+    // What belongs to this PC now stays: the save files on disk weren't restored, and an online
     // sign-in removed since the backup must not come back.
     for (User& u : _users) {
         for (const User& now : before) {
@@ -868,10 +1037,7 @@ bool UserManager::restoreBackup(int n)
                 continue;
             u.autoSave              = now.autoSave;
             u.savedGame             = now.savedGame;
-            u.lichessTokenEncrypted = now.lichessTokenEncrypted;
-            u.lichessUsername       = now.lichessUsername;
-            u.lichessExpired        = now.lichessExpired;
-            u.lichessRatings        = now.lichessRatings;
+            u.accounts              = now.accounts;
             u.pendingChallengeId    = now.pendingChallengeId;
             u.pendingChallengeUrl   = now.pendingChallengeUrl;
         }
@@ -920,7 +1086,7 @@ void UserManager::emitAllChanged()
     emit usersChanged();
     emit activeUserChanged();
     emit statsChanged();
-    emit lichessChanged();
+    emit accountsChanged();
     emit pendingChallengeChanged();
 }
 
@@ -955,9 +1121,12 @@ void UserManager::save()
     QJsonArray usersArray;
     for (const auto& u : _users) {
         QJsonObject obj = userToJson(u);
-        obj[QStringLiteral("lichessToken")]       = u.lichessTokenEncrypted;
-        if (u.lichessExpired)
-            obj[QStringLiteral("lichessExpired")] = true;
+        obj[QStringLiteral("accounts")] = accountsToJson(u.accounts, true);
+        if (const Account* lichess = oldLichessAccount(u)) { // for one release (userToJson)
+            obj[QStringLiteral("lichessToken")] = lichess->tokenEncrypted;
+            if (lichess->expired)
+                obj[QStringLiteral("lichessExpired")] = true;
+        }
         obj[QStringLiteral("pendingChallengeId")]  = u.pendingChallengeId;
         obj[QStringLiteral("pendingChallengeUrl")] = u.pendingChallengeUrl;
         usersArray.append(obj);
@@ -1094,7 +1263,8 @@ QString UserManager::importProfile(const QUrl& file, bool replace)
     const QString error = readImport(file, imported, files, conflict);
     if (!error.isEmpty())
         return error;
-    imported.lichessExpired = false; // no token: the profile asks to reconnect Lichess
+    for (Account& a : imported.accounts)
+        a.expired = false; // no token: the profile asks to reconnect
     QElapsedTimer timer;
     timer.start();
 
@@ -1146,7 +1316,7 @@ QString UserManager::importProfile(const QUrl& file, bool replace)
     if (imported.id == _activeUserId) {
         emit activeUserChanged();
         emit statsChanged();
-        emit lichessChanged();
+        emit accountsChanged();
     }
     return {};
 }

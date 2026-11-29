@@ -40,26 +40,30 @@ LocalRating LocalRating::fromJson(const QJsonObject& o)
 	return LocalRating(o.value(QStringLiteral("value")).toInt(Start), o.value(QStringLiteral("games")).toInt(0));
 }
 
-// ── LichessGameInfo ──────────────────────────────────────────────────────────
+// ── OnlineGameInfo ───────────────────────────────────────────────────────────
 
-LichessGameInfo::LichessGameInfo(const QString& gameId, bool rated, const QString& speed, int daysPerTurn,
-                                 const OnlinePlayer& white, const OnlinePlayer& black)
-	: _gameId(gameId), _rated(rated), _speed(speed), _daysPerTurn(daysPerTurn), _white(white), _black(black)
+OnlineGameInfo::OnlineGameInfo(const QString& server, const QString& serverName, const QString& url, const QString& gameId,
+                               bool rated, const QString& speed, int daysPerTurn, const OnlinePlayer& white, const OnlinePlayer& black)
+	: _server(server), _serverName(serverName), _url(url), _gameId(gameId), _rated(rated), _speed(speed)
+	, _daysPerTurn(daysPerTurn), _white(white), _black(black)
 {
 }
 
-QString LichessGameInfo::url() const
+QString OnlineGameInfo::urlHost() const
 {
-	return _gameId.isEmpty() ? QString() : QStringLiteral("https://lichess.org/") + _gameId;
+	return QUrl(_url).host();
 }
 
-QJsonObject LichessGameInfo::toJson() const
+QJsonObject OnlineGameInfo::toJson() const
 {
 	QJsonObject o{
-		{ QStringLiteral("gameId"), _gameId },
-		{ QStringLiteral("rated"),  _rated },
-		{ QStringLiteral("white"),  _white.toJson() },
-		{ QStringLiteral("black"),  _black.toJson() },
+		{ QStringLiteral("server"),     _server },
+		{ QStringLiteral("serverName"), _serverName },
+		{ QStringLiteral("url"),        _url },
+		{ QStringLiteral("gameId"),     _gameId },
+		{ QStringLiteral("rated"),      _rated },
+		{ QStringLiteral("white"),      _white.toJson() },
+		{ QStringLiteral("black"),      _black.toJson() },
 	};
 	if (!_speed.isEmpty())
 		o[QStringLiteral("speed")] = _speed;
@@ -68,14 +72,26 @@ QJsonObject LichessGameInfo::toJson() const
 	return o;
 }
 
-LichessGameInfo LichessGameInfo::fromJson(const QJsonObject& o)
+OnlineGameInfo OnlineGameInfo::fromJson(const QJsonObject& o)
 {
 	if (o.value(QStringLiteral("gameId")).toString().isEmpty())
 		return {};
-	return LichessGameInfo(o.value(QStringLiteral("gameId")).toString(), o.value(QStringLiteral("rated")).toBool(),
-		o.value(QStringLiteral("speed")).toString(), o.value(QStringLiteral("daysPerTurn")).toInt(),
+	return OnlineGameInfo(o.value(QStringLiteral("server")).toString(), o.value(QStringLiteral("serverName")).toString(),
+		o.value(QStringLiteral("url")).toString(), o.value(QStringLiteral("gameId")).toString(),
+		o.value(QStringLiteral("rated")).toBool(), o.value(QStringLiteral("speed")).toString(),
+		o.value(QStringLiteral("daysPerTurn")).toInt(),
 		OnlinePlayer::fromJson(o.value(QStringLiteral("white")).toObject()),
 		OnlinePlayer::fromJson(o.value(QStringLiteral("black")).toObject()));
+}
+
+OnlineGameInfo OnlineGameInfo::fromOldLichessJson(const QJsonObject& o)
+{
+	QJsonObject online = o;
+	const QString gameId = o.value(QStringLiteral("gameId")).toString();
+	online[QStringLiteral("server")]     = QStringLiteral("lichess");
+	online[QStringLiteral("serverName")] = QStringLiteral("Lichess");
+	online[QStringLiteral("url")]        = QStringLiteral("https://lichess.org/") + gameId;
+	return fromJson(online);
 }
 
 // ── GameRecord ───────────────────────────────────────────────────────────────
@@ -143,8 +159,8 @@ QJsonObject GameRecord::toJson() const
 		if (ratedGames > 0)
 			o[QStringLiteral("ratedGames")] = ratedGames;
 	}
-	if (!lichess.isEmpty())
-		o[QStringLiteral("lichess")]      = lichess.toJson();
+	if (!online.isEmpty())
+		o[QStringLiteral("online")]       = online.toJson();
 	return o;
 }
 
@@ -188,7 +204,11 @@ GameRecord GameRecord::fromJson(const QJsonObject& o)
 	r.ratingBefore     = o.value(QStringLiteral("ratingBefore")).toInt(0);
 	r.ratingChange     = o.value(QStringLiteral("ratingChange")).toInt(0);
 	r.ratedGames       = r.rated ? o.value(QStringLiteral("ratedGames")).toInt(0) : 0;
-	r.lichess          = LichessGameInfo::fromJson(o.value(QStringLiteral("lichess")).toObject());
+	r.online           = OnlineGameInfo::fromJson(o.value(QStringLiteral("online")).toObject());
+	if (r.kind == QLatin1String("lichess")) { // LI-14's record, before LI-18 step 4: a game on lichess.org
+		r.kind   = QStringLiteral("online");
+		r.online = OnlineGameInfo::fromOldLichessJson(o.value(QStringLiteral("lichess")).toObject());
+	}
 	return r;
 }
 
@@ -269,13 +289,16 @@ QVariantMap GameRecord::toVariant() const
 		{ QStringLiteral("rated"),            rated },
 		{ QStringLiteral("ratingBefore"),     ratingBefore },
 		{ QStringLiteral("ratingChange"),     ratingChange },
-		// LI-14: a kept Lichess game's own facts ("" / false / 0 for other games).
-		{ QStringLiteral("lichessUrl"),       lichess.url() },
-		{ QStringLiteral("lichessRated"),     lichess.rated() },
-		{ QStringLiteral("lichessSpeed"),     lichess.speed() },
-		{ QStringLiteral("lichessDays"),      lichess.daysPerTurn() },
-		{ QStringLiteral("opponentTitle"),    lichess.player(!playerPlaysWhite).title() },
-		{ QStringLiteral("opponentRating"),   lichess.player(!playerPlaysWhite).ratingText() },
+		// LI-14: a kept online game's own facts ("" / false / 0 for other games).
+		{ QStringLiteral("server"),           online.server() },
+		{ QStringLiteral("serverName"),       online.serverName() },
+		{ QStringLiteral("gameUrl"),          online.url() },
+		{ QStringLiteral("gameHost"),         online.urlHost() },
+		{ QStringLiteral("onlineRated"),      online.rated() },
+		{ QStringLiteral("onlineSpeed"),      online.speed() },
+		{ QStringLiteral("onlineDays"),       online.daysPerTurn() },
+		{ QStringLiteral("opponentTitle"),    online.player(!playerPlaysWhite).title() },
+		{ QStringLiteral("opponentRating"),   online.player(!playerPlaysWhite).ratingText() },
 	};
 }
 
@@ -355,7 +378,7 @@ bool GameLibrary::hasSignedFiles(const QString& userId)
 // the PGN's Date.
 static QDateTime listedAt(const GameRecord& r)
 {
-	return r.isLichess() && r.finishedAt.isValid() ? r.finishedAt : r.startedAt;
+	return r.isOnline() && r.finishedAt.isValid() ? r.finishedAt : r.startedAt;
 }
 
 static bool newerFirst(const GameRecord& a, const GameRecord& b)

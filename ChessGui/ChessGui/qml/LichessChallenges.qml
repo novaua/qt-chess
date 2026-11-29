@@ -40,7 +40,7 @@ Item {
     }
     // The Online page opens: a challenge still waiting for the friend (saved) opens over it.
     function resumePending() {
-        if (!UserManager.lichessConnected || !UserManager.hasPendingChallenge)
+        if (!UserManager.currentAccount.connected || !UserManager.hasPendingChallenge)
             return
         center.pendingId  = UserManager.pendingChallengeId
         center.pendingUrl = UserManager.pendingChallengeUrl

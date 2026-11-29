@@ -20,9 +20,9 @@ std::optional<GamePgn> GamePgn::ofRecord(const GameRecord& record, const QString
 		return std::nullopt;
 	QString player = playerName;
 	QString opponent = record.opponentName.isEmpty() ? QStringLiteral("Guest") : record.opponentName;
-	if (record.isLichess()) { // LI-14: the Lichess names, as lichess.org's PGN has them
-		const QString me = record.lichess.player(record.playerPlaysWhite).name();
-		const QString them = record.lichess.player(!record.playerPlaysWhite).name();
+	if (record.isOnline()) { // LI-14: the server's names, as lichess.org's PGN has them
+		const QString me = record.online.player(record.playerPlaysWhite).name();
+		const QString them = record.online.player(!record.playerPlaysWhite).name();
 		if (!me.isEmpty())
 			player = me;
 		opponent = !them.isEmpty() ? them : record.opponentName.isEmpty() ? QStringLiteral("Anonymous") : record.opponentName;
@@ -33,8 +33,8 @@ std::optional<GamePgn> GamePgn::ofRecord(const GameRecord& record, const QString
 	pgn.setStartPosition(game->GetStartPosition());
 	pgn.setDate(record.startedAt.date());
 	pgn.setResult(record.result);
-	if (record.isLichess()) {
-		pgn.setLichessRecord(record.lichess, record.chess960());
+	if (record.isOnline()) {
+		pgn.setOnlineRecord(record.online, record.chess960());
 	} else if (record.kind == QLatin1String("computer")) {
 		pgn.setRobot(record.level, !record.playerPlaysWhite);
 		if (record.rated)
@@ -64,13 +64,13 @@ void GamePgn::setTwoPlayers()
 	_whiteElo = _blackElo = 0;
 }
 
-void GamePgn::setLichessGame(const QString& gameId)
+void GamePgn::setOnlineGame(const QString& url)
 {
-	_site = QStringLiteral("https://lichess.org/") + gameId;
+	_site = url;
 	_timeControl.clear();
 }
 
-void GamePgn::setLichessRecord(const LichessGameInfo& info, bool chess960)
+void GamePgn::setOnlineRecord(const OnlineGameInfo& info, bool chess960)
 {
 	_site = info.url();
 	// lichess.org names a variant's game by the variant ("Rated Chess960 game"), a standard one by its speed.

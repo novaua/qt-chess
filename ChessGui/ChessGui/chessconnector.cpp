@@ -582,7 +582,7 @@ GamePgn ChessConnector::boardPgn() const
 	pgn.setDate(_gameDate); // unknown ("????.??.??") only for a game begun elsewhere
 	pgn.setResult(_gameMode == QLatin1String("replay") ? _replayResult : _gameResult.section(' ', 0, 0));
 	if (isOnlineGame())
-		pgn.setLichessGame(_onlineGameId);
+		pgn.setOnlineGame(onlineGameUrl());
 	else if (_gameMode == QLatin1String("computer")) {
 		pgn.setRobot(_config.lastLevel, !_config.playerPlaysWhite);
 		if (const auto rec = _library ? _library->find(_recordId) : std::nullopt; rec && rec->rated)
@@ -714,7 +714,7 @@ void ChessConnector::recordResult(int whiteScore)
 	if (_gameMode == QLatin1String("computer")) {
 		_userManager->recordResult(me, myScore, UserManager::computerKey(_config.lastLevel), QStringLiteral("Robot"));
 	} else if (_gameMode == QLatin1String("online")) {
-		_userManager->recordResult(me, myScore, QStringLiteral("lichess"), QStringLiteral("Lichess"));
+		_userManager->recordResult(me, myScore, _onlineClient->server().id(), _onlineClient->server().name()); // "lichess"
 	} else if (_opponentUserId.isEmpty()) {
 		_userManager->recordResult(me, myScore, QStringLiteral("guest"), QStringLiteral("Guest"));
 	} else {
@@ -781,8 +781,9 @@ QString ChessConnector::playerFlair() const
 
 QString ChessConnector::onlineGameUrl() const
 {
-	const QString id = isOnlineGame() ? _onlineGameId : _keptLichessGameId;
-	return id.isEmpty() ? QString() : QStringLiteral("https://lichess.org/") + id;
+	if (isOnlineGame())
+		return _onlineGameId.isEmpty() || !_onlineClient ? QString() : _onlineClient->server().gameUrl(_onlineGameId);
+	return _keptOnlineGame.url();
 }
 
 // LI-11: the flairs of the game's players came after its start (OnlineClient asks /api/users): the
@@ -809,10 +810,10 @@ QString ChessConnector::gameTitle() const
 	if (_gameMode == QLatin1String("computer"))
 		title = vsRobotTitle(_config.lastLevel);
 	else if (_gameMode == QLatin1String("online"))
-		title = QStringLiteral("Lichess") + Dot + QStringLiteral("vs ")
+		title = (_onlineClient ? _onlineClient->server().name() + Dot : QString()) + QStringLiteral("vs ")
 			+ (opponentTitle().isEmpty() ? QString() : opponentTitle() + QLatin1Char(' ')) + _opponentName;
 	else if (_gameMode == QLatin1String("replay"))
-		title = (_keptLichessGameId.isEmpty() ? QString() : QStringLiteral("Lichess") + Dot) // LI-14
+		title = (_keptOnlineGame.isEmpty() ? QString() : _keptOnlineGame.serverName() + Dot) // LI-14
 			+ sideName(true) + QStringLiteral(" vs ") + sideName(false)
 			+ (_gameDate.isValid() ? Dot + _gameDate.toString(QStringLiteral("d MMM yyyy")) : QString());
 	else if (_gameMode == QLatin1String("local"))
@@ -827,7 +828,7 @@ QString ChessConnector::gameTitle() const
 bool ChessConnector::continueOnlyGame()
 {
 	const QList<GameRecord> local = _library ? _library->unfinished() : QList<GameRecord>{};
-	const bool linked = _onlineClient && _userManager && _userManager->lichessConnected();
+	const bool linked = onlineAccountConnected();
 	// Before the Lichess games have ever come, the list shows the local games at once and the Lichess
 	// ones when they come. Once they have, a refresh in flight (and there are several in the first
 	// seconds after a start) doesn't make the last list wrong: decide on it (BL-24).
@@ -847,7 +848,7 @@ bool ChessConnector::continueOnlyGame()
 
 bool ChessConnector::continueOnlineGame(const QString& gameId)
 {
-	if (gameId.isEmpty() || !_onlineClient || !_userManager || !_userManager->lichessConnected())
+	if (gameId.isEmpty() || !onlineAccountConnected())
 		return false;
 	_onlineStartUserId = _userManager->activeUserId();
 	_startTiming.begin(QStringLiteral("continue on Lichess"));
@@ -865,8 +866,13 @@ void ChessConnector::cancelOnlineStart()
 void ChessConnector::checkOnlineStart()
 {
 	if ((startingOnlineGame() || !acceptingChallengeId().isEmpty())
-		&& (!_userManager->isLoggedIn() || _userManager->activeUserId() != _onlineStartUserId || !_userManager->lichessConnected()))
+		&& (!_userManager->isLoggedIn() || _userManager->activeUserId() != _onlineStartUserId || !onlineAccountConnected()))
 		cancelOnlineStart();
+}
+
+bool ChessConnector::onlineAccountConnected() const
+{
+	return _onlineClient && _userManager && _userManager->accountConnected(_onlineClient->server().id());
 }
 
 void ChessConnector::flagKing(bool white)
@@ -1185,7 +1191,7 @@ void ChessConnector::onOnlineGameEnded(const QString& status, const QString& win
 	const QString result = status == QLatin1String("aborted") ? QStringLiteral("*")
 		: hasWinner ? (whiteWon ? QStringLiteral("1-0") : QStringLiteral("0-1"))
 		: QStringLiteral("1/2-1/2");
-	// Counted as the game is kept (LI-14, keepLichessGame): not aborted, and with a move played, so that
+	// Counted as the game is kept (LI-14, keepOnlineGame): not aborted, and with a move played, so that
 	// statistics rebuilt from the kept games are the same.
 	if (status != QLatin1String("aborted") && plyCount() > 0)
 		recordResult(hasWinner ? (whiteWon ? 1 : -1) : 0);
@@ -1340,7 +1346,7 @@ void ChessConnector::setUserManager(UserManager* um)
 	connect(_userManager, &UserManager::activeUserChanged, this, &ChessConnector::gameInfoChanged); // a renamed profile: the title
 	// A rejoin belongs to the profile and the Lichess account that started it.
 	connect(_userManager, &UserManager::activeUserChanged, this, &ChessConnector::checkOnlineStart);
-	connect(_userManager, &UserManager::lichessChanged, this, &ChessConnector::checkOnlineStart);
+	connect(_userManager, &UserManager::accountsChanged, this, &ChessConnector::checkOnlineStart);
 }
 
 void ChessConnector::setGameLibrary(GameLibrary* library)
@@ -1618,7 +1624,7 @@ void ChessConnector::beginGame(bool online)
 	_forkOfId.clear();
 	_forkPly = 0;
 	_replayResult.clear();
-	_keptLichessGameId.clear();
+	_keptOnlineGame = {};
 	if (_lastGameOnline == online) return;
 	_lastGameOnline = online;
 	emit canRematchChanged();
@@ -2434,7 +2440,7 @@ void ChessConnector::endGame()
 	clearPossibleMoves();
 	_recordId.clear();
 	_replayResult.clear();
-	_keptLichessGameId.clear();
+	_keptOnlineGame = {};
 	setGameMode({}, {});
 }
 
@@ -2457,7 +2463,7 @@ void ChessConnector::updateRecord()
 	if (!_library)
 		return;
 	if (isOnlineGame()) {
-		keepLichessGame();
+		keepOnlineGame();
 		return;
 	}
 	if (_gameMode != QLatin1String("computer") && _gameMode != QLatin1String("local"))
@@ -2513,19 +2519,21 @@ void ChessConnector::setRecordPosition(GameRecord& r) const
 	r.fen = QString::fromStdString(_game->MakeFen());
 }
 
-// LI-14: a Lichess game is kept once its result came here (the owner's decision), never while it goes on, nor
-// an aborted one (Lichess doesn't count it either). One record per Lichess game, lichess-<id>: written again
-// (a game joined after it ended) it replaces itself, its analysis kept while its moves are the same.
-void ChessConnector::keepLichessGame()
+// LI-14: an online game is kept once its result came here (the owner's decision), never while it goes on, nor
+// an aborted one (Lichess doesn't count it either). One record per game, <server>-<id> (lichess-<id>): written
+// again (a game joined after it ended) it replaces itself, its analysis kept while its moves are the same.
+// LI-18 step 4: with its server's id and name and its page, so it needs no plugin later.
+void ChessConnector::keepOnlineGame()
 {
 	const QString result = _gameResult.section(' ', 0, 0);
-	if (result.isEmpty() || result == QLatin1String("*") || _onlineGameId.isEmpty() || plyCount() == 0)
+	if (result.isEmpty() || result == QLatin1String("*") || _onlineGameId.isEmpty() || plyCount() == 0 || !_onlineClient)
 		return;
+	const OnlineServer& server = _onlineClient->server();
 	GameRecord r;
-	r.id = GameRecord::lichessRecordId(_onlineGameId);
+	r.id = GameRecord::onlineRecordId(server.id(), _onlineGameId);
 	if (const auto kept = _library->find(r.id))
 		r = *kept;
-	r.kind = QStringLiteral("lichess");
+	r.kind = QStringLiteral("online");
 	r.finished = true;
 	const qint64 created = _onlineGameFull.value(QStringLiteral("createdAt")).toInteger();
 	r.startedAt = created > 0 ? QDateTime::fromMSecsSinceEpoch(created) : _recordStarted;
@@ -2546,7 +2554,7 @@ void ChessConnector::keepLichessGame()
 	r.resultText = _resultText;
 	r.resultRecorded = _resultRecorded;
 	const bool white = _config.playerPlaysWhite;
-	r.lichess = LichessGameInfo(_onlineGameId,
+	r.online = OnlineGameInfo(server.id(), server.name(), server.gameUrl(_onlineGameId), _onlineGameId,
 		_onlineGameFull.value(QStringLiteral("rated")).toBool(),
 		_onlineGameFull.value(QStringLiteral("speed")).toString(),
 		_onlineGameFull.value(QStringLiteral("daysPerTurn")).toInt(),
@@ -2580,7 +2588,7 @@ void ChessConnector::replayMoves(const QStringList& uciMoves)
 bool ChessConnector::continueGame(const QString& gameId)
 {
 	const auto rec = _library ? _library->find(gameId) : std::nullopt;
-	if (!rec || rec->finished || rec->isLichess() || rec->moves.isEmpty()) // a Lichess game goes on on Lichess (LI-04)
+	if (!rec || rec->finished || rec->isOnline() || rec->moves.isEmpty()) // a Lichess game goes on on Lichess (LI-04)
 		return false;
 	// All of its moves, or the game isn't touched: going on from fewer would keep only those (the record
 	// is written again with the next move).
@@ -2660,7 +2668,7 @@ bool ChessConnector::continueGame(const QString& gameId)
 std::optional<ChessConnector::StartFrom> ChessConnector::startFrom(const QString& gameId, int ply) const
 {
 	const auto rec = _library ? _library->find(gameId) : std::nullopt;
-	if (!rec || rec->isLichess() || ply < 1 || ply > rec->plyCount()) // LI-14: a Lichess game isn't Played from here
+	if (!rec || rec->isOnline() || ply < 1 || ply > rec->plyCount()) // LI-14: a Lichess game isn't Played from here
 		return std::nullopt;
 	const QStringList moves = rec->moves.mid(0, ply);
 	const auto game = rec->replay(ply);
@@ -2746,11 +2754,11 @@ bool ChessConnector::openGame(const QString& gameId)
 	emit playerPlaysWhiteChanged();
 	if (_avatarProvider)
 		_avatarProvider->restore(rec->playerAvatar, rec->opponentAvatar, rec->kind == QLatin1String("computer"));
-	if (rec->isLichess()) {
+	if (rec->isOnline()) {
 		// LI-14: the cards show the Lichess players as the game did (LI-07), the opponent's flair as their avatar.
-		_keptLichessGameId = rec->lichess.gameId();
-		_lichessMe       = rec->lichess.player(rec->playerPlaysWhite);
-		_lichessOpponent = rec->lichess.player(!rec->playerPlaysWhite);
+		_keptOnlineGame  = rec->online;
+		_lichessMe       = rec->online.player(rec->playerPlaysWhite);
+		_lichessOpponent = rec->online.player(!rec->playerPlaysWhite);
 		if (_avatarProvider)
 			_avatarProvider->setOpponentOnline(_lichessOpponent.flairUrl());
 	}
