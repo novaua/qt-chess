@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" width="320" height="320" viewBox="0 0 100 100">
+<title>White queen — Obsidian</title>
+<path fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M37.5 37 C41 48.55 42 54 42 58 C42 69.4 36.5 73 30.5 77 L69.5 77 C63.5 73 58 69.4 58 58 C58 54 59 48.55 62.5 37 Z"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M40.0 39 Q59 58 35.5 75"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M60.0 39 Q41 58 64.5 75"/>
+<path fill="#a58b59" stroke="#29262a" stroke-width="1.0" stroke-linejoin="round" d="M50 63.8 L52.6 68 L50 72.2 L47.4 68 Z"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="33" y="33" width="34" height="5" rx="2.5"/>
+<path fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M36 33 Q35 27 30 20 Q36 23 40 25 Q42 21 44 17 Q47 22 50 21 Q53 22 56 17 Q58 21 60 25 Q64 23 70 20 Q65 27 64 33 Z"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M39 30 Q50 24 61 30"/>
+<circle fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" cx="50" cy="15" r="4.6"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="29" y="76" width="42" height="7" rx="2.5"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="24" y="82" width="52" height="7" rx="3"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="19" y="88" width="62" height="8" rx="3.5"/>
+</svg>

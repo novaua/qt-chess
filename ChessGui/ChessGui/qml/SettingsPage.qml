@@ -91,6 +91,29 @@ Page {
                         Layout.preferredWidth: 200
                     }
                 }
+                // Not a SettingRow: the tiles need the card's width (BL-43).
+                ColumnLayout {
+                    id: piecesSetting
+                    spacing: Theme.s2
+                    Layout.fillWidth: true
+
+                    ColumnLayout {
+                        spacing: 2
+                        Layout.fillWidth: true
+                        Label { text: "Pieces"; Layout.fillWidth: true }
+                        Label {
+                            text: "How the pieces look on the board, in the move list and everywhere else."
+                            font: Theme.caption
+                            color: Theme.textSecondary
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                    PieceSetPicker {
+                        objectName: "pieceSetPicker"
+                        Layout.fillWidth: true
+                    }
+                }
                 SettingRow {
                     title: "Board coordinates"
                     description: "The files (a–h) and ranks (1–8): around the board, or in the corners of the squares for a bigger board."

@@ -55,10 +55,7 @@ Rectangle{
                 smooth: true
                 antialiasing:true
                 fillMode: Image.PreserveAspectFit
-                source:modelData!=" "? (modelData === modelData.toLowerCase()
-                                        ? "qrc:/piece/pics/black/"+modelData.toUpperCase()+".png"
-                                        : "qrc:/piece/pics/white/"+modelData.toLowerCase()+".png")
-                                     :" ";
+                source: Theme.piece(modelData)
                 MouseArea{
                     anchors.fill:parent
                     onClicked: {

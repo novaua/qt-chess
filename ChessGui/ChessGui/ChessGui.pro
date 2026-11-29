@@ -162,6 +162,7 @@ DISTFILES += \
     qml/ProfilePage.qml \
     qml/OnlineAccount.qml \
     qml/AvatarPicker.qml \
+    qml/PieceSetPicker.qml \
     qml/ScreenshotScene.qml \
     qml/SectionCard.qml \
     qml/ImportConflictDialog.qml \

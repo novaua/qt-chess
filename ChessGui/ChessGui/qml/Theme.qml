@@ -136,9 +136,21 @@ QtObject {
     function markColor(mark) {
         return mark === "??" ? blunder : mark === "?" ? mistake : mark === "?!" ? inaccuracy : textPrimary
     }
-    // Piece image by key: "N" white knight, "n" black knight (the board's own images).
-    function piece(key) {
-        return key === key.toLowerCase() ? "qrc:/piece/pics/black/" + key.toUpperCase() + ".png"
-                                         : "qrc:/piece/pics/white/" + key.toLowerCase() + ".png"
+    // The piece sets (Settings → Pieces, AppSettings.pieceSet; BL-43). Classic: the PNGs in pics/white/ and
+    // pics/black/; the others: SVGs in pics/pieces/<id>/, made by scripts/make_pieces.py.
+    readonly property var pieceSets: [
+        { id: "classic",  name: "Classic" },
+        { id: "solstice", name: "Solstice" },
+        { id: "obsidian", name: "Obsidian" }
+    ]
+    // Piece image by key: "N" white knight, "n" black knight, in `set` (the chosen one when left out). Every
+    // binding that calls it follows a change of the setting: the board, previews, the captured strip, …
+    function piece(key, set) {
+        var id = set || AppSettings.pieceSet
+        var black = key === key.toLowerCase()
+        if (id === "classic" || !pieceSets.some(s => s.id === id))   // or a set this version doesn't have
+            return black ? "qrc:/piece/pics/black/" + key.toUpperCase() + ".png"
+                         : "qrc:/piece/pics/white/" + key.toLowerCase() + ".png"
+        return "qrc:/piece/pics/pieces/" + id + "/" + (black ? "b" : "w") + key.toUpperCase() + ".svg"
     }
 }

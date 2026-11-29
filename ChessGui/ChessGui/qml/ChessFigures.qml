@@ -172,6 +172,7 @@ Item {
 
             Image{
                 id:chessPiecesImg
+                objectName: "pieceImage"   // the UI tests: its set (BL-43)
                 anchors.centerIn: chessPiecesItm
                 smooth: true
                 antialiasing:true
