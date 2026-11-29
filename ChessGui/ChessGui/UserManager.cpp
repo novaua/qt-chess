@@ -643,13 +643,6 @@ QList<UserManager::Account> UserManager::accountsFromJson(const QJsonObject& use
     return accounts;
 }
 
-// static
-const UserManager::Account* UserManager::oldLichessAccount(const User& user)
-{
-    const Account* a = accountOf(user, oldLichessServer());
-    return a && a->address == oldLichessAddress() ? a : nullptr;
-}
-
 void UserManager::savePendingChallenge(const QString& id, const QString& url)
 {
     auto* u = activeUser();
@@ -894,13 +887,6 @@ QJsonObject UserManager::userToJson(const User& u)
     obj[QStringLiteral("autoSave")]    = saveInfoToJson(u.autoSave);
     obj[QStringLiteral("savedGame")]   = saveInfoToJson(u.savedGame);
     obj[QStringLiteral("accounts")]    = accountsToJson(u.accounts, false);
-    // For one release also the fields of before LI-18 step 4, so an older Chess++ still finds the Lichess
-    // account (it drops "accounts" when it writes; they are then migrated again from these).
-    if (const Account* lichess = oldLichessAccount(u)) {
-        obj[QStringLiteral("lichessUsername")] = lichess->username;
-        if (!lichess->ratings.isEmpty())
-            obj[QStringLiteral("lichessRatings")] = QJsonObject::fromVariantMap(lichess->ratings);
-    }
     return obj;
 }
 
@@ -1141,11 +1127,6 @@ void UserManager::save()
     for (const auto& u : _users) {
         QJsonObject obj = userToJson(u);
         obj[QStringLiteral("accounts")] = accountsToJson(u.accounts, true);
-        if (const Account* lichess = oldLichessAccount(u)) { // for one release (userToJson)
-            obj[QStringLiteral("lichessToken")] = lichess->tokenEncrypted;
-            if (lichess->expired)
-                obj[QStringLiteral("lichessExpired")] = true;
-        }
         obj[QStringLiteral("pendingChallengeId")]  = u.pendingChallengeId;
         obj[QStringLiteral("pendingChallengeUrl")] = u.pendingChallengeUrl;
         usersArray.append(obj);

@@ -164,8 +164,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     (`AppConfig::failWritesForTest` for the tests). `[Timing] profile import/export` lines in the log.
   - **Online accounts** (LI-18 step 4): at most one per server, `users.json`'s `"accounts": [{ server, address,
     token, username, kind, expired, ratings }]`; a profile from before it gets its `lichess…` fields as a Lichess
-    account at lichess.org, and those fields are still written for one release (an older Chess++ finds the
-    sign-in; it drops `accounts`, migrated again then). QML: `accounts`, `currentAccount` (the server the app
+    account at lichess.org (read only: no file is written for an older Chess++ before the first public
+    release). QML: `accounts`, `currentAccount` (the server the app
     plays on, `setCurrentServer`; every field there without one), `linkingServer`; `linkAccount(server,
     "browser" | "token", token)`, `createUserWithAccount(server)`, `cancelLink()`, `unlinkAccount(server)`,
     `linkFailed(server, error)`, `accountsChanged`. Each sign-in through its server's `OnlineAuth`
