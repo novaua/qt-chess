@@ -676,6 +676,34 @@ namespace UserManagerTests
 			Assert::IsTrue(none.contains("ratings"));
 		}
 
+		// A waiting challenge was made by the current server's account: another account there, or none, can't
+		// resume it. Signing in again as the same account, or another server's account going, keeps it.
+		TEST_METHOD(Accounts_AnotherOrNoAccount_DropsTheWaitingChallenge)
+		{
+			UserManager um;
+			um.createUser("A", "cat");
+			um.setCurrentServer("lichess");
+			linkLichess(um, "token", "a_li");
+			um.saveAccount("other", "http://127.0.0.1:3000", "other-token", "a_other");
+			um.savePendingChallenge("ch1", "https://lichess.org/ch1");
+			QSignalSpy pending(&um, &UserManager::pendingChallengeChanged);
+
+			linkLichess(um, "token-2", "A_LI");
+			Assert::AreEqual(QString("ch1"), um.pendingChallengeId(), L"the same account signed in again");
+			um.unlinkAccount("other");
+			Assert::AreEqual(QString("ch1"), um.pendingChallengeId(), L"another server's account");
+			Assert::AreEqual(0, (int)pending.count());
+
+			linkLichess(um, "token-b", "b_li");
+			Assert::IsFalse(um.hasPendingChallenge(), L"another account on the current server");
+			Assert::AreEqual(1, (int)pending.count());
+
+			um.savePendingChallenge("ch2", "https://lichess.org/ch2");
+			um.unlinkAccount("lichess");
+			Assert::IsFalse(um.hasPendingChallenge(), L"the account went");
+			Assert::AreEqual(3, (int)pending.count());
+		}
+
 		// No server to sign in to (its plugin isn't there): linking fails, said, and nothing waits.
 		TEST_METHOD(Accounts_LinkWithoutTheServer_Fails)
 		{
@@ -742,6 +770,34 @@ namespace UserManagerTests
 			Assert::IsFalse(um.accountConnected("lichess"));
 			Assert::IsTrue(account(um, "lichess").value("needsReconnect").toBool());
 			Assert::IsTrue(readFile(AppConfig::savedGameFilePath(id)) == "saved-bytes");
+		}
+
+		// A token never comes in through an import, even one written into the file (an edited export, or a
+		// users.json entry pasted in): the account comes without it and asks to reconnect.
+		TEST_METHOD(Import_ATokenInTheFile_NotTaken)
+		{
+			UserManager um;
+			um.createUser("Alice", "girl");
+			linkLichess(um, "secret-token-123", "alice_li");
+			const QString file = _dir->path() + "/Alice.chessprofile";
+			Assert::AreEqual(QString(), um.exportProfile(um.activeUserId(), QUrl::fromLocalFile(file)));
+			QJsonObject root = QJsonDocument::fromJson(readFile(file)).object();
+			QJsonObject profile = root["profile"].toObject();
+			QJsonArray accounts = profile["accounts"].toArray();
+			QJsonObject lichess = accounts[0].toObject();
+			lichess["token"] = um.accountTokenEncrypted("lichess"); // one this PC can decrypt
+			accounts[0] = lichess;
+			profile["accounts"] = accounts;
+			profile["lichessToken"] = um.accountTokenEncrypted("lichess");
+			root["profile"] = profile;
+			writeFile(file, QJsonDocument(root).toJson());
+
+			Assert::AreEqual(QString(), um.importProfile(QUrl::fromLocalFile(file), false));
+			um.login(idOf(um, "Alice (2)"));
+			Assert::IsFalse(um.accountConnected("lichess"));
+			Assert::AreEqual(QString(), lichessToken(um));
+			Assert::IsTrue(account(um, "lichess").value("needsReconnect").toBool());
+			Assert::AreEqual(QString("alice_li"), account(um, "lichess").value("username").toString());
 		}
 
 		// BL-20: an export carries the profile's games as they are (one signed file each) and its rating;

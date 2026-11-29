@@ -260,6 +260,8 @@ private:
     const Account* activeAccount(const QString& serverId) const;
     // The account the old lichess… fields are written from (Lichess's, at lichess.org); null when none.
     static const Account* oldLichessAccount(const User& user);
+    // Forgets the profile's waiting challenge (its account went); false when there was none.
+    static bool dropPendingChallenge(User& user);
 
     QVariantList _restoredStatistics; // takeRestoredStatistics()
     QVariantMap  _lastImport;         // lastImport()

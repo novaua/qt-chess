@@ -105,6 +105,28 @@ namespace ChessQtTests
 			Assert::IsFalse(hub.available());
 		}
 
+		// The hub finds a client by the JSON's id, the app by its server's id(): a plugin where they differ is skipped.
+		TEST_METHOD(ServerIdNotTheJsonId_Skipped)
+		{
+			OnlineHub hub;
+			FakePlugin plugin("alpha");
+			Assert::IsFalse(hub.addPlugin(&plugin, metadata("beta")));
+			Assert::IsFalse(hub.available());
+		}
+
+		// The id keys accounts, statistics and kept games' ids: lowercase letters and digits, never a local kind.
+		TEST_METHOD(IdNotAWordOrReserved_Skipped)
+		{
+			OnlineHub hub;
+			for (const QString id : { "guest", "user", "computer", "online", "earlier", "Alpha", "al-pha", "a:b" }) {
+				FakePlugin plugin(id);
+				Assert::IsFalse(hub.addPlugin(&plugin, metadata(id)), reinterpret_cast<const wchar_t*>(id.utf16()));
+			}
+			Assert::IsFalse(hub.available());
+			FakePlugin plugin("rookrelay2");
+			Assert::IsTrue(hub.addPlugin(&plugin, metadata("rookrelay2")));
+		}
+
 		// The current server is the first by its plugin's order, whichever was loaded first.
 		TEST_METHOD(Order_LowestIsCurrent)
 		{

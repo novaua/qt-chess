@@ -6,6 +6,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QPluginLoader>
+#include <QRegularExpression>
 #include <algorithm>
 
 OnlineHub::OnlineHub(QObject* parent)
@@ -20,6 +21,15 @@ QString OnlineHub::refusal(const QJsonObject& metadata) const
 	const QString id = metadata.value(QStringLiteral("id")).toString();
 	if (id.isEmpty())
 		return QStringLiteral("no id");
+	// The id keys the profile's accounts, its statistics and the kept games' ids ("<id>-<game>"): one word of
+	// lowercase letters and digits, never a kind of local opponent the statistics already have.
+	static const QRegularExpression word(QStringLiteral("^[a-z0-9]+$"));
+	if (!word.match(id).hasMatch())
+		return QStringLiteral("the id \"%1\" isn't lowercase letters and digits").arg(id);
+	static const QStringList reserved = { QStringLiteral("computer"), QStringLiteral("user"), QStringLiteral("guest"),
+		QStringLiteral("online"), QStringLiteral("earlier") };
+	if (reserved.contains(id))
+		return QStringLiteral("the id \"%1\" is reserved").arg(id);
 	const int version = metadata.value(QStringLiteral("coreVersion")).toInt();
 	if (version != CoreVersion)
 		return QStringLiteral("coreVersion %1, the app's is %2").arg(version).arg(CoreVersion);
@@ -70,6 +80,12 @@ bool OnlineHub::addPlugin(const OnlineProviderPlugin* plugin, const QJsonObject&
 	std::shared_ptr<OnlineServer> server(plugin->createServer({}));
 	if (!server) {
 		qWarning() << "OnlineHub: plugin made no server:" << metadata.value(QStringLiteral("id")).toString();
+		return false;
+	}
+	// The hub finds a client by the JSON's id, the rest of the app by its server's: they must be one.
+	if (server->id() != metadata.value(QStringLiteral("id")).toString()) {
+		qWarning() << "OnlineHub: plugin skipped | its server's id" << server->id() << "isn't its JSON's"
+			<< metadata.value(QStringLiteral("id")).toString();
 		return false;
 	}
 	OnlineClient* const before = current();

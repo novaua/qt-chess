@@ -173,6 +173,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     `apiUrl` and kept here: `accountToken(server, address)`, C++ only, "" for another address. A token this
     Windows account can't decrypt (a data folder copied from another PC) marks the link expired: "reconnect".
     Written and `accountsChanged` once the call that asked is done. An account whose plugin isn't there stays.
+    Another account linked on the current server, or its account unlinked, drops the waiting challenge
+    (`pendingChallengeId`). An import never takes a token, even one written into the file.
 - `AvatarProvider`: the avatars (`avatarNames()`), the opponent's flair.
 - `AppInfo`: version, data and log folders, the engine's name. The engine is looked for at start
   (`AppServices::start()`) and again while it is missing (Settings, each game page's moves panel: a first start
