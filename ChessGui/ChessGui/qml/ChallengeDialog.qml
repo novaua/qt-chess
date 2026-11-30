@@ -13,6 +13,7 @@ AppDialog {
     property bool   isRematch:    false
 
     readonly property bool _direct: opponentName !== ""
+    readonly property string _serverName: Online.current?.server.name ?? ""   // "Lichess"
 
     title: isRematch ? "Rematch" : "Challenge"
     width: 400
@@ -27,8 +28,8 @@ AppDialog {
         Label {
             visible: dialog._direct
             textFormat: Text.StyledText
-            text: (dialog.isRematch ? "Rematch challenge" : "Challenge") + " sent to <b>" + dialog.opponentName + "</b> on Lichess. "
-                + "They can accept it from their Lichess notifications."
+            text: (dialog.isRematch ? "Rematch challenge" : "Challenge") + " sent to <b>" + dialog.opponentName + "</b> on " + dialog._serverName + ". "
+                + "They can accept it from their " + dialog._serverName + " notifications."
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }

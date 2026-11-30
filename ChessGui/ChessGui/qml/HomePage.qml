@@ -25,15 +25,16 @@ Page {
     readonly property var _levels: ChessConnector.Levels
 
     // BL-17: every unfinished game, the kept local ones (BL-19: vs the robot and two players) and the
-    // Lichess ones (LI-04). Continue opens the only one directly, else the list of them all.
+    // online ones (LI-04). Continue opens the only one directly, else the list of them all.
     readonly property var _onlineGames: UserManager.currentAccount.connected ? (Online.current?.ongoingGames ?? []) : []
     readonly property int _challengeCount: Online.current?.incomingChallenges.length ?? 0
+    readonly property string _serverName: Online.current?.server.name ?? ""   // "Lichess"
     readonly property var _localGames: GameLibrary.unfinishedGames
     readonly property int _myTurnCount: _onlineGames.filter(g => g.isMyTurn).length
     readonly property int _pendingCount: _localGames.length + _onlineGames.length
     readonly property string _continueText: {
         const n = _onlineGames.length
-        const games = n + (n === 1 ? " Lichess game" : " Lichess games")
+        const games = n + " " + _serverName + (n === 1 ? " game" : " games")
         const turn = _myTurnCount === 0 ? "waiting for " + (n === 1 ? "your opponent" : "your opponents")
                    : n === 1 ? "your turn" : "your turn in " + _myTurnCount
         if (_localGames.length > 0)
@@ -165,7 +166,7 @@ Page {
                 busy: _rejoining
                 text: page._pendingCount > 1 ? "Continue a game"
                     : page._localGames.length > 0 ? "Continue game" : "Continue online game"
-                description: _rejoining ? "Connecting to Lichess…" : page._continueText
+                description: _rejoining ? "Connecting to " + page._serverName + "…" : page._continueText
                 icon.source: Theme.icon("play")
                 Layout.fillWidth: true
                 Layout.bottomMargin: Theme.s2
@@ -204,9 +205,9 @@ Page {
                     description: UserManager.currentAccount.connected
                                  ? (page._challengeCount === 1 ? "1 challenge waiting for you"
                                     : page._challengeCount > 1 ? page._challengeCount + " challenges waiting for you"
-                                    : "Challenge a friend on Lichess")
-                               : UserManager.currentAccount.needsReconnect ? "Lichess sign-in expired: reconnect in your profile"
-                               : "Link your Lichess account in your profile first"
+                                    : "Challenge a friend on " + page._serverName)
+                               : UserManager.currentAccount.needsReconnect ? page._serverName + " sign-in expired: reconnect in your profile"
+                               : "Link your " + page._serverName + " account in your profile first"
                     dimmed: !UserManager.currentAccount.connected
                     icon.source: Theme.icon("globe")
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1

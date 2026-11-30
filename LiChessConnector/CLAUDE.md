@@ -8,8 +8,9 @@ the playing). Here only what Lichess does its own way. Its tests: `ChessQtTests/
 ## Files
 - `LichessServer` — Lichess's `OnlineServer`: id `lichess`, name "Lichess"; `https://lichess.org` (API, game
   pages), `https://lichess1.org` (the flairs); its links (`gameUrl`, `gameIdFromUrl`: `lichess.org/<id>`,
-  `…/<id>/white`, `…/game/<id>?color=black`, a bare 8-character id; `colorFromUrl`); `playsVariant` (standard,
-  chess960); `canPlay`: the Board API's restrictions (Rapid, Classical, Correspondence; Blitz only from a friend,
+  `…/<id>/white`, `…/game/<id>?color=black`, a bare 8-character id; `colorFromUrl`); `traits()` (browser or
+  token sign-in, no Bullet or Blitz for seeks, standard and chess960, correspondence, game and analysis pages,
+  rematch offers); `canPlay`: the Board API's restrictions (Rapid, Classical, Correspondence; Blitz only from a friend,
   the API or the AI; never Bullet); the seek's 429 wording; `createAuth` → `LichessAuth`.
 - `LichessAuth` — Lichess's `OnlineAuth`: OAuth with PKCE in the browser (a local `QTcpServer` takes the
   callback, `board:play challenge:write`), or a personal API token (`useToken`); both end with the account's

@@ -112,6 +112,9 @@ class ChessConnector : public QObject
 		Q_PROPERTY(QVariantMap PlayerRatingChange READ playerRatingChange NOTIFY gameInfoChanged)
 		// LI-14: the online game on the board, played or a kept one replayed: its page; "" otherwise.
 		Q_PROPERTY(QString OnlineGameUrl READ onlineGameUrl  NOTIFY gameInfoChanged)
+		Q_PROPERTY(QString OnlineGameHost READ onlineGameHost NOTIFY gameInfoChanged) // its host: "Open on lichess.org"
+		// LI-18 step 5: the server of that game (its name, its traits), while its plugin is loaded; else null.
+		Q_PROPERTY(OnlineServer* GameServer READ gameServer NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString ResultText READ resultText NOTIFY gameResultChanged) // e.g. "Bob wins by checkmate"
 		Q_PROPERTY(QString PendingOffer READ pendingOffer NOTIFY pendingOfferChanged) // Lichess opponent offers: "", "draw", "takeback", "rematch"
 		Q_PROPERTY(bool CanOfferDraw    READ canOfferDraw    NOTIFY canOfferDrawChanged) // Lichess: from ply 2, then 20 plies after our last offer
@@ -212,6 +215,8 @@ public:
 	QString playerFlair() const;
 	QVariantMap playerRatingChange() const;
 	QString onlineGameUrl() const;
+	QString onlineGameHost() const;
+	OnlineServer* gameServer() const;
 	// The cards show the Lichess players (LI-07): a Lichess game, or a kept one replayed (LI-14).
 	bool    lichessPlayersShown() const { return isOnlineGame() || !_keptOnlineGame.isEmpty(); }
 	QString resultText() const { return _resultText; }
@@ -292,6 +297,9 @@ signals:
 	void reconnectingChanged();
 	void canAcceptChallengeChanged();
 	void reconnected(); // the Lichess game's connection is back, the board up to date
+	// The opponent can no longer play (OnlineClient::opponentLeft): the game ends for the player at
+	// forfeitAt (local time) unless it ends sooner; an invalid time: the notice is taken back.
+	void opponentLeft(QDateTime forfeitAt);
 
 	void castlingNotify();
 	void pawnPromotionNotify(int index, int side);

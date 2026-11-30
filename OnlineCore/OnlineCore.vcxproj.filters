@@ -57,6 +57,9 @@
     <QtMoc Include="OnlineServer.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="OnlineTraits.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
     <QtMoc Include="OnlineAuth.h">
       <Filter>Header Files</Filter>
     </QtMoc>

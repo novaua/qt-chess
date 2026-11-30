@@ -49,9 +49,10 @@ OnlineGameInfo::OnlineGameInfo(const QString& server, const QString& serverName,
 {
 }
 
-QString OnlineGameInfo::urlHost() const
+QString OnlineGameInfo::hostOf(const QString& url)
 {
-	return QUrl(_url).host();
+	const QUrl u(url);
+	return u.port() > 0 ? u.host() + QLatin1Char(':') + QString::number(u.port()) : u.host();
 }
 
 QJsonObject OnlineGameInfo::toJson() const

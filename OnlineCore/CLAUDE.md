@@ -18,9 +18,14 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - `OnlineStream` — one ndjson GET that stays open (the game stream, the event stream) with a silence watchdog;
   its owner gives it the server's "didn't answer" (`setNoAnswerMessage`).
 - `OnlineServer` — the interface of what differs: `id`, `name`, `apiUrl` / `assetUrl` / `webUrl` (`webHost`),
-  `gameUrl`, `gameIdFromUrl`, `colorFromUrl`, `playsVariant`, `canPlay(speed, source, variant)`,
+  `gameUrl` (QML too), `gameIdFromUrl`, `colorFromUrl`, `canPlay(speed, source, variant)`,
   `seekRateLimitMessage`, `createAuth`; for the Profile page's account `profileUrl(username)` ("" none) and
-  `tokenHint` (LI-18 step 4, `CoreVersion` 2).
+  `tokenHint` (LI-18 step 4); `traits()` (step 5, `CoreVersion` 3), and `playsVariant` from them.
+- `OnlineTraits` — what a server allows, a `Q_GADGET` (QML: `client.server.traits.x`): `browserSignIn`,
+  `tokenSignIn` / `tokenPageUrl`, `guestSignIn`, `serverAddress`, `fastSpeeds` (Bullet and Blitz anywhere),
+  `clocks` (the only ones it takes; empty: any), `variants` / `chess960`, `correspondence`, `guestsRated`,
+  `gamePage` / `analysisPage`, `rematchOffers`. A new one allows standard chess only; each server sets the rest.
+  QML and `ChessConnector` decide by these, never by the server's id.
 - `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `cancel`; `loginSucceeded` /
   `loginFailed`), made by the server. The token goes to `UserManager` (ChessGui), which stores it as the
   profile's account on that server, bound to the server's `apiUrl`; `AppServices` gives each client only its
@@ -57,6 +62,9 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   isn't there yet; `handleGameExport` (tests and the `lichess-result` scene feed it) emits
   `gameRatingChanged(gameId, whiteDiff, blackDiff)`. Not stopped by `stopStream()`: a kept game wants it after
   the player has left. `OnlinePlayer::ratingDiff()` / `hasRatingDiff()` (`toJson` writes it as the export names it).
+- **A server's own lines (LI-18 step 5, the connection doc's C4; Lichess sends neither):** `clockPaused` in a
+  state stops the clock until a state without it (`updateClock`); `{"type":"opponentLeft","forfeitAt":…}` →
+  `opponentLeft(forfeitAtMs)`, 0 for `null` (taken back).
 - **The game stream (LI-06, BL-10 step 1):** lost mid-game (closed, or 20 s without even a keep-alive line), it
   reconnects on its own (`OnlineStream`: the 1 → 15 s backoff, a 4xx stops it); its `gameFull` is then a resync,
   as is a move POST without an answer: `gameConnectionChanged`, `ChessConnector.Reconnecting`.

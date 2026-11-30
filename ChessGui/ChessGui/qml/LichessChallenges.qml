@@ -63,7 +63,7 @@ Item {
         if (!c.canPlayHere)
             text += " · Can't be played in this app"
         else if (!ChessConnector.CanAcceptChallenge)
-            text += ". Finish your game first: it waits on Lichess."
+            text += ". Finish your game first: it waits on " + (Online.current?.server.name ?? "") + "."
         if (center.challengesShown.length > 1)
             text += " (+" + (center.challengesShown.length - 1) + " more)"
         return text

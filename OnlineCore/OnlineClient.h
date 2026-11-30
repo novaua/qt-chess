@@ -349,6 +349,9 @@ signals:
 	// The opponent left (gone) or came back. claimWinInSeconds: when claimVictory() becomes
 	// possible; -1 if Lichess didn't say.
 	void opponentGone(bool gone, int claimWinInSeconds);
+	// The opponent can no longer play (their account is gone: rookrelay's "opponentLeft"; Lichess sends none):
+	// the game ends for us at forfeitAtMs (ms since 1970) unless it ends sooner; 0: the notice is taken back.
+	void opponentLeft(qint64 forfeitAtMs);
 	void drawOfferReceived();
 	void takebackRequested();
 	void ongoingGamesChanged();

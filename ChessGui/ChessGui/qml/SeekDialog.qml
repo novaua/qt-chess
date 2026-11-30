@@ -19,6 +19,9 @@ AppDialog {
     property bool rated: true
     property bool chess960: false
     property bool available: true
+    // The current server's (LI-18 step 5): its name and what it allows (fastSpeeds: any clock is sent).
+    readonly property var _server: Online.current?.server ?? null
+    readonly property var _traits: _server?.traits ?? null
 
     signal realTimeSeekStarted()
 
@@ -29,12 +32,12 @@ AppDialog {
                                            25, 30, 35, 40, 45, 60, 90, 120, 150, 180]
     readonly property var daySteps: [1, 2, 3, 5, 7, 10, 14]
 
-    readonly property bool correspondence: kind.checkedIndex === 1
+    readonly property bool correspondence: kind.checkedIndex === 1 && (_traits?.correspondence ?? false)
     readonly property int limitSec: Math.round(minuteSteps[Math.round(minutesSlider.value)] * 60)
     readonly property int incSec: incrementSteps[Math.round(incrementSlider.value)]
     readonly property int days: daySteps[daysRow.checkedIndex]
     readonly property string speed: Online.current?.speedOf(limitSec, incSec) ?? ""   // "rapid"
-    readonly property bool tooFast: !correspondence && speed !== "rapid" && speed !== "classical"
+    readonly property bool tooFast: !correspondence && !(_traits?.fastSpeeds ?? false) && speed !== "rapid" && speed !== "classical"
     readonly property bool canSeek: !tooFast && available
     readonly property string minutesText: TimeControls.label(limitSec, 0).replace(/\+0$/, "")   // "20", "½"
 
@@ -102,6 +105,7 @@ AppDialog {
         ChoiceRow {
             id: kind
             objectName: "seekKind"
+            visible: dialog._traits?.correspondence ?? false   // else real time only
             options: [{ label: "Real time" }, { label: "Correspondence" }]
         }
 
@@ -159,7 +163,8 @@ AppDialog {
         }
         Label {
             visible: dialog.correspondence
-            text: "Your seek stays on Lichess until someone takes it; only lichess.org can cancel it."
+            text: "Your seek stays on " + (dialog._server?.name ?? "") + " until someone takes it; only "
+                  + (dialog._server?.webHost ?? "") + " can cancel it."
             color: Theme.textSecondary; font: Theme.caption
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -169,8 +174,8 @@ AppDialog {
         Label {
             objectName: "seekTooFast"
             visible: dialog.tooFast
-            text: "Lichess allows this app Rapid, Classical and Correspondence only: the clock's seconds "
-                  + "plus 40 × the increment must reach 480 (8 minutes). Play faster games on lichess.org."
+            text: (dialog._server?.name ?? "") + " allows this app Rapid, Classical and Correspondence only: the clock's seconds "
+                  + "plus 40 × the increment must reach 480 (8 minutes). Play faster games on " + (dialog._server?.webHost ?? "") + "."
             color: Theme.critical
             font: Theme.caption
             wrapMode: Text.WordWrap

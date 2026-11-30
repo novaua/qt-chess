@@ -63,7 +63,11 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (`resignAndLeaveStopped`, `LeaveFlow` asks again on Home).
 - **The opponent left:** `ClaimWin` (`claimwin.h/cpp`): Lichess's countdown and "only on the opponent's turn"
   (Lichess refuses it on the player's) behind `OpponentGone`, `ClaimWinSeconds`, `CanClaimVictory`;
-  `claimVictory()` posts only then.
+  `claimVictory()` posts only then. The opponent can no longer play (rookrelay's `opponentLeft`, LI-18 step 5):
+  `opponentLeft(forfeitAt)` (an invalid time: taken back), the window's short message.
+- **The online game's server** (LI-18 step 5): `GameServer` (the `OnlineServer` of the game on the board, or of
+  the kept game replayed while its plugin is loaded; else null), from which QML takes its name and traits;
+  `OnlineGameHost` (`OnlineGameInfo::hostOf(OnlineGameUrl)`, with the port): "Open on lichess.org".
 - **Analysis:** `analyseGame(id)` / `cancelAnalysis()`, `Analysing`, `AnalysisDone` / `AnalysisTotal`,
   `AnalysisDepth` (Settings → Computer). The board's game: `CanAnalyse` (a kept game that is over, a finished
   Lichess game once kept (LI-14), or a replay: never one going on), `AnalysingThisGame`, `Analysis` (per side accuracy and `?!` `?` `??` counts),

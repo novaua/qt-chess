@@ -1346,6 +1346,10 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
             ? obj.value(QStringLiteral("claimWinInSeconds")).toInt() : -1;
         emit opponentGone(gone, claimIn);
 
+    } else if (type == QLatin1String("opponentLeft")) { // LI-18 step 5, the connection doc's C4: not Lichess's
+        const QJsonValue at = obj.value(QStringLiteral("forfeitAt"));
+        emit opponentLeft(at.isDouble() ? at.toInteger() : 0); // null: taken back
+
     } else if (type == QLatin1String("gameState")) {
         const QString moves  = obj.value(QStringLiteral("moves")).toString();
         const QString status = obj.value(QStringLiteral("status")).toString();
@@ -1392,15 +1396,18 @@ void OnlineClient::startClock(const QJsonObject& gameFull)
 }
 
 // Without a clock Lichess still sends wtime and btime: the largest int. A real-time clock runs once
-// both sides have moved, a correspondence one from the start. A state without our sent move yet (e.g.
-// an offer came first) is older than our board, where the clock has switched already.
+// both sides have moved, a correspondence one from the start, but not while the state says
+// "clockPaused" (rookrelay after a restart, until both players are back; the connection doc's C4). A
+// state without our sent move yet (e.g. an offer came first) is older than our board, where the clock
+// has switched already.
 void OnlineClient::updateClock(const QJsonObject& state, bool gameOver)
 {
     if (!_hasClock || !state.contains(QStringLiteral("wtime")) || (!gameOver && !_sentMoves.isEmpty()))
         return;
     const int plies = int(_lastMovesList.size());
     emit clockUpdated(state.value(QStringLiteral("wtime")).toInteger(), state.value(QStringLiteral("btime")).toInteger(),
-                      plies % 2 == 0, !gameOver && (_correspondence || plies >= 2));
+                      plies % 2 == 0, !gameOver && !state.value(QStringLiteral("clockPaused")).toBool()
+                                      && (_correspondence || plies >= 2));
 }
 
 // The moves of a gameState: new ones are the opponent's, or the echo of ours (_sentMoves). A list

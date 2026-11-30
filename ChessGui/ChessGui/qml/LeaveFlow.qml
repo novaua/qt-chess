@@ -117,7 +117,7 @@ Item {
     ConfirmDialog {
         id: resignConfirm
         title: "Resign this game?"
-        text: flow._mode === "online" ? "The game ends as a loss on Lichess." : ""
+        text: flow._mode === "online" ? "The game ends as a loss on " + (ChessConnector.GameServer?.name ?? "") + "." : ""
         acceptText: "Resign"
         onAccepted: ChessConnector.resignGame()
     }
@@ -126,7 +126,8 @@ Item {
         id: switchUserConfirm
         objectName: "switchUserConfirm"
         title: "Switch user?"
-        text: flow._mode === "online" ? "You leave the Lichess game; it keeps running on lichess.org. You can come back from Continue or Play online."
+        text: flow._mode === "online" ? "You leave the " + (ChessConnector.GameServer?.name ?? "") + " game; it keeps running on "
+                                        + ChessConnector.OnlineGameHost + ". You can come back from Continue or Play online."
                                       : "The game is kept as it is: this profile can continue it later from Continue or Games."
         acceptText: "Switch user"
         onAccepted: ChessConnector.switchUser()

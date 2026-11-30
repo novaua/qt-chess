@@ -135,7 +135,7 @@ Item {
         }
         function onReconnectingChanged() {
             if (ChessConnector.Reconnecting && ChessConnector.GameResult === "")
-                center.addRecent("Connection to Lichess lost", "caution", true, "message", "")
+                center.addRecent("Connection to " + (ChessConnector.GameServer?.name ?? "") + " lost", "caution", true, "message", "")
         }
     }
 }

@@ -3,25 +3,26 @@ import QtQuick.Controls
 import ChessPlusPlus
 import "lichess.js" as Lichess
 
-// An unfinished Lichess game (a row of Online.current.ongoingGames) as a GameCard: Continue rejoins it
-// (ChessConnector.continueOnlineGame), or lichess.org opens a game the Board API can't play here.
-// On the Online page and in the Continue list (BL-17). A right click on it opens a menu (LI-10): Continue,
-// Open on lichess.org, Copy link.
+// An unfinished online game (a row of Online.current.ongoingGames) as a GameCard: Continue rejoins it
+// (ChessConnector.continueOnlineGame), or its server's page (lichess.org) opens a game the Board API can't
+// play here. On the Online page and in the Continue list (BL-17). A right click on it opens a menu (LI-10):
+// Continue, Open on <its host>, Copy link.
 GameCard {
     id: card
 
     property var game
-    readonly property string url: "https://lichess.org/" + (game?.gameId ?? "")
-    property bool lichessLabel: false   // "Lichess · " before the details, beside other kinds of games
+    readonly property var server: Online.current?.server ?? null
+    readonly property string url: server ? server.gameUrl(game?.gameId ?? "", "") : ""
+    property bool serverLabel: false   // "Lichess · " before the details, beside other kinds of games
 
     fen: game.fen
     flipped: game.color === "black"
     lastMove: game.lastMove
     title: Lichess.gameTitle(game)
     playerToMove: game.isMyTurn
-    details: (lichessLabel ? "Lichess · " : "") + Lichess.gameDetails(game)
+    details: (serverLabel ? (server?.name ?? "") + " · " : "") + Lichess.gameDetails(game)
     playable: game.canPlayHere
-    actionText: playable ? "Continue" : "Open on lichess.org"
+    actionText: playable ? "Continue" : "Open on " + (server?.webHost ?? "")
     actionIcon: playable ? "play" : "link"
     actionTip: playable ? "" : "This kind of game can't be played in Chess++ yet"
     busy: ChessConnector.StartingOnlineGame
@@ -58,7 +59,7 @@ GameCard {
         }
         MenuItem {
             objectName: "gameMenuOpen"
-            text: "Open on lichess.org"
+            text: "Open on " + (card.server?.webHost ?? "")
             icon.source: Theme.icon("link")
             onTriggered: Qt.openUrlExternally(card.url)
         }

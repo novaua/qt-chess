@@ -1,5 +1,6 @@
 #pragma once
 #include "onlinecore_global.h"
+#include "OnlineTraits.h"
 #include <QObject>
 #include <QString>
 #include <QUrl>
@@ -14,8 +15,10 @@ class ONLINECORE_EXPORT OnlineServer : public QObject
 	Q_OBJECT
 	Q_PROPERTY(QString id READ id CONSTANT)
 	Q_PROPERTY(QString name READ name CONSTANT)
+	Q_PROPERTY(QString webUrl READ webUrl CONSTANT)       // "https://lichess.org": its home page
 	Q_PROPERTY(QString webHost READ webHost CONSTANT)     // "lichess.org": "Sign in on lichess.org"
 	Q_PROPERTY(QString tokenHint READ tokenHint CONSTANT) // the token field's placeholder
+	Q_PROPERTY(OnlineTraits traits READ traits CONSTANT)  // what it allows (LI-18 step 5)
 
 public:
 	using QObject::QObject;
@@ -38,14 +41,17 @@ public:
 	virtual QString tokenHint() const { return QStringLiteral("Personal API token"); }
 
 	// A game's page; color "white" / "black": that player's link (the side it joins as), "" the game's.
-	virtual QString gameUrl(const QString& gameId, const QString& color = {}) const = 0;
+	Q_INVOKABLE virtual QString gameUrl(const QString& gameId, const QString& color = {}) const = 0;
 	// "Join a game": a link of this server or a bare game id → the id; "" when it is neither.
 	virtual QString gameIdFromUrl(const QString& urlOrId) const = 0;
 	// The side a player link is for: "white" / "black", else "".
 	virtual QString colorFromUrl(const QString& url) const = 0;
 
-	// The variants Chess++ plays here (of those it can play at all: standard, chess960).
-	virtual bool playsVariant(const QString& variant) const = 0;
+	// What it allows: QML and ChessConnector decide by these, never by id() (LI-18 step 5).
+	virtual OnlineTraits traits() const = 0;
+
+	// The variants Chess++ plays here (of those it can play at all: standard, chess960): its traits' variants.
+	bool playsVariant(const QString& variant) const { return traits().variants().contains(variant); }
 	// A game of this speed ("blitz", "rapid", …), source ("friend", "lobby", "pool", "api", "ai", …) and
 	// variant can be played here through the Board API: a challenge's or ongoing game's canPlayHere.
 	virtual bool canPlay(const QString& speed, const QString& source, const QString& variant) const = 0;

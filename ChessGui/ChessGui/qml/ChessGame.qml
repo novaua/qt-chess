@@ -42,6 +42,8 @@ ApplicationWindow {
         onMessage: (text, severity, external) => root.notify(text, severity, external)
     }
     readonly property alias challenges: lichessChallenges   // for ScreenshotScene
+    // The online game's server in its messages ("Reconnecting to Lichess…", LI-18 step 5).
+    readonly property string _gameServerName: ChessConnector.GameServer?.name ?? Online.current?.server.name ?? ""
 
     // BL-16: route() shows "Starting the game…" (StartNotice) and waits for it to be drawn before it
     // builds the game page.
@@ -470,10 +472,10 @@ ApplicationWindow {
         severity: messageCenter.statusKind === "offer" ? "info" : "caution"
         text: messageCenter.statusKind === "offer" ? messageCenter.offerText
             : messageCenter.statusKind === "gone" ? messageCenter.goneText
-            : "Reconnecting to Lichess…"
+            : "Reconnecting to " + root._gameServerName + "…"
         closable: messageCenter.statusKind === "gone"
         onCloseRequested: messageCenter.goneDismissed = true
-        tooltip: messageCenter.statusKind === "connection" ? "The connection to Lichess was lost. Your clock keeps running on Lichess." : ""
+        tooltip: messageCenter.statusKind === "connection" ? "The connection to " + root._gameServerName + " was lost. Your clock keeps running on " + root._gameServerName + "." : ""
         Button {
             objectName: "offerAcceptButton"
             visible: messageCenter.statusKind === "offer"
@@ -601,7 +603,7 @@ ApplicationWindow {
                 }
                 Button {
                     visible: lichessChallenges.challenge !== null && !lichessChallenges.challenge.canPlayHere
-                    text: "Open on lichess.org"
+                    text: "Open on " + (Online.current?.server.webHost ?? "")
                     onClicked: Qt.openUrlExternally(lichessChallenges.challenge.url)
                 }
                 Button {
@@ -662,7 +664,7 @@ ApplicationWindow {
                 visible: messageCenter.reconnecting && !messageCenter.statusShows("connection")
                 closable: false
                 severity: "caution"
-                text: "Connection to Lichess lost. Reconnecting… Your clock keeps running on Lichess."
+                text: "Connection to " + root._gameServerName + " lost. Reconnecting… Your clock keeps running on " + root._gameServerName + "."
             }
 
             // Lichess "opponentGone": counts down until Lichess allows claiming the win.
@@ -697,7 +699,15 @@ ApplicationWindow {
         function onNoMoreMovesNotify() { root.notify("No more moves") }
         function onPgnCopied()         { root.notify("PGN copied to the clipboard", "success") }
         function onMovesTakenBack(plies) { root.notify(plies === 1 ? "Move taken back" : plies + " moves taken back") }
-        function onReconnected()       { root.notify("Reconnected to Lichess", "success", true) }
+        function onReconnected()       { root.notify("Reconnected to " + root._gameServerName, "success", true) }
+        // LI-18 step 5 (the connection doc's C4): the opponent's account is gone; the server ends the game.
+        function onOpponentLeft(forfeitAt) {
+            if (!isNaN(forfeitAt.getTime()))
+                root.notify(ChessConnector.OpponentName + " can no longer play: the game ends in your favour at "
+                            + Qt.formatTime(forfeitAt, "HH:mm") + " unless it ends sooner", "caution", true)
+            else
+                root.notify(ChessConnector.OpponentName + " can play again", "info", true)
+        }
         function onPgnExported(ok, path) {
             if (ok) root.notify("Saved " + path, "success")
             else    root.notify("Couldn't save " + path, "critical")

@@ -71,6 +71,8 @@ public:
 	Q_INVOKABLE void endGame(const QString& gameId, const QString& status, const QString& winner);
 	// The game's stream is cut, and for downMs a new one is refused (503, Lichess restarting).
 	Q_INVOKABLE void dropGameStreams(const QString& gameId, int downMs);
+	// A line of the server's own on the game's stream, as it is (LI-18 step 5: rookrelay's "opponentLeft").
+	Q_INVOKABLE void sendGameLine(const QString& gameId, const QString& json);
 	// LI-09: someone takes the open seek: its game starts (a gameStart of source "lobby" on the event
 	// stream, the player White) and its request is closed, as Lichess does; its gameFull has the seek's clock,
 	// rating and variant. False without an open seek.

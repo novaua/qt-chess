@@ -105,7 +105,7 @@ Page {
                     delegate: OngoingGameCard {
                         required property var modelData
                         game: modelData
-                        lichessLabel: true
+                        serverLabel: true
                         Layout.preferredWidth: grid.cardWidth
                     }
                 }

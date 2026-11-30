@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Controls
+import ChessPlusPlus
 
-// Leaving a Lichess game that isn't over (Home, Esc, closing the window): the game goes on at
-// lichess.org. Leave (or Quit, when closing the window) is accepted(), Resign is resignRequested(),
+// Leaving an online game that isn't over (Home, Esc, closing the window): the game goes on at its
+// server (lichess.org). Leave (or Quit, when closing the window) is accepted(), Resign is resignRequested(),
 // Stay is rejected().
 AppDialog {
     id: dialog
@@ -18,7 +19,7 @@ AppDialog {
         anchors.left: parent.left
         anchors.right: parent.right
         wrapMode: Text.WordWrap
-        text: "The game goes on at lichess.org and your clock is running. You can come back to it "
+        text: "The game goes on at " + ChessConnector.OnlineGameHost + " and your clock is running. You can come back to it "
               + "from Continue or Play online."
     }
 
