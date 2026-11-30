@@ -117,5 +117,8 @@ Related: TSK-13 (fast games on a service of our own), LI-15, LI-01B.
   with the time the game ends for the player ("… can play again" when taken back).
 - Checked: Debug builds without warnings; ChessQtTests 382/382 (3 new: Lichess's traits, a paused clock,
   `opponentLeft`); UI tests (Debug) 15 files: all passed (`tst_lichess` test 07b new: `opponentLeft` through
-  `FakeLichess.sendGameLine`). Screenshots: `develop`'s 141 scenes taken as baselines; the branch's run was
-  stopped (the PC ran low on memory) before the comparison.
+  `FakeLichess.sendGameLine`). Screenshots: all 141 scenes of `-Scene all` (Debug, offscreen) against
+  `develop`'s taken just before: the same, but for today's date in 12 (the clock passed midnight between the
+  runs: `continue-list*`, `play-from-here*`, `replay*`, `profile*`) and `leave-online`, whose dialog said "goes
+  on at  and" without an online game: the leave texts now take the game's server, else the current one (fixed,
+  equal again).

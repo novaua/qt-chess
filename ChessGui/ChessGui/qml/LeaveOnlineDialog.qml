@@ -9,6 +9,8 @@ AppDialog {
     id: dialog
 
     property bool quitting: false   // opened by closing the window: Leave quits the app
+    // The game's server ("lichess.org"): the one the game is on, else the one the app plays on.
+    readonly property var _server: ChessConnector.GameServer ?? Online.current?.server ?? null
 
     signal resignRequested()
 
@@ -19,7 +21,7 @@ AppDialog {
         anchors.left: parent.left
         anchors.right: parent.right
         wrapMode: Text.WordWrap
-        text: "The game goes on at " + ChessConnector.OnlineGameHost + " and your clock is running. You can come back to it "
+        text: "The game goes on at " + (dialog._server?.webHost ?? "") + " and your clock is running. You can come back to it "
               + "from Continue or Play online."
     }
 

@@ -19,6 +19,7 @@ Item {
 
     readonly property bool _inGame:   ChessConnector.InGame
     readonly property string _mode:   ChessConnector.GameMode
+    readonly property var _server: ChessConnector.GameServer ?? Online.current?.server ?? null   // "Lichess", lichess.org
     readonly property bool _gameOver: ChessConnector.GameResult !== ""
     // A Lichess game that goes on without us: leaving it asks first (leaveOnlineDialog).
     readonly property bool _onlineRunning: _inGame && _mode === "online" && !_gameOver
@@ -117,7 +118,7 @@ Item {
     ConfirmDialog {
         id: resignConfirm
         title: "Resign this game?"
-        text: flow._mode === "online" ? "The game ends as a loss on " + (ChessConnector.GameServer?.name ?? "") + "." : ""
+        text: flow._mode === "online" ? "The game ends as a loss on " + (flow._server?.name ?? "") + "." : ""
         acceptText: "Resign"
         onAccepted: ChessConnector.resignGame()
     }
@@ -126,8 +127,8 @@ Item {
         id: switchUserConfirm
         objectName: "switchUserConfirm"
         title: "Switch user?"
-        text: flow._mode === "online" ? "You leave the " + (ChessConnector.GameServer?.name ?? "") + " game; it keeps running on "
-                                        + ChessConnector.OnlineGameHost + ". You can come back from Continue or Play online."
+        text: flow._mode === "online" ? "You leave the " + (flow._server?.name ?? "") + " game; it keeps running on "
+                                        + (flow._server?.webHost ?? "") + ". You can come back from Continue or Play online."
                                       : "The game is kept as it is: this profile can continue it later from Continue or Games."
         acceptText: "Switch user"
         onAccepted: ChessConnector.switchUser()
