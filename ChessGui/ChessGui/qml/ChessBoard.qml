@@ -273,8 +273,7 @@ Rectangle {
                 height: width
                 scale: 1.1   // lifted
                 rotation: parent === chessBoxes ? chessBoard.angle : 0
-                smooth: true
-                antialiasing: true
+                sourceSize: Qt.size(width * scale, height * scale)   // as the board's pieces (BL-45)
                 fillMode: Image.PreserveAspectFit
                 source: chessBoard.dragPiece ? Theme.piece(chessBoard.dragPiece) : ""
             }
