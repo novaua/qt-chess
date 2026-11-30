@@ -269,6 +269,9 @@
     <None Include="qml\AvatarPicker.qml">
       <Filter>Source Files\Qml</Filter>
     </None>
+    <None Include="qml\PieceSetPicker.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
     <None Include="qml\SectionCard.qml">
       <Filter>Source Files\Qml</Filter>
     </None>

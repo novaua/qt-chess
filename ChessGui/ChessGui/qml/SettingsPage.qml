@@ -91,6 +91,29 @@ Page {
                         Layout.preferredWidth: 200
                     }
                 }
+                // Not a SettingRow: the tiles need the card's width (BL-43).
+                ColumnLayout {
+                    id: piecesSetting
+                    spacing: Theme.s2
+                    Layout.fillWidth: true
+
+                    ColumnLayout {
+                        spacing: 2
+                        Layout.fillWidth: true
+                        Label { text: "Pieces"; Layout.fillWidth: true }
+                        Label {
+                            text: "How the pieces look on the board, in the move list and everywhere else."
+                            font: Theme.caption
+                            color: Theme.textSecondary
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                    PieceSetPicker {
+                        objectName: "pieceSetPicker"
+                        Layout.fillWidth: true
+                    }
+                }
                 SettingRow {
                     title: "Board coordinates"
                     description: "The files (a–h) and ranks (1–8): around the board, or in the corners of the squares for a bigger board."
@@ -392,6 +415,11 @@ Page {
                     text: "The robot is Stockfish by the Stockfish developers, under the "
                           + "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License v3</a>. "
                           + "<a href=\"https://github.com/official-stockfish/Stockfish\">Stockfish source code</a>."
+                }
+                LinkLabel {   // BL-43: its LICENSE.txt is installed beside the app (licenses\)
+                    text: "The Chessnut pieces are by Alexis Luengas, under the "
+                          + "<a href=\"https://www.apache.org/licenses/LICENSE-2.0\">Apache License 2.0</a>. "
+                          + "<a href=\"https://github.com/LexLuengas/chessnut-pieces\">Chessnut source</a>."
                 }
 
                 Label { text: "Keyboard shortcuts"; font: Theme.bodyStrong }

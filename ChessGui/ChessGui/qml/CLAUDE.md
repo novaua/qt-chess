@@ -94,7 +94,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   an opponent…" while `Online.current.seeking`; the page stays until the seek's game replaces it; Ctrl+N too). The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
   (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`.
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
-  the settings. The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
+  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
   ratings, its public page from `server.profileUrl`, Disconnect… → the window's `disconnectAccountConfirm`), its
   sign-in expired (Reconnect), or Link in the browser / with a token (`server.tokenHint`).
@@ -121,6 +121,10 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `Theme.qml` (also `levelColor(level, count)`: the computer levels' colours), `AppSettings.qml` (singletons), `SettingRow`, `AppDialog`, `ConfirmDialog`, `InfoBar`,
   `IconButton`, `HomeCard`, `BoardPreview`, `ChoiceRow`, `SectionCard`, `AvatarPicker`, `FocusRing` (keyboard
   focus outline for custom-drawn items).
+- Piece images only through `Theme.piece(key, set)` ("N" White's knight, "n" Black's; `set` left out: the chosen
+  one, `AppSettings.pieceSet`, so every binding follows a change at once). The sets: `Theme.pieceSets` (Classic
+  the default; an id this version doesn't know draws Classic). `PieceSetPicker`: a tile per set (objectName
+  `pieceSet_<id>`), its pieces on the board's squares.
 - `CommandBar` (`messageArea`: the item over which short messages show; at its right end `SeekIndicator`: a seek
   waiting, its menu with Cancel seeking).
 - `CommandBarMessage` — a message over the command bar, taking no room: "Check", "Game saved", an offer with

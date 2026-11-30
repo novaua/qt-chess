@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" width="320" height="320" viewBox="0 0 100 100">
+<title>Black knight — Obsidian</title>
+<path fill="#191a20" stroke="#0b0b0e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M30 77 C23 64 22 46 29 33 C33 25 39 19 45 16 L49 6 L54 15 C62 17 70 24 76 32 C79 36 79.5 41 76 43.5 C72 46 66 44.5 62 44.5 C58 46.5 55 50 55 55 C57 63 66 68 69 77 Z"/>
+<path fill="none" stroke="#e8dfd0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M38 24 C30 34 29 50 35 64"/>
+<path fill="none" stroke="#e8dfd0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M44 20 C37 31 36 44 41 55"/>
+<path fill="none" stroke="#e8dfd0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M55 55 C49 60 48 68 53 75"/>
+<path fill="none" stroke="#e8dfd0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M59 25.5 Q63 23 66 26 Q62 28 59 25.5 Z"/>
+<path fill="none" stroke="#e8dfd0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M73 37.5 Q74.5 36.5 75 38.5"/>
+<path fill="none" stroke="#e8dfd0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M70 43.5 Q73 42.5 75 41"/>
+<rect fill="#191a20" stroke="#0b0b0e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="29" y="76" width="42" height="7" rx="2.5"/>
+<rect fill="#191a20" stroke="#0b0b0e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="24" y="82" width="52" height="7" rx="3"/>
+<rect fill="#191a20" stroke="#0b0b0e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="19" y="88" width="62" height="8" rx="3.5"/>
+</svg>

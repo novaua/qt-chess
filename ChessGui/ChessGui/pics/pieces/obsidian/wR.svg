@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" width="320" height="320" viewBox="0 0 100 100">
+<title>White rook — Obsidian</title>
+<path fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M37 30 C38.5 43.2 39.5 50 39.5 54 C39.5 67.8 37 73 31 77 L69 77 C63 73 60.5 67.8 60.5 54 C60.5 50 61.5 43.2 63 30 Z"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M44 33 C45 45 45 58 41 74"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M56 33 C55 45 55 58 59 74"/>
+<path fill="#a58b59" stroke="#29262a" stroke-width="1.0" stroke-linejoin="round" d="M50 59.6 L52.6 64 L50 68.4 L47.4 64 Z"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="34" y="25" width="32" height="6" rx="2"/>
+<path fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M33 11 H40.5 V16.5 H46 V11 H54 V16.5 H59.5 V11 H67 V25 H33 Z"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="29" y="76" width="42" height="7" rx="2.5"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="24" y="82" width="52" height="7" rx="3"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="19" y="88" width="62" height="8" rx="3.5"/>
+</svg>

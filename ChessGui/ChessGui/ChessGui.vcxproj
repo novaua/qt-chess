@@ -439,6 +439,30 @@
     <Image Include="pics\white\p.png" />
     <Image Include="pics\white\q.png" />
     <Image Include="pics\white\r.png" />
+    <Image Include="pics\pieces\obsidian\wK.svg" />
+    <Image Include="pics\pieces\obsidian\wQ.svg" />
+    <Image Include="pics\pieces\obsidian\wR.svg" />
+    <Image Include="pics\pieces\obsidian\wB.svg" />
+    <Image Include="pics\pieces\obsidian\wN.svg" />
+    <Image Include="pics\pieces\obsidian\wP.svg" />
+    <Image Include="pics\pieces\obsidian\bK.svg" />
+    <Image Include="pics\pieces\obsidian\bQ.svg" />
+    <Image Include="pics\pieces\obsidian\bR.svg" />
+    <Image Include="pics\pieces\obsidian\bB.svg" />
+    <Image Include="pics\pieces\obsidian\bN.svg" />
+    <Image Include="pics\pieces\obsidian\bP.svg" />
+    <Image Include="pics\pieces\chessnut\wK.svg" />
+    <Image Include="pics\pieces\chessnut\wQ.svg" />
+    <Image Include="pics\pieces\chessnut\wR.svg" />
+    <Image Include="pics\pieces\chessnut\wB.svg" />
+    <Image Include="pics\pieces\chessnut\wN.svg" />
+    <Image Include="pics\pieces\chessnut\wP.svg" />
+    <Image Include="pics\pieces\chessnut\bK.svg" />
+    <Image Include="pics\pieces\chessnut\bQ.svg" />
+    <Image Include="pics\pieces\chessnut\bR.svg" />
+    <Image Include="pics\pieces\chessnut\bB.svg" />
+    <Image Include="pics\pieces\chessnut\bN.svg" />
+    <Image Include="pics\pieces\chessnut\bP.svg" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="pics\app-icon.png" />
@@ -506,6 +530,7 @@
     <None Include="qml\ProfilePage.qml" />
     <None Include="qml\OnlineAccount.qml" />
     <None Include="qml\AvatarPicker.qml" />
+    <None Include="qml\PieceSetPicker.qml" />
     <None Include="qml\ScreenshotScene.qml" />
     <None Include="qml\SectionCard.qml" />
     <None Include="qml\ImportConflictDialog.qml" />

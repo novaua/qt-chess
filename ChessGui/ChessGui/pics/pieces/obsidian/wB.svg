@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" width="320" height="320" viewBox="0 0 100 100">
+<title>White bishop — Obsidian</title>
+<path fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M39 46 C41.5 54.8 42.5 58 42.5 62 C42.5 71.0 37.5 73 31.5 77 L68.5 77 C62.5 73 57.5 71.0 57.5 62 C57.5 58 58.5 54.8 61 46 Z"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M41.5 48 Q59 62 36.5 75"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M58.5 48 Q41 62 63.5 75"/>
+<path fill="#a58b59" stroke="#29262a" stroke-width="1.0" stroke-linejoin="round" d="M50 65.2 L52.4 69 L50 72.8 L47.6 69 Z"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="36" y="43" width="28" height="5" rx="2.5"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="39" y="39" width="22" height="5" rx="2.2"/>
+<path fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M50 5 C55 12 64 20 63 30 C62.5 36 57 40 50 40 C43 40 37.5 36 37 30 C36 20 45 12 50 5 Z"/>
+<path fill="none" stroke="#29262a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M50 17 C53.5 22 56 27 53 33 Q50 36 47 33 C44 27 46.5 22 50 17 Z"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="29" y="76" width="42" height="7" rx="2.5"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="24" y="82" width="52" height="7" rx="3"/>
+<rect fill="#f4ead7" stroke="#29262a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" x="19" y="88" width="62" height="8" rx="3.5"/>
+</svg>

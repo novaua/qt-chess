@@ -12,6 +12,7 @@ Settings {
     property bool darkMode:           false // before the theme setting: only read, to migrate it
     property bool coordinatesInside:  false // the files and ranks on the squares, not around the board
     property bool reduceMotion:       false // no board turn, piece fades or pulsing highlights
+    property string pieceSet:         "classic" // the pieces' look: an id of Theme.pieceSets (BL-43)
 
     // Sound ("musicEnabled" is the old name of the sound effects switch)
     property bool musicEnabled:       true

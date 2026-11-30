@@ -33,6 +33,7 @@
         <file>qml/SettingRow.qml</file>
         <file>qml/RestoreBackupDialog.qml</file>
         <file>qml/AvatarPicker.qml</file>
+        <file>qml/PieceSetPicker.qml</file>
         <file>qml/ScreenshotScene.qml</file>
         <file>qml/SectionCard.qml</file>
         <file>qml/ImportConflictDialog.qml</file>
@@ -89,6 +90,30 @@
         <file>pics/white/p.png</file>
         <file>pics/white/q.png</file>
         <file>pics/white/r.png</file>
+        <file>pics/pieces/obsidian/wK.svg</file>
+        <file>pics/pieces/obsidian/wQ.svg</file>
+        <file>pics/pieces/obsidian/wR.svg</file>
+        <file>pics/pieces/obsidian/wB.svg</file>
+        <file>pics/pieces/obsidian/wN.svg</file>
+        <file>pics/pieces/obsidian/wP.svg</file>
+        <file>pics/pieces/obsidian/bK.svg</file>
+        <file>pics/pieces/obsidian/bQ.svg</file>
+        <file>pics/pieces/obsidian/bR.svg</file>
+        <file>pics/pieces/obsidian/bB.svg</file>
+        <file>pics/pieces/obsidian/bN.svg</file>
+        <file>pics/pieces/obsidian/bP.svg</file>
+        <file>pics/pieces/chessnut/wK.svg</file>
+        <file>pics/pieces/chessnut/wQ.svg</file>
+        <file>pics/pieces/chessnut/wR.svg</file>
+        <file>pics/pieces/chessnut/wB.svg</file>
+        <file>pics/pieces/chessnut/wN.svg</file>
+        <file>pics/pieces/chessnut/wP.svg</file>
+        <file>pics/pieces/chessnut/bK.svg</file>
+        <file>pics/pieces/chessnut/bQ.svg</file>
+        <file>pics/pieces/chessnut/bR.svg</file>
+        <file>pics/pieces/chessnut/bB.svg</file>
+        <file>pics/pieces/chessnut/bN.svg</file>
+        <file>pics/pieces/chessnut/bP.svg</file>
     </qresource>
     <qresource prefix="/app">
         <file>pics/app-icon.png</file>

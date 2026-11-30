@@ -167,6 +167,7 @@
     <None Include="qml\tst_robot.qml" />
     <None Include="qml\tst_board.qml" />
     <None Include="qml\tst_promotion.qml" />
+    <None Include="qml\tst_pieceSets.qml" />
     <None Include="qml\tst_restart.qml" />
     <None Include="qml\tst_profiles.qml" />
     <None Include="qml\tst_lichess.qml" />
