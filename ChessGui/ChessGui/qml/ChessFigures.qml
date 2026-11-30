@@ -174,10 +174,11 @@ Item {
                 id:chessPiecesImg
                 objectName: "pieceImage"   // the UI tests: its set (BL-43)
                 anchors.centerIn: chessPiecesItm
-                smooth: true
-                antialiasing:true
                 height:0.9*parent.height
                 width:height
+                // Decoded at the size it is drawn (an SVG set also at the screen's scaling), not a ~300 px
+                // texture shrunk on the GPU: that one's outlines are jagged on a big board (BL-45).
+                sourceSize: Qt.size(width, height)
                 fillMode: Image.PreserveAspectFit
                 source: Theme.piece(chessPiecesItm.shownPiece)
                 opacity: chessPiecesItm.dragged ? 0.35 : 1   // the dragged piece's place (ChessBoard draws it)

@@ -122,7 +122,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `IconButton`, `HomeCard`, `BoardPreview`, `ChoiceRow`, `SectionCard`, `AvatarPicker`, `FocusRing` (keyboard
   focus outline for custom-drawn items).
 - Piece images only through `Theme.piece(key, set)` ("N" White's knight, "n" Black's; `set` left out: the chosen
-  one, `AppSettings.pieceSet`, so every binding follows a change at once). The sets: `Theme.pieceSets` (Classic
+  one, `AppSettings.pieceSet`, so every binding follows a change at once). A piece `Image` sets `sourceSize` to
+  the size it is drawn at (or more, when small): left out, the ~300 px picture is shrunk on the GPU and its
+  outlines come out jagged (BL-45). The sets: `Theme.pieceSets` (Classic
   the default; an id this version doesn't know draws Classic). `PieceSetPicker`: a tile per set (objectName
   `pieceSet_<id>`), its pieces on the board's squares.
 - `CommandBar` (`messageArea`: the item over which short messages show; at its right end `SeekIndicator`: a seek

@@ -52,8 +52,7 @@ Rectangle{
                 height: pawnPromotionRow.width<pawnPromotionRow.height*4?pawnPromotionRow.width/4:pawnPromotionRow.height
                 width: height
 
-                smooth: true
-                antialiasing:true
+                sourceSize: Qt.size(width, height)   // as the board's pieces (BL-45)
                 fillMode: Image.PreserveAspectFit
                 source: Theme.piece(modelData)
                 MouseArea{
