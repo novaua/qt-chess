@@ -784,6 +784,8 @@ TestCase {
         app.clickIn("leaveOnlineDialog", "resignButton")
         app.waitForPage("home", 5000)
         compare(FakeLichess.status("game0022"), "resign")
+        // BL-44: its fade over, or its modal overlay takes the next test's first click (Accept).
+        app.waitClosed(dialog)
     }
 
     // LI-20: a rated game ends; Lichess computes its rating changes a moment later (the first export hasn't
