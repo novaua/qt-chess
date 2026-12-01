@@ -2,7 +2,7 @@
 id: LI-23
 title: "An unfinished no-clock rookrelay game says \"not playable here\""
 type: bug
-status: open
+status: done
 priority: medium
 ---
 
@@ -28,3 +28,18 @@ on `FakeRookrelay` (`addOngoingGame`, its `speed` "correspondence") has Continue
 
 **How to see it:** link a rookrelay account, take an Unlimited challenge, leave the game for Home: its card says
 "Open on <host>"; the log says `… "correspondence" "friend" "standard" vs … (not playable here)`.
+
+## Resolution
+
+### 2026-12-01 — fixed (branch: bugs/rookrelayUnlimited_011226)
+
+- Cause: `RookrelayServer::canPlay` refused the speed `correspondence`, which on rookrelay (no days per move) only
+  names a game without a clock.
+- Fix: `canPlay` takes any speed (the variant check stays). Days per move stay out of the pickers by the traits.
+- Tests: `RookrelayTest::Server_Traits` expects `correspondence` playable; `FakeLichess::setNoClock` (a game with
+  no clock, listed as rookrelay lists one); `tst_rookrelay` test 4b: such a game's card says Continue, its menu's
+  Continue rejoins it, a move is posted, its end shown.
+- Checked: Debug builds without warnings; ChessQtTests 391/391; UI tests (Debug) all files passed. Against
+  `http://u-mac-10.local` (a throwaway UI test, not committed): Robot1's unfinished no-clock game `AIsGBXVX` is
+  listed playable, Continue rejoins it with its move, the game goes on to G-Master1's resignation. The other
+  leftover test game was aborted.

@@ -35,7 +35,7 @@ public:
 
 	// Guests and tokens at the player's address; every clock of its list; standard chess; game pages.
 	OnlineTraits traits() const override;
-	// Any clock of its list (Bullet and Blitz too), no correspondence; standard chess.
+	// Any speed (Bullet and Blitz too; "correspondence" is a game without a clock there, LI-23); standard chess.
 	bool canPlay(const QString& speed, const QString& source, const QString& variant) const override;
 	// Its clocks: limit+increment in minutes and seconds, as its 400 lists them.
 	static QStringList clocks();

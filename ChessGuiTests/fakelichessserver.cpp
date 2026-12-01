@@ -397,7 +397,7 @@ QByteArray FakeLichessServer::playing() const
 			continue;
 		const bool white = playerColor(game) == QLatin1String("white");
 		const QString opponent = white ? game.blackName : game.whiteName;
-		nowPlaying.append(QJsonObject{
+		QJsonObject row{
 			{ "gameId", game.id },
 			{ "fullId", game.id + "abcd" },
 			{ "color", white ? "white" : "black" },
@@ -411,7 +411,13 @@ QByteArray FakeLichessServer::playing() const
 			{ "lastMove", game.moves.value(game.moves.size() - 1) },
 			{ "rated", false },
 			{ "perf", "rapid" },
-		});
+		};
+		if (game.noClock) { // LI-23: as rookrelay lists a game without a clock
+			row.remove("secondsLeft");
+			row["speed"] = "correspondence";
+			row["perf"] = "correspondence";
+		}
+		nowPlaying.append(row);
 	}
 	return compact(QJsonObject{ { "nowPlaying", nowPlaying } });
 }
@@ -445,6 +451,10 @@ QByteArray FakeLichessServer::gameFull(const Game& game) const
 		{ "initialFen", game.initialFen },
 		{ "state", gameState(game) },
 	};
+	if (game.noClock) { // no clock at all: "correspondence" without days per move (LI-23)
+		full["clock"] = QJsonValue::Null;
+		full["speed"] = "correspondence";
+	}
 	if (game.daysPerTurn > 0) { // a correspondence game: days per move, no clock
 		full.remove("clock");
 		full["speed"] = "correspondence";
@@ -486,6 +496,12 @@ void FakeLichessServer::setDaysPerTurn(const QString& gameId, int days)
 {
 	if (auto game = _games.find(gameId); game != _games.end())
 		game->daysPerTurn = days;
+}
+
+void FakeLichessServer::setNoClock(const QString& gameId)
+{
+	if (auto game = _games.find(gameId); game != _games.end())
+		game->noClock = true;
 }
 
 // The clocks stay at 10 minutes: no test is about Lichess's clock.

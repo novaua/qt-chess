@@ -124,6 +124,40 @@ TestCase {
         app.leaveToHome()
     }
 
+    // LI-23: an unfinished game without a clock (an Unlimited challenge): rookrelay lists it as "correspondence",
+    // with no time left. It is playable here: its card on the Online page says Continue, which rejoins it.
+    function test_4b_noClockGameContinues() {
+        FakeRookrelay.addOngoingGame("rrnoclk1", "Friend", "white", "e2e4 e7e5",
+                                     "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
+        FakeRookrelay.setNoClock("rrnoclk1")
+        compare(Online.current.server.id, "rookrelay")
+        Online.current.refreshOngoingGames()
+        tryVerify(() => Online.current.ongoingGames.some(g => g.gameId === "rrnoclk1"), 3000, "the game listed")
+        const row = Online.current.ongoingGames.find(g => g.gameId === "rrnoclk1")
+        compare(row.speed, "correspondence", "as rookrelay names a game without a clock")
+        verify(row.canPlayHere, "playable here")
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        tryVerify(() => app.find("ongoingGame_rrnoclk1") !== null, 3000, "its card")
+        app.scrollIntoView("ongoingGame_rrnoclk1")
+        const card = app.item("ongoingGame_rrnoclk1")
+        compare(card.actionText, "Continue")
+        mouseClick(card, card.width / 2, card.height / 2, Qt.RightButton)
+        const cont = findChild(card, "gameMenuContinue")
+        tryVerify(() => cont.menu.opened, 3000, "the card's menu")
+        verify(cont.visible, "Continue in its menu")
+        mouseClick(cont)
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.GameServer.id, "rookrelay")
+        compare(ChessConnector.MoveCount, 2, "its two moves")
+        app.waitBoardIdle()
+        app.clickMove("g1", "f3")
+        waitRequest("POST /api/board/game/rrnoclk1/move/g1f3")
+        FakeRookrelay.endGame("rrnoclk1", "resign", "black")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        app.leaveToHome()
+    }
+
     // Back to Lichess on the Online page: remembered too.
     function test_5_backToLichess() {
         app.click("onlineCard")

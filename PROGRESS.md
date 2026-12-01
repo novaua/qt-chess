@@ -1,8 +1,8 @@
 # Active Handover
 
-- **Last completed:** LI-18 step 5b (#273): the rookrelay plugin, the Online page's server switch.
-- **Current focus:** None. LI-22 closed: rookrelay's export now answers as Lichess's (`docs/rookrelay/game-export-request.md`); checked with `curl` and a rated game in the app ("Rating 1809 +68").
-- **Next up:** LI-23 (small: a no-clock rookrelay game "not playable here"), then LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`), close. LI-21 (both servers' challenges and Continue on Home). When the release comes: BL-42, BL-41's list.
+- **Last completed:** LI-23 (`bugs/rookrelayUnlimited_011226`): a no-clock rookrelay game can be continued (`RookrelayServer::canPlay` takes any speed); also LI-22 closed (rookrelay's export fixed on its side).
+- **Current focus:** None.
+- **Next up:** LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`), close. LI-21 (both servers' challenges and Continue on Home). When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - `.tasks/archive/_unmatched-progress.md`: 7 old log entries that match no ticket, for the owner to file or drop.
   - Screenshots in a real window time out while the screen is off: `-Offscreen`. `test-results\baselines` = `develop`'s 141 dark scenes of 2026-12-01 (Debug, offscreen, after LI-18 step 5b).

@@ -55,6 +55,9 @@ public:
 	                                const QString& variant = QStringLiteral("standard"), const QString& startFen = {});
 	// LI-14: the game becomes a correspondence game, `days` per move (its gameFull from then on: no clock).
 	Q_INVOKABLE void setDaysPerTurn(const QString& gameId, int days);
+	// LI-23: the game has no clock (an Unlimited challenge): its gameFull has none, and Your games lists it with the
+	// speed "correspondence" and no time left, as rookrelay and Lichess do.
+	Q_INVOKABLE void setNoClock(const QString& gameId);
 	// LI-20: the game (or the challenge's game, before it is accepted) is rated: its gameFull says so, and its
 	// export (GET /game/export/<id>) gives these rating changes once it has ended, after `exportsWithout`
 	// exports without them (Lichess still computing them).
@@ -111,6 +114,7 @@ private:
 		QString variant = QStringLiteral("standard");
 		QString initialFen = QStringLiteral("startpos");
 		int daysPerTurn = 0; // a correspondence game (setDaysPerTurn)
+		bool noClock = false; // setNoClock (LI-23)
 		int clockMs = 600000, incrementMs = 5000; // gameFull's clock (a seek's game: the seek's, LI-16)
 		bool rated = false;
 		QList<QPointer<QTcpSocket>> streams;
