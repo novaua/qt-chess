@@ -170,6 +170,18 @@ TestCase {
         compare(FakeLichess.moves("game0001"), "e2e4 e7e5 g1f3 b8c6")
     }
 
+    // LI-18 step 5 (the connection doc's C4): rookrelay's "opponentLeft" (Lichess sends none): a message
+    // with the time the game ends for the player, and another when the server takes it back.
+    function test_07b_opponentLeft() {
+        const at = new Date(Date.now() + 5 * 60000)
+        FakeLichess.sendGameLine("game0001", JSON.stringify({ type: "opponentLeft", forfeitAt: at.getTime() }))
+        app.waitMessage("FriendlyRival can no longer play: the game ends in your favour at "
+                        + Qt.formatTime(at, "HH:mm") + " unless it ends sooner")
+        FakeLichess.sendGameLine("game0001", JSON.stringify({ type: "opponentLeft", forfeitAt: null }))
+        app.waitMessage("FriendlyRival can play again")
+        compare(ChessConnector.GameResult, "", "the game goes on")
+    }
+
     // The opponent resigns: the result card, the player (Black) wins; Home without a question.
     // LI-14: the finished game is kept (lichess-game0001, its PGN as lichess.org's), and its result card has
     // Analyse: FakeUci analyses it as a local game. Neither while it was played.
@@ -772,6 +784,8 @@ TestCase {
         app.clickIn("leaveOnlineDialog", "resignButton")
         app.waitForPage("home", 5000)
         compare(FakeLichess.status("game0022"), "resign")
+        // BL-44: its fade over, or its modal overlay takes the next test's first click (Accept).
+        app.waitClosed(dialog)
     }
 
     // LI-20: a rated game ends; Lichess computes its rating changes a moment later (the first export hasn't

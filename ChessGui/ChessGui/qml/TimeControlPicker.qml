@@ -5,19 +5,21 @@ import "timecontrols.js" as TimeControls
 
 // The clock of a new game, laid out like Lichess's quick pairing: a tile per time control (minutes +
 // increment) with its speed under it, and No clock. One Tab stop, like radio buttons: the arrow keys
-// pick a tile. restore() and remember() carry the choice over to the next game. online: what a Lichess
-// challenge can be from a Board API app (LI-02): no Bullet, and Blitz only to a named player.
+// pick a tile. restore() and remember() carry the choice over to the next game. online: an online
+// challenge, always with a clock; without the server's fastSpeeds (Lichess's Board API, LI-02) no Bullet,
+// and Blitz only where blitzAllowed (to a named player).
 GridLayout {
     id: picker
 
     property int limitSec: 0
     property int incSec: 0
     property bool online: false
+    property bool fastSpeeds: false   // online: Bullet too (the server's traits, LI-18 step 5)
     property bool blitzAllowed: true
 
     readonly property var presets: TimeControls.presets
      .concat([{ label: "No clock", limitSec: 0, incSec: 0, speed: "" }])
-     .filter(p => !online || (p.speed !== "Bullet" && p.speed !== ""))
+     .filter(p => !online || (p.speed !== "" && (fastSpeeds || p.speed !== "Bullet")))
 
     readonly property int _index: presets.findIndex(p => p.limitSec === limitSec && p.incSec === incSec)
     readonly property string speed: _index >= 0 ? presets[_index].speed : ""

@@ -70,7 +70,8 @@ public:
 	QString server() const { return _server; }           // the server's id, "lichess": its statistics' key
 	QString serverName() const { return _serverName; }   // "Lichess"
 	QString url() const { return _url; }                 // the game's page, https://lichess.org/<id>
-	QString urlHost() const;                             // "lichess.org": "Open on lichess.org"
+	QString urlHost() const { return hostOf(_url); }     // "lichess.org": "Open on lichess.org"
+	static QString hostOf(const QString& url);           // its host and port: "lichess.org", "localhost:4321"
 	QString gameId() const { return _gameId; }
 	bool    isEmpty() const { return _gameId.isEmpty(); }
 	bool    rated() const { return _rated; }

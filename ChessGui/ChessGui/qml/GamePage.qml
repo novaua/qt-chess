@@ -329,20 +329,23 @@ Page {
                         enabled: ChessConnector.CanAnalyse && AppInfo.engineFound
                         onTriggered: page.analyse()
                     }
-                    // LI-14: a finished Lichess game, played here or a kept one replayed: on lichess.org.
+                    // LI-14: a finished online game, played here or a kept one replayed: on its server, as far
+                    // as it has pages (its traits, LI-18 step 5; a kept game whose plugin is gone: its link).
                     MenuItem {
                         objectName: "lichessGameMenuItem"
-                        visible: ChessConnector.OnlineGameUrl !== "" && (page.gameOver || page.mode === "replay")
+                        visible: ChessConnector.OnlineGameUrl !== "" && (ChessConnector.GameServer?.traits.gamePage ?? true)
+                                 && (page.gameOver || page.mode === "replay")
                         height: visible ? implicitHeight : 0
-                        text: "Open on lichess.org"
+                        text: "Open on " + ChessConnector.OnlineGameHost
                         icon.source: Theme.icon("link")
                         onTriggered: Qt.openUrlExternally(ChessConnector.OnlineGameUrl)
                     }
                     MenuItem {
                         objectName: "lichessAnalysisMenuItem"
-                        visible: ChessConnector.OnlineGameUrl !== "" && (page.gameOver || page.mode === "replay")
+                        visible: ChessConnector.OnlineGameUrl !== "" && (ChessConnector.GameServer?.traits.analysisPage ?? false)
+                                 && (page.gameOver || page.mode === "replay")
                         height: visible ? implicitHeight : 0
-                        text: "Open the analysis on lichess.org"
+                        text: "Open the analysis on " + ChessConnector.OnlineGameHost
                         icon.source: Theme.icon("analyse")
                         onTriggered: Qt.openUrlExternally(ChessConnector.OnlineGameUrl + "/analysis")
                     }

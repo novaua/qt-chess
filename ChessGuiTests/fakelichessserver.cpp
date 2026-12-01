@@ -121,6 +121,16 @@ void FakeLichessServer::offerDraw(const QString& gameId)
 	sendState(*game);
 }
 
+void FakeLichessServer::sendGameLine(const QString& gameId, const QString& json)
+{
+	auto game = _games.find(gameId);
+	if (game == _games.end())
+		return;
+	for (const auto& socket : game->streams)
+		if (socket && socket->state() == QAbstractSocket::ConnectedState)
+			FakeLichess::line(socket, json.toUtf8());
+}
+
 void FakeLichessServer::endGame(const QString& gameId, const QString& status, const QString& winner)
 {
 	auto game = _games.find(gameId);

@@ -378,6 +378,25 @@ namespace LichessTests
 			Assert::IsFalse(LichessServer().playsVariant("crazyhouse") || LichessServer().playsVariant("fromPosition"));
 		}
 
+		// LI-18 step 5: what Lichess allows, as QML reads it (its traits).
+		TEST_METHOD(LichessServer_Traits_Test)
+		{
+			const OnlineTraits traits = LichessServer().traits();
+			Assert::IsTrue(traits.browserSignIn() && traits.tokenSignIn(), L"browser and token");
+			Assert::IsFalse(traits.guestSignIn() || traits.serverAddress(), L"no guests, a fixed address");
+			Assert::AreEqual(QString("https://lichess.org/account/oauth/token"), traits.tokenPageUrl());
+			Assert::IsFalse(traits.fastSpeeds(), L"the Board API: no Bullet, Blitz only in direct challenges");
+			Assert::IsTrue(traits.clocks().isEmpty(), L"any clock");
+			Assert::IsTrue(traits.chess960() && traits.correspondence());
+			Assert::AreEqual(QString("standard,chess960"), traits.variants().join(','));
+			Assert::IsTrue(traits.gamePage() && traits.analysisPage() && traits.rematchOffers());
+
+			const OnlineTraits none; // a server that sets nothing: standard chess only, no pages
+			Assert::AreEqual(QString("standard"), none.variants().join(','));
+			Assert::IsFalse(none.chess960() || none.gamePage() || none.analysisPage() || none.tokenSignIn());
+			Assert::IsFalse(OnlineTraits().setGamePage(false, true).analysisPage(), L"no analysis without a game page");
+		}
+
 		// The Board API: Rapid, Classical, Correspondence; Blitz only in direct challenges and vs AI.
 		TEST_METHOD(ParseOngoingGames_SpeedsTheBoardApiPlays_Test)
 		{
@@ -543,6 +562,39 @@ namespace LichessTests
 			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5","wtime":600000,"btime":600000,"status":"started"})");
 			areEqual({ "started", "clock 600000 0 real", "times 600000 600000 w stopped", "times 600000 600000 b stopped",
 			           "move e7e5", "times 600000 600000 w running" }, clock.events);
+		}
+
+		// LI-18 step 5 (the connection doc's C4): "clockPaused" (rookrelay after a restart) stops the clock
+		// until a state comes without it; in the gameFull too.
+		TEST_METHOD(GameStream_Clock_PausedStandsStill_Test)
+		{
+			LichessClient client;
+			client.setUsername("me");
+			ClockEvents clock(client);
+			client.handleGameStreamLine(R"({"type":"gameFull","white":{"id":"me"},"black":{"id":"friend"},
+				"clock":{"initial":180000,"increment":0},
+				"state":{"moves":"e2e4 e7e5","wtime":170000,"btime":175000,"status":"started","clockPaused":true}})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5","wtime":170000,"btime":175000,"status":"started","clockPaused":true})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5","wtime":170000,"btime":175000,"status":"started"})");
+			areEqual({ "started e2e4 e7e5", "clock 180000 0 real", "times 170000 175000 w stopped",
+			           "times 170000 175000 w stopped", "times 170000 175000 w running" }, clock.events);
+		}
+
+		// C4: "opponentLeft" (rookrelay: the opponent's account is gone): the time the game ends for us,
+		// and a null that takes it back. Lichess never sends it.
+		TEST_METHOD(GameStream_OpponentLeft_Test)
+		{
+			LichessClient client;
+			client.setUsername("me");
+			QList<qint64> left;
+			QObject::connect(&client, &LichessClient::opponentLeft, [&](qint64 at) { left << at; });
+			client.handleGameStreamLine(R"({"type":"gameFull","white":{"id":"me"},"black":{"id":"friend"},
+				"state":{"moves":"e2e4","status":"started"}})");
+			Assert::IsTrue(client.handleGameStreamLine(R"({"type":"opponentLeft","forfeitAt":1795718256489})"));
+			Assert::IsTrue(client.handleGameStreamLine(R"({"type":"opponentLeft","forfeitAt":null})"));
+			Assert::AreEqual(2, (int)left.size());
+			Assert::AreEqual(qint64(1795718256489), left[0]);
+			Assert::AreEqual(qint64(0), left[1], L"null: taken back");
 		}
 
 		// Our move is on our board and switched our clock: a state from before it must not switch back.

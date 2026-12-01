@@ -39,6 +39,7 @@ Page {
                 names.add(g.serverName)
         return names.size === 1 ? names.values().next().value : "Online"
     }
+    readonly property string _onlineWord: _onlineLabel === "Online" ? "online" : _onlineLabel   // in a sentence
     readonly property var _games: _allGames.filter(_filters[filter].shows)
     readonly property var _levels: ChessConnector.Levels
     readonly property int _unfinished: GameLibrary.unfinishedCount
@@ -78,7 +79,8 @@ Page {
             Label {
                 objectName: "gamesSummary"
                 text: page._allGames.length === 0
-                      ? "No games yet. Every game you play against the robot or with another player at this computer is kept here from its first move, and every Lichess game you finish here."
+                      ? "No games yet. Every game you play against the robot or with another player at this computer is kept here from its first move, and every "
+                        + page._onlineWord + " game you finish here."
                       : page._allGames.length + (page._allGames.length === 1 ? " game" : " games")
                         + (page._unfinished === 0 ? "" : " · " + page._unfinished + " unfinished")
                         + " · the last " + GameLibrary.keepCount + " finished games are kept"
@@ -100,7 +102,8 @@ Page {
                 objectName: "gamesFilterEmpty"
                 visible: page._allGames.length > 0 && page._games.length === 0
                 text: ["", "No games against the robot.", "No two-player games.",
-                       "No Lichess games yet. A Lichess game you finish here is kept.", "No unfinished games."][page.filter]
+                       "No " + page._onlineWord + " games yet. " + (page._onlineWord === "online" ? "An online" : "A " + page._onlineWord)
+                       + " game you finish here is kept.", "No unfinished games."][page.filter]
                 color: Theme.textSecondary
                 Layout.fillWidth: true
             }
@@ -165,6 +168,9 @@ Page {
                             }
                             MenuItem {
                                 objectName: "gameMenuAnalysis"
+                                // where its server has the page (its traits); unknown without its plugin
+                                visible: Online.client(modelData.server)?.server.traits.analysisPage ?? false
+                                height: visible ? implicitHeight : 0
                                 text: "Open the analysis on " + modelData.gameHost
                                 icon.source: Theme.icon("analyse")
                                 onTriggered: Qt.openUrlExternally(modelData.gameUrl + "/analysis")

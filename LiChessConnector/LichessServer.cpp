@@ -30,9 +30,15 @@ QString LichessServer::colorFromUrl(const QString& url) const
 	return match.hasMatch() ? match.captured(1) : QString();
 }
 
-bool LichessServer::playsVariant(const QString& variant) const
+OnlineTraits LichessServer::traits() const
 {
-	return variant == QLatin1String("standard") || variant == QLatin1String("chess960");
+	return OnlineTraits()
+		.setBrowserSignIn(true)
+		.setTokenSignIn(true, QStringLiteral("https://lichess.org/account/oauth/token"))
+		.setVariants({ QStringLiteral("standard"), QStringLiteral("chess960") })
+		.setCorrespondence(true)
+		.setGamePage(true, true)
+		.setRematchOffers(true);
 }
 
 bool LichessServer::canPlay(const QString& speed, const QString& source, const QString& variant) const

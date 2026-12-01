@@ -5,7 +5,8 @@ import ChessPlusPlus
 import "lichess.js" as Lichess
 import "timecontrols.js" as TimeControls
 
-// The ways to play on Lichess (LI-04, docs/LI-04-RejoinPlan.md): the challenges to the player
+// The ways to play on the current online server, Online.current (LI-04, docs/LI-04-RejoinPlan.md; its name,
+// links and what it allows from its server and traits, LI-18 step 5): the challenges to the player
 // (BL-10), a new challenge, joining by link, and last the player's unfinished games (Continue rejoins
 // one; BL-17: also in Home's Continue list). Pushed over Home by "Play online"; Back
 // pops it. A game that starts replaces it by the game page (ChessGame.qml route()); the challenge
@@ -15,7 +16,7 @@ Page {
     objectName: "online"
 
     signal backRequested()
-    signal profileRequested()   // link or reconnect the Lichess account there
+    signal profileRequested()   // link or reconnect the online account there
     // LI-09 D2: the Custom tile: ChessGame's SeekDialog, with the card's rated and variant.
     signal customSeekRequested(bool rated, bool chess960)
     property real customSeekSince: 0   // ChessGame: the dialog's last real-time seek, waiting on Custom
@@ -38,6 +39,8 @@ Page {
     readonly property var _perf: UserManager.currentAccount.ratings[_mode.toLowerCase()]
 
     readonly property var _games: Online.current.ongoingGames
+    readonly property var _server: Online.current.server   // "Lichess", lichess.org
+    readonly property var _traits: _server.traits
     readonly property int _myTurnCount: _games.filter(g => g.isMyTurn).length
     readonly property var _challenges: Online.current.incomingChallenges
 
@@ -181,10 +184,10 @@ Page {
             // ── Not connected: link the account first ──
             SectionCard {
                 visible: !UserManager.currentAccount.connected
-                title: "Lichess account"
+                title: page._server.name + " account"
                 subtitle: UserManager.currentAccount.needsReconnect
-                          ? "The Lichess sign-in of " + UserManager.currentAccount.username + " expired. Reconnect it in your profile to play online."
-                          : "Link your Lichess account in your profile to play online."
+                          ? "The " + page._server.name + " sign-in of " + UserManager.currentAccount.username + " expired. Reconnect it in your profile to play online."
+                          : "Link your " + page._server.name + " account in your profile to play online."
                 Layout.fillWidth: true
 
                 Button {
@@ -246,7 +249,7 @@ Page {
                                     spacing: Theme.s2
                                     Layout.topMargin: Theme.s1
                                     BusyButton {
-                                        idleText: challengeRow.modelData.canPlayHere ? "Accept" : "Open on lichess.org"
+                                        idleText: challengeRow.modelData.canPlayHere ? "Accept" : "Open on " + page._server.webHost
                                         idleIcon: Theme.icon(challengeRow.modelData.canPlayHere ? "play" : "link")
                                         busy: ChessConnector.AcceptingChallengeId === challengeRow.modelData.id
                                         busyText: "Accepting…"
@@ -294,7 +297,7 @@ Page {
                 objectName: "quickPairingCard"
                 visible: UserManager.currentAccount.connected
                 title: "Quick pairing"
-                subtitle: "Play someone of about your rating: Lichess pairs you as soon as someone takes your seek."
+                subtitle: "Play someone of about your rating: " + page._server.name + " pairs you as soon as someone takes your seek."
                 Layout.fillWidth: true
 
                 ChoiceRow {
@@ -308,6 +311,8 @@ Page {
                 VariantPicker {
                     id: quickVariant
                     quick: true
+                    serverName: page._server.name
+                    allowed: page._traits.chess960
                     enabled: !quickGrid.seeking
                     Layout.fillWidth: true
                     Component.onCompleted: choose(AppSettings.quickChess960)
@@ -341,10 +346,11 @@ Page {
                     }
                 }
                 Label {
-                    visible: !quickGrid.seeking
-                    text: ChessConnector.CanAcceptChallenge
-                          ? "Lichess lets this app seek Rapid, Classical and correspondence games (Custom): Bullet and Blitz open lichess.org."
-                          : "Finish your game first: one real-time game at a time."
+                    visible: !quickGrid.seeking && text !== ""
+                    text: !ChessConnector.CanAcceptChallenge ? "Finish your game first: one real-time game at a time."
+                        : page._traits.fastSpeeds ? ""
+                        : page._server.name + " lets this app seek Rapid, Classical" + (page._traits.correspondence ? " and correspondence games (Custom)" : " games")
+                          + ": Bullet and Blitz open " + page._server.webHost + "."
                     color: Theme.textSecondary
                     font: Theme.caption
                     wrapMode: Text.WordWrap
@@ -357,7 +363,7 @@ Page {
                 objectName: "challengeCard"
                 visible: UserManager.currentAccount.connected
                 title: "Challenge a friend"
-                subtitle: "You get a link to send, or name a Lichess player to challenge them directly."
+                subtitle: "You get a link to send, or name a " + page._server.name + " player to challenge them directly."
                 Layout.fillWidth: true
 
                 Label { text: "Time control"; color: Theme.textSecondary; font: Theme.caption }
@@ -365,23 +371,28 @@ Page {
                     id: tcType
                     objectName: "challengeTimeType"
                     checkedIndex: 1
-                    options: [{ label: "Unlimited" }, { label: "Real time" }, { label: "Days per move" }]
+                    // Days per move only where the server has correspondence (its traits): the last, so the
+                    // others keep their index.
+                    options: [{ label: "Unlimited" }, { label: "Real time" }]
+                             .concat(page._traits.correspondence ? [{ label: "Days per move" }] : [])
                 }
-                // Real time: an open challenge (a link) can't be Blitz for a Board API player such as
-                // this app, a challenge to a named player can. Bullet is never possible (LI-02).
+                // Real time: on Lichess an open challenge (a link) can't be Blitz for a Board API player such
+                // as this app, a challenge to a named player can, Bullet never (LI-02). A server with
+                // fastSpeeds (its traits) takes any.
                 TimeControlPicker {
                     id: tcClock
                     objectName: "challengeClock"
                     visible: page._realTime
                     online: true
-                    blitzAllowed: page._opponent !== ""
+                    fastSpeeds: page._traits.fastSpeeds
+                    blitzAllowed: fastSpeeds || page._opponent !== ""
                     limitSec: 900
                     incSec: 10
                     Layout.fillWidth: true
                 }
                 Label {
                     visible: page._realTime && !tcClock.blitzAllowed
-                    text: "Blitz needs a Lichess username: Lichess allows it only in a direct challenge."
+                    text: "Blitz needs a " + page._server.name + " username: " + page._server.name + " allows it only in a direct challenge."
                     color: Theme.textSecondary
                     font: Theme.caption
                     wrapMode: Text.WordWrap
@@ -413,6 +424,8 @@ Page {
                 VariantPicker {
                     id: variant
                     online: true
+                    serverName: page._server.name
+                    allowed: page._traits.chess960
                     Layout.fillWidth: true
                     Component.onCompleted: choose(AppSettings.onlineChess960)
                 }
@@ -423,7 +436,7 @@ Page {
                     font: Theme.bodyStrong
                 }
 
-                Label { text: "Lichess username (optional)"; color: Theme.textSecondary; font: Theme.caption }
+                Label { text: page._server.name + " username (optional)"; color: Theme.textSecondary; font: Theme.caption }
                 TextField {
                     id: opponentField
                     objectName: "challengeOpponent"
@@ -434,7 +447,7 @@ Page {
                 }
                 Label {
                     visible: !page._opponentValid
-                    text: "That isn't a Lichess username: 2 to 30 letters, digits, - or _."
+                    text: "That isn't a " + page._server.name + " username: 2 to 30 letters, digits, - or _."
                     color: Theme.critical
                     font: Theme.caption
                     wrapMode: Text.WordWrap
@@ -476,7 +489,7 @@ Page {
 
                     TextField {
                         id: joinUrlField
-                        placeholderText: "Lichess link or game ID"
+                        placeholderText: page._server.name + " link or game ID"
                         Layout.fillWidth: true
                         onAccepted: joinButton.clicked()
                     }
@@ -493,7 +506,7 @@ Page {
                             if (Online.current.joinFromUrl(joinUrlField.text.trim()))
                                 page._busyAction = "join"
                             else
-                                errorBar.show("That isn't a Lichess link or game ID", "critical")
+                                errorBar.show("That isn't a " + page._server.name + " link or game ID", "critical")
                         }
                     }
                 }
@@ -549,7 +562,7 @@ Page {
         width: content.width
         z: 1
     }
-    // LI-09 D6: a correspondence seek is on Lichess, which alone can cancel it.
+    // LI-09 D6: a correspondence seek is on the server, which alone can cancel it.
     InfoBar {
         id: seekSentBar
         objectName: "seekSentBar"
@@ -557,9 +570,9 @@ Page {
         width: content.width
         z: 1
         Button {
-            text: "Open on lichess.org"
+            text: "Open on " + page._server.webHost
             icon.source: Theme.icon("link")
-            onClicked: Qt.openUrlExternally("https://lichess.org/")
+            onClicked: Qt.openUrlExternally(page._server.webUrl + "/")
         }
     }
 }

@@ -117,6 +117,7 @@
     <QtMoc Include="OnlineClient.h" />
     <QtMoc Include="OnlineStream.h" />
     <QtMoc Include="OnlineServer.h" />
+    <QtMoc Include="OnlineTraits.h" />
     <QtMoc Include="OnlineAuth.h" />
     <QtMoc Include="OnlineHub.h" />
     <ClInclude Include="OnlineProviderPlugin.h" />

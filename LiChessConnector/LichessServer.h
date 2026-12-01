@@ -26,8 +26,9 @@ public:
 	// From …?color=… or …/<id>/white.
 	QString colorFromUrl(const QString& url) const override;
 
-	// Standard and chess960 (LI-01A); the Board API itself takes any.
-	bool playsVariant(const QString& variant) const override;
+	// Browser sign-in or a token; the Board API's speeds only; standard and chess960 (LI-01A: the Board API
+	// itself takes any); correspondence; game pages with their analysis; rematch offers.
+	OnlineTraits traits() const override;
 	// The Board API plays Rapid, Classical and Correspondence; Blitz only in a direct challenge (from the
 	// website "friend", from the API "api"), bulk pairing ("api") or vs Lichess AI (Lichess API spec,
 	// "Board → Restrictions").

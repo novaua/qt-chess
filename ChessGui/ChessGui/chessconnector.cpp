@@ -794,6 +794,20 @@ QString ChessConnector::onlineGameUrl() const
 	return _keptOnlineGame.url();
 }
 
+QString ChessConnector::onlineGameHost() const
+{
+	return OnlineGameInfo::hostOf(onlineGameUrl());
+}
+
+OnlineServer* ChessConnector::gameServer() const
+{
+	if (!_onlineClient)
+		return nullptr;
+	if (isOnlineGame() || _keptOnlineGame.server() == _onlineClient->server().id())
+		return _onlineClient->serverObject();
+	return nullptr;
+}
+
 // LI-11: the flairs of the game's players came after its start (OnlineClient asks /api/users): the
 // opponent's is their avatar, the player's shows after their name.
 void ChessConnector::onOnlinePlayersChanged()
@@ -1107,10 +1121,11 @@ void ChessConnector::onOnlineGameStarted(const QString& gameId, bool playingAsWh
 		qWarning() << "ChessConnector: Lichess game" << gameId << "can't be played here | variant:" << variant
 		           << "| initialFen:" << startFen;
 		_startTiming.cancel();
-		emit gameStartFailed(_onlineClient->server().playsVariant(variant)
-			? QStringLiteral("its start position isn't one Chess++ can play. Open it on lichess.org.")
+		const OnlineServer& server = _onlineClient->server();
+		emit gameStartFailed(server.playsVariant(variant)
+			? QStringLiteral("its start position isn't one Chess++ can play. Open it on %1.").arg(server.webHost())
 			: QStringLiteral("it is %1, and Chess++ plays standard chess and Chess960. "
-			                 "Open it on lichess.org.").arg(OnlineClient::variantName(variant)));
+			                 "Open it on %2.").arg(OnlineClient::variantName(variant), server.webHost()));
 		_onlineClient->stopStream(); // the game on the board (if any) stays as it was
 		return;
 	}
@@ -1135,7 +1150,7 @@ void ChessConnector::onOnlineGameStarted(const QString& gameId, bool playingAsWh
 	_lichessOpponent = _onlineClient->gamePlayer(!playingAsWhite);
 	_onlineGameFull  = _onlineClient->currentGameFull(); // LI-14: its record once it ends (a mate among the joined moves too)
 	if (!startOnlineGame(gameId, playingAsWhite, *start, joined ? moves : QStringList{})) {
-		emit gameStartFailed(QStringLiteral("Lichess sent a move Chess++ can't play"));
+		emit gameStartFailed(QStringLiteral("%1 sent a move Chess++ can't play").arg(_onlineClient->server().name()));
 		endGame(); // stops the stream; back where the player was (Home), not a board out of step with Lichess
 		return;
 	}
@@ -1610,6 +1625,10 @@ void ChessConnector::setOnlineClient(OnlineClient* lc)
 		connect(_onlineClient, &OnlineClient::gameEnded,   this, &ChessConnector::onOnlineGameEnded);
 		connect(_onlineClient, &OnlineClient::gameRatingChanged, this, &ChessConnector::onOnlineRatingChanged);
 		connect(_onlineClient, &OnlineClient::opponentGone, this, &ChessConnector::onOnlineOpponentGone);
+		connect(_onlineClient, &OnlineClient::opponentLeft, this, [this](qint64 forfeitAtMs) {
+			if (isOnlineGame() && !_gameOver)
+				emit opponentLeft(forfeitAtMs > 0 ? QDateTime::fromMSecsSinceEpoch(forfeitAtMs) : QDateTime());
+		});
 		connect(_onlineClient, &OnlineClient::clockStarted, this, &ChessConnector::onOnlineClockStarted);
 		connect(_onlineClient, &OnlineClient::gameConnectionChanged, this, &ChessConnector::onOnlineConnectionChanged);
 		connect(_onlineClient, &OnlineClient::gameStreamStopped, this, [this]() { setReconnecting(false); });

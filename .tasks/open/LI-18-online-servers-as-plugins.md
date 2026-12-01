@@ -99,3 +99,26 @@ Related: TSK-13 (fast games on a service of our own), LI-15, LI-01B.
   export tests now check that the old fields aren't written); UI tests (Debug) 14 files: all passed.
 - Left for step 5: the "lichess.org" / "Lichess" wording that is now any server's (More's Open on / Analysis
   items, Home's online card, `OngoingGamesRefresh`, `ChessConnector::onOnlineGameStarted`). Then step 6.
+
+### 2026-11-30 — step 5a: the servers' traits, wording and C4 (branch: features/li18ServerTraits_301126)
+
+- Step 5 is split in two PRs (the owner, 2026-11-30): 5a here, Lichess users see no change; 5b the rookrelay
+  plugin, its sign-in and address, the Online page's server switch, two clients in `ChessConnector`,
+  `FakeBoardApi`'s rookrelay mode, the Welcome page's and Settings' sign-in wording.
+- `OnlineTraits` (OnlineCore, a `Q_GADGET`): what a server allows (sign-in kinds, fast speeds, clocks, variants,
+  correspondence, guests rated, game and analysis pages, rematch offers); `OnlineServer::traits()`,
+  `playsVariant` now from its variants; `webUrl` and `gameUrl` for QML. `CoreVersion` 3 (`lichess.json` too).
+- QML decides by the traits and says the server's `name` / `webHost` instead of a fixed "Lichess" /
+  "lichess.org": the Online page, Quick pairing's tiles, the Seek dialog, the clock and variant pickers (Days per
+  move and Chess960 only where the server has them), the challenge bar and dialog, Home, the Continue list, the
+  leave dialogs, the connection messages, the game page's and the library's Open on / analysis items.
+  `ChessConnector`: `GameServer`, `OnlineGameHost`; a refused game's "Open it on <host>".
+- The connection doc's C4 in `OnlineClient`: `clockPaused` stops the clock; `opponentLeft` → a short message
+  with the time the game ends for the player ("… can play again" when taken back).
+- Checked: Debug builds without warnings; ChessQtTests 382/382 (3 new: Lichess's traits, a paused clock,
+  `opponentLeft`); UI tests (Debug) 15 files: all passed (`tst_lichess` test 07b new: `opponentLeft` through
+  `FakeLichess.sendGameLine`). Screenshots: all 141 scenes of `-Scene all` (Debug, offscreen) against
+  `develop`'s taken just before: the same, but for today's date in 12 (the clock passed midnight between the
+  runs: `continue-list*`, `play-from-here*`, `replay*`, `profile*`) and `leave-online`, whose dialog said "goes
+  on at  and" without an online game: the leave texts now take the game's server, else the current one (fixed,
+  equal again).

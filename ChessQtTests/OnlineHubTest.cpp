@@ -25,7 +25,7 @@ namespace ChessQtTests
 		QString gameUrl(const QString& gameId, const QString&) const override { return webUrl() + '/' + gameId; }
 		QString gameIdFromUrl(const QString&) const override { return {}; }
 		QString colorFromUrl(const QString&) const override { return {}; }
-		bool playsVariant(const QString&) const override { return true; }
+		OnlineTraits traits() const override { return OnlineTraits(); }
 		bool canPlay(const QString&, const QString&, const QString&) const override { return true; }
 		QString seekRateLimitMessage() const override { return {}; }
 		OnlineAuth* createAuth(QObject*) const override { return nullptr; }

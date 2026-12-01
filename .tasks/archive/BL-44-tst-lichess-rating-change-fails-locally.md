@@ -2,7 +2,7 @@
 id: BL-44
 title: "tst_lichess test 22 (rating change) fails in a local Release run"
 type: bug
-status: open
+status: done
 priority: medium
 ---
 
@@ -23,3 +23,17 @@ nothing of BL-43 in it; GitHub's run of the same commit (Debug) passed.
   message, the transition), as in #269's `waitForPage` fix; or the earlier test leaves state behind (the
   refused resign). Start by running the test alone (`-Function test_22_ratingChange` needs the earlier ones) and
   in Debug.
+
+## Resolution
+
+### 2026-12-01 — fixed in the test (branch: features/li18ServerTraits_301126, PR #272)
+
+- **Seen again** on GitHub (Debug), in the push run of PR #272; its pull-request run of the same commit passed.
+- **Cause:** test 21 (`resignRefused`) ends with the second "Leave the game?" → Resign and waits only for Home,
+  not for the dialog: `LeaveOnlineDialog`, a modal popup, was still fading out (visible, opacity 0.12) when test
+  22 clicked Accept on the challenge bar, and its modal overlay took the click. No `/accept` was sent, so the
+  game page never came. Found by logging what lay under the click: the bar and its button were on top of the
+  window's items, the button never `pressed`, and the overlay held the closing dialog. Not the app's: a player
+  can't click within the fade of the dialog they just answered.
+- **Fix:** test 21 ends with `app.waitClosed(dialog)`, as it does after its first resign.
+- **Checked:** `tst_lichess` in Release three times and in Debug once: 25/25 each (it failed every Release run before).

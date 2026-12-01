@@ -29,7 +29,7 @@ RowLayout {
     }
     Label {
         visible: parent.showError && (Online.current?.ongoingGamesError ?? "") !== ""
-        text: "Couldn't load your Lichess games: " + (Online.current?.ongoingGamesError ?? "")
+        text: "Couldn't load your " + (Online.current?.server.name ?? "") + " games: " + (Online.current?.ongoingGamesError ?? "")
         color: Theme.critical
         wrapMode: Text.WordWrap
         Layout.fillWidth: true

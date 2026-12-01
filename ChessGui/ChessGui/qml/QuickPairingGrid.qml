@@ -5,9 +5,9 @@ import ChessPlusPlus
 import "timecontrols.js" as TimeControls
 
 // LI-09: lichess.org's quick pairing grid, on the Online page. Each tile is an action: a click seeks a
-// random opponent with that clock (seekRequested; Online.current.startSeek). The Board API seeks only
-// Rapid and Classical: the Bullet and Blitz tiles are greyed, and open lichess.org's lobby (the owner's
-// decision D1). The twelfth tile, Custom, asks for the Seek dialog (customRequested, D2): a clock of
+// random opponent with that clock (seekRequested; Online.current.startSeek). Lichess's Board API seeks only
+// Rapid and Classical: without the server's fastSpeeds (its traits, LI-18 step 5) the Bullet and Blitz
+// tiles are greyed (webOnly), and open the server's site (the owner's decision D1). The twelfth tile, Custom, asks for the Seek dialog (customRequested, D2): a clock of
 // the player's own, or correspondence. While a seek waits (Online.current.seek), its tile shows a ring and
 // the time it has waited (Custom: its clock too), and a click on it cancels the seek; the others wait. One Tab stop: the arrows move between
 // the tiles, Enter or Space clicks one. A tile shows its clock and speed only, as lichess.org's: no rating (the
@@ -21,9 +21,10 @@ GridLayout {
     signal seekRequested(int limitSec, int incSec)
     signal customRequested()
 
+    readonly property var server: Online.current.server
     readonly property var tiles: TimeControls.presets.map(p => Object.assign({
-            lichessOnly: p.speed === "Bullet" || p.speed === "Blitz", custom: false }, p))
-        .concat([{ label: "Custom", limitSec: 0, incSec: 0, speed: "", lichessOnly: false, custom: true }])
+            webOnly: !server.traits.fastSpeeds && (p.speed === "Bullet" || p.speed === "Blitz"), custom: false }, p))
+        .concat([{ label: "Custom", limitSec: 0, incSec: 0, speed: "", webOnly: false, custom: true }])
     readonly property var seek: Online.current.seek
     readonly property bool seeking: Online.current.seeking
     // The waiting seek's tile: Custom's for the dialog's (even with a tile's clock), else its clock's.
@@ -40,14 +41,14 @@ GridLayout {
 
     function usable(index) {
         const tile = tiles[index]
-        return tile.lichessOnly || index === seekingIndex || (available && !seeking)
+        return tile.webOnly || index === seekingIndex || (available && !seeking)
     }
     function activate(index) {
         const tile = tiles[index]
         if (index === seekingIndex)
             Online.current.cancelSeek()
-        else if (tile.lichessOnly)
-            Qt.openUrlExternally("https://lichess.org/")
+        else if (tile.webOnly)
+            Qt.openUrlExternally(server.webUrl + "/")
         else if (!usable(index))
             return
         else if (tile.custom)
@@ -84,8 +85,8 @@ GridLayout {
             required property int index
             readonly property bool isSeeking: grid.seekingIndex === index
             readonly property bool usable: grid.usable(index)
-            readonly property string tip: modelData.lichessOnly
-                ? "Bullet and Blitz from this app: only a direct challenge. Play it on lichess.org"
+            readonly property string tip: modelData.webOnly
+                ? "Bullet and Blitz from this app: only a direct challenge. Play it on " + grid.server.webHost
                 : isSeeking ? "Cancel seeking"
                 : modelData.custom ? "Your own clock, or correspondence" : ""
 
@@ -93,7 +94,7 @@ GridLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 76
             radius: Theme.radiusCard
-            opacity: modelData.lichessOnly ? 0.45 : usable ? 1 : 0.6
+            opacity: modelData.webOnly ? 0.45 : usable ? 1 : 0.6
             color: isSeeking ? Theme.selectedBg
                  : tileMouse.containsMouse && usable ? Theme.cardBgHover : Theme.layerBg
             border.color: isSeeking ? Theme.accent : Theme.cardStroke
@@ -103,7 +104,7 @@ GridLayout {
             Accessible.name: (modelData.custom ? "Custom" + (isSeeking ? " " + TimeControls.label(grid.seek.limitSec, grid.seek.incrementSec) : "")
                                                : modelData.label + " " + modelData.speed)
                              + (isSeeking ? ", looking for an opponent, " + TimeControls.elapsed(grid.elapsedSec)
-                                : modelData.lichessOnly ? ", on lichess.org" : "")
+                                : modelData.webOnly ? ", on " + grid.server.webHost : "")
             Accessible.onPressAction: grid.activate(index)
 
             ToolTip.visible: tip !== "" && tileMouse.containsMouse

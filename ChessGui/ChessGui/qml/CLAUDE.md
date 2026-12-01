@@ -11,6 +11,10 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   plugin**: what is always there (the window, Home, the command bars, the game page, the Continue list) reads it
   with `?.` and `??`, and hides online play by `Online.available` (Home's `onlineCard`, Welcome's
   `continueWithLichess`, the profile's `onlineAccounts`); the Online page and its parts are reached only with it.
+- What a server allows is its traits (`Online.current.server.traits`, the game's `ChessConnector.GameServer`;
+  LI-18 step 5), its words its `name` and `webHost` ("Lichess", "lichess.org"): never a server's id or a fixed
+  "Lichess" in a page (the speeds of `QuickPairingGrid`, `SeekDialog`, `TimeControlPicker`; `VariantPicker`'s
+  `allowed`; Days per move; the game and analysis pages).
 - The profile's account on the server the app plays on is `UserManager.currentAccount` (`connected`,
   `needsReconnect`, `username`, `ratings`; every field there without one), not a server's own fields.
 - Pages ask for the app's dialogs through signals; `ChessGame.qml` and its parts (`ProfileFiles`, …) own them and
@@ -139,7 +143,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `RecentMessagesMenuItem`); cleared when the profile changes.
 - `GameCard` — a game: a `BoardPreview`, who, whose turn or the result, Continue / Open, an optional Delete.
   `OngoingGameCard`: one of `Online.current.ongoingGames`; a right click opens its menu: Continue (a game playable
-  here), Open on lichess.org, Copy link (`AppInfo.copyToClipboard`, "Link copied").
+  here), Open on <its host>, Copy link (`AppInfo.copyToClipboard`, "Link copied"); `serverLabel`: "Lichess · ".
 - `TimeControlPicker` (the clock tiles of the setup dialogs and the challenge card), `VariantPicker` (the setup
   dialogs' Variant row, Standard / Chess960, `AppSettings.chess960`; none in Play from here; `online`: the Online
   page's, `AppSettings.onlineChess960`).
