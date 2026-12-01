@@ -96,8 +96,9 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	// The seconds the seek has waited, counted here once for every view (the grid's tile, each page's
 	// SeekIndicator): it changes once a second, only while seeking.
 	Q_PROPERTY(int seekWaitedSec READ seekWaitedSec NOTIFY seekWaitedChanged)
-	// LI-18: its server, for QML (id, name, webHost, profileUrl, tokenHint).
-	Q_PROPERTY(OnlineServer* server READ serverObject CONSTANT)
+	// LI-18: its server, for QML (id, name, webHost, profileUrl, tokenHint, traits); another one when the
+	// account's address changes (setServer, step 5b).
+	Q_PROPERTY(OnlineServer* server READ serverObject NOTIFY serverChanged)
 
 public:
 	explicit OnlineClient(std::shared_ptr<OnlineServer> server, QObject* parent = nullptr);
@@ -106,6 +107,10 @@ public:
 	const OnlineServer& server() const { return *_server; }
 	std::shared_ptr<OnlineServer> sharedServer() const { return _server; }
 	OnlineServer* serverObject() const { return _server.get(); }
+	// LI-18 step 5b: the same server at another address (a server whose address is the account's): what this
+	// client had there goes (the game's stream, the seek, the token and all it brought, the last game); the
+	// addresses are the new server's (also over setBaseUrl's). serverChanged.
+	void setServer(std::shared_ptr<OnlineServer> server);
 
 	void setToken(const QString& decryptedToken);
 	void setUsername(const QString& username);
@@ -310,6 +315,7 @@ public:
 	bool handleGameExport(const QString& gameId, const QByteArray& json);
 
 signals:
+	void serverChanged();
 	void tokenValidated(bool ok, QString username);
 	void accountFetched(QString username, QVariantMap ratings);
 	void authExpired(); // Lichess answered 401 to a call made with our token

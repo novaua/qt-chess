@@ -80,6 +80,7 @@ private:
 	QString _dataDir; // the temporary one, or CHESS_UI_TEST_DATA_DIR (kept from one run to the next)
 	std::unique_ptr<AppServices> _services;
 	FakeLichessServer* _lichess = nullptr; // the app's Lichess in every test file: never lichess.org
+	FakeLichessServer* _rookrelay = nullptr; // LI-18 step 5b: a rookrelay server, at the address a test links
 	int _engines = 0;
 	QString _resultsDir;
 	int _stepDelay = 0;

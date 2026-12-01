@@ -395,6 +395,12 @@ QString UserManager::accountUsername(const QString& serverId) const
     return a ? a->username : QString();
 }
 
+QString UserManager::accountAddress(const QString& serverId) const
+{
+    const Account* a = activeAccount(serverId);
+    return a ? a->address : QString();
+}
+
 QString UserManager::accountTokenEncrypted(const QString& serverId) const
 {
     const Account* a = activeAccount(serverId);
@@ -512,10 +518,24 @@ void UserManager::setCurrentServer(const QString& serverId)
     emit accountsChanged(); // currentAccount
 }
 
-bool UserManager::startAuth(const QString& serverId, bool newUser)
+std::shared_ptr<OnlineServer> UserManager::serverFor(const QString& serverId, const QString& address) const
+{
+    if (_serverSource)
+        return _serverSource(serverId, address);
+    const std::shared_ptr<OnlineServer> server = _servers.value(serverId);
+    if (server && (address.isEmpty() || OnlineServer::normalAddress(address) == server->apiUrl()))
+        return server;
+    return {};
+}
+
+bool UserManager::startAuth(const QString& serverId, bool newUser, const QString& address)
 {
     cancelLink();
-    const std::shared_ptr<OnlineServer> server = _servers.value(serverId);
+    if (!address.trimmed().isEmpty() && OnlineServer::normalAddress(address).isEmpty()) {
+        emit linkFailed(serverId, QStringLiteral("\"%1\" isn't a server address, such as http://192.168.1.20:3000").arg(address.trimmed()));
+        return false;
+    }
+    const std::shared_ptr<OnlineServer> server = serverFor(serverId, address.trimmed());
     if (!server) {
         emit linkFailed(serverId, QStringLiteral("Online play isn't available"));
         return false;
@@ -525,15 +545,17 @@ bool UserManager::startAuth(const QString& serverId, bool newUser)
     _authNewUser = newUser;
     _auth = server->createAuth(this);
 
-    connect(_auth, &OnlineAuth::loginSucceeded, this, [this](const QString& token, const QString& username) {
+    connect(_auth, &OnlineAuth::loginSucceeded, this, [this](const QString& token, const QString& username, const QString& kind) {
         const QString serverId = _authServer, address = _authAddress;
         const bool newUser = _authNewUser;
         finishAuth();
         if (newUser) {
-            // Signed in with an account a profile is already linked to on that server: that profile.
-            const auto it = std::find_if(_users.cbegin(), _users.cend(), [&](const User& u) {
+            // Signed in with an account a profile is already linked to on that server: that profile. Not a
+            // guest: a new one, whatever its name.
+            const bool guest = kind == QLatin1String("guest");
+            const auto it = guest ? _users.cend() : std::find_if(_users.cbegin(), _users.cend(), [&](const User& u) {
                 const Account* a = accountOf(u, serverId);
-                return a && a->username.compare(username, Qt::CaseInsensitive) == 0;
+                return a && a->address == address && a->username.compare(username, Qt::CaseInsensitive) == 0;
             });
             if (it != _users.cend()) {
                 login(it->id);
@@ -542,7 +564,7 @@ bool UserManager::startAuth(const QString& serverId, bool newUser)
                 createUser(uniqueName(username), avatars[QRandomGenerator::global()->bounded((int)avatars.size())]);
             }
         }
-        saveAccount(serverId, address, token, username);
+        saveAccount(serverId, address, token, username, kind.isEmpty() ? QStringLiteral("user") : kind);
     });
     connect(_auth, &OnlineAuth::loginFailed, this, [this](const QString& error) {
         qDebug() << "[OnlineAuth] sign-in failed:" << error;
@@ -563,21 +585,27 @@ void UserManager::finishAuth()
     emit linkingChanged();
 }
 
-void UserManager::linkAccount(const QString& serverId, const QString& method, const QString& token)
+void UserManager::linkAccount(const QString& serverId, const QString& method, const QString& token, const QString& address)
 {
     if (!activeUser()) return;
-    if (method == QLatin1String("token")) {
-        if (token.trimmed().isEmpty()) return;
-        if (startAuth(serverId, false))
-            _auth->useToken(token.trimmed());
-    } else if (startAuth(serverId, false)) {
-        _auth->startLogin();
-    }
+    if (method == QLatin1String("token") && token.trimmed().isEmpty()) return;
+    if (startAuth(serverId, false, address))
+        startMethod(method, token);
 }
 
-void UserManager::createUserWithAccount(const QString& serverId)
+void UserManager::createUserWithAccount(const QString& serverId, const QString& method, const QString& address)
 {
-    if (startAuth(serverId, true))
+    if (startAuth(serverId, true, address))
+        startMethod(method, {});
+}
+
+void UserManager::startMethod(const QString& method, const QString& token)
+{
+    if (method == QLatin1String("token"))
+        _auth->useToken(token.trimmed());
+    else if (method == QLatin1String("guest"))
+        _auth->startGuest();
+    else
         _auth->startLogin();
 }
 

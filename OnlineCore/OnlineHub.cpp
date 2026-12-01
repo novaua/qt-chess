@@ -94,6 +94,13 @@ bool OnlineHub::addPlugin(const OnlineProviderPlugin* plugin, const QJsonObject&
 	entry.name = metadata.value(QStringLiteral("name")).toString(entry.id);
 	entry.order = metadata.value(QStringLiteral("order")).toInt();
 	entry.client = new OnlineClient(server, this);
+	entry.plugin = plugin;
+	OnlineClient* const client = entry.client;
+	connect(client, &OnlineClient::seekChanged, this, [this, client]() {
+		if (client->seeking())
+			endOtherSeeks(client);
+	});
+	connect(client, &OnlineClient::gameStarted, this, [this, client]() { endOtherSeeks(client); });
 	const auto at = std::find_if(_clients.begin(), _clients.end(), [&](const Entry& e) {
 		return e.order > entry.order || (e.order == entry.order && e.id > entry.id);
 	});
@@ -106,10 +113,63 @@ bool OnlineHub::addPlugin(const OnlineProviderPlugin* plugin, const QJsonObject&
 
 OnlineClient* OnlineHub::client(const QString& serverId) const
 {
+	const Entry* e = entry(serverId);
+	return e ? e->client : nullptr;
+}
+
+const OnlineHub::Entry* OnlineHub::entry(const QString& serverId) const
+{
 	for (const Entry& e : _clients)
 		if (e.id == serverId)
-			return e.client;
+			return &e;
 	return nullptr;
+}
+
+OnlineClient* OnlineHub::current() const
+{
+	if (OnlineClient* chosen = client(_currentId))
+		return chosen;
+	return _clients.isEmpty() ? nullptr : _clients.first().client;
+}
+
+void OnlineHub::setCurrent(const QString& serverId)
+{
+	if (_currentId == serverId)
+		return;
+	OnlineClient* const before = current();
+	_currentId = serverId;
+	if (current() != before) {
+		endOtherSeeks(current()); // one seek at a time: the one of a server left goes (its views follow current)
+		emit currentChanged();
+	}
+}
+
+std::shared_ptr<OnlineServer> OnlineHub::createServer(const QString& serverId, const QString& address) const
+{
+	const Entry* e = entry(serverId);
+	const QString normal = OnlineServer::normalAddress(address);
+	if (!e || (!address.trimmed().isEmpty() && normal.isEmpty()))
+		return {};
+	return std::shared_ptr<OnlineServer>(e->plugin->createServer(normal));
+}
+
+void OnlineHub::setAddress(const QString& serverId, const QString& address)
+{
+	const Entry* e = entry(serverId);
+	if (!e || !e->client->server().traits().serverAddress())
+		return;
+	std::shared_ptr<OnlineServer> server = createServer(serverId, address);
+	if (!server)
+		server = createServer(serverId, {}); // not an address: the plugin's own
+	if (server && server->apiUrl() != e->client->server().apiUrl())
+		e->client->setServer(server);
+}
+
+void OnlineHub::endOtherSeeks(const OnlineClient* client)
+{
+	for (const Entry& e : _clients)
+		if (e.client != client && e.client->seeking())
+			e.client->cancelSeek();
 }
 
 QList<OnlineClient*> OnlineHub::clients() const

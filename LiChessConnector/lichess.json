@@ -2,5 +2,5 @@
     "id": "lichess",
     "name": "Lichess",
     "order": 10,
-    "coreVersion": 3
+    "coreVersion": 4
 }

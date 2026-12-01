@@ -38,7 +38,10 @@ AppDialog {
     readonly property int days: daySteps[daysRow.checkedIndex]
     readonly property string speed: Online.current?.speedOf(limitSec, incSec) ?? ""   // "rapid"
     readonly property bool tooFast: !correspondence && !(_traits?.fastSpeeds ?? false) && speed !== "rapid" && speed !== "classical"
-    readonly property bool canSeek: !tooFast && available
+    // A server that takes only its own clocks (rookrelay's list, LI-18 step 5b): "10+5" must be one of them.
+    readonly property var _clocks: _traits?.clocks ?? []
+    readonly property bool notOffered: !correspondence && _clocks.length > 0 && !_clocks.includes(limitSec / 60 + "+" + incSec)
+    readonly property bool canSeek: !tooFast && !notOffered && available
     readonly property string minutesText: TimeControls.label(limitSec, 0).replace(/\+0$/, "")   // "20", "½"
 
     // The card's choices; the clock as last sent from here.
@@ -176,6 +179,17 @@ AppDialog {
             visible: dialog.tooFast
             text: (dialog._server?.name ?? "") + " allows this app Rapid, Classical and Correspondence only: the clock's seconds "
                   + "plus 40 × the increment must reach 480 (8 minutes). Play faster games on " + (dialog._server?.webHost ?? "") + "."
+            color: Theme.critical
+            font: Theme.caption
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.s1
+        }
+        // Why Seek is off: a clock the server doesn't take.
+        Label {
+            objectName: "seekNotOffered"
+            visible: dialog.notOffered && !dialog.tooFast
+            text: (dialog._server?.name ?? "") + " plays these clocks only: " + dialog._clocks.join(", ") + "."
             color: Theme.critical
             font: Theme.caption
             wrapMode: Text.WordWrap

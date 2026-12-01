@@ -21,8 +21,9 @@ static void ok(QTcpSocket* socket)
 	FakeLichess::json(socket, R"({"ok":true})");
 }
 
-FakeLichessServer::FakeLichessServer(QObject* parent)
+FakeLichessServer::FakeLichessServer(QObject* parent, bool rookrelay)
 	: QObject(parent)
+	, _rookrelay(rookrelay)
 {
 	_server.onRequest = [this](QTcpSocket* socket, const QString& method, const QString& path) {
 		onRequest(socket, method, path);
@@ -219,6 +220,16 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 	const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts); // "api", …
 	const bool get = method == QLatin1String("GET");
 
+	// LI-18 step 5b: rookrelay's own: is it up, and a new guest (every one called "Player").
+	if (_rookrelay && get && path == QLatin1String("/x/health"))
+		return FakeLichess::json(socket, R"({"ok":true,"version":"test","database":"ok"})");
+	if (_rookrelay && !get && path == QLatin1String("/x/guest")) {
+		++_guests;
+		return FakeLichess::json(socket, compact(QJsonObject{
+			{ "token", QStringLiteral("guest-token-%1").arg(_guests) },
+			{ "user", QJsonObject{ { "id", QStringLiteral("guest%1").arg(_guests, 3, 10, QLatin1Char('0')) },
+			                        { "username", username() }, { "kind", "guest" } } } }));
+	}
 	if (get && path == QLatin1String("/api/account"))
 		return FakeLichess::json(socket, account());
 	if (get && path == QLatin1String("/api/account/playing"))
@@ -367,6 +378,8 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 
 QByteArray FakeLichessServer::account() const
 {
+	if (_rookrelay) // a guest: no ratings
+		return compact(QJsonObject{ { "id", "guest001" }, { "username", username() }, { "kind", "guest" } });
 	return compact(QJsonObject{
 		{ "id", username().toLower() },
 		{ "username", username() },

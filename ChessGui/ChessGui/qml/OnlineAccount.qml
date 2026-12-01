@@ -5,12 +5,14 @@ import QtQuick.Layouts
 import ChessPlusPlus
 
 // LI-18 step 4: one online server's account in the profile (ProfilePage's "Online accounts"): linked (who,
-// the ratings, its public page, Disconnect…), its sign-in expired (Reconnect), or not linked (Link in the
-// browser, or a pasted token behind Advanced). The server's own words come from its OnlineServer.
+// the ratings, its public page, Disconnect…), its sign-in expired (Reconnect), or not linked: the ways its
+// traits offer (step 5b): Link in the browser, a pasted token (behind Advanced where the browser is offered),
+// Play as a guest; the server's address where the player gives it (rookrelay's). The server's own words come
+// from its OnlineServer.
 ColumnLayout {
     id: row
 
-    required property var server            // an OnlineServer: id, name, webHost, profileUrl(), tokenHint
+    required property var server            // an OnlineServer: id, name, webHost, apiUrl, profileUrl(), tokenHint, traits
     property var ratingPools: []             // [{ key, name }]: the ratings shown, in this order
     signal disconnectRequested(string serverId, string serverName, string username)
 
@@ -26,6 +28,10 @@ ColumnLayout {
     readonly property string _profileUrl: account.username !== "" ? server.profileUrl(account.username) : ""
     property string _linkError
     property bool   _showToken: false
+    readonly property var  _traits: server.traits
+    // Where it signs in: the address typed, for a server whose address is the player's; else its own.
+    readonly property string _address: _traits.serverAddress ? addressField.text.trim() : ""
+    readonly property bool _plainHttp: _traits.serverAddress && (_address === "" ? server.apiUrl : _address).startsWith("http:")
 
     spacing: Theme.s2
 
@@ -55,6 +61,13 @@ ColumnLayout {
             Layout.fillWidth: true
             elide: Text.ElideRight
         }
+        Label {
+            // A server at the player's address: which one (LI-18 step 5b)
+            visible: row._traits.serverAddress && row.account.linked
+            text: row.server.webHost
+            font: Theme.caption
+            color: Theme.textSecondary
+        }
         Item { visible: row.account.username === ""; Layout.fillWidth: true }
         Label {
             visible: row.account.connected
@@ -65,7 +78,8 @@ ColumnLayout {
     }
     Label {
         visible: !row.account.linked
-        text: "Link your " + row.server.name + " account to play online. The app can then create challenges and play your moves."
+        text: "Link your " + row.server.name + " account to play online" + (row._traits.guestSignIn ? ", or play as a guest" : "")
+              + ". The app can then create challenges and play your moves."
         font: Theme.caption
         color: Theme.textSecondary
         wrapMode: Text.WordWrap
@@ -78,8 +92,10 @@ ColumnLayout {
         closable: false
         severity: "caution"
         text: row.server.name + " sign-in expired for " + row.account.username + "."
+              + (row._traits.browserSignIn ? "" : " Link it again below.")
         Layout.fillWidth: true
         Button {
+            visible: row._traits.browserSignIn
             text: "Reconnect"
             highlighted: true
             onClicked: { row._linkError = ""; UserManager.linkAccount(row.server.id, "browser") }
@@ -144,10 +160,36 @@ ColumnLayout {
         }
     }
 
-    // Not linked: in the browser, or a personal API token behind Advanced.
+    // Not linked: the server's address first, where it is the player's (LI-18 step 5b).
+    ColumnLayout {
+        visible: row._traits.serverAddress && !row.account.connected && !row._linking
+        spacing: Theme.s1
+        Layout.fillWidth: true
+        Label {
+            text: "Server address"
+            font: Theme.caption
+        }
+        TextField {
+            id: addressField
+            objectName: "address-" + row.server.id
+            text: row.account.linked && row.account.address !== "" ? row.account.address : row.server.apiUrl
+            placeholderText: "http://192.168.1.20:3000"
+            Layout.fillWidth: true
+        }
+        Label {
+            visible: row._plainHttp
+            text: "Plain HTTP: the sign-in travels unencrypted. Use it only on a network you trust."
+            font: Theme.caption
+            color: Theme.caution
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+    }
+
+    // Then in the browser, as a guest, or with a personal API token (behind Advanced where the browser is offered).
     Button {
         objectName: "link-" + row.server.id
-        visible: !row.account.linked
+        visible: !row.account.linked && row._traits.browserSignIn
         text: row._linking ? "Waiting for the browser…" : "Link " + row.server.name + " account"
         icon.source: Theme.icon("globe")
         highlighted: true
@@ -155,7 +197,16 @@ ColumnLayout {
         onClicked: { row._linkError = ""; UserManager.linkAccount(row.server.id, "browser") }
     }
 
-    // Waiting for the browser, with Cancel (BL-08).
+    Button {
+        objectName: "guest-" + row.server.id
+        visible: row._traits.guestSignIn && !row.account.connected && !row._linking
+        text: "Play as a guest"
+        icon.source: Theme.icon("person")
+        highlighted: !row._traits.browserSignIn
+        onClicked: { row._linkError = ""; UserManager.linkAccount(row.server.id, "guest", "", row._address) }
+    }
+
+    // Waiting for the browser (or the server), with Cancel (BL-08).
     RowLayout {
         visible: row._linking
         spacing: Theme.s2
@@ -165,7 +216,9 @@ ColumnLayout {
             Layout.preferredWidth: 20; Layout.preferredHeight: 20
         }
         Label {
-            text: "Sign in on " + row.server.webHost + " and allow Chess++ to play for you. Didn't see a browser tab? Cancel and try again."
+            text: row._traits.browserSignIn
+                  ? "Sign in on " + row.server.webHost + " and allow Chess++ to play for you. Didn't see a browser tab? Cancel and try again."
+                  : "Connecting to " + row.server.name + "…"
             font: Theme.caption
             color: Theme.textSecondary
             wrapMode: Text.WordWrap
@@ -187,22 +240,24 @@ ColumnLayout {
     }
 
     ColumnLayout {
-        visible: !row.account.connected && !row._linking
+        visible: row._traits.tokenSignIn && !row.account.connected && !row._linking
         spacing: Theme.s2
         Layout.fillWidth: true
 
         Button {
+            visible: row._traits.browserSignIn   // else the token is a main way: shown at once
             text: "Advanced: use an API token"
             icon.source: Theme.icon(row._showToken ? "prev" : "next")
             flat: true
             onClicked: row._showToken = !row._showToken
         }
         RowLayout {
-            visible: row._showToken
+            visible: row._showToken || !row._traits.browserSignIn
             spacing: Theme.s2
             Layout.fillWidth: true
             TextField {
                 id: tokenField
+                objectName: "token-" + row.server.id
                 placeholderText: row.server.tokenHint
                 echoMode: TextInput.Password
                 Layout.fillWidth: true
@@ -212,7 +267,7 @@ ColumnLayout {
                 enabled: tokenField.text.trim() !== ""
                 onClicked: {
                     row._linkError = ""
-                    UserManager.linkAccount(row.server.id, "token", tokenField.text)
+                    UserManager.linkAccount(row.server.id, "token", tokenField.text, row._address)
                     tokenField.text = ""
                 }
             }

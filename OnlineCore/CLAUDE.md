@@ -2,7 +2,8 @@
 
 Online play through the Board API (Lichess's, which other servers answer too; LI-18, plan
 `docs/LI-18-OnlineServersPlan.md`): a DLL (`ONLINECORE_EXPORT`), Qt Core + Network, that knows no server. What a
-server does its own way is its `OnlineServer`'s, in that server's plugin: Lichess's is `LiChessConnector/`.
+server does its own way is its `OnlineServer`'s, in that server's plugin: Lichess's is `LiChessConnector/`,
+rookrelay's `RookrelayConnector/`.
 QML has `Online` (the `OnlineHub`) and its `current` client (`Online.current`, null without a plugin); it calls
 that directly for non-game work (account, challenges, seeks), the game itself goes through `ChessConnector` (rule 1 and 2 of the
 root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a `LichessClient`, against
@@ -10,7 +11,8 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 
 ## Files
 - `OnlineClient` — an account on one server: everything below; most of its contract is in the header's comments.
-  Made with its server (`std::shared_ptr<OnlineServer>`; QML: `client.server`): its addresses (`setBaseUrl` / `setAssetBaseUrl` only
+  Made with its server (`std::shared_ptr<OnlineServer>`; QML: `client.server`, `serverChanged`; `setServer`: the
+  same server at another address, which drops what the client had there, LI-18 step 5b): its addresses (`setBaseUrl` / `setAssetBaseUrl` only
   for the tests' fakes), `canPlay` / `playsVariant` (a challenge's or ongoing game's `canPlayHere`), the links
   (`gameIdFromUrl`, `colorFromUrl`), and its name in the messages ("Lichess didn't answer", "Lichess sign-in
   expired": `noAnswerMessage()`, `signInExpiredMessage()`). Its comments name Lichess where the Board API's
@@ -20,14 +22,15 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - `OnlineServer` — the interface of what differs: `id`, `name`, `apiUrl` / `assetUrl` / `webUrl` (`webHost`),
   `gameUrl` (QML too), `gameIdFromUrl`, `colorFromUrl`, `canPlay(speed, source, variant)`,
   `seekRateLimitMessage`, `createAuth`; for the Profile page's account `profileUrl(username)` ("" none) and
-  `tokenHint` (LI-18 step 4); `traits()` (step 5, `CoreVersion` 3), and `playsVariant` from them.
+  `tokenHint` (LI-18 step 4); `traits()` (step 5, `CoreVersion` 3), and `playsVariant` from them; `apiUrl` for QML
+  and `normalAddress(text)` (what the player typed → `http(s)://host[:port]`, else ""; step 5b, `CoreVersion` 4).
 - `OnlineTraits` — what a server allows, a `Q_GADGET` (QML: `client.server.traits.x`): `browserSignIn`,
   `tokenSignIn` / `tokenPageUrl`, `guestSignIn`, `serverAddress`, `fastSpeeds` (Bullet and Blitz anywhere),
   `clocks` (the only ones it takes; empty: any), `variants` / `chess960`, `correspondence`, `guestsRated`,
   `gamePage` / `analysisPage`, `rematchOffers`. A new one allows standard chess only; each server sets the rest.
   QML and `ChessConnector` decide by these, never by the server's id.
-- `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `cancel`; `loginSucceeded` /
-  `loginFailed`), made by the server. The token goes to `UserManager` (ChessGui), which stores it as the
+- `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `startGuest` (step 5b), `cancel`;
+  `loginSucceeded(token, username, kind)` / `loginFailed`), made by the server. The token goes to `UserManager` (ChessGui), which stores it as the
   profile's account on that server, bound to the server's `apiUrl`; `AppServices` gives each client only its
   own server's token.
 - `OnlineHub` — the servers the app has (QML singleton `Online`): `loadPlugins(dir)` (the folder "online" beside
@@ -35,8 +38,11 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `coreVersion` (`CoreVersion`), without an id, of an id already there, of an id that isn't lowercase letters and
   digits or is a local statistics kind (`computer`, `user`, `guest`, `online`, `earlier`), or whose server's
   `id()` isn't its JSON's (logged); `addPlugin` for the tests.
-  One `OnlineClient` per plugin; `current` (the first by the plugin's `order`), `available`, `client(id)`,
-  `providers` (`{ id, name }`).
+  One `OnlineClient` per plugin; `current` (the one `setCurrent(id)` chose: the Online page's server switch,
+  else the first by the plugin's `order`), `available`, `client(id)`, `providers` (`{ id, name }`). Step 5b:
+  `createServer(id, address)` (a sign-in at an address), `setAddress(id, address)` (a server whose traits have
+  `serverAddress` plays at the account's: `OnlineClient::setServer`); one seek across the servers (a seek or a
+  game starting on one client, or another current, ends the others' seeks).
 - `OnlineProviderPlugin` — a server's plugin: `createServer(address)`; `Q_PLUGIN_METADATA(IID
   OnlineProviderPlugin_iid FILE "<server>.json")` with `{ id, name, order, coreVersion }`.
 - `OnlinePlayer`, `RematchInfo` (in `OnlineClient.h`): a game's player as `gameFull` gives them; the last game's
@@ -103,7 +109,7 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   Lichess's keep-alive lines. A reply that timed out (`timedOut`: canceled or `TimeoutError`, and we didn't abort it)
   fails as "<server> didn't answer" (`noAnswerMessage`), and the busy state it held clears; a game stream timed
   out before its `gameFull` fails as one (`rejoinFailed`, else `networkError`).
-- One seek at a time; none while a real-time challenge of ours waits.
+- One seek at a time, across the servers (`OnlineHub`); none while a real-time challenge of ours waits.
 - Chess++ plays only what the server's `playsVariant` allows (Lichess: standard and chess960): another variant is listed with `canPlayHere`
   false, and a game of one that starts anyway is refused by `ChessConnector::onLichessGameStarted`.
 - `OnlineCore` includes no server's header and references no plugin: what is Lichess's goes into its plugin

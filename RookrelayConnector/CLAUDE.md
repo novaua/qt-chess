@@ -1,0 +1,28 @@
+# RookrelayConnector/
+
+rookrelay, our own online server, as a plugin (LI-18 step 5b, plan `docs/LI-18-OnlineServersPlan.md`; the
+server's side: `docs/rookrelay/chesspp-connection.md`): `x64\<config>\online\RookrelayOnline.dll`, Qt Core +
+Network, on `OnlineCore` (`OnlineCore/CLAUDE.md`: `OnlineClient` does all the playing; rookrelay answers Lichess's
+Board API with the same paths and JSON). Here only what rookrelay does its own way. Its tests:
+`ChessQtTests/RookrelayTest.cpp` (against `FakeLichess`), the UI tests' `tst_rookrelay` (`FakeRookrelay`).
+
+## Files
+- `RookrelayServer` — rookrelay's `OnlineServer`: id and name `rookrelay`; its address is the account's (made
+  for one by `createServer(address)`, `OnlineServer::normalAddress`; the default `http://127.0.0.1:3000`, a server
+  on this PC), the same for the API, the flairs and the game pages; its links `<address>/<id>[/white|/black]`
+  (`gameIdFromUrl` / `colorFromUrl` take that shape on any host: the server writes its links with its own web
+  address, which may not be the one it is called by); `traits()`: a token (`<address>/me`) or a guest, no
+  browser sign-in, the address the player's, every clock of `clocks()` (Bullet and Blitz too), standard chess
+  only, no correspondence, guests casual only, game pages without analysis, no rematch offers; `canPlay`: any
+  speed but correspondence; its 429 wording.
+- `RookrelayAuth` — its `OnlineAuth`: `GET /x/health` first ("No rookrelay server at <address> (…)"), then a guest
+  (`POST /x/guest`: token, name "Player", kind "guest") or a pasted token (`GET /api/account`, kind "user" unless
+  it says otherwise); `startLogin` fails at once.
+- `RookrelayPlugin` (`rookrelay.json`: id `rookrelay`, order 20) — the plugin `OnlineHub` loads: `createServer`.
+
+## Invariants
+- Nothing here plays: a Board API behaviour goes into `OnlineClient`; only what rookrelay does otherwise here.
+- Nothing includes this folder's headers or links the plugin: `ChessGui` and `ChessGuiTests` only build it
+  (`LinkLibraryDependencies` false); `ChessQtTests` compiles `RookrelayServer` and `RookrelayAuth`.
+  `scripts\Check-OnlineIsolation.ps1` checks it.
+- A token is checked only at the address it will be used at: `RookrelayAuth` asks its own server's address only.

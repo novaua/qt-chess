@@ -84,7 +84,7 @@ try {
         Invoke-Native $msbuild @('ChessCore.sln', '/p:Configuration=Release', '/p:Platform=x64',
             "/p:AppVersion=$appVersion", '/m', '/v:minimal', '/nologo')
     }
-    foreach ($f in 'x64\Release\ChessGui.exe', 'x64\Release\OnlineCore.dll', 'x64\Release\online\LichessOnline.dll') {
+    foreach ($f in 'x64\Release\ChessGui.exe', 'x64\Release\OnlineCore.dll', 'x64\Release\online\LichessOnline.dll', 'x64\Release\online\RookrelayOnline.dll') {
         if (-not (Test-Path $f)) { throw "$f not found - run without -SkipBuild" }
     }
 
@@ -112,7 +112,7 @@ try {
 
     # --- Verify version metadata ----------------------------------------------
     Step "Verify version metadata"
-    foreach ($f in 'deploy\ChessGui.exe', 'deploy\OnlineCore.dll', 'deploy\online\LichessOnline.dll') {
+    foreach ($f in 'deploy\ChessGui.exe', 'deploy\OnlineCore.dll', 'deploy\online\LichessOnline.dll', 'deploy\online\RookrelayOnline.dll') {
         $vi = (Get-Item $f).VersionInfo
         Write-Host "$f : $($vi.ProductName) $($vi.ProductVersion) / $($vi.CompanyName)"
         if ($vi.ProductName -ne 'Chess++') { throw "$f is missing product metadata" }

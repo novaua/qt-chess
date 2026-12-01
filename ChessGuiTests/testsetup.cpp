@@ -59,6 +59,7 @@ void TestSetup::applicationAvailable()
 	const bool online = qEnvironmentVariable("CHESS_UI_TEST_ONLINE") != QLatin1String("none");
 	const QString pluginDir = online ? AppServices::defaultPluginDir() : _dataDir + QStringLiteral("/no-plugins");
 	_lichess = new FakeLichessServer(QCoreApplication::instance());
+	_rookrelay = new FakeLichessServer(QCoreApplication::instance(), true);
 	_services = std::make_unique<AppServices>(QCoreApplication::instance(), false, pluginDir);
 	if (OnlineClient* lichess = _services->onlineHub()->client(QStringLiteral("lichess"))) {
 		lichess->setBaseUrl(_lichess->url());
@@ -69,10 +70,15 @@ void TestSetup::applicationAvailable()
 	} else if (online) {
 		qCritical() << "TestSetup: no Lichess plugin in" << pluginDir;
 	}
+	// LI-18 step 5b: rookrelay plays at the address its account was linked at (a test links FakeRookrelay.url);
+	// until then at the plugin's default, where nothing is asked without a token. The same short waits.
+	if (OnlineClient* rookrelay = _services->onlineHub()->client(QStringLiteral("rookrelay")))
+		rookrelay->setStreamTiming(10000, 200, 3000, 1000, 2000);
 	_services->start();
 	_services->registerQmlTypes();
 	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "TestRun", this);
 	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "FakeLichess", _lichess);
+	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "FakeRookrelay", _rookrelay);
 }
 
 // The engine process gets this process's environment when it starts.

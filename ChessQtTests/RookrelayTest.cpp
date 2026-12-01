@@ -1,0 +1,196 @@
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <CppUnitTest.h>
+#include "AppConfig.h"
+#include "FakeLichess.h"
+#include "RookrelayAuth.h"
+#include "RookrelayServer.h"
+#include "UserManager.h"
+#include "TestSupport.h"
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using LichessTests::FakeLichess;
+using LichessTests::waitUntil;
+
+// LI-18 step 5b: rookrelay as a server (RookrelayServer: its address, links, traits, clocks) and its sign-in
+// (RookrelayAuth: /x/health first, then a guest or a token), against FakeLichess on 127.0.0.1; a profile
+// linked as a guest at the server's address (UserManager).
+namespace ChessQtTests
+{
+	// FakeLichess as a rookrelay server: up, a guest's token, an account; health false when `down`.
+	static void serveRookrelay(FakeLichess& fake, bool down = false)
+	{
+		fake.onRequest = [down](QTcpSocket* socket, const QString& method, const QString& path) {
+			if (path == "/x/health")
+				FakeLichess::json(socket, down ? R"({"ok":false})" : R"({"ok":true,"version":"t","database":"ok"})");
+			else if (method == "POST" && path == "/x/guest")
+				FakeLichess::json(socket, R"({"token":"guest-token","user":{"id":"g1","username":"Player","kind":"guest"}})");
+			else if (path == "/api/account")
+				FakeLichess::json(socket, R"({"id":"carol","username":"Carol"})");
+			else
+				FakeLichess::answer(socket, 404, "Not Found");
+		};
+	}
+
+	TEST_CLASS(RookrelayTest)
+	{
+		std::unique_ptr<QTemporaryDir> _dir;
+
+	public:
+		TEST_METHOD_INITIALIZE(SetUp)
+		{
+			_dir = std::make_unique<QTemporaryDir>();
+			AppConfig::setAppDataDir(_dir->path());
+		}
+		TEST_METHOD_CLEANUP(TearDown)
+		{
+			AppConfig::setAppDataDir({});
+			_dir.reset();
+		}
+
+		// What the player types becomes an address, or nothing.
+		TEST_METHOD(NormalAddress)
+		{
+			Assert::AreEqual(QString("http://192.168.1.20:3000"), OnlineServer::normalAddress(" 192.168.1.20:3000 "));
+			Assert::AreEqual(QString("https://chess.example"), OnlineServer::normalAddress("HTTPS://chess.example/"));
+			Assert::AreEqual(QString("http://localhost:4321"), OnlineServer::normalAddress("http://localhost:4321"));
+			for (const char* bad : { "", "ftp://host", "http://host/path", "http://host?x=1", "http://user@host", "http://" })
+				Assert::IsTrue(OnlineServer::normalAddress(bad).isEmpty(), QString(bad).toStdWString().c_str());
+		}
+
+		// Its address is the one it was made for (else its default); links of any host, as its own pages give them.
+		TEST_METHOD(Server_AddressAndLinks)
+		{
+			const RookrelayServer local;
+			Assert::AreEqual(QString("http://127.0.0.1:3000"), local.apiUrl());
+			const RookrelayServer server("10.0.0.5:3000");
+			Assert::AreEqual(QString("http://10.0.0.5:3000"), server.apiUrl());
+			Assert::AreEqual(QString("10.0.0.5:3000"), server.webHost());
+			Assert::AreEqual(QString("http://10.0.0.5:3000/Ab3dE6gH"), server.gameUrl("Ab3dE6gH"));
+			Assert::AreEqual(QString("http://10.0.0.5:3000/Ab3dE6gH/black"), server.gameUrl("Ab3dE6gH", "black"));
+
+			Assert::AreEqual(QString("Ab3dE6gH"), server.gameIdFromUrl("http://localhost:4321/Ab3dE6gH/black"));
+			Assert::AreEqual(QString("black"), server.colorFromUrl("http://localhost:4321/Ab3dE6gH/black"));
+			Assert::AreEqual(QString("Ab3dE6gH"), server.gameIdFromUrl(" http://10.0.0.5:3000/Ab3dE6gH "));
+			Assert::IsTrue(server.colorFromUrl("http://10.0.0.5:3000/Ab3dE6gH").isEmpty());
+			Assert::AreEqual(QString("Ab3dE6gH"), server.gameIdFromUrl("Ab3dE6gH"));
+			Assert::IsTrue(server.gameIdFromUrl("http://host/game/Ab3dE6gH").isEmpty(), L"not its shape");
+			Assert::IsTrue(server.gameIdFromUrl("Ab3dE6").isEmpty());
+		}
+
+		// What it allows: guests and tokens at the player's address, every clock of its list (Bullet too),
+		// standard chess only, no correspondence, game pages without analysis, no rematch offers.
+		TEST_METHOD(Server_Traits)
+		{
+			const RookrelayServer server("http://10.0.0.5:3000");
+			const OnlineTraits t = server.traits();
+			Assert::IsFalse(t.browserSignIn());
+			Assert::IsTrue(t.guestSignIn());
+			Assert::IsTrue(t.tokenSignIn());
+			Assert::AreEqual(QString("http://10.0.0.5:3000/me"), t.tokenPageUrl());
+			Assert::IsTrue(t.serverAddress());
+			Assert::IsTrue(t.fastSpeeds());
+			Assert::AreEqual(12, (int)t.clocks().size());
+			Assert::IsTrue(t.clocks().contains("1+0") && t.clocks().contains("10+5") && t.clocks().contains("30+20"));
+			Assert::IsFalse(t.chess960());
+			Assert::IsFalse(t.correspondence());
+			Assert::IsFalse(t.guestsRated());
+			Assert::IsTrue(t.gamePage());
+			Assert::IsFalse(t.analysisPage());
+			Assert::IsFalse(t.rematchOffers());
+
+			Assert::IsTrue(server.canPlay("bullet", "lobby", "standard"));
+			Assert::IsTrue(server.canPlay("blitz", "pool", "standard"));
+			Assert::IsFalse(server.canPlay("correspondence", "friend", "standard"));
+			Assert::IsFalse(server.canPlay("rapid", "friend", "chess960"));
+		}
+
+		// A guest: the server is asked if it is rookrelay, then for a guest; its token, name and kind come back.
+		TEST_METHOD(Auth_Guest)
+		{
+			FakeLichess fake;
+			serveRookrelay(fake);
+			RookrelayAuth auth(fake.url());
+			QSignalSpy ok(&auth, &OnlineAuth::loginSucceeded), failed(&auth, &OnlineAuth::loginFailed);
+			auth.startGuest();
+			waitUntil([&]() { return ok.count() + failed.count() > 0; });
+			Assert::AreEqual(1, (int)ok.count());
+			Assert::AreEqual(QString("guest-token"), ok.first().at(0).toString());
+			Assert::AreEqual(QString("Player"), ok.first().at(1).toString());
+			Assert::AreEqual(QString("guest"), ok.first().at(2).toString());
+			Assert::AreEqual(QString("GET /x/health,POST /x/guest"), fake.requests.join(','));
+		}
+
+		// A token: /api/account with it; an account without a kind is a user.
+		TEST_METHOD(Auth_Token)
+		{
+			FakeLichess fake;
+			serveRookrelay(fake);
+			RookrelayAuth auth(fake.url());
+			QSignalSpy ok(&auth, &OnlineAuth::loginSucceeded);
+			auth.useToken("personal");
+			waitUntil([&]() { return ok.count() > 0; });
+			Assert::AreEqual(1, (int)ok.count());
+			Assert::AreEqual(QString("Carol"), ok.first().at(1).toString());
+			Assert::AreEqual(QString("user"), ok.first().at(2).toString());
+		}
+
+		// Not rookrelay there (another answer, or nothing at all): said with the address; no guest asked for.
+		// No browser sign-in.
+		TEST_METHOD(Auth_NoServer_Said)
+		{
+			FakeLichess fake;
+			serveRookrelay(fake, true);
+			RookrelayAuth auth(fake.url());
+			QSignalSpy failed(&auth, &OnlineAuth::loginFailed);
+			auth.startGuest();
+			waitUntil([&]() { return failed.count() > 0; });
+			Assert::AreEqual(1, (int)failed.count());
+			Assert::IsTrue(failed.first().at(0).toString().startsWith("No rookrelay server at " + fake.url()),
+			               failed.first().at(0).toString().toStdWString().c_str());
+			Assert::AreEqual(QString("GET /x/health"), fake.requests.join(','));
+
+			RookrelayAuth closed("http://127.0.0.1:1"); // nothing listens there
+			QSignalSpy refused(&closed, &OnlineAuth::loginFailed);
+			closed.startGuest();
+			waitUntil([&]() { return refused.count() > 0; });
+			Assert::AreEqual(1, (int)refused.count());
+
+			auth.startLogin();
+			Assert::AreEqual(2, (int)failed.count(), L"no browser sign-in");
+		}
+
+		// A profile linked as a guest at the server's address: the account is bound there, kind guest. A first
+		// run's guest makes a new profile even when another is linked to a guest of the same name.
+		TEST_METHOD(UserManager_GuestAtItsAddress)
+		{
+			FakeLichess fake;
+			serveRookrelay(fake);
+			UserManager um;
+			QStringList asked;
+			um.setServerSource([&asked](const QString& serverId, const QString& address) {
+				asked << serverId + "@" + address;
+				return serverId == "rookrelay" ? std::make_shared<RookrelayServer>(address) : std::shared_ptr<OnlineServer>();
+			});
+			um.createUser("A", "cat");
+			QSignalSpy failed(&um, &UserManager::linkFailed);
+			um.linkAccount("rookrelay", "guest", {}, "not an address/x");
+			Assert::AreEqual(1, (int)failed.count(), L"refused before anything is asked");
+			Assert::IsTrue(asked.isEmpty());
+
+			um.linkAccount("rookrelay", "guest", {}, fake.url());
+			waitUntil([&]() { return um.accountConnected("rookrelay"); });
+			Assert::AreEqual(fake.url(), um.accountAddress("rookrelay"));
+			Assert::AreEqual(QString("Player"), um.accountUsername("rookrelay"));
+			Assert::AreEqual(QString("guest-token"), um.accountToken("rookrelay", fake.url()));
+			Assert::IsTrue(um.accountToken("rookrelay", "http://127.0.0.1:3000").isEmpty(), L"only at its address");
+			const QVariantList accounts = um.accounts();
+			Assert::AreEqual(QString("guest"), accounts.first().toMap().value("kind").toString());
+
+			um.createUserWithAccount("rookrelay", "guest", fake.url());
+			waitUntil([&]() { return um.userCount() == 2 && um.accountConnected("rookrelay"); });
+			Assert::AreEqual(2, um.userCount(), L"a new profile for the new guest");
+			Assert::AreEqual(QString("Player"), um.activeUserName());
+		}
+	};
+}

@@ -547,6 +547,12 @@
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
+    <!-- LI-18 step 5b: the rookrelay plugin, the same way -->
+    <ProjectReference Include="..\..\RookrelayConnector\RookrelayConnector.vcxproj">
+      <Project>{c1137462-914f-4ad2-b028-30fa860994df}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="..\..\OnlineCore\OnlineCore.vcxproj">
       <Project>{210ec68a-2be6-4ac7-8327-ca3364cae3a9}</Project>
     </ProjectReference>

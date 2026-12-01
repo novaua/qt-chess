@@ -8,6 +8,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include "OnlineClient.h"
+#include <functional>
 
 class OnlineAuth;
 struct GameRecord;
@@ -107,6 +108,7 @@ public:
     QString      linkingServer()        const { return _auth ? _authServer : QString(); }
     bool         accountConnected(const QString& serverId) const;
     QString      accountUsername(const QString& serverId)  const;
+    QString      accountAddress(const QString& serverId)   const; // where it was linked; "" without one
     QString      accountTokenEncrypted(const QString& serverId) const; // C++ only — never expose to QML
     // The active profile's token on that server, decrypted (C++ only, never QML), only for the address it
     // was linked at (a token goes only to the server that issued it); "" when not connected or for another
@@ -145,6 +147,11 @@ public:
     void setAccountExpired(const QString& serverId);                                                    // a 401
     // LI-18: the servers a sign-in can go to (their OnlineAuth); a server not there: linking fails, said.
     void setOnlineServers(const QList<std::shared_ptr<OnlineServer>>& servers);
+    // LI-18 step 5b: where a sign-in finds its server: (id, address) → that server at that address ("": where
+    // its client plays now), null when there is none (OnlineHub's). Without it: setOnlineServers' at their
+    // own address only.
+    using ServerSource = std::function<std::shared_ptr<OnlineServer>(const QString& serverId, const QString& address)>;
+    void setServerSource(const ServerSource& source) { _serverSource = source; }
     // The server whose account is currentAccount (the hub's current; "" none).
     void setCurrentServer(const QString& serverId);
     // The Lichess account of before LI-18 step 4 (users.json's lichess… fields): its server and address.
@@ -162,12 +169,16 @@ public slots:
     // Removes the profile, its statistics and its saves. The active profile is logged out first.
     Q_INVOKABLE void deleteUser(const QString& userId);
 
-    // Signing in to a server. linkAccount links the active profile: method "browser", or "token" with the
-    // token pasted; createUserWithAccount makes a profile named after the account (or logs in to the one
-    // already linked to it on that server). Ends with accountsChanged, or linkFailed; cancelLink ends it
-    // silently. One sign-in at a time: a new one ends the last.
-    Q_INVOKABLE void linkAccount(const QString& serverId, const QString& method, const QString& token = {});
-    Q_INVOKABLE void createUserWithAccount(const QString& serverId);
+    // Signing in to a server. linkAccount links the active profile: method "browser", "token" with the
+    // token pasted, or "guest" (a new guest of the server, LI-18 step 5b); `address`: the server's, for one
+    // whose traits have serverAddress ("": where its client plays now). createUserWithAccount makes a profile
+    // named after the account (or logs in to the one already linked to it on that server; never for a
+    // guest, every one of whom may have the same name). Ends with accountsChanged, or linkFailed;
+    // cancelLink ends it silently. One sign-in at a time: a new one ends the last.
+    Q_INVOKABLE void linkAccount(const QString& serverId, const QString& method, const QString& token = {},
+                                 const QString& address = {});
+    Q_INVOKABLE void createUserWithAccount(const QString& serverId, const QString& method = QStringLiteral("browser"),
+                                           const QString& address = {});
     Q_INVOKABLE void cancelLink();
     // This PC forgets the profile's sign-in on that server (the account goes).
     Q_INVOKABLE void unlinkAccount(const QString& serverId);
@@ -249,6 +260,7 @@ private:
     QString     _authAddress;         // the address its account is linked at (the server's apiUrl)
     bool        _authNewUser = false; // the sign-in creates a profile
     QMap<QString, std::shared_ptr<OnlineServer>> _servers; // setOnlineServers, by id
+    ServerSource _serverSource;                             // setServerSource
     QString     _currentServer;
 
     static QJsonArray accountsToJson(const QList<Account>& accounts, bool withTokens);
@@ -294,7 +306,10 @@ private:
     static QString swapInProfileDir(const QString& userId, const QString& staging);
     // At load: what a crash mid-swap left (a staging folder; an old folder set aside and not put back).
     static void recoverInterruptedImports();
-    bool startAuth(const QString& serverId, bool newUser); // false (said with linkFailed): no such server
+    // false (said with linkFailed): no such server, or `address` isn't one
+    bool startAuth(const QString& serverId, bool newUser, const QString& address = {});
+    std::shared_ptr<OnlineServer> serverFor(const QString& serverId, const QString& address) const;
+    void startMethod(const QString& method, const QString& token); // on the sign-in startAuth made
     void finishAuth();
     User*       activeUser();
     const User* activeUser() const;

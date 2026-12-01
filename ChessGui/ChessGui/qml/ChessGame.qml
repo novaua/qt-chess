@@ -197,6 +197,8 @@ ApplicationWindow {
 
     Component.onCompleted: {
         _messagesUser = UserManager.isLoggedIn ? UserManager.activeUserId : ""
+        if (AppSettings.onlineServer !== "")
+            Online.setCurrent(AppSettings.onlineServer)   // LI-18 step 5b: the Online page's last server
         route()
         Qt.callLater(dataCheckNotices.tellAll)   // BL-20: what the load at start found (the first profile's games, users.json)
     }

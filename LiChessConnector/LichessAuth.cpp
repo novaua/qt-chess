@@ -197,6 +197,6 @@ void LichessAuth::fetchUsername(const QString& token)
 			emit loginFailed("Could not read username from account");
 			return;
 		}
-		emit loginSucceeded(token, username);
+		emit loginSucceeded(token, username, QStringLiteral("user"));
 	});
 }

@@ -30,7 +30,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   skips itself in the other run (`TestRun.run`).
 - `// ui-test-engine: none` runs it without an engine (`tst_noEngine`); `// ui-test-online: none` without the
   online servers' plugins (LI-18, `tst_noOnline`: `CHESS_UI_TEST_ONLINE=none`, `TestSetup` loads none). The others
-  load `online\LichessOnline.dll` as the app does; `Run-UiTests.ps1` runs `Check-OnlineIsolation.ps1` first.
+  load `online\LichessOnline.dll` and `RookrelayOnline.dll` as the app does (Lichess current); `Run-UiTests.ps1` runs `Check-OnlineIsolation.ps1` first.
 - `TestRun` (`TestSetup` as a QML singleton, module `ChessGuiTests`, with `FakeLichess`): `linkLichess`,
   `addFinishedGames(n)` (fills the games library without playing), `addLichessGame` (a kept Lichess game,
   LI-14), `addDamagedGame`, `addEditedGame`,
@@ -48,6 +48,9 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   what the app asked (`received("POST /api/…")`, `bodyOf`, `moves(gameId)`). See `tst_lichess.qml`.
   What it doesn't serve (the player's own challenges) a test gives as the client's answer, calling its
   signal (`Online.current.challengeDeclined("Friend")`, `tst_lichess` test 16).
+- **rookrelay is `FakeRookrelay`** (LI-18 step 5b): the same fake in rookrelay mode (`/x/health`, `/x/guest`, the
+  player a guest named "Player"). The rookrelay client plays at the plugin's default address until a test links
+  an account at `FakeRookrelay.url` (the Profile page's address field, Play as a guest: `tst_rookrelay`).
 
 ## Writing a test
 - A `TestCase` in `qml/tst_<area>.qml` with an `AppDriver` (`app.start()` in `initTestCase`, `app.stop()` in
@@ -79,6 +82,6 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 - The Fluent style is always dark.
 
 ## Invariants
-- The tests never reach lichess.org: Lichess is always `FakeLichess`.
+- The tests never reach lichess.org: Lichess is always `FakeLichess`, rookrelay `FakeRookrelay`.
 - Never Stockfish: the robot is FakeUci (or no engine at all).
 - Each file starts on a fresh profile; the owner's own data is never touched.

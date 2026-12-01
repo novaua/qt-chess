@@ -1575,83 +1575,145 @@ void ChessConnector::cancelAnalysis()
 	_analyzer->cancel();
 }
 
-void ChessConnector::setOnlineClient(OnlineClient* lc)
+void ChessConnector::setOnlineHub(OnlineHub* hub)
 {
-	_onlineClient = lc;
-	if (_onlineClient) {
-		connect(_onlineClient, &OnlineClient::canRematchChanged,
-			this, &ChessConnector::canRematchChanged, Qt::UniqueConnection);
-		connect(_onlineClient, &OnlineClient::gameStarted, this, &ChessConnector::onOnlineGameStarted);
-		connect(_onlineClient, &OnlineClient::gamePlayersChanged, this, &ChessConnector::onOnlinePlayersChanged);
-		connect(_onlineClient, &OnlineClient::rejoiningChanged, this, &ChessConnector::startingOnlineGameChanged);
-	connect(_onlineClient, &OnlineClient::acceptingChanged, this, &ChessConnector::acceptingChallengeChanged);
-		// A refused Accept, or a Lichess game that never came (a challenge canceled, an error): not timed.
-		connect(_onlineClient, &OnlineClient::challengeAcceptFailed, this, [this] { _startTiming.cancel(); });
-		connect(_onlineClient, &OnlineClient::challengeCanceled, this, [this] {
-			_startTiming.cancel();
-			_rematchChallengeId.clear();
-		});
-		connect(_onlineClient, &OnlineClient::challengeDeclined, this, [this] {
-			_startTiming.cancel();
-			_rematchChallengeId.clear();
-		});
-		// BL-36: a challenge made with a game on the board is its rematch (the Online page is reached from
-		// Home only); leaving the game withdraws it (endGame()).
-		connect(_onlineClient, &OnlineClient::challengeCreated, this, [this](const QString& gameId) {
-			if (inGame()) _rematchChallengeId = gameId;
-		});
-		connect(_onlineClient, &OnlineClient::directChallengeSent, this, [this](const QString& challengeId) {
-			if (inGame()) _rematchChallengeId = challengeId;
-		});
-		// LI-13: a game action Lichess refused, or didn't answer, is said; also after the game was left (a
-		// Resign that never got there: the game goes on, and is lost on time). A Resign-and-leave stays.
-		connect(_onlineClient, &OnlineClient::gameActionFailed, this,
-		        [this](const QString& gameId, const QString& action, const QString& message) {
-			const bool thisGame = gameId == _onlineGameId;
-			if (thisGame && !_gameResult.isEmpty())
-				return; // over anyway (e.g. the opponent's flag at the same time)
-			if (thisGame && action == QLatin1String("resign") && _leaveAfterResign.isActive()) {
-				_leaveAfterResign.stop();
-				emit resignAndLeaveStopped();
-			}
-			emit gameActionFailed(message);
-		});
-		// e.g. the game ended meanwhile: the list is out of date.
-		connect(_onlineClient, &OnlineClient::rejoinFailed, this, [this](const QString&, const QString& message) {
-			_startTiming.cancel();
-			emit gameStartFailed(message);
-			_onlineClient->refreshOngoingGames();
-		});
-		connect(_onlineClient, &OnlineClient::gameEnded,   this, &ChessConnector::onOnlineGameEnded);
-		connect(_onlineClient, &OnlineClient::gameRatingChanged, this, &ChessConnector::onOnlineRatingChanged);
-		connect(_onlineClient, &OnlineClient::opponentGone, this, &ChessConnector::onOnlineOpponentGone);
-		connect(_onlineClient, &OnlineClient::opponentLeft, this, [this](qint64 forfeitAtMs) {
-			if (isOnlineGame() && !_gameOver)
-				emit opponentLeft(forfeitAtMs > 0 ? QDateTime::fromMSecsSinceEpoch(forfeitAtMs) : QDateTime());
-		});
-		connect(_onlineClient, &OnlineClient::clockStarted, this, &ChessConnector::onOnlineClockStarted);
-		connect(_onlineClient, &OnlineClient::gameConnectionChanged, this, &ChessConnector::onOnlineConnectionChanged);
-		connect(_onlineClient, &OnlineClient::gameStreamStopped, this, [this]() { setReconnecting(false); });
-		connect(_onlineClient, &OnlineClient::clockUpdated, this,
-			[this](qint64 whiteMs, qint64 blackMs, bool whiteToMove, bool running) {
-				if (isOnlineGame()) // Lichess's times are for its game only, never a local game's clock
-					_clock->setSnapshot(whiteMs, blackMs, whiteToMove, running);
-			});
-		// An offer that comes with the opponent's move is shown after the move.
-		connect(_onlineClient, &OnlineClient::drawOfferReceived, this, [this]() {
-			afterHeldMoves([this] { if (isOnlineGame() && !_gameOver) setPendingOffer(QStringLiteral("draw")); });
-		});
-		connect(_onlineClient, &OnlineClient::takebackRequested, this, [this]() {
-			afterHeldMoves([this] { if (isOnlineGame() && !_gameOver) setPendingOffer(QStringLiteral("takeback")); });
-		});
-		connect(_onlineClient, &OnlineClient::rematchOffered, this, [this]() {
-			if (isOnlineGame() && _gameOver) setPendingOffer(QStringLiteral("rematch"));
-		});
-		connect(_onlineClient, &OnlineClient::rematchOfferCanceled, this, [this]() {
-			if (_pendingOffer == QLatin1String("rematch")) setPendingOffer({});
-		});
-	}
+	_onlineHub = hub;
+	if (!hub)
+		return;
+	for (OnlineClient* client : hub->clients())
+		connectOnlineClient(client);
+	connect(hub, &OnlineHub::currentChanged, this, &ChessConnector::onOnlineCurrentChanged);
+	onOnlineCurrentChanged();
+}
+
+void ChessConnector::onOnlineCurrentChanged()
+{
+	OnlineClient* const current = _onlineHub ? _onlineHub->current() : nullptr;
+	if (current == _onlineClient)
+		return;
+	_onlineClient = current;
 	emit canRematchChanged();
+	emit startingOnlineGameChanged();
+	emit acceptingChallengeChanged();
+	emit gameInfoChanged(); // GameServer
+}
+
+// Every client's signals, each heard only while it is the current one (_onlineClient): the game is played on
+// that one. A game that starts on another makes it current (LI-18 step 5b).
+void ChessConnector::connectOnlineClient(OnlineClient* client)
+{
+	connect(client, &OnlineClient::canRematchChanged, this, [this, client]() {
+		if (client == _onlineClient) emit canRematchChanged();
+	});
+	connect(client, &OnlineClient::gameStarted, this, [this, client](const QString& gameId, bool playingAsWhite,
+		const QString& opponentName, const QString& opponentAvatar, const QStringList& moves,
+		const QString& variant, const QString& startFen) {
+		// Another server's game (e.g. a seek there that paired as the Online page switched away): it becomes
+		// current, unless a game is going on here; then it stays on its server (its Continue).
+		if (client != _onlineClient) {
+			if (!_onlineHub || (isOnlineGame() && !_gameOver)) {
+				qWarning() << "ChessConnector: a game started on" << client->server().id() << "during this one: left there";
+				client->stopStream();
+				return;
+			}
+			_onlineHub->setCurrent(client->server().id());
+		}
+		onOnlineGameStarted(gameId, playingAsWhite, opponentName, opponentAvatar, moves, variant, startFen);
+	});
+	connect(client, &OnlineClient::gamePlayersChanged, this, [this, client]() {
+		if (client == _onlineClient) onOnlinePlayersChanged();
+	});
+	connect(client, &OnlineClient::rejoiningChanged, this, [this, client]() {
+		if (client == _onlineClient) emit startingOnlineGameChanged();
+	});
+	connect(client, &OnlineClient::acceptingChanged, this, [this, client]() {
+		if (client == _onlineClient) emit acceptingChallengeChanged();
+	});
+	// A refused Accept, or a Lichess game that never came (a challenge canceled, an error): not timed.
+	connect(client, &OnlineClient::challengeAcceptFailed, this, [this, client] {
+		if (client == _onlineClient) _startTiming.cancel();
+	});
+	connect(client, &OnlineClient::challengeCanceled, this, [this, client] {
+		if (client != _onlineClient) return;
+		_startTiming.cancel();
+		_rematchChallengeId.clear();
+	});
+	connect(client, &OnlineClient::challengeDeclined, this, [this, client] {
+		if (client != _onlineClient) return;
+		_startTiming.cancel();
+		_rematchChallengeId.clear();
+	});
+	// BL-36: a challenge made with a game on the board is its rematch (the Online page is reached from
+	// Home only); leaving the game withdraws it (endGame()).
+	connect(client, &OnlineClient::challengeCreated, this, [this, client](const QString& gameId) {
+		if (client == _onlineClient && inGame()) _rematchChallengeId = gameId;
+	});
+	connect(client, &OnlineClient::directChallengeSent, this, [this, client](const QString& challengeId) {
+		if (client == _onlineClient && inGame()) _rematchChallengeId = challengeId;
+	});
+	// LI-13: a game action Lichess refused, or didn't answer, is said; also after the game was left (a
+	// Resign that never got there: the game goes on, and is lost on time). A Resign-and-leave stays.
+	connect(client, &OnlineClient::gameActionFailed, this,
+	        [this, client](const QString& gameId, const QString& action, const QString& message) {
+		if (client != _onlineClient) return;
+		const bool thisGame = gameId == _onlineGameId;
+		if (thisGame && !_gameResult.isEmpty())
+			return; // over anyway (e.g. the opponent's flag at the same time)
+		if (thisGame && action == QLatin1String("resign") && _leaveAfterResign.isActive()) {
+			_leaveAfterResign.stop();
+			emit resignAndLeaveStopped();
+		}
+		emit gameActionFailed(message);
+	});
+	// e.g. the game ended meanwhile: the list is out of date.
+	connect(client, &OnlineClient::rejoinFailed, this, [this, client](const QString&, const QString& message) {
+		if (client != _onlineClient) return;
+		_startTiming.cancel();
+		emit gameStartFailed(message);
+		client->refreshOngoingGames();
+	});
+	connect(client, &OnlineClient::gameEnded, this, [this, client](const QString& status, const QString& winner) {
+		if (client == _onlineClient) onOnlineGameEnded(status, winner);
+	});
+	connect(client, &OnlineClient::gameRatingChanged, this, [this, client](const QString& gameId, int whiteDiff, int blackDiff) {
+		if (client == _onlineClient) onOnlineRatingChanged(gameId, whiteDiff, blackDiff);
+	});
+	connect(client, &OnlineClient::opponentGone, this, [this, client](bool gone, int claimWinInSeconds) {
+		if (client == _onlineClient) onOnlineOpponentGone(gone, claimWinInSeconds);
+	});
+	connect(client, &OnlineClient::opponentLeft, this, [this, client](qint64 forfeitAtMs) {
+		if (client == _onlineClient && isOnlineGame() && !_gameOver)
+			emit opponentLeft(forfeitAtMs > 0 ? QDateTime::fromMSecsSinceEpoch(forfeitAtMs) : QDateTime());
+	});
+	connect(client, &OnlineClient::clockStarted, this, [this, client](qint64 limitMs, qint64 incrementMs, bool correspondence) {
+		if (client == _onlineClient) onOnlineClockStarted(limitMs, incrementMs, correspondence);
+	});
+	connect(client, &OnlineClient::gameConnectionChanged, this, [this, client](bool connected) {
+		if (client == _onlineClient) onOnlineConnectionChanged(connected);
+	});
+	connect(client, &OnlineClient::gameStreamStopped, this, [this, client]() {
+		if (client == _onlineClient) setReconnecting(false);
+	});
+	connect(client, &OnlineClient::clockUpdated, this,
+		[this, client](qint64 whiteMs, qint64 blackMs, bool whiteToMove, bool running) {
+			if (client == _onlineClient && isOnlineGame()) // the server's times are for its game only, never a local game's clock
+				_clock->setSnapshot(whiteMs, blackMs, whiteToMove, running);
+		});
+	// An offer that comes with the opponent's move is shown after the move.
+	connect(client, &OnlineClient::drawOfferReceived, this, [this, client]() {
+		if (client != _onlineClient) return;
+		afterHeldMoves([this] { if (isOnlineGame() && !_gameOver) setPendingOffer(QStringLiteral("draw")); });
+	});
+	connect(client, &OnlineClient::takebackRequested, this, [this, client]() {
+		if (client != _onlineClient) return;
+		afterHeldMoves([this] { if (isOnlineGame() && !_gameOver) setPendingOffer(QStringLiteral("takeback")); });
+	});
+	connect(client, &OnlineClient::rematchOffered, this, [this, client]() {
+		if (client == _onlineClient && isOnlineGame() && _gameOver) setPendingOffer(QStringLiteral("rematch"));
+	});
+	connect(client, &OnlineClient::rematchOfferCanceled, this, [this, client]() {
+		if (client == _onlineClient && _pendingOffer == QLatin1String("rematch")) setPendingOffer({});
+	});
 }
 
 // Called whenever a new game starts (local, vs Robot, continued, or online).

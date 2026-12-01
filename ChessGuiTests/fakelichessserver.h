@@ -19,6 +19,8 @@ class QTcpSocket;
 // does (accept, decline, a move, draw yes/no, resign, abort, claim victory, the ongoing games). A
 // test plays the other side: challenge(), play(), offerDraw(), endGame(), dropGameStreams(). Open
 // streams get a keep-alive line every second, as Lichess sends one every 7 s.
+// LI-18 step 5b: in rookrelay mode (QML singleton `FakeRookrelay`) it is a rookrelay server: GET /x/health,
+// POST /x/guest (a guest's token), the player a guest named "Player" (its /api/account says kind "guest").
 class FakeLichessServer : public QObject
 {
 	Q_OBJECT
@@ -31,10 +33,10 @@ class FakeLichessServer : public QObject
 	Q_PROPERTY(bool seekOpen READ seekOpen NOTIFY streamsChanged)
 
 public:
-	explicit FakeLichessServer(QObject* parent = nullptr);
+	explicit FakeLichessServer(QObject* parent = nullptr, bool rookrelay = false);
 
 	QString url() const { return _server.url(); }
-	QString username() const { return QStringLiteral("TesterChess"); }
+	QString username() const { return _rookrelay ? QStringLiteral("Player") : QStringLiteral("TesterChess"); }
 	QStringList requests() const { return _server.requests; }
 	bool eventStreamOpen() const;
 	bool seekOpen() const;
@@ -155,4 +157,6 @@ private:
 	int _actionRefusal = 0;       // refuseGameActions()
 	QString _actionRefusalMessage;
 	QTimer _keepAlive;
+	bool _rookrelay = false; // LI-18 step 5b: rookrelay's own calls, the player a guest
+	int _guests = 0;         // POST /x/guest so far
 };
