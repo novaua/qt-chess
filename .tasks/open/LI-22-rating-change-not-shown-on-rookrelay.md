@@ -30,12 +30,17 @@ game, Robot1 vs G-Master1, resigned):
 
 (The connection doc lists `ratingDiff` among rookrelay's extra fields, section 5.2.)
 
-**Fix, as it looks:** in `OnlineClient`, a final `gameState` (or `gameFull.state` of a finished game) with
-`ratingDiff` gives `gameRatingChanged(gameId, white, black)` at once, and no export is asked then. Lichess
-doesn't send it there, so its export stays as it is. A test: `FakeLichess` feeds that line; the UI's
-`ratingChange` shows it (`tst_rookrelay`, a rated game of two accounts).
+**The fix: on rookrelay's side** (the owner, 2026-12-01). The request, with Lichess's API as the reference:
+[`docs/rookrelay/game-export-request.md`](../../docs/rookrelay/game-export-request.md): `GET /game/export/{gameId}`
+takes Lichess's query parameters and, with `Accept: application/json`, answers JSON with
+`players.<side>.ratingDiff`. Chess++ needs no change for it.
 
-Also worth a word with rookrelay's side (not Chess++'s): its export takes no query and gives PGN only.
+Closing: once rookrelay has it, the request's "Done when" `curl` checks pass, and a rated rookrelay game in Chess++
+shows "Rating … +N" on the result card. Then a `tst_rookrelay` test (a rated game, `FakeRookrelay`'s export with
+`ratingDiff`) may follow.
+
+Fallback, only if rookrelay won't change: Chess++ reads `ratingDiff` from the last `gameState` (`OnlineClient`:
+`gameRatingChanged` at once, no export asked then); Lichess doesn't send it there, so its path stays.
 
 **How to see it:** link two rookrelay accounts (or one in the app, the other with `curl`), play a rated game with a
 clock to its end: the result card has no rating line; the log says "the game's export not read … querystring must
