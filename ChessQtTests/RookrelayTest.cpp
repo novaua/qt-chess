@@ -101,7 +101,8 @@ namespace ChessQtTests
 
 			Assert::IsTrue(server.canPlay("bullet", "lobby", "standard"));
 			Assert::IsTrue(server.canPlay("blitz", "pool", "standard"));
-			Assert::IsFalse(server.canPlay("correspondence", "friend", "standard"));
+			// LI-23: a game without a clock is "correspondence" there (no days per move): played as any other.
+			Assert::IsTrue(server.canPlay("correspondence", "friend", "standard"));
 			Assert::IsFalse(server.canPlay("rapid", "friend", "chess960"));
 		}
 

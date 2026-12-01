@@ -56,10 +56,14 @@ OnlineTraits RookrelayServer::traits() const
 		.setGamePage(true, false);
 }
 
+// Any speed: rookrelay has no days per move, so its "correspondence" is a game without a clock (as Lichess
+// names one), which is played as any other (LI-23). Days per move aren't offered where a game is made
+// (traits: correspondence false).
 bool RookrelayServer::canPlay(const QString& speed, const QString& source, const QString& variant) const
 {
+	Q_UNUSED(speed);
 	Q_UNUSED(source);
-	return playsVariant(variant) && speed != QLatin1String("correspondence");
+	return playsVariant(variant);
 }
 
 OnlineAuth* RookrelayServer::createAuth(QObject* parent) const
