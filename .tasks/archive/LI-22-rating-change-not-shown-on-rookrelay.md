@@ -2,7 +2,7 @@
 id: LI-22
 title: "A rated rookrelay game's rating change isn't shown"
 type: bug
-status: open
+status: done
 priority: medium
 ---
 
@@ -45,3 +45,17 @@ Fallback, only if rookrelay won't change: Chess++ reads `ratingDiff` from the la
 **How to see it:** link two rookrelay accounts (or one in the app, the other with `curl`), play a rated game with a
 clock to its end: the result card has no rating line; the log says "the game's export not read … querystring must
 NOT have additional properties".
+
+## Resolution
+
+### 2026-12-01 — fixed on rookrelay's side (branch: docs/li22RatingDiff_011226)
+
+- Cause: Chess++ reads a rated game's rating change from Lichess's JSON export; rookrelay refused its query and
+  answered PGN only. The fix is rookrelay's (the owner's choice): its export now answers as Lichess's, as
+  `docs/rookrelay/game-export-request.md` asked. Chess++ unchanged.
+- Checked against `http://u-mac-10.local` after the server's update: the request's three `curl` checks (Chess++'s
+  request → JSON with `ratingDiff` +241 / −241; no `Accept` → PGN; a casual game → JSON without it); every other
+  Lichess query parameter accepted; `Accept: application/x-chess-pgn` → PGN. In the app (a throwaway UI test, not
+  committed): a rated 3+2 challenge from G-Master1 accepted by Robot1, won: the result card shows "Rating 1809 +68".
+- Found on the way: LI-23 (a no-clock game "not playable here").
+
