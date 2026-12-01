@@ -62,8 +62,8 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="Configuration">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <PreprocessorDefinitions>LICHESSCONNECTOR_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SolutionDir)\ChessCore;$(SolutionDir)\ChessGui\ChessGui;$(SolutionDir)\LiChessConnector;$(SolutionDir)\OnlineCore;$(SolutionDir)\UciConnector;$(VCInstallDir)UnitTest\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>LICHESSCONNECTOR_LIB;ROOKRELAYCONNECTOR_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)\ChessCore;$(SolutionDir)\ChessGui\ChessGui;$(SolutionDir)\LiChessConnector;$(SolutionDir)\OnlineCore;$(SolutionDir)\RookrelayConnector;$(SolutionDir)\UciConnector;$(VCInstallDir)UnitTest\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
@@ -79,8 +79,8 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="Configuration">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <PreprocessorDefinitions>LICHESSCONNECTOR_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SolutionDir)\ChessCore;$(SolutionDir)\ChessGui\ChessGui;$(SolutionDir)\LiChessConnector;$(SolutionDir)\OnlineCore;$(SolutionDir)\UciConnector;$(VCInstallDir)UnitTest\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>LICHESSCONNECTOR_LIB;ROOKRELAYCONNECTOR_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)\ChessCore;$(SolutionDir)\ChessGui\ChessGui;$(SolutionDir)\LiChessConnector;$(SolutionDir)\OnlineCore;$(SolutionDir)\RookrelayConnector;$(SolutionDir)\UciConnector;$(VCInstallDir)UnitTest\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
@@ -127,6 +127,7 @@
     <ClCompile Include="LichessChallengeTest.cpp" />
     <ClCompile Include="LichessSeekTest.cpp" />
     <ClCompile Include="OnlineHubTest.cpp" />
+    <ClCompile Include="RookrelayTest.cpp" />
     <ClCompile Include="UciConnectorTest.cpp" />
     <ClCompile Include="UserManagerTest.cpp" />
     <ClCompile Include="GameLibraryTest.cpp" />
@@ -140,6 +141,11 @@
     <ClCompile Include="..\LiChessConnector\LichessServer.cpp" />
     <QtMoc Include="..\LiChessConnector\LichessAuth.h" />
     <QtMoc Include="..\LiChessConnector\LichessServer.h" />
+    <!-- LI-18 step 5b: the rookrelay plugin's, the same way -->
+    <ClCompile Include="..\RookrelayConnector\RookrelayAuth.cpp" />
+    <ClCompile Include="..\RookrelayConnector\RookrelayServer.cpp" />
+    <QtMoc Include="..\RookrelayConnector\RookrelayAuth.h" />
+    <QtMoc Include="..\RookrelayConnector\RookrelayServer.h" />
     <ClCompile Include="..\ChessGui\ChessGui\AppConfig.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\AvatarProvider.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\UserManager.cpp" />

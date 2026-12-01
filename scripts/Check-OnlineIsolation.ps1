@@ -5,7 +5,7 @@
     breaking the app, the UI tests or another plugin.
 
 .DESCRIPTION
-    For each plugin folder (LiChessConnector: the Lichess plugin, LichessOnline.dll):
+    For each plugin folder (LiChessConnector: LichessOnline.dll; RookrelayConnector: RookrelayOnline.dll):
       - no source of ChessGui, ChessGuiTests, OnlineCore or another plugin includes one of its headers;
       - no project but ChessQtTests has its folder on the include path;
       - a project that references it (ChessGui, ChessGuiTests: built with them) doesn't link it.
@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
 
 # The server plugins' folders. A new server's plugin is added here.
-$plugins = @('LiChessConnector')
+$plugins = @('LiChessConnector', 'RookrelayConnector')
 # Where a plugin's code must not be used: the app, its UI tests, the shared core.
 $apps = @('ChessGui\ChessGui', 'ChessGuiTests', 'OnlineCore')
 

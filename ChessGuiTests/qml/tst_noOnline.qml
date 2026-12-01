@@ -24,7 +24,7 @@ TestCase {
         verify(!Online.available, "no plugin, no server")
         compare(Online.current, null)
         compare(Online.providers.length, 0)
-        verify(!app.item("continueWithLichess").visible, "no Lichess sign-in")
+        verify(!(app.find("continueWithLichess")?.visible ?? false), "no Lichess sign-in")
         verify(app.item("createLocalProfile").visible)
     }
 

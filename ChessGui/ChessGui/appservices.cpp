@@ -31,16 +31,18 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	_onlineHub->loadPlugins(pluginDir);
 	for (OnlineClient* client : _onlineHub->clients())
 		client->setOffline(offline);
-	_onlineClient = _onlineHub->current();
-	if (_onlineClient)
-		_connector->setOnlineClient(_onlineClient);
-	// A profile has an account per server (LI-18 step 4): each signs in through its server, and its token
-	// goes to that server's client only (updateTokens).
-	QList<std::shared_ptr<OnlineServer>> servers;
-	for (OnlineClient* client : _onlineHub->clients())
-		servers << client->sharedServer();
-	_userManager->setOnlineServers(servers);
-	_userManager->setCurrentServer(_onlineClient ? _onlineClient->server().id() : QString());
+	_connector->setOnlineHub(_onlineHub);
+	// A profile has an account per server (LI-18 step 4): each signs in through its server, at the address
+	// the player gives for a server that has one (step 5b), and its token goes to that server's client only
+	// (updateTokens).
+	_userManager->setServerSource([hub = _onlineHub](const QString& serverId, const QString& address) {
+		if (address.isEmpty()) {
+			OnlineClient* client = hub->client(serverId);
+			return client ? client->sharedServer() : std::shared_ptr<OnlineServer>();
+		}
+		return hub->createServer(serverId, address);
+	});
+	_userManager->setCurrentServer(_onlineHub->current() ? _onlineHub->current()->server().id() : QString());
 	QObject::connect(_onlineHub, &OnlineHub::currentChanged, _userManager, [hub = _onlineHub, um = _userManager]() {
 		um->setCurrentServer(hub->current() ? hub->current()->server().id() : QString());
 	});
@@ -113,6 +115,14 @@ void AppServices::registerQmlTypes() const
 void AppServices::updateTokens()
 {
 	for (OnlineClient* client : _onlineHub->clients()) {
+		// A server whose address is the player's: the client plays where the account was linked, else at the
+		// plugin's default (LI-18 step 5b). Another address is another server: what it had went with it.
+		if (client->server().traits().serverAddress()) {
+			const OnlineServer* before = client->serverObject();
+			_onlineHub->setAddress(client->server().id(), _userManager->accountAddress(client->server().id()));
+			if (client->serverObject() != before)
+				_lastTokens.remove(client); // setServer cleared its token
+		}
 		const OnlineServer& server = client->server();
 		const QString token = _userManager->accountToken(server.id(), server.apiUrl());
 		client->setUsername(_userManager->accountUsername(server.id()));

@@ -9,14 +9,15 @@ class OnlineServer;
 // class implements this and declares
 //   Q_PLUGIN_METADATA(IID OnlineProviderPlugin_iid FILE "<server>.json")
 //   Q_INTERFACES(OnlineProviderPlugin)
-// Its JSON: { "id": "lichess", "name": "Lichess", "order": 10, "coreVersion": 3 }. OnlineHub reads it before it
+// Its JSON: { "id": "lichess", "name": "Lichess", "order": 10, "coreVersion": 4 }. OnlineHub reads it before it
 // loads the DLL, and skips a plugin of another coreVersion (OnlineHub::CoreVersion) or a second one of an id.
 class OnlineProviderPlugin
 {
 public:
 	virtual ~OnlineProviderPlugin() = default;
-	// The server at `address` ("": the plugin's own default, e.g. https://lichess.org); a new object, the
-	// caller's (OnlineHub keeps it in a std::shared_ptr).
+	// The server at `address` (OnlineServer::normalAddress; "": the plugin's own default, e.g. https://lichess.org,
+	// rookrelay's http://127.0.0.1:3000); a new object, the caller's (OnlineHub keeps it in a std::shared_ptr). A
+	// server whose address is fixed (no serverAddress trait) ignores it.
 	virtual OnlineServer* createServer(const QString& address) const = 0;
 };
 

@@ -207,7 +207,7 @@ Page {
                 }
                 SettingRow {
                     title: "Rematch swaps colours"
-                    description: "A rematch against the computer or between two players gives each side the other colour. Lichess rematches always do."
+                    description: "A rematch against the computer or between two players gives each side the other colour. Online rematches always do."
                     Switch {
                         objectName: "rematchSwapsColoursSwitch"
                         checked: AppSettings.rematchSwapsColours
@@ -308,7 +308,7 @@ Page {
                 }
                 SettingRow {
                     title: "Profiles"
-                    description: "One file per profile with its statistics and games, for another PC or as a copy. Never your Lichess sign-in."
+                    description: "One file per profile with its statistics and games, for another PC or as a copy. Never your online sign-ins."
                     Button {
                         text: "Export…"
                         icon.source: Theme.icon("export")

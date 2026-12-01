@@ -85,8 +85,10 @@ if (-not (Test-Path $exe)) { throw "$exe not found - build it first (-Build)" }
 # LI-18: the online servers stay plugins (nothing else uses their code); the files run without them prove it.
 & (Join-Path $PSScriptRoot 'Check-OnlineIsolation.ps1')
 if ($LASTEXITCODE -ne 0) { throw "Check-OnlineIsolation.ps1: $LASTEXITCODE problem(s)" }
-if (-not (Test-Path "$root\x64\$Configuration\online\LichessOnline.dll")) {
-    throw "online\LichessOnline.dll not found next to the exe - build the solution (or -Build)"
+foreach ($dll in 'LichessOnline.dll', 'RookrelayOnline.dll') {
+    if (-not (Test-Path "$root\x64\$Configuration\online\$dll")) {
+        throw "online\$dll not found next to the exe - build the solution (or -Build)"
+    }
 }
 
 # Without Qt's DLLs Windows shows a "DLL not found" dialog for every run: check once, before the first.

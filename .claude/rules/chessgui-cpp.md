@@ -67,6 +67,9 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   `opponentLeft(forfeitAt)` (an invalid time: taken back), the window's short message.
 - **The online game's server** (LI-18 step 5): `GameServer` (the `OnlineServer` of the game on the board, or of
   the kept game replayed while its plugin is loaded; else null), from which QML takes its name and traits;
+  `setOnlineHub` (step 5b): every client's signals are connected, heard only from the hub's current one
+  (`_onlineClient`, which QML's calls through `ChessConnector` go to); a game that starts on another makes it
+  current, unless a game is going on (then it is left on its server);
   `OnlineGameHost` (`OnlineGameInfo::hostOf(OnlineGameUrl)`, with the port): "Open on lichess.org".
 - **Analysis:** `analyseGame(id)` / `cancelAnalysis()`, `Analysing`, `AnalysisDone` / `AnalysisTotal`,
   `AnalysisDepth` (Settings → Computer). The board's game: `CanAnalyse` (a kept game that is over, a finished
@@ -175,10 +178,14 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     account at lichess.org (read only: no file is written for an older Chess++ before the first public
     release). QML: `accounts`, `currentAccount` (the server the app
     plays on, `setCurrentServer`; every field there without one), `linkingServer`; `linkAccount(server,
-    "browser" | "token", token)`, `createUserWithAccount(server)`, `cancelLink()`, `unlinkAccount(server)`,
-    `linkFailed(server, error)`, `accountsChanged`. Each sign-in through its server's `OnlineAuth`
-    (`setOnlineServers`, from `AppServices`; Lichess's is `LichessAuth`); the token is bound to that server's
-    `apiUrl` and kept here: `accountToken(server, address)`, C++ only, "" for another address. A token this
+    "browser" | "token" | "guest", token, address)`, `createUserWithAccount(server, method, address)`,
+    `cancelLink()`, `unlinkAccount(server)`, `linkFailed(server, error)`, `accountsChanged`. Each sign-in through
+    its server's `OnlineAuth`: the server at `address` for one whose traits have `serverAddress` (LI-18 step 5b:
+    rookrelay; not an address: `linkFailed` before anything is asked), else where its client plays
+    (`setServerSource`, from `AppServices`: the hub's; `setOnlineServers` for the tests); the token is bound to
+    that server's `apiUrl` and kept here: `accountToken(server, address)`, C++ only, "" for another address;
+    `accountAddress(server)`. A first run's guest (`createUserWithAccount(…, "guest")`) is always a new profile:
+    every guest may have the same name. A token this
     Windows account can't decrypt (a data folder copied from another PC) marks the link expired: "reconnect".
     Written and `accountsChanged` once the call that asked is done. An account whose plugin isn't there stays.
     Another account linked on the current server, or its account unlinked, drops the waiting challenge
@@ -195,8 +202,9 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - `AppServices` (`appservices.h/cpp`): the QML services, how they work together (the online tokens, accounts,
   ongoing games) and their registration; `main.cpp` and the UI tests' `TestSetup` both use it. LI-18: it makes
   the `OnlineHub` and loads the server plugins from `pluginDir` (`defaultPluginDir()`: "online" beside the
-  exe; the tests' `tst_noOnline`: none); `onlineClient()` (the hub's current, `ChessConnector`'s, and
-  `UserManager::setCurrentServer`); `updateTokens()`: each client gets the active profile's account on its
+  exe; the tests' `tst_noOnline`: none); `ChessConnector::setOnlineHub`, `UserManager::setCurrentServer` (the
+  hub's current); `updateTokens()`: a client whose server takes an address plays at the account's
+  (`OnlineHub::setAddress`, else the plugin's default), then each client gets the active profile's account on its
   server (`accountToken(id, apiUrl)`), and its `accountFetched` / `authExpired` go to that account; without a
   plugin there is no client and the app plays locally. The screenshot scenes need the Lichess plugin (exit code
   5 without it).

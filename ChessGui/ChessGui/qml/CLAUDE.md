@@ -7,10 +7,10 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 ## Rules
 - The game only through `ChessConnector`, one call per user action (the root's Key Conventions, rule 1).
 - A file that uses the services has `import ChessPlusPlus`.
-- Online play is `Online.current` (LI-18: the `OnlineClient` of the first server plugin), **null without a
-  plugin**: what is always there (the window, Home, the command bars, the game page, the Continue list) reads it
-  with `?.` and `??`, and hides online play by `Online.available` (Home's `onlineCard`, Welcome's
-  `continueWithLichess`, the profile's `onlineAccounts`); the Online page and its parts are reached only with it.
+- Online play is `Online.current` (LI-18: the `OnlineClient` of the server chosen on the Online page,
+  `AppSettings.onlineServer`, else of the first server plugin), **null without a plugin**: what is always there (the window, Home, the command bars, the game page, the Continue list) reads it
+  with `?.` and `??`, and hides online play by `Online.available` (Home's `onlineCard`, Welcome's sign-in
+  buttons, the profile's `onlineAccounts`); the Online page and its parts are reached only with it.
 - What a server allows is its traits (`Online.current.server.traits`, the game's `ChessConnector.GameServer`;
   LI-18 step 5), its words its `name` and `webHost` ("Lichess", "lichess.org"): never a server's id or a fixed
   "Lichess" in a page (the speeds of `QuickPairingGrid`, `SeekDialog`, `TimeControlPicker`; `VariantPicker`'s
@@ -74,12 +74,14 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `ContinueGamesPage.qml` — every unfinished game: the kept local games first as `GameCard`s
   (`GameLibrary.unfinishedGames`), then the Lichess ones as `OngoingGameCard`s.
 - `GamesPage.qml` — the games library, objectName `library`: every kept game as a `GameCard`, Open (a replay) or
-  Continue, Export PGN, Delete; the filters All · vs Robot · Two players · Lichess (the server's name when only one
-  is named, else "Online": `kind === "online"`) · Unfinished. A kept online game (LI-14) is only opened: its card's
+  Continue, Export PGN, Delete; the filters All · vs Robot · Two players · Lichess (the server's name when the profile
+  uses only one: its kept games', its accounts', else the current; else "Online": `kind === "online"`) · Unfinished. A kept online game (LI-14) is only opened: its card's
   menu (a right click, the Menu key) has Open on <its host>, Open the analysis there and Copy link, as
   `OngoingGameCard`'s. `games.js`: the words for a kept game (a Lichess one:
   "GM Magnus (2850)", "Rapid 10+5 · Rated · you play White · …"), shared with Home and the Continue list.
-- `OnlinePage.qml` — pushed by "Play online" (`onlineCard`): the challenges to the player with Accept and
+- `OnlinePage.qml` — pushed by "Play online" (`onlineCard`): with two server plugins or more, "Play on" and the
+  server switch first (`serverSwitch`: `Online.setCurrent`, remembered in `AppSettings.onlineServer`; LI-18 step
+  5b); the challenges to the player with Accept and
   Decline… with Lichess's reasons; Quick pairing (`QuickPairingGrid`, lichess.org's tiles: Rapid and Classical
   seek a random opponent (`Online.current.startSeek`), Bullet and Blitz greyed, Custom: `SeekDialog`; Rated /
   Casual, `AppSettings.quickRated`, `quickChess960`); the seek goes on when the page is left, shown in every
@@ -101,7 +103,12 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
   ratings, its public page from `server.profileUrl`, Disconnect… → the window's `disconnectAccountConfirm`), its
-  sign-in expired (Reconnect), or Link in the browser / with a token (`server.tokenHint`).
+  sign-in expired (Reconnect), or what its traits offer (step 5b): Link in the browser, a token
+  (`server.tokenHint`; behind Advanced where the browser is offered), Play as a guest (`guest-<id>`), and the
+  server's address where it is the player's (`address-<id>`, a warning for plain HTTP). Welcome: one button per
+  server with a browser sign-in ("Continue with Lichess", objectName `continueWith<name>`) or guests ("Play on
+  rookrelay as a guest", with its address). A guest where the server's `guestsRated` is false has no Rated choice
+  in Quick pairing (`guestCasual`); the Custom seek takes only a server's `clocks` when it lists them.
 
 ## The board
 - `ChessBoard.qml` — one geometry for all layers (`squareX/Y`, `squareAt`, a1 bottom left; turned for Black by

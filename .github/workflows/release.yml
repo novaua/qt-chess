@@ -123,7 +123,7 @@ jobs:
         shell: pwsh
         run: |
           $expected = "${{ steps.version.outputs.build }}"
-          foreach ($f in 'deploy\ChessGui.exe', 'deploy\OnlineCore.dll', 'deploy\online\LichessOnline.dll') {
+          foreach ($f in 'deploy\ChessGui.exe', 'deploy\OnlineCore.dll', 'deploy\online\LichessOnline.dll', 'deploy\online\RookrelayOnline.dll') {
             $vi = (Get-Item $f).VersionInfo
             Write-Host "$f : $($vi.ProductName) $($vi.ProductVersion) / $($vi.CompanyName)"
             if ($vi.ProductName -ne 'Chess++' -or [string]::IsNullOrEmpty($vi.CompanyName)) {

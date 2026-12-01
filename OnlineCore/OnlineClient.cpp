@@ -12,6 +12,8 @@
 #include <QRegularExpression>
 #include <algorithm>
 
+#include <utility>
+
 #ifdef WIN32
 #include <windows.h>
 #include <wincrypt.h>
@@ -216,6 +218,26 @@ void OnlineClient::setToken(const QString& decryptedToken)
             emit incomingChallengesChanged();
         }
     }
+}
+
+void OnlineClient::setServer(std::shared_ptr<OnlineServer> server)
+{
+    if (!server || server == _server)
+        return;
+    stopStream();
+    setToken({});
+    _username.clear();
+    _lastGame = RematchInfo();
+    _seekGameId.clear();
+    // The old server lives until the event loop runs again: QML bound to it moves to the new one first (serverChanged).
+    QTimer::singleShot(0, this, [old = std::exchange(_server, std::move(server))]() {});
+    _baseUrl = _server->apiUrl();
+    _assetBaseUrl = _server->assetUrl();
+    _gameStream->setNoAnswerMessage(noAnswerMessage());
+    _eventStream->setNoAnswerMessage(noAnswerMessage());
+    qDebug() << "OnlineClient:" << _server->id() << "at" << _baseUrl;
+    emit canRematchChanged();
+    emit serverChanged();
 }
 
 void OnlineClient::cancelOngoingGamesRefresh()

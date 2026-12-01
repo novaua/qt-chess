@@ -28,6 +28,7 @@
 #include "AvatarProvider.h"
 #include "UserManager.h"
 #include "OnlineClient.h"
+#include "OnlineHub.h"
 #include "gamelibrary.h"
 #include "gameanalyzer.h"
 #include "gameanalysis.h"
@@ -165,7 +166,10 @@ public:
 
 	void setAvatarProvider(AvatarProvider* ap) { _avatarProvider = ap; }
 	void setUserManager(UserManager* um);
-	void setOnlineClient(OnlineClient* lc);
+	// LI-18: the online servers. The game is played on the hub's current client (a game that starts on another,
+	// e.g. the seek of a server left on the Online page, makes that one current); the others' game signals are
+	// ignored (step 5b).
+	void setOnlineHub(OnlineHub* hub);
 	void setGameLibrary(GameLibrary* library); // BL-19: where the local games are kept
 	void setScreenshotScene(const QVariantMap& scene);
 
@@ -447,6 +451,7 @@ private slots:
 	void onOnlineOpponentGone(bool gone, int claimWinInSeconds);
 	void onOnlineClockStarted(qint64 limitMs, qint64 incrementMs, bool correspondence);
 	void onOnlineConnectionChanged(bool connected);
+	void onOnlineCurrentChanged(); // the hub's current client: _onlineClient
 	void onClockFlagged(bool white); // a local game: that side's time is up
 
 private:
@@ -502,6 +507,7 @@ private:
 	void playRobotMove(const QString& uciMove); // the gate released it: play it on the GUI thread
 	void onGateRelease(const QString& uciMove, MoveGate::Source source);
 	void onOnlineOpponentMoves(const QString& uciMoves); // one move, or the whole game on a resync
+	void connectOnlineClient(OnlineClient* client); // its signals, heard while it is _onlineClient
 	void onOnlineMoveListReplaced(const QString& uciMoves, bool moveRefused); // a takeback, a refused move, a disagreement
 	void playOnlineMoves(const QStringList& uciMoves); // the gate released them: play them
 	// On the game, then history and counters; how many were played. announce: a check (or mate) by the
@@ -550,7 +556,8 @@ private:
 
 	AvatarProvider* _avatarProvider = nullptr;
 	UserManager*    _userManager    = nullptr;
-	OnlineClient*  _onlineClient  = nullptr;
+	OnlineHub*     _onlineHub     = nullptr;
+	OnlineClient*  _onlineClient  = nullptr; // the hub's current: the game's, and what QML calls through us
 	QString         _onlineGameId;
 	QThread* _engineThread = nullptr;
 	EngineWorker* _engineWorker = nullptr;

@@ -15,6 +15,7 @@ class ONLINECORE_EXPORT OnlineServer : public QObject
 	Q_OBJECT
 	Q_PROPERTY(QString id READ id CONSTANT)
 	Q_PROPERTY(QString name READ name CONSTANT)
+	Q_PROPERTY(QString apiUrl READ apiUrl CONSTANT)       // its address: the Profile page's address field (step 5b)
 	Q_PROPERTY(QString webUrl READ webUrl CONSTANT)       // "https://lichess.org": its home page
 	Q_PROPERTY(QString webHost READ webHost CONSTANT)     // "lichess.org": "Sign in on lichess.org"
 	Q_PROPERTY(QString tokenHint READ tokenHint CONSTANT) // the token field's placeholder
@@ -26,7 +27,9 @@ public:
 	virtual QString id() const = 0;     // "lichess": the key of its accounts and kept games
 	virtual QString name() const = 0;   // "Lichess": in messages ("Lichess didn't answer")
 
-	virtual QString apiUrl() const = 0;   // the Board API's base, "https://lichess.org"
+	// The Board API's base, "https://lichess.org"; a server whose traits have serverAddress: the address it
+	// was made for (OnlineProviderPlugin::createServer), the account's.
+	virtual QString apiUrl() const = 0;
 	virtual QString assetUrl() const = 0; // the flairs' images: <assetUrl>/assets/flair/img/<flair>.webp
 	virtual QString webUrl() const = 0;   // the game pages: gameUrl()
 	QString webHost() const               // webUrl()'s host (and port)
@@ -61,4 +64,25 @@ public:
 
 	// A new sign-in, a child of `parent`.
 	virtual OnlineAuth* createAuth(QObject* parent) const = 0;
+
+	// A server address as the player typed it ("192.168.1.20:3000", "http://host/"): "http(s)://host[:port]",
+	// http when no scheme is given; "" when it isn't one (another scheme, no host, a path, a query).
+	static QString normalAddress(const QString& text)
+	{
+		QString t = text.trimmed();
+		if (t.isEmpty())
+			return {};
+		if (!t.contains(QStringLiteral("://")))
+			t.prepend(QStringLiteral("http://"));
+		const QUrl url(t, QUrl::StrictMode);
+		const QString scheme = url.scheme().toLower();
+		if (!url.isValid() || (scheme != QLatin1String("http") && scheme != QLatin1String("https")) || url.host().isEmpty()
+			|| (!url.path().isEmpty() && url.path() != QLatin1String("/")) || url.hasQuery() || url.hasFragment()
+			|| !url.userInfo().isEmpty())
+			return {};
+		QString address = scheme + QStringLiteral("://") + url.host();
+		if (url.port() > 0)
+			address += QLatin1Char(':') + QString::number(url.port());
+		return address;
+	}
 };

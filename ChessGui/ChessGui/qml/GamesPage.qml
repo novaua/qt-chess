@@ -30,13 +30,21 @@ Page {
     ]
     property int filter: 0
     readonly property var _allGames: GameLibrary.games
-    // The online games' filter: its server's name ("Lichess") when the kept games and the plugins name only
-    // one, else "Online".
+    // The online games' filter: its server's name ("Lichess") when the servers the profile uses (its kept games',
+    // its linked accounts'; none yet: the current one) are one, else "Online" (LI-18 step 5b: a plugin installed
+    // but not used doesn't count).
     readonly property string _onlineLabel: {
-        const names = new Set(Online.providers.map(p => p.name))
+        const names = new Set()
         for (const g of _allGames)
             if (g.kind === "online" && g.serverName !== "")
                 names.add(g.serverName)
+        for (const a of UserManager.accounts) {
+            const server = Online.client(a.server)?.server
+            if (server)
+                names.add(server.name)
+        }
+        if (names.size === 0 && Online.current)
+            names.add(Online.current.server.name)
         return names.size === 1 ? names.values().next().value : "Online"
     }
     readonly property string _onlineWord: _onlineLabel === "Online" ? "online" : _onlineLabel   // in a sentence

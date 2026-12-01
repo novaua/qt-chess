@@ -42,6 +42,9 @@ Page {
     readonly property var _server: Online.current.server   // "Lichess", lichess.org
     readonly property var _traits: _server.traits
     readonly property int _myTurnCount: _games.filter(g => g.isMyTurn).length
+    // A guest plays casual only where the server says so (rookrelay, LI-18 step 5b): no Rated choice then.
+    readonly property bool _ratedAllowed: UserManager.currentAccount.kind !== "guest" || _traits.guestsRated
+    readonly property bool _quickRated: AppSettings.quickRated && _ratedAllowed
     readonly property var _challenges: Online.current.incomingChallenges
 
     // BL-10: one line under the challenger's name.
@@ -88,18 +91,30 @@ Page {
     // Back while something is starting: drop it. Not a quick pairing seek: it goes on, shown in every
     // page's command bar (LI-09 D5: SeekIndicator; ChessGame says so on Back).
     StackView.onRemoved: _dropStarting()
+    // LI-18 step 5b: another server chosen: what was starting was the other one's. Its seek ends (OnlineHub: one
+    // at a time), and the next start of the app opens this one (AppSettings.onlineServer).
+    function _chooseServer(serverId) {
+        if (serverId === _server.id)
+            return
+        _dropStarting()
+        errorBar.visible = false
+        seekSentBar.visible = false
+        AppSettings.onlineServer = serverId
+        Online.setCurrent(serverId)
+        gamesRefresh.refresh()
+    }
 
     // LI-09: a quick pairing tile: a seek with that clock, rated or casual, Standard or Chess960.
     function _seek(limitSec, incSec) {
         errorBar.visible = false
         seekSentBar.visible = false
         quickVariant.remember()
-        Online.current.startSeek(limitSec, incSec, 0, AppSettings.quickRated, quickVariant.chess960 ? "chess960" : "standard")
+        Online.current.startSeek(limitSec, incSec, 0, _quickRated, quickVariant.chess960 ? "chess960" : "standard")
     }
     // The bars stay until a seek is sent (onSeekChanged, onSeekSent): Cancel in the dialog sends none.
     function _customSeek() {
         quickVariant.remember()
-        customSeekRequested(AppSettings.quickRated, quickVariant.chess960)
+        customSeekRequested(_quickRated, quickVariant.chess960)
     }
 
     function _start(action) {
@@ -155,6 +170,7 @@ Page {
     header: CommandBar {
         messageArea: barFill   // the window's short messages show over it
         IconButton {
+            objectName: "onlineBackButton"
             icon.source: Theme.icon("back")
             tip: "Back (Esc)"
             onClicked: page.backRequested()
@@ -180,6 +196,25 @@ Page {
             x: (flick.width - width) / 2
             y: Theme.s5
             spacing: Theme.s3
+
+            // ── LI-18 step 5b: the server, when there are two or more ──
+            RowLayout {
+                visible: Online.providers.length > 1
+                spacing: Theme.s2
+                Layout.fillWidth: true
+                Label {
+                    text: "Play on"
+                    color: Theme.textSecondary
+                }
+                ChoiceRow {
+                    id: serverSwitch
+                    objectName: "serverSwitch"
+                    enabled: !page._starting
+                    options: Online.providers.map(p => ({ label: p.name, id: p.id }))
+                    checkedIndex: Math.max(0, Online.providers.findIndex(p => p.id === page._server.id))
+                    onCheckedIndexChanged: page._chooseServer(options[checkedIndex].id)
+                }
+            }
 
             // ── Not connected: link the account first ──
             SectionCard {
@@ -303,10 +338,20 @@ Page {
                 ChoiceRow {
                     id: quickRated
                     objectName: "quickRated"
+                    visible: page._ratedAllowed
                     enabled: !quickGrid.seeking
                     checkedIndex: AppSettings.quickRated ? 0 : 1
                     options: [{ label: "Rated" }, { label: "Casual" }]
                     onCheckedIndexChanged: AppSettings.quickRated = checkedIndex === 0
+                }
+                Label {
+                    objectName: "guestCasual"
+                    visible: !page._ratedAllowed
+                    text: "As a guest you play casual games. Link an account in your profile to play rated."
+                    font: Theme.caption
+                    color: Theme.textSecondary
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
                 VariantPicker {
                     id: quickVariant

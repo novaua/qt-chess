@@ -41,6 +41,7 @@ Page {
     header: CommandBar {
         messageArea: barFill   // the window's short messages show over it
         IconButton {
+            objectName: "profileBackButton"
             icon.source: Theme.icon("back")
             tip: "Back (Esc)"
             onClicked: page.backRequested()

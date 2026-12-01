@@ -1,0 +1,4 @@
+#define VI_FILE_DESCRIPTION "Chess++ rookrelay plugin"
+#define VI_ORIGINAL_FILENAME "RookrelayOnline.dll"
+#define VI_FILE_TYPE VFT_DLL
+#include "VersionInfo.rc"

@@ -122,3 +122,34 @@ Related: TSK-13 (fast games on a service of our own), LI-15, LI-01B.
   runs: `continue-list*`, `play-from-here*`, `replay*`, `profile*`) and `leave-online`, whose dialog said "goes
   on at  and" without an online game: the leave texts now take the game's server, else the current one (fixed,
   equal again).
+
+### 2026-12-01 — step 5b: rookrelay (branch: features/li18Rookrelay_011226)
+
+- New plugin `RookrelayConnector` → `online\RookrelayOnline.dll` (`RookrelayServer`, `RookrelayAuth`,
+  `rookrelay.json`, order 20): its address is the account's (default `http://127.0.0.1:3000`), a guest
+  (`/x/health`, then `/x/guest`) or a token, links `<address>/<id>[/white|/black]` (pasted ones of any host), every
+  clock of its list, standard chess, no correspondence, guests casual, game pages without analysis.
+- OnlineCore (`CoreVersion` 4): `OnlineAuth::startGuest`, `loginSucceeded(token, username, kind)`;
+  `OnlineServer::normalAddress`, `apiUrl` for QML; `OnlineClient::setServer` (the same client at another
+  address); `OnlineHub`: `setCurrent` (the Online page's switch), `createServer(id, address)`,
+  `setAddress(id, address)`, one seek across the servers.
+- ChessGui: `UserManager::linkAccount(server, "browser" | "token" | "guest", token, address)`,
+  `createUserWithAccount(server, method, address)`, `setServerSource` (the hub's); a first run's guest is always a
+  new profile. `AppServices::updateTokens` puts a client at its account's address first. `ChessConnector::
+  setOnlineHub`: every client connected, heard only from the current one; a game starting on another makes it
+  current.
+- QML: the Online page's "Play on" switch (`AppSettings.onlineServer`, restored at start); Welcome: a button per
+  server (browser or guest, with the address); the profile's account row by its traits (address field and plain
+  HTTP warning, Play as a guest, the token without Advanced where there's no browser sign-in); a guest has no
+  Rated choice; the Custom seek takes only a server's clocks; the library names the servers the profile uses;
+  Settings' wording.
+- Build and ship: the solution, ChessGui and ChessGuiTests build the plugin (not linked); `release.yml`,
+  `Build-Installer.ps1`, `Test-Installer.ps1`, `Run-UiTests.ps1`, `Check-OnlineIsolation.ps1` know it.
+- Not done here, filed: LI-21 (Home's challenges and Continue list from both servers at once; today the current
+  server's only). `FakeLichess` keeps its name (its rookrelay mode is `FakeRookrelay` in the UI tests). The web
+  address is the API's: a server on this PC that serves its pages elsewhere (`localhost:4321`) gets "Open on"
+  links to the API's port; pasted links of its pages join.
+- Checked: Debug builds without warnings; ChessQtTests 391/391 (9 new: `RookrelayTest` 7, `OnlineHubTest` 2);
+  UI tests (Debug) 16 files: all passed (`tst_rookrelay` new: a guest at `FakeRookrelay`'s address, the switch,
+  a casual Blitz seek, a challenge game kept with its link; `tst_games`' filter says "Lichess" again with both
+  plugins; `tst_noOnline` reads no Welcome button).

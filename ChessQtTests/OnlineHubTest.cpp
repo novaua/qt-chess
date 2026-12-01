@@ -44,6 +44,25 @@ namespace ChessQtTests
 		QString _id;
 	};
 
+	// LI-18 step 5b: a server whose address is the player's (as rookrelay's): made for an address.
+	class AddressServer : public FakeServer
+	{
+	public:
+		explicit AddressServer(const QString& address)
+			: FakeServer(QStringLiteral("addr")), _address(address.isEmpty() ? QStringLiteral("http://127.0.0.1:3000") : address) {}
+		QString apiUrl() const override { return _address; }
+		OnlineTraits traits() const override { return OnlineTraits().setServerAddress(true); }
+
+	private:
+		QString _address;
+	};
+
+	class AddressPlugin : public OnlineProviderPlugin
+	{
+	public:
+		OnlineServer* createServer(const QString& address) const override { return new AddressServer(address); }
+	};
+
 	static QJsonObject metadata(const QString& id, int order = 10, int coreVersion = OnlineHub::CoreVersion)
 	{
 		return QJsonObject{ { "id", id }, { "name", id.toUpper() }, { "order", order }, { "coreVersion", coreVersion } };
@@ -137,6 +156,60 @@ namespace ChessQtTests
 			Assert::AreEqual(QString("alpha"), hub.current()->server().id());
 			Assert::AreEqual(2, (int)hub.clients().size());
 			Assert::AreEqual(QString("beta"), hub.providers().at(1).toMap().value("id").toString());
+		}
+
+		// LI-18 step 5b: the Online page's switch: another loaded server becomes current; an id not loaded changes
+		// nothing; "" is the first again.
+		TEST_METHOD(SetCurrent_ChoosesTheServer)
+		{
+			OnlineHub hub;
+			FakePlugin alpha("alpha"), beta("beta");
+			hub.addPlugin(&alpha, metadata("alpha", 10));
+			hub.addPlugin(&beta, metadata("beta", 20));
+			int changes = 0;
+			QObject::connect(&hub, &OnlineHub::currentChanged, [&]() { ++changes; });
+			hub.setCurrent("beta");
+			Assert::AreEqual(QString("beta"), hub.current()->server().id());
+			Assert::AreEqual(1, changes);
+			hub.setCurrent("gamma");
+			Assert::AreEqual(QString("alpha"), hub.current()->server().id(), L"not loaded: the first");
+			Assert::AreEqual(2, changes);
+			hub.setCurrent("");
+			Assert::AreEqual(QString("alpha"), hub.current()->server().id());
+			Assert::AreEqual(2, changes);
+		}
+
+		// LI-18 step 5b: a server at the account's address: the same client, another server object (its own
+		// address); not one that isn't an address; a server whose address is fixed doesn't move.
+		TEST_METHOD(SetAddress_TheClientPlaysThere)
+		{
+			OnlineHub hub;
+			AddressPlugin plugin;
+			FakePlugin fixed("alpha");
+			hub.addPlugin(&plugin, metadata("addr", 20));
+			hub.addPlugin(&fixed, metadata("alpha", 10));
+			OnlineClient* const client = hub.client("addr");
+			Assert::AreEqual(QString("http://127.0.0.1:3000"), client->server().apiUrl(), L"the plugin's default");
+			int changes = 0;
+			QObject::connect(client, &OnlineClient::serverChanged, [&]() { ++changes; });
+
+			hub.setAddress("addr", "192.168.1.20:3000");
+			Assert::IsTrue(client == hub.client("addr"), L"the same client");
+			Assert::AreEqual(QString("http://192.168.1.20:3000"), client->server().apiUrl());
+			Assert::AreEqual(1, changes);
+			hub.setAddress("addr", "http://192.168.1.20:3000/");
+			Assert::AreEqual(1, changes, L"the same address: nothing changes");
+			hub.setAddress("addr", "");
+			Assert::AreEqual(QString("http://127.0.0.1:3000"), client->server().apiUrl(), L"no account: the default");
+			Assert::AreEqual(2, changes);
+
+			Assert::IsNull(hub.createServer("addr", "ftp://x").get());
+			Assert::IsNull(hub.createServer("missing", "").get());
+			Assert::AreEqual(QString("http://10.0.0.1:3000"), hub.createServer("addr", "10.0.0.1:3000")->apiUrl());
+
+			const OnlineServer* before = hub.client("alpha")->serverObject();
+			hub.setAddress("alpha", "http://10.0.0.1");
+			Assert::IsTrue(before == hub.client("alpha")->serverObject(), L"a fixed address stays");
 		}
 
 		// A folder without plugins (the app shipped without them): no server, no failure.

@@ -30,8 +30,6 @@ public:
 	AvatarProvider* avatarProvider() const { return _avatarProvider; }
 	UserManager* userManager() const { return _userManager; }
 	OnlineHub* onlineHub() const { return _onlineHub; }
-	// The client the app plays on (OnlineHub::current), null without a plugin.
-	OnlineClient* onlineClient() const { return _onlineClient; }
 	AppInfo* appInfo() const { return _appInfo; }
 	GameLibrary* gameLibrary() const { return _gameLibrary; }
 
@@ -52,7 +50,6 @@ private:
 	OnlineHub* _onlineHub; // LI-18: the plugins and their clients
 	AppInfo* _appInfo;
 	GameLibrary* _gameLibrary; // BL-19: the active profile's kept games
-	OnlineClient* _onlineClient = nullptr;
 	QHash<OnlineClient*, QString> _lastTokens; // what each client was given
 	// The context of the connections that call back into this object: they go when it does (last
 	// member, so first destroyed), while the services, children of the app, live on a little longer.
