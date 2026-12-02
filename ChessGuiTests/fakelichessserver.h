@@ -73,6 +73,7 @@ public:
 	// winner "white", "black" or "").
 	Q_INVOKABLE void play(const QString& gameId, const QString& uciMove);
 	Q_INVOKABLE void offerDraw(const QString& gameId);
+	Q_INVOKABLE void offerTakeback(const QString& gameId); // LI-25: the opponent asks to take back its move
 	Q_INVOKABLE void endGame(const QString& gameId, const QString& status, const QString& winner);
 	// The game's stream is cut, and for downMs a new one is refused (503, Lichess restarting).
 	Q_INVOKABLE void dropGameStreams(const QString& gameId, int downMs);
@@ -113,6 +114,7 @@ private:
 		QString status = QStringLiteral("started");
 		QString winner;
 		bool wdraw = false, bdraw = false;
+		bool wtakeback = false, btakeback = false; // offerTakeback(): the opponent's request
 		QString fen;
 		QString variant = QStringLiteral("standard");
 		QString initialFen = QStringLiteral("startpos");

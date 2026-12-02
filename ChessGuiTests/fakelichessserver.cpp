@@ -110,6 +110,7 @@ void FakeLichessServer::play(const QString& gameId, const QString& uciMove)
 		return;
 	game->moves << uciMove;
 	game->wdraw = game->bdraw = false; // a move declines an offer
+	game->wtakeback = game->btakeback = false;
 	sendState(*game);
 }
 
@@ -119,6 +120,15 @@ void FakeLichessServer::offerDraw(const QString& gameId)
 	if (game == _games.end())
 		return;
 	(playerColor(*game) == QLatin1String("white") ? game->bdraw : game->wdraw) = true;
+	sendState(*game);
+}
+
+void FakeLichessServer::offerTakeback(const QString& gameId)
+{
+	auto game = _games.find(gameId);
+	if (game == _games.end())
+		return;
+	(playerColor(*game) == QLatin1String("white") ? game->btakeback : game->wtakeback) = true;
 	sendState(*game);
 }
 
@@ -365,6 +375,7 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 	if (what == QLatin1String("move")) {
 		game->moves << arg;
 		game->wdraw = game->bdraw = false;
+		game->wtakeback = game->btakeback = false;
 	} else if (what == QLatin1String("draw")) {
 		const bool offered = white ? game->bdraw : game->wdraw;
 		if (arg == QLatin1String("yes") && offered) {
@@ -382,10 +393,21 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 	} else if (what == QLatin1String("claim-victory")) {
 		game->status = QStringLiteral("timeout"); // as Lichess ends a claimed game: the player wins
 		game->winner = playerColor(*game);
-	} else if (what != QLatin1String("takeback")) {
+	} else if (what == QLatin1String("takeback")) {
+		// The opponent's request (offerTakeback): yes takes back to the opponent's turn, no drops it. The player's
+		// own waits for the opponent, who never answers here.
+		const bool asked = white ? game->btakeback : game->wtakeback;
+		if (asked && arg == QLatin1String("yes")) {
+			const auto opponentToMove = [&]() { return (game->moves.size() % 2 == 0) == !white; };
+			do
+				game->moves.removeLast();
+			while (!game->moves.isEmpty() && !opponentToMove());
+		}
+		if (asked)
+			game->wtakeback = game->btakeback = false;
+	} else {
 		return FakeLichess::answer(socket, 404, "Not Found");
 	}
-	// takeback: the player's request waits for the opponent, who never answers here (and never asks).
 	ok(socket);
 	sendState(*game);
 }
@@ -527,6 +549,7 @@ QJsonObject FakeLichessServer::gameState(const Game& game) const
 		{ "wtime", 600000 }, { "btime", 600000 }, { "winc", 5000 }, { "binc", 5000 },
 		{ "status", game.status },
 		{ "wdraw", game.wdraw }, { "bdraw", game.bdraw },
+		{ "wtakeback", game.wtakeback }, { "btakeback", game.btakeback },
 	};
 	if (!game.winner.isEmpty())
 		state.insert("winner", game.winner);
