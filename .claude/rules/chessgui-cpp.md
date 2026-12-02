@@ -179,7 +179,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     release). QML: `accounts`, `currentAccount` (the server the app
     plays on, `setCurrentServer`; every field there without one), `linkingServer`; `linkAccount(server,
     "browser" | "token" | "guest", token, address)`, `createUserWithAccount(server, method, address)`,
-    `cancelLink()`, `unlinkAccount(server)`, `linkFailed(server, error)`, `accountsChanged`. Each sign-in through
+    `cancelLink()`, `unlinkAccount(server)`, `linkFailed(server, error)`, `accountsChanged`; a 401
+    (`setAccountExpired`) also `accountExpired(server)`, once per token: the window's message (LI-24). Each sign-in through
     its server's `OnlineAuth`: the server at `address` for one whose traits have `serverAddress` (LI-18 step 5b:
     rookrelay; not an address: `linkFailed` before anything is asked), else where its client plays
     (`setServerSource`, from `AppServices`: the hub's; `setOnlineServers` for the tests); the token is bound to

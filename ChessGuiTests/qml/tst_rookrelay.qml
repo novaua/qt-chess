@@ -158,6 +158,30 @@ TestCase {
         app.leaveToHome()
     }
 
+    // LI-24: the token is revoked on rookrelay's site while the Online page is open: the 401 is said at once
+    // (the window's message, kept in Recent messages), and the page shows the sign-in expired, as Home does.
+    function test_4c_revokedTokenSaid() {
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        compare(Online.current.server.id, "rookrelay")
+        verify(UserManager.currentAccount.connected)
+        tryCompare(FakeRookrelay, "eventStreamOpen", true, 3000, "its event stream")
+        FakeRookrelay.revokeToken()
+        tryVerify(() => UserManager.currentAccount.needsReconnect, 5000, "the 401 heard")
+        const text = "Your sign-in to rookrelay (" + Online.current.server.webHost + ") expired: reconnect in your profile"
+        tryCompare(app.item("shortMessage"), "text", text, 3000, "said at once")
+        compare(app.recentMessages()[0], text, "kept in Recent messages")
+        const card = app.item("accountCard")
+        tryVerify(() => card.visible, 3000, "the page says so")
+        verify(card.subtitle.indexOf("expired") >= 0, card.subtitle)
+        verify(!app.item("quickPairingGrid").visible, "no quick pairing without a sign-in")
+        FakeRookrelay.revokeToken(false)
+        app.click("onlineBackButton")
+        app.waitForPage("home")
+        const home = app.item("onlineCard")
+        verify(home.description.indexOf("rookrelay sign-in expired") >= 0, home.description)
+    }
+
     // Back to Lichess on the Online page: remembered too.
     function test_5_backToLichess() {
         app.click("onlineCard")

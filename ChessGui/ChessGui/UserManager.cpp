@@ -475,6 +475,7 @@ void UserManager::setAccountExpired(const QString& serverId)
     a->expired = true;
     save();
     emit accountsChanged();
+    emit accountExpired(serverId); // the window says so, whatever page is open (LI-24)
 }
 
 void UserManager::unlinkAccount(const QString& serverId)

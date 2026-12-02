@@ -218,6 +218,7 @@ Page {
 
             // ── Not connected: link the account first ──
             SectionCard {
+                objectName: "accountCard"
                 visible: !UserManager.currentAccount.connected
                 title: page._server.name + " account"
                 subtitle: UserManager.currentAccount.needsReconnect

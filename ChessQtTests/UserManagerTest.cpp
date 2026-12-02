@@ -651,8 +651,12 @@ namespace UserManagerTests
 			Assert::AreEqual(QString("b_li"), um.accountUsername("lichess"));
 			Assert::IsTrue(account(um, "lichess").value("ratings").toMap().isEmpty());
 
-			// A 401 on one server leaves the other alone; unlinking one too.
+			// A 401 on one server leaves the other alone; unlinking one too. LI-24: said once, by its server.
+			QStringList expired;
+			QObject::connect(&um, &UserManager::accountExpired, [&](const QString& server) { expired << server; });
 			um.setAccountExpired("other");
+			um.setAccountExpired("other"); // a second 401 of the same token
+			Assert::AreEqual(QString("other"), expired.join(","), L"accountExpired once");
 			Assert::IsFalse(um.accountConnected("other"));
 			Assert::IsTrue(account(um, "other").value("needsReconnect").toBool());
 			Assert::IsTrue(um.accountConnected("lichess"));

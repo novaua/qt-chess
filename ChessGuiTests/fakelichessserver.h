@@ -87,6 +87,9 @@ public:
 	// LI-13: the next game actions (resign, abort, draw, takeback; not a move) are refused with this HTTP status
 	// and Lichess's {"error": message}; 0: taken again.
 	Q_INVOKABLE void refuseGameActions(int status, const QString& message = {});
+	// LI-24: the player's token is revoked (deleted on the site): the event stream is cut, and every /api/ call
+	// from now on is answered 401, as Lichess and rookrelay do; false: taken again.
+	Q_INVOKABLE void revokeToken(bool revoked = true);
 	// How many requests made as `request` the app closed itself ("POST /api/board/seek": a seek canceled).
 	Q_INVOKABLE int closedByApp(const QString& request) const { return int(_server.dropped.count(request)); }
 
@@ -163,4 +166,5 @@ private:
 	QTimer _keepAlive;
 	bool _rookrelay = false; // LI-18 step 5b: rookrelay's own calls, the player a guest
 	int _guests = 0;         // POST /x/guest so far
+	bool _tokenRevoked = false; // revokeToken()
 };
