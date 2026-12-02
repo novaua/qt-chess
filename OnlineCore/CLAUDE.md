@@ -68,6 +68,9 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   isn't there yet; `handleGameExport` (tests and the `lichess-result` scene feed it) emits
   `gameRatingChanged(gameId, whiteDiff, blackDiff)`. Not stopped by `stopStream()`: a kept game wants it after
   the player has left. `OnlinePlayer::ratingDiff()` / `hasRatingDiff()` (`toJson` writes it as the export names it).
+- **The first move (LI-26):** while a side's first move is awaited a state has `expiration` (`millisToMove`, of
+  which `idleMillis` are gone; Lichess 30 s, rookrelay may give more): `firstMoveExpiration(msLeft, plies)`, -1 once a
+  state has none; not sent with the end (an abort's reason needs the last one).
 - **A server's own lines (LI-18 step 5, the connection doc's C4; Lichess sends neither):** `clockPaused` in a
   state stops the clock until a state without it (`updateClock`); `{"type":"opponentLeft","forfeitAt":…}` →
   `opponentLeft(forfeitAtMs)`, 0 for `null` (taken back).

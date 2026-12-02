@@ -23,6 +23,7 @@
 #include "gameclock.h"
 #include "frametrace.h"
 #include "claimwin.h"
+#include "firstmovetimer.h"
 #include "engineworker.h"
 #include "AppConfig.h"
 #include "AvatarProvider.h"
@@ -127,6 +128,9 @@ class ChessConnector : public QObject
 		// The opponent left: the seconds until Lichess allows claiming the win, counting down; -1 = not said.
 		// CanClaimVictory: now, and on the opponent's turn, the only time Lichess takes the claim (ClaimWin).
 		Q_PROPERTY(int  ClaimWinSeconds READ claimWinSeconds NOTIFY claimWinSecondsChanged)
+		// LI-26: an online game's first move awaited: the seconds the side to move has left before the server
+		// aborts the game; -1 none.
+		Q_PROPERTY(int  FirstMoveSeconds READ firstMoveSeconds NOTIFY firstMoveSecondsChanged)
 		Q_PROPERTY(bool CanClaimVictory READ canClaimVictory NOTIFY canClaimVictoryChanged)
 		// BL-17: an unfinished Lichess game is being rejoined (continueOnlineGame) until its game
 		// starts, it fails (gameStartFailed) or it is dropped (cancelOnlineStart, another profile).
@@ -230,6 +234,8 @@ public:
 	bool    reconnecting()    const { return _reconnecting; }
 	bool    canAcceptChallenge() const { return !(isOnlineGame() && _gameResult.isEmpty() && _onlineRealTime); }
 	int     claimWinSeconds() const { return _claimWin->secondsLeft(); }
+	// Only while the board is at the ply it waits for: not the opponent's held move, nor our move not yet echoed.
+	int     firstMoveSeconds() const { return _firstMove->ply() == plyCount() ? _firstMove->secondsLeft() : -1; }
 	bool    canClaimVictory() const { return _claimWin->canClaim(); }
 	bool startingOnlineGame() const { return !startingGameId().isEmpty(); }
 	QString startingGameId() const { return _onlineClient ? _onlineClient->rejoiningGameId() : QString(); }
@@ -297,6 +303,7 @@ signals:
 	void canOfferDrawChanged();
 	void opponentGoneChanged();
 	void claimWinSecondsChanged();
+	void firstMoveSecondsChanged();
 	void canClaimVictoryChanged();
 	void reconnectingChanged();
 	void canAcceptChallengeChanged();
@@ -620,6 +627,7 @@ private:
 	QString _pendingOffer;
 	int  _drawOfferPly = -1; // ply of our last Lichess draw offer; -1 = none in this game
 	ClaimWin* _claimWin = nullptr; // the opponent left: the countdown and when the win can be claimed
+	FirstMoveTimer* _firstMove = nullptr; // LI-26: the time left for the first move
 	bool _reconnecting = false;
 	bool _onlineRealTime = false; // the Lichess game on the board has a real-time clock
 	AppConfig _config;

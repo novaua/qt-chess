@@ -165,6 +165,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\movegate.cpp" />
     <!-- Claiming the win when the Lichess opponent left -->
     <ClCompile Include="..\ChessGui\ChessGui\claimwin.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\firstmovetimer.cpp" />
     <!-- The game clock (LI-02) -->
     <ClCompile Include="..\ChessGui\ChessGui\gameclock.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
@@ -175,6 +176,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\movelistmodel.h" />
     <QtMoc Include="..\ChessGui\ChessGui\movegate.h" />
     <QtMoc Include="..\ChessGui\ChessGui\claimwin.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\firstmovetimer.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameclock.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
     <QtMoc Include="..\ChessGui\ChessGui\UserManager.h" />

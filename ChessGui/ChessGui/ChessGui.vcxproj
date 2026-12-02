@@ -360,6 +360,7 @@
     <ClCompile Include="movelistmodel.cpp" />
     <ClCompile Include="movegate.cpp" />
     <ClCompile Include="claimwin.cpp" />
+    <ClCompile Include="firstmovetimer.cpp" />
     <ClCompile Include="layoutgate.cpp" />
     <ClCompile Include="sceneinput.cpp" />
     <ClCompile Include="gameclock.cpp" />
@@ -390,6 +391,7 @@
     <QtMoc Include="movelistmodel.h" />
     <QtMoc Include="movegate.h" />
     <QtMoc Include="claimwin.h" />
+    <QtMoc Include="firstmovetimer.h" />
     <QtMoc Include="layoutgate.h" />
     <QtMoc Include="sceneinput.h" />
     <QtMoc Include="gameclock.h" />

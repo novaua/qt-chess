@@ -1554,6 +1554,28 @@ namespace LichessTests
 
 			Assert::IsTrue(lichess.requests.filter("/game/export/").isEmpty(), ToString(lichess.requests.join(", ")).c_str());
 		}
+
+		// LI-26: the state's "expiration" while a first move is awaited (millisToMove less idleMillis, with the
+		// plies then); a state without it: none awaited. The end keeps the last one (the abort's reason needs it).
+		TEST_METHOD(FirstMoveExpiration_FromTheStates)
+		{
+			LichessClient client;
+			client.setUsername("me");
+			QStringList events;
+			QObject::connect(&client, &OnlineClient::firstMoveExpiration, [&](qint64 msLeft, int plies) {
+				events << QString("%1 @%2").arg(msLeft).arg(plies);
+			});
+			client.setCurrentGameId("g1");
+			client.handleGameStreamLine(R"({"type":"gameFull","id":"g1","white":{"id":"me"},"black":{"id":"friend"},
+				"state":{"moves":"","status":"started","expiration":{"idleMillis":65,"millisToMove":30000}}})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4","status":"started",
+				"expiration":{"idleMillis":0,"millisToMove":45000}})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4","status":"started","bdraw":true,
+				"expiration":{"idleMillis":46000,"millisToMove":45000}})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5","status":"started"})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5","status":"aborted"})");
+			LichessStaticTests::areEqual({ "29935 @0", "45000 @1", "0 @1", "-1 @2" }, events);
+		}
 	};
 
 	// LI-12: a request Lichess never answers (a silently dead connection, a stalled server) ends after

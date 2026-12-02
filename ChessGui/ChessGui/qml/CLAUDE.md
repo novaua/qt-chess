@@ -91,7 +91,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   when chosen); join by link; last the unfinished Lichess games as `OngoingGameCard`s with Continue and
   `OngoingGamesRefresh`. `timecontrols.js`: the clock presets, shared with `TimeControlPicker`; `lichess.js`:
   Lichess's words for a game, shared with the Continue list.
-- `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (in a wide
+- `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (LI-26: while an
+  online game waits for a first move, the side to move's card shows its time left there, `firstMoveCountdown` from
+  `ChessConnector.FirstMoveSeconds`, yellow from 20 s, red from 10 s) (in a wide
   window where that gives a bigger board, the cards go `stacked` in a column left of the board, `area.side`); the
   moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard` over the board (a rated
   online game's "Rating 1531 +8" once the server told it: `ChessConnector.PlayerRatingChange`, LI-20); `EvalBar`

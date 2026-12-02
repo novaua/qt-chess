@@ -33,6 +33,11 @@ TestCase {
     function exportAsked(gameId) {
         return FakeLichess.requests.some(r => r.startsWith("GET /game/export/" + gameId + "?"))
     }
+    // LI-26: a card's first-move countdown, null when the card shows none (a stacked card makes it only then).
+    function countdown(card) {
+        const c = findChild(app.item(card), "firstMoveCountdown")
+        return c && c.visible ? c : null
+    }
     function waitRequest(request, timeout) {
         tryVerify(() => FakeLichess.received(request), timeout ?? 3000,
                   request + " (last: " + FakeLichess.requests[FakeLichess.requests.length - 1] + ")")
@@ -672,6 +677,53 @@ TestCase {
         verify(!analyseItem.visible, "no Analyse in More for a game that isn't kept")
         analyseItem.menu.close()
         tryVerify(() => !analyseItem.menu.visible, 3000)
+        app.leaveToHome()
+    }
+
+    // LI-26: the time left for the first move, from the state's "expiration", on the card of the side to move:
+    // the player's, then (after 1. e4) the opponent's; an abort before it ran out says only "Game aborted".
+    function test_17b_firstMoveCountdown() {
+        FakeLichess.setFirstMoveTime("game0026", 30000)
+        FakeLichess.challenge("game0026", "Slowstart", 1500, "black")   // the player White
+        tryVerify(() => bar().visible && bar().text.indexOf("Slowstart") === 0, 3000, "its challenge on the bar: " + bar().text)
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        tryVerify(() => countdown("playerCard") !== null, 3000, "the countdown on the player's card")
+        const mine = countdown("playerCard")
+        verify(ChessConnector.FirstMoveSeconds >= 28 && ChessConnector.FirstMoveSeconds <= 30, ChessConnector.FirstMoveSeconds)
+        verify(/^\d+ s to play the first move$/.test(mine.text), mine.text)
+        verify(Qt.colorEqual(mine.color, Theme.textSecondary), "not yet urgent")
+        verify(countdown("opponentCard") === null, "not on the opponent's card")
+        app.waitBoardIdle()
+        app.dragPiece("e2", "e4")
+        waitRequest("POST /api/board/game/game0026/move/e2e4")
+        tryVerify(() => countdown("opponentCard") !== null, 3000, "now on the opponent's card")
+        verify(countdown("playerCard") === null, "no longer on the player's")
+        FakeLichess.endGame("game0026", "aborted", "")
+        tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
+        compare(ChessConnector.ResultText, "Game aborted", "aborted with time left: no reason given")
+        compare(ChessConnector.FirstMoveSeconds, -1, "the countdown gone")
+        app.leaveToHome()
+    }
+
+    // LI-26: the countdown runs out (yellow from 20 s, red from 10 s): the server's abort says who didn't move,
+    // on the result card and, once it is closed, in the moves panel.
+    function test_17c_firstMoveNotMade() {
+        FakeLichess.setFirstMoveTime("game0027", 2500)
+        FakeLichess.challenge("game0027", "Patient", 1500, "black")   // the player White, who doesn't move
+        tryVerify(() => bar().visible && bar().text.indexOf("Patient") === 0, 3000, "its challenge on the bar: " + bar().text)
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        tryVerify(() => countdown("playerCard") !== null, 3000, "the countdown on the player's card")
+        verify(Qt.colorEqual(countdown("playerCard").color, Theme.critical), "red under 10 s")
+        tryCompare(ChessConnector, "FirstMoveSeconds", 0, 5000, "run out")
+        FakeLichess.endGame("game0027", "aborted", "")
+        tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
+        const text = "Game aborted: " + me + " didn't move in time"
+        compare(ChessConnector.ResultText, text)
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        compare(app.item("resultCard").resultText, text)
+        verify(countdown("playerCard") === null, "no countdown after the end")
         app.leaveToHome()
     }
 

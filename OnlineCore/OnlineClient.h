@@ -334,6 +334,10 @@ signals:
 	// LI-02: the game's clock, after gameStarted; correspondence: limitMs is the time for a move.
 	void clockStarted(qint64 limitMs, qint64 incrementMs, bool correspondence);
 	void clockUpdated(qint64 whiteMs, qint64 blackMs, bool whiteToMove, bool running); // Lichess's times
+	// LI-26: the side to move has msLeft for the game's first move, else the server aborts the game (a state's
+	// `expiration`); -1: no first move is awaited (both have moved, or the game is over). plies: the game's moves
+	// then (0: White's first move awaited, 1: Black's).
+	void firstMoveExpiration(qint64 msLeft, int plies);
 	void gameEnded(QString status, QString winner);
 	// LI-20: a rated game's rating changes, once the server has computed them (after gameEnded; never for a
 	// casual or aborted game, nor when the server doesn't tell them). The ratings before are gameFull's.
@@ -402,6 +406,7 @@ private:
 	void applyStreamMoves(const QStringList& moves); // a gameState's moves against ours
 	void startClock(const QJsonObject& gameFull);
 	void updateClock(const QJsonObject& state, bool gameOver); // a gameFull's state, or a gameState
+	void updateFirstMoveExpiration(const QJsonObject& state, bool gameOver); // LI-26: the same states
 	void replaceMoveList(const QStringList& moves, bool moveRefused = false);
 
 	void handleRematchOffer(const QString& type, const QJsonObject& challenge);

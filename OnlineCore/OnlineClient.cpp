@@ -1355,6 +1355,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         const bool ended = !status.isEmpty() && status != QLatin1String("started")
                 && status != QLatin1String("created");
         updateClock(state, ended);
+        if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
+            updateFirstMoveExpiration(state, false);
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
             fetchRatingChange(status); // before gameEnded: its receiver stops the stream (the game's id)
@@ -1382,6 +1384,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
 
         const bool ended = status != QLatin1String("started") && !status.isEmpty();
         updateClock(obj, ended);
+        if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
+            updateFirstMoveExpiration(obj, false);
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
             const QString winner = obj.value(QStringLiteral("winner")).toString();
@@ -1430,6 +1434,21 @@ void OnlineClient::updateClock(const QJsonObject& state, bool gameOver)
     emit clockUpdated(state.value(QStringLiteral("wtime")).toInteger(), state.value(QStringLiteral("btime")).toInteger(),
                       plies % 2 == 0, !gameOver && !state.value(QStringLiteral("clockPaused")).toBool()
                                       && (_correspondence || plies >= 2));
+}
+
+// LI-26: while a first move is awaited the state has Lichess's "expiration": {"idleMillis": 65,
+// "millisToMove": 30000}, the time the side to move had and how much of it is gone. The server decides the
+// time (rookrelay may give more than Lichess's 30 s): never a fixed one here.
+void OnlineClient::updateFirstMoveExpiration(const QJsonObject& state, bool gameOver)
+{
+    const QJsonObject expiration = state.value(QStringLiteral("expiration")).toObject();
+    if (gameOver || !expiration.contains(QStringLiteral("millisToMove"))) {
+        emit firstMoveExpiration(-1, int(_lastMovesList.size()));
+        return;
+    }
+    const qint64 left = expiration.value(QStringLiteral("millisToMove")).toInteger()
+                      - expiration.value(QStringLiteral("idleMillis")).toInteger();
+    emit firstMoveExpiration(qMax<qint64>(0, left), int(_lastMovesList.size()));
 }
 
 // The moves of a gameState: new ones are the opponent's, or the echo of ours (_sentMoves). A list

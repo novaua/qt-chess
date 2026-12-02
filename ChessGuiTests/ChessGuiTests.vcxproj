@@ -132,6 +132,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\movelistmodel.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\movegate.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\claimwin.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\firstmovetimer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\layoutgate.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\sceneinput.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameclock.cpp" />
@@ -154,6 +155,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\movelistmodel.h" />
     <QtMoc Include="..\ChessGui\ChessGui\movegate.h" />
     <QtMoc Include="..\ChessGui\ChessGui\claimwin.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\firstmovetimer.h" />
     <QtMoc Include="..\ChessGui\ChessGui\layoutgate.h" />
     <QtMoc Include="..\ChessGui\ChessGui\sceneinput.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameclock.h" />

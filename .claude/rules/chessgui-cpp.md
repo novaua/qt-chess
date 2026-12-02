@@ -65,6 +65,11 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (Lichess refuses it on the player's) behind `OpponentGone`, `ClaimWinSeconds`, `CanClaimVictory`;
   `claimVictory()` posts only then. The opponent can no longer play (rookrelay's `opponentLeft`, LI-18 step 5):
   `opponentLeft(forfeitAt)` (an invalid time: taken back), the window's short message.
+- **The first move's time** (LI-26): `FirstMoveTimer` (`firstmovetimer.h/cpp`) counts down the server's
+  `OnlineClient::firstMoveExpiration(msLeft, plies)` (a state's `expiration`, never a fixed 30 s): `FirstMoveSeconds`,
+  -1 when none is awaited, and only while the board is at that ply (not for the opponent's move the gate still holds,
+  nor for ours not yet echoed). An abort once it has run out (`expired()`) says who: "Game aborted: Friend didn't
+  move in time"; one before it says "Game aborted".
 - **The online game's server** (LI-18 step 5): `GameServer` (the `OnlineServer` of the game on the board, or of
   the kept game replayed while its plugin is loaded; else null), from which QML takes its name and traits;
   `setOnlineHub` (step 5b): every client's signals are connected, heard only from the hub's current one

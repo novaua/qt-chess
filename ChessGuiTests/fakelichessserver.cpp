@@ -109,6 +109,7 @@ void FakeLichessServer::play(const QString& gameId, const QString& uciMove)
 	if (game == _games.end())
 		return;
 	game->moves << uciMove;
+	game->waitingSince = QDateTime::currentMSecsSinceEpoch();
 	game->wdraw = game->bdraw = false; // a move declines an offer
 	game->wtakeback = game->btakeback = false;
 	sendState(*game);
@@ -374,6 +375,7 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 	const bool white = playerColor(*game) == QLatin1String("white");
 	if (what == QLatin1String("move")) {
 		game->moves << arg;
+		game->waitingSince = QDateTime::currentMSecsSinceEpoch();
 		game->wdraw = game->bdraw = false;
 		game->wtakeback = game->btakeback = false;
 	} else if (what == QLatin1String("draw")) {
@@ -553,6 +555,10 @@ QJsonObject FakeLichessServer::gameState(const Game& game) const
 	};
 	if (!game.winner.isEmpty())
 		state.insert("winner", game.winner);
+	const int firstMoveMs = _firstMoveMs.value(game.id);
+	if (firstMoveMs > 0 && game.moves.size() < 2 && game.status == QLatin1String("started"))
+		state.insert("expiration", QJsonObject{
+			{ "idleMillis", QDateTime::currentMSecsSinceEpoch() - game.waitingSince }, { "millisToMove", firstMoveMs } });
 	return state;
 }
 
