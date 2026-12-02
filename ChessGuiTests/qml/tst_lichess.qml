@@ -139,6 +139,41 @@ TestCase {
         compare(ChessConnector.GameResult, "", "the game goes on")
     }
 
+    // LI-25: an offer never changes the board's size. In the smallest window (where the board is as high as
+    // it can be) the full text doesn't fit over the command bar with its buttons: "Takeback?" / "Draw?" there
+    // (the full text on hover and in Recent messages), not an InfoBar above the board.
+    function test_05b_offersKeepTheBoardSize() {
+        const w = app.window.width, h = app.window.height
+        const grid = app.item("chessPiecesGrid")
+        const wide = grid.width
+        app.window.width = app.window.minimumWidth
+        app.window.height = app.window.minimumHeight
+        tryVerify(() => grid.width < wide, 3000, "the board smaller in the smallest window")
+        app.laidOut()
+        const size = grid.width
+        for (const offer of [{ kind: "takeback", short: "Takeback?", full: "FriendlyRival asks to take back a move" },
+                             { kind: "draw", short: "Draw?", full: "FriendlyRival offers a draw" }]) {
+            if (offer.kind === "takeback") FakeLichess.offerTakeback("game0001")
+            else                           FakeLichess.offerDraw("game0001")
+            tryCompare(ChessConnector, "PendingOffer", offer.kind, 3000)
+            tryVerify(() => status().showing && status().shownText === offer.short, 3000,
+                      offer.kind + " over the command bar (shown: \"" + status().shownText + "\")")
+            compare(status().text, offer.full, "the full text kept for hover and screen readers")
+            compare(app.recentMessages()[0], offer.full, "and in Recent messages")
+            app.laidOut()
+            compare(grid.width, size, offer.kind + ": the board keeps its size")
+            app.click("offerDeclineButton")
+            waitRequest("POST /api/board/game/game0001/" + offer.kind + "/no")
+            tryCompare(ChessConnector, "PendingOffer", "", 3000, "the offer gone")
+            compare(grid.width, size)
+        }
+        app.window.width = w
+        app.window.height = h
+        app.laidOut()
+        tryVerify(() => !status().showing, 3000, "nothing over the command bar")
+        compare(ChessConnector.GameResult, "", "the game goes on")
+    }
+
     // A challenge during a running real-time game: shown, but Decline only, and why; Hide puts it away
     // (it stays on Lichess, not declined).
     function test_06_challengeDuringTheGame() {

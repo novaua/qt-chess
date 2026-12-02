@@ -145,7 +145,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   Accept / Decline, the lost connection, the opponent left (Claim victory: `ChessConnector.CanClaimVictory`;
   closable). A short message takes the state's place for its time (an error until closed), but an offer or Claim
   victory is hidden at most 4 s ("Check" not at all) and takes the place back at once when it comes; text without
-  buttons is cut short to fit (all of it on hover); only what doesn't fit falls back to the InfoBar.
+  buttons is cut short to fit (all of it on hover); with buttons its `shortText` takes the place of a text that
+  doesn't fit ("Takeback?", "Draw?", "Rematch?", "Opponent left": LI-25, they fit the smallest window, so an offer
+  never shrinks the board); only what doesn't fit even so falls back to the InfoBar.
 - `MessagesFlyout` — the recent messages: the last 20 of the session, an open offer still answerable; "Recent
   messages" in the game's More menu and Home's account menu, Ctrl+M, a dot for new ones (`NewMessagesDot`,
   `RecentMessagesMenuItem`); cleared when the profile changes.

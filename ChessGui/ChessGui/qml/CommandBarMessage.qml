@@ -12,6 +12,7 @@ Item {
     id: msg
 
     property string text
+    property string shortText: ""      // shown instead when `text` doesn't fit (LI-25: "Takeback?"); text on hover
     property string severity: "info"   // info, success, caution, critical
     property string tooltip: ""        // more about it: on hover, and for screen readers
     property bool   active: false      // the window wants it shown
@@ -27,15 +28,21 @@ Item {
     // Measured from the pill's content, so it is known before it shows; bindings settle before a frame
     // is drawn, so the pill and the window's InfoBar never both show. Without buttons the text may be
     // cut short (all of it on hover and in the recent messages), so a short message fits all but the
-    // narrowest bar and the board never moves for it; with buttons (an offer) it must fit whole.
+    // narrowest bar and the board never moves for it; with buttons (an offer) it must fit whole, else its
+    // shortText (whole too) takes its place. Measured apart from the label, whose text follows the choice.
     readonly property real _chromeWidth: 2 * Theme.s3 + icon.width + Theme.s2
                                          + (_hasActions ? Theme.s3 + actionRow.width : 0)
                                          + (closable ? 2 * Theme.s1 + closeButton.width - Theme.s3 : 0)   // the × in place of the right padding
     readonly property real _labelRoom: room - 2 * Theme.s2 - _chromeWidth
-    readonly property real _labelMin: _hasActions ? label.implicitWidth : Math.min(label.implicitWidth, 120)
-    readonly property bool fits: _labelRoom >= _labelMin
+    TextMetrics { id: fullMetrics; font: label.font; text: msg.text }
+    TextMetrics { id: shortMetrics; font: label.font; text: msg.shortText }
+    readonly property real _fullWidth: Math.ceil(fullMetrics.advanceWidth)
+    readonly property bool _fullFits: _labelRoom >= (_hasActions ? _fullWidth : Math.min(_fullWidth, 120))
+    readonly property bool _useShort: !_fullFits && shortText !== "" && _labelRoom >= Math.ceil(shortMetrics.advanceWidth)
+    readonly property bool fits: _fullFits || _useShort
     readonly property bool showing: active && fits
-    readonly property string _hoverText: tooltip !== "" ? tooltip : label.truncated ? text : ""
+    readonly property string shownText: _useShort ? shortText : text
+    readonly property string _hoverText: tooltip !== "" ? tooltip : (label.truncated || _useShort) ? text : ""
 
     opacity: showing ? 1 : 0
     visible: opacity > 0
@@ -94,7 +101,7 @@ Item {
             x: icon.x + icon.width + Theme.s2
             width: Math.max(0, Math.min(implicitWidth, msg._labelRoom))
             anchors.verticalCenter: parent.verticalCenter
-            text: msg.text
+            text: msg.shownText
             elide: Text.ElideRight
         }
         Row {

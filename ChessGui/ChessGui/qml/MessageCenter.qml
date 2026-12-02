@@ -33,6 +33,10 @@ Item {
              : offer === "rematch"  ? ChessConnector.OpponentName + " offers a rematch" : ""
     }
     readonly property string offerText: offerTextFor(offer)
+    // LI-25: what the command bar shows when offerText and its buttons don't fit there (the window's
+    // narrowest bar takes it), so the offer never needs an InfoBar, which would shrink the board.
+    readonly property string offerShortText: offer === "draw" ? "Draw?" : offer === "takeback" ? "Takeback?"
+                                           : offer === "rematch" ? "Rematch?" : ""
     // The opponent left: the seconds until Lichess allows the claim (<= 0: now), and whether it takes
     // it now (only on the opponent's turn: on the player's, a move first). ChessConnector counts down.
     readonly property int claimSeconds: ChessConnector.ClaimWinSeconds

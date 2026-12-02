@@ -484,6 +484,10 @@ ApplicationWindow {
         text: messageCenter.statusKind === "offer" ? messageCenter.offerText
             : messageCenter.statusKind === "gone" ? messageCenter.goneText
             : "Reconnecting to " + root._gameServerName + "…"
+        // LI-25: a narrow bar takes these (Accept / Decline, Claim victory) rather than an InfoBar, which
+        // would shrink the board.
+        shortText: messageCenter.statusKind === "offer" ? messageCenter.offerShortText
+                 : messageCenter.statusKind === "gone" ? "Opponent left" : ""
         closable: messageCenter.statusKind === "gone"
         onCloseRequested: messageCenter.goneDismissed = true
         tooltip: messageCenter.statusKind === "connection" ? "The connection to " + root._gameServerName + " was lost. Your clock keeps running on " + root._gameServerName + "." : ""

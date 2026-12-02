@@ -1,8 +1,8 @@
 # Active Handover
 
-- **Last completed:** LI-24 (`bugs/revokedTokenNotice_021226`): a sign-in the server refuses (401: token revoked or expired) is now the window's message on any page; `FakeLichess.revokeToken()` for the tests.
+- **Last completed:** LI-25 (`bugs/offerKeepsBoardSize_021226`): an offer that doesn't fit over the command bar shows its short text there ("Takeback?", "Draw?") instead of an InfoBar that shrank the board; `FakeLichess.offerTakeback()`.
 - **Current focus:** None.
-- **Next up:** LI-25 (the board resizes when a takeback question shows). Then LI-26, LI-27; LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`), close. LI-21. When the release comes: BL-42, BL-41's list.
+- **Next up:** LI-26 (the first move's countdown, why a game was aborted). Then LI-27; LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`), close. LI-21. When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - `.tasks/archive/_unmatched-progress.md`: 7 old log entries that match no ticket, for the owner to file or drop.
   - Screenshots in a real window time out while the screen is off: `-Offscreen`. `test-results\baselines` = `develop`'s 141 dark scenes of 2026-12-01 (Debug, offscreen, after LI-18 step 5b).
