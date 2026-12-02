@@ -119,6 +119,7 @@
     <ClCompile Include="MoveListModelTest.cpp" />
     <ClCompile Include="MoveGateTest.cpp" />
     <ClCompile Include="ClaimWinTest.cpp" />
+    <ClCompile Include="FirstMoveTimerTest.cpp" />
     <ClCompile Include="GameClockTest.cpp" />
     <ClCompile Include="AppLogTest.cpp" />
     <ClCompile Include="ChessEnginePlayerTest.cpp" />

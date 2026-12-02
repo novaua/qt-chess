@@ -166,11 +166,19 @@ TestCase {
         compare(Online.current.server.id, "rookrelay")
         verify(UserManager.currentAccount.connected)
         tryCompare(FakeRookrelay, "eventStreamOpen", true, 3000, "its event stream")
+        app.scrollIntoView("quickPairingGrid")
+        const before = app.recentMessages().length
         FakeRookrelay.revokeToken()
+        app.click("quickTile_3+0")   // before the event stream is back: the seek's 401 is the first
         tryVerify(() => UserManager.currentAccount.needsReconnect, 5000, "the 401 heard")
         const text = "Your sign-in to rookrelay (" + Online.current.server.webHost + ") expired: reconnect in your profile"
         tryCompare(app.item("shortMessage"), "text", text, 3000, "said at once")
         compare(app.recentMessages()[0], text, "kept in Recent messages")
+        // Review of #277: said once, not again as the seek's failure ("Quick pairing: rookrelay sign-in expired").
+        verify(FakeRookrelay.received("POST /api/board/seek"), "the seek was asked")
+        wait(700)
+        compare(app.recentMessages().length, before + 1, "one message: " + app.recentMessages().join(" | "))
+        verify(!app.item("onlineErrorBar").visible, "the page's error bar says nothing more: " + app.item("onlineErrorBar").text)
         const card = app.item("accountCard")
         tryVerify(() => card.visible, 3000, "the page says so")
         verify(card.subtitle.indexOf("expired") >= 0, card.subtitle)

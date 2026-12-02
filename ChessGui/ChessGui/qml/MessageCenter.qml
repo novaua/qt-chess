@@ -43,6 +43,9 @@ Item {
     readonly property bool canClaim: ChessConnector.CanClaimVictory
     readonly property string goneText: claimSeconds > 0 ? "Opponent left · claim victory in " + claimSeconds + " s"
                                      : canClaim ? "Opponent left the game" : "Opponent left · your move, then claim victory"
+    // A narrow command bar's (LI-25): the countdown kept, never cut off.
+    readonly property string goneShortText: claimSeconds > 0 ? "Opponent left · " + claimSeconds + " s"
+                                          : canClaim ? "Opponent left" : "Opponent left · your move"
     // Closed with its ×: hidden until the claim becomes possible or the opponent comes back or leaves
     // again (the recent messages keep Claim victory).
     property bool goneDismissed: false
@@ -67,6 +70,14 @@ Item {
     Timer { id: messageTimer; interval: 4000; onTriggered: center.message = null }
     function notify(text, severity, external) {
         severity = severity ?? "info"
+        // LI-24 review: the request whose 401 lost the sign-in says it too ("Resign failed: Lichess sign-in
+        // expired"): one message then, with what to do, instead of two.
+        if (center._signInLost !== null && text.indexOf(center._signInLost.said) >= 0) {
+            text += ": reconnect in your profile"
+            severity = "critical"
+            center._signInLost = null
+            signInTimer.stop()
+        }
         const behindError = center.message !== null && center.message.severity === "critical" && severity !== "critical"
         if (text !== "Check")   // the board, the sound and the move list ("+") tell it already
             center.addRecent(text, severity, external || severity === "critical" || behindError, "message", "")
@@ -75,6 +86,23 @@ Item {
         center.message = { text: text, severity: severity }
         if (severity === "critical" && !center.answerable) messageTimer.stop()
         else                                               messageTimer.restart()
+    }
+    // LI-24: a server refused the token (`said`: the client's own words for it, "Lichess sign-in expired"). Said
+    // in a moment, unless a request's failure says it first (notify() then adds what to do to that).
+    property var _signInLost: null   // { said, text }
+    Timer {
+        id: signInTimer
+        interval: 500   // a request's failure comes once its reply has finished, after the 401 was seen
+        onTriggered: {
+            const lost = center._signInLost
+            center._signInLost = null
+            if (lost !== null)
+                center.notify(lost.text, "critical")
+        }
+    }
+    function signInLost(said, text) {
+        center._signInLost = { said: said, text: text }
+        signInTimer.restart()
     }
     function closeMessage(m) {
         if (m === center.message) { center.message = null; messageTimer.stop() }

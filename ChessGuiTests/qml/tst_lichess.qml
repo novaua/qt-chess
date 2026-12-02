@@ -17,13 +17,22 @@ TestCase {
     AppDriver { id: app; test: test }
 
     readonly property string me: FakeLichess.username
+    property size windowSize   // the window's at the start: a test that changes it (test_05b) gets it back
 
     function initTestCase() {
         app.start()
+        windowSize = Qt.size(app.window.width, app.window.height)
         app.createFirstProfile("Tester")
         TestRun.linkLichess(me)
     }
-    function cleanup() { app.afterTest() }
+    function cleanup() {
+        app.afterTest()   // first: a failure's picture as it was
+        if (app.window.width !== windowSize.width || app.window.height !== windowSize.height) {
+            app.window.width = windowSize.width
+            app.window.height = windowSize.height
+            app.laidOut()
+        }
+    }
     function cleanupTestCase() { app.stop() }
 
     function bar() { return app.item("challengeBar") }
@@ -170,7 +179,8 @@ TestCase {
             app.click("offerDeclineButton")
             waitRequest("POST /api/board/game/game0001/" + offer.kind + "/no")
             tryCompare(ChessConnector, "PendingOffer", "", 3000, "the offer gone")
-            compare(grid.width, size)
+            app.laidOut()
+            compare(grid.width, size, offer.kind + " gone: the board's size the same")
         }
         app.window.width = w
         app.window.height = h
@@ -690,7 +700,8 @@ TestCase {
         app.waitForPage("game", 10000)
         tryVerify(() => countdown("playerCard") !== null, 3000, "the countdown on the player's card")
         const mine = countdown("playerCard")
-        verify(ChessConnector.FirstMoveSeconds >= 28 && ChessConnector.FirstMoveSeconds <= 30, ChessConnector.FirstMoveSeconds)
+        // From 30 s, less what the accept and the page took (a slow Debug run: seconds).
+        verify(ChessConnector.FirstMoveSeconds >= 20 && ChessConnector.FirstMoveSeconds <= 30, ChessConnector.FirstMoveSeconds)
         verify(/^\d+ s to play the first move$/.test(mine.text), mine.text)
         verify(Qt.colorEqual(mine.color, Theme.textSecondary), "not yet urgent")
         verify(countdown("opponentCard") === null, "not on the opponent's card")

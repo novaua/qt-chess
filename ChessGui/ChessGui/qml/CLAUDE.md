@@ -37,7 +37,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `HomePage`, `GamePage`; `route()` picks it from `UserManager` and `ChessConnector.InGame`; before it builds the
   game page it shows "Starting the game…" (`StartNotice.qml`, over the popups) and waits until that is drawn:
   `ChessConnector.waitForStartFrame`). A sign-in a server refused (`UserManager.accountExpired`, LI-24) is the
-  window's message on any page, "Your sign-in to <server> expired: reconnect in your profile", until closed.
+  window's message on any page, "Your sign-in to <server> expired: reconnect in your profile", until closed; once: a
+  request that failed for the same 401 ("Resign failed: Lichess sign-in expired") becomes that message instead, with
+  ": reconnect in your profile" (`MessageCenter.signInLost`), and the Online page's error bar says nothing more.
   `ProfilePage` or `SettingsPage` are pushed over Home or the game, `OnlinePage` and `ContinueGamesPage` over
   Home. The InfoBars: under the command bar; on the game page's player column between its cards
   (`GamePage.barsArea`); the challenge bar over every page (Accept / Open on lichess.org, Decline, Hide; a sound
@@ -148,8 +150,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   closable). A short message takes the state's place for its time (an error until closed), but an offer or Claim
   victory is hidden at most 4 s ("Check" not at all) and takes the place back at once when it comes; text without
   buttons is cut short to fit (all of it on hover); with buttons its `shortText` takes the place of a text that
-  doesn't fit ("Takeback?", "Draw?", "Rematch?", "Opponent left": LI-25, they fit the smallest window, so an offer
-  never shrinks the board); only what doesn't fit even so falls back to the InfoBar.
+  doesn't fit whole ("Takeback?", "Draw?", "Rematch?", "Opponent left · 12 s": LI-25, they fit the smallest window,
+  so an offer never shrinks the board; also without buttons, rather than a text cut short); only what doesn't fit
+  even so falls back to the InfoBar.
 - `MessagesFlyout` — the recent messages: the last 20 of the session, an open offer still answerable; "Recent
   messages" in the game's More menu and Home's account menu, Ctrl+M, a dot for new ones (`NewMessagesDot`,
   `RecentMessagesMenuItem`); cleared when the profile changes.

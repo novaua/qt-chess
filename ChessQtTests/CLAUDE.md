@@ -15,7 +15,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
   test spins its own `QEventLoop` to wait for signals.
 - `TestSupport.h`: `ToString(QString)` for CppUnitTest's messages; include it, don't define another.
 - One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `BoardPiecesTest.cpp`,
-  `MoveListModelTest.cpp`, `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `UserManagerTest.cpp`,
+  `MoveListModelTest.cpp`, `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `FirstMoveTimerTest.cpp` (LI-26), `UserManagerTest.cpp`,
   `GameLibraryTest.cpp` (the games library, BL-19; its signed files, BL-20), `GameSignatureTest.cpp` (BL-20: the
   signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `GameAnalysisTest.cpp`
   (the engine's analysis of a kept game), `UciConnectorTest.cpp` (the UCI protocol), `ChessEnginePlayerTest.cpp`

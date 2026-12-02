@@ -430,13 +430,15 @@ ApplicationWindow {
         function onActiveUserChanged() { root.route(); root._userChanged() }
         function onUsersChanged()      { root.route() }   // the first profile imported, the last one deleted
         // LI-24: the server refused the token (revoked on its site, expired): said at once, on any page, until
-        // closed; Home, the Online page and the profile's account then show the same.
+        // closed; Home, the Online page and the profile's account then show the same. Once: a request that
+        // failed for it ("Quick pairing: Lichess sign-in expired") is that message (MessageCenter.signInLost).
         function onAccountExpired(serverId) {
             const server = Online.client(serverId)?.server
             if (!server)
                 return
             const where = server.traits.serverAddress ? server.name + " (" + server.webHost + ")" : server.name
-            root.notify("Your sign-in to " + where + " expired: reconnect in your profile", "critical")
+            messageCenter.signInLost(server.name + " sign-in expired",   // OnlineClient::signInExpiredMessage()
+                                     "Your sign-in to " + where + " expired: reconnect in your profile")
         }
     }
 
@@ -487,7 +489,7 @@ ApplicationWindow {
         // LI-25: a narrow bar takes these (Accept / Decline, Claim victory) rather than an InfoBar, which
         // would shrink the board.
         shortText: messageCenter.statusKind === "offer" ? messageCenter.offerShortText
-                 : messageCenter.statusKind === "gone" ? "Opponent left" : ""
+                 : messageCenter.statusKind === "gone" ? messageCenter.goneShortText : ""
         closable: messageCenter.statusKind === "gone"
         onCloseRequested: messageCenter.goneDismissed = true
         tooltip: messageCenter.statusKind === "connection" ? "The connection to " + root._gameServerName + " was lost. Your clock keeps running on " + root._gameServerName + "." : ""

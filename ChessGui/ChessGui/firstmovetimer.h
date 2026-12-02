@@ -22,14 +22,15 @@ public:
 
 	int  secondsLeft() const { return _seconds; } // -1: no first move awaited
 	int  ply()         const { return _running ? _ply : -1; } // the plies before the move it waits for
-	// It ran out (give or take the server's own timing): an abort now is the first move not made in time.
+	// It ran out (give or take the network's delay both ways): an abort now is the first move not made in time.
+	// Not seconds before: the opponent may abort the game on purpose then (review of #279).
 	bool expired() const { return _running && _deadline.remainingTime() <= ExpiredSlackMs; }
 
 signals:
 	void secondsLeftChanged();
 
 private:
-	static constexpr qint64 ExpiredSlackMs = 2000;
+	static constexpr qint64 ExpiredSlackMs = 500;
 
 	void update();
 	void setSeconds(int seconds);

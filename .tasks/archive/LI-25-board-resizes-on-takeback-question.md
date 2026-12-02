@@ -42,3 +42,10 @@ question (Accept / Decline) is shown, and again when it goes. The takeback itsel
   Every UI test file passed (16, Release). The offscreen scenes against develop's taken just before: 134 of 141
   identical, the 3 meant to change (`draw-offer`, `opponent-left-claim`, `messages` at 640×560: the short text
   over the command bar, the board at its full size).
+
+### 2026-12-02 — review fixes (branch: bugs/reviewFixesLi24to26_021226)
+
+- The opponent left: the narrow bar's short text keeps the countdown ("Opponent left · 12 s", "· your move"), and a
+  short text that fits whole now also takes the place of a message without buttons that would be cut short.
+- `FakeLichess`: a takeback's yes with no move removes nothing. `tst_lichess` puts the window's size back in
+  `cleanup()` (a failed test_05b left later tests in the smallest window) and waits for the layout before comparing.
