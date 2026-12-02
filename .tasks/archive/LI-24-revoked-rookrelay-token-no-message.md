@@ -51,3 +51,10 @@ nothing.
   `test_4c_revokedTokenSaid`: on the Online page the token is revoked → the message, Recent messages, the
   page's card, no quick pairing, Home's card. `UserManagerTest`: `accountExpired` once per token. Passed:
   `tst_rookrelay` (9/9), every UI test file, `ChessQtTests` UserManager (45/45).
+
+### 2026-12-02 — review fixes (branch: bugs/reviewFixesLi24to26_021226)
+
+- A 401 on a request (a seek, an accept, a game action) was said twice: the window's notice and the request's own
+  "<server> sign-in expired". Now once: the notice waits 500 ms (`MessageCenter.signInLost`), and a request's failure
+  that says it in that time becomes the message, with ": reconnect in your profile"; the Online page's error bar says
+  nothing while the account isn't connected. `tst_rookrelay` test_4c: a seek's 401 first, one message, no error bar.

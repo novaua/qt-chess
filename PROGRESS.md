@@ -1,6 +1,6 @@
 # Active Handover
 
-- **Last completed:** LI-26 (`features/firstMoveCountdown_021226`): the first move's countdown on the side to move's card (the server's `expiration`), "Game aborted: X didn't move in time"; LI-28 filed for the optional nudge.
+- **Last completed:** the code review of LI-24 to LI-26 (`bugs/reviewFixesLi24to26_021226`): a lost sign-in said once, the abort's reason only at the countdown's end, "Opponent left · 12 s", test fixes.
 - **Current focus:** None.
 - **Next up:** LI-27 (Casual or Rated for a friend's challenge). LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`), close. LI-21, LI-28. When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**

@@ -235,7 +235,7 @@ Rectangle {
                 }
                 FirstMove {
                     visible: card.firstMoveSeconds >= 0
-                    Layout.preferredHeight: 18
+                    Layout.preferredHeight: Math.max(18, implicitHeight)   // the urgent (bold) font may be taller
                     Layout.fillWidth: true
                 }
             }

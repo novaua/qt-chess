@@ -68,6 +68,9 @@
     <ClCompile Include="ClaimWinTest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="FirstMoveTimerTest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\ChessGui\ChessGui\gameclock.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

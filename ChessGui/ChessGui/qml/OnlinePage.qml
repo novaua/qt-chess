@@ -144,15 +144,22 @@ Page {
         function onChallengeDeclined(opponentName) { page._busyAction = "" }
         function onChallengeCanceled() { page._busyAction = "" }
         function onGameStarted(gameId, playingAsWhite, opponentName, opponentAvatarUrl) { page._busyAction = "" }
+        // A failure because the sign-in was just lost isn't said here as well: the account card says it, and the
+        // window's message (LI-24 review).
         function onNetworkError(message) {
             page._busyAction = ""
-            errorBar.show(message, "critical")
+            if (UserManager.currentAccount.connected)
+                errorBar.show(message, "critical")
         }
         function onChallengeAcceptFailed(challengeId, message) {
             page._busyAction = ""
-            errorBar.show("Couldn't accept the challenge: " + message, "critical")
+            if (UserManager.currentAccount.connected)
+                errorBar.show("Couldn't accept the challenge: " + message, "critical")
         }
-        function onSeekFailed(message) { errorBar.show("Quick pairing: " + message, "critical") }
+        function onSeekFailed(message) {
+            if (UserManager.currentAccount.connected)
+                errorBar.show("Quick pairing: " + message, "critical")
+        }
         function onSeekSent(message) {   // D6: correspondence
             errorBar.visible = false
             seekSentBar.show(message, "success")

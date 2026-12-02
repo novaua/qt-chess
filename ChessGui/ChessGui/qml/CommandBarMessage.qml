@@ -26,10 +26,11 @@ Item {
     signal closeRequested()
 
     // Measured from the pill's content, so it is known before it shows; bindings settle before a frame
-    // is drawn, so the pill and the window's InfoBar never both show. Without buttons the text may be
-    // cut short (all of it on hover and in the recent messages), so a short message fits all but the
-    // narrowest bar and the board never moves for it; with buttons (an offer) it must fit whole, else its
-    // shortText (whole too) takes its place. Measured apart from the label, whose text follows the choice.
+    // is drawn, so the pill and the window's InfoBar never both show. A text that doesn't fit whole gives
+    // way to its shortText when that fits whole (it keeps what matters: "Opponent left · 12 s", not a cut
+    // "… claim victory in 1…"). Else, without buttons, the text is cut short (all of it on hover and in the
+    // recent messages), so a short message fits all but the narrowest bar and the board never moves for it;
+    // with buttons (an offer) it must fit whole. Measured apart from the label, whose text follows the choice.
     readonly property real _chromeWidth: 2 * Theme.s3 + icon.width + Theme.s2
                                          + (_hasActions ? Theme.s3 + actionRow.width : 0)
                                          + (closable ? 2 * Theme.s1 + closeButton.width - Theme.s3 : 0)   // the × in place of the right padding
@@ -37,9 +38,9 @@ Item {
     TextMetrics { id: fullMetrics; font: label.font; text: msg.text }
     TextMetrics { id: shortMetrics; font: label.font; text: msg.shortText }
     readonly property real _fullWidth: Math.ceil(fullMetrics.advanceWidth)
-    readonly property bool _fullFits: _labelRoom >= (_hasActions ? _fullWidth : Math.min(_fullWidth, 120))
-    readonly property bool _useShort: !_fullFits && shortText !== "" && _labelRoom >= Math.ceil(shortMetrics.advanceWidth)
-    readonly property bool fits: _fullFits || _useShort
+    readonly property bool _fullWhole: _labelRoom >= _fullWidth
+    readonly property bool _useShort: !_fullWhole && shortText !== "" && _labelRoom >= Math.ceil(shortMetrics.advanceWidth)
+    readonly property bool fits: _fullWhole || _useShort || (!_hasActions && _labelRoom >= Math.min(_fullWidth, 120))
     readonly property bool showing: active && fits
     readonly property string shownText: _useShort ? shortText : text
     readonly property string _hoverText: tooltip !== "" ? tooltip : (label.truncated || _useShort) ? text : ""

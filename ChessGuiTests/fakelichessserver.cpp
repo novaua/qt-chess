@@ -401,9 +401,11 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 		const bool asked = white ? game->btakeback : game->wtakeback;
 		if (asked && arg == QLatin1String("yes")) {
 			const auto opponentToMove = [&]() { return (game->moves.size() % 2 == 0) == !white; };
-			do
+			while (!game->moves.isEmpty()) {
 				game->moves.removeLast();
-			while (!game->moves.isEmpty() && !opponentToMove());
+				if (opponentToMove())
+					break;
+			}
 		}
 		if (asked)
 			game->wtakeback = game->btakeback = false;

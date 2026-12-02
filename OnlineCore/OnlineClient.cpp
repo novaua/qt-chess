@@ -1356,7 +1356,7 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
                 && status != QLatin1String("created");
         updateClock(state, ended);
         if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
-            updateFirstMoveExpiration(state, false);
+            updateFirstMoveExpiration(state);
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
             fetchRatingChange(status); // before gameEnded: its receiver stops the stream (the game's id)
@@ -1385,7 +1385,7 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         const bool ended = status != QLatin1String("started") && !status.isEmpty();
         updateClock(obj, ended);
         if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
-            updateFirstMoveExpiration(obj, false);
+            updateFirstMoveExpiration(obj);
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
             const QString winner = obj.value(QStringLiteral("winner")).toString();
@@ -1439,10 +1439,10 @@ void OnlineClient::updateClock(const QJsonObject& state, bool gameOver)
 // LI-26: while a first move is awaited the state has Lichess's "expiration": {"idleMillis": 65,
 // "millisToMove": 30000}, the time the side to move had and how much of it is gone. The server decides the
 // time (rookrelay may give more than Lichess's 30 s): never a fixed one here.
-void OnlineClient::updateFirstMoveExpiration(const QJsonObject& state, bool gameOver)
+void OnlineClient::updateFirstMoveExpiration(const QJsonObject& state)
 {
     const QJsonObject expiration = state.value(QStringLiteral("expiration")).toObject();
-    if (gameOver || !expiration.contains(QStringLiteral("millisToMove"))) {
+    if (!expiration.contains(QStringLiteral("millisToMove"))) {
         emit firstMoveExpiration(-1, int(_lastMovesList.size()));
         return;
     }

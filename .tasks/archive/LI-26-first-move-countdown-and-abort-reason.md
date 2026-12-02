@@ -49,3 +49,10 @@ aborted.
   reason on the result card); `LichessClientTest` `FirstMoveExpiration_FromTheStates`. Scenes `first-move`
   (also `@1400x900`) and `first-move-aborted`. All 16 UI test files passed; the 141 light scenes are identical to
   `develop`'s (real window), the offscreen dark ones too but for LI-25's three (its baselines were taken before it).
+
+### 2026-12-02 — review fixes (branch: bugs/reviewFixesLi24to26_021226)
+
+- The reason "didn't move in time" only when the countdown is within 0.5 s of its end (was 2 s): an opponent's abort
+  just before isn't taken for it. `FirstMoveTimerTest.cpp`.
+- The urgent (bold) countdown's height follows its font in the row card; `updateFirstMoveExpiration` lost its unused
+  parameter; test_17b allows a slow start (20 to 30 s).
