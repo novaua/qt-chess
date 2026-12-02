@@ -36,7 +36,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `ChessGame.qml` — the window: a `StackView` with one page (`WelcomePage` on first run, `ProfilePickerPage`,
   `HomePage`, `GamePage`; `route()` picks it from `UserManager` and `ChessConnector.InGame`; before it builds the
   game page it shows "Starting the game…" (`StartNotice.qml`, over the popups) and waits until that is drawn:
-  `ChessConnector.waitForStartFrame`).
+  `ChessConnector.waitForStartFrame`). A sign-in a server refused (`UserManager.accountExpired`, LI-24) is the
+  window's message on any page, "Your sign-in to <server> expired: reconnect in your profile", until closed.
   `ProfilePage` or `SettingsPage` are pushed over Home or the game, `OnlinePage` and `ContinueGamesPage` over
   Home. The InfoBars: under the command bar; on the game page's player column between its cards
   (`GamePage.barsArea`); the challenge bar over every page (Accept / Open on lichess.org, Decline, Hide; a sound

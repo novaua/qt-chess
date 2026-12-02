@@ -44,7 +44,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   side on: `TestRun.linkLichess(FakeLichess.username)` links the profile; `challenge` (a challenge or ongoing game
   can be another variant, with a start FEN), `play`, `offerDraw`, `endGame`, `dropGameStreams`,
   `addOngoingGame` (`setDaysPerTurn`, `setNoClock`: a game without a clock, LI-23), `sendGameLine` (a line of another server's, e.g. `opponentLeft`), `setPlayer` (a player's title and rating in gameFull), `setRatingChange` (a rated game and
-  its export's `ratingDiff`, LI-20), `pairSeek`, `refuseSeeks`, `refuseGameActions`; it checks
+  its export's `ratingDiff`, LI-20), `pairSeek`, `refuseSeeks`, `refuseGameActions`, `revokeToken` (every `/api/` call 401, LI-24); it checks
   what the app asked (`received("POST /api/…")`, `bodyOf`, `moves(gameId)`). See `tst_lichess.qml`.
   What it doesn't serve (the player's own challenges) a test gives as the client's answer, calling its
   signal (`Online.current.challengeDeclined("Friend")`, `tst_lichess` test 16).

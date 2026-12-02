@@ -429,6 +429,15 @@ ApplicationWindow {
         target: UserManager
         function onActiveUserChanged() { root.route(); root._userChanged() }
         function onUsersChanged()      { root.route() }   // the first profile imported, the last one deleted
+        // LI-24: the server refused the token (revoked on its site, expired): said at once, on any page, until
+        // closed; Home, the Online page and the profile's account then show the same.
+        function onAccountExpired(serverId) {
+            const server = Online.client(serverId)?.server
+            if (!server)
+                return
+            const where = server.traits.serverAddress ? server.name + " (" + server.webHost + ")" : server.name
+            root.notify("Your sign-in to " + where + " expired: reconnect in your profile", "critical")
+        }
     }
 
     // ── Messages over the command bar (BL-13 step 3) ──────────────────────

@@ -218,6 +218,8 @@ signals:
     void accountsChanged();
     void linkingChanged();
     void linkFailed(QString serverId, QString error);
+    // LI-24: the server refused the active profile's token (a 401: revoked or expired), after accountsChanged.
+    void accountExpired(QString serverId);
     void pendingChallengeChanged();
     void backupsChanged();
     void statisticsRestored(); // takeRestoredStatistics() has some

@@ -196,6 +196,18 @@ void FakeLichessServer::refuseGameActions(int status, const QString& message)
 	_actionRefusalMessage = message;
 }
 
+void FakeLichessServer::revokeToken(bool revoked)
+{
+	_tokenRevoked = revoked;
+	if (!revoked)
+		return;
+	for (const auto& socket : _eventStreams)
+		if (socket)
+			socket->abort(); // as a lost connection: the app reconnects, and hears the 401
+	_eventStreams.clear();
+	emit streamsChanged();
+}
+
 QString FakeLichessServer::moves(const QString& gameId) const
 {
 	return _games.value(gameId).moves.join(QLatin1Char(' '));
@@ -230,6 +242,8 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 			{ "user", QJsonObject{ { "id", QStringLiteral("guest%1").arg(_guests, 3, 10, QLatin1Char('0')) },
 			                        { "username", username() }, { "kind", "guest" } } } }));
 	}
+	if (_tokenRevoked && path.startsWith(QLatin1String("/api/"))) // LI-24
+		return FakeLichess::answer(socket, 401, "Unauthorized");
 	if (get && path == QLatin1String("/api/account"))
 		return FakeLichess::json(socket, account());
 	if (get && path == QLatin1String("/api/account/playing"))
