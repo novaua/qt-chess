@@ -2,7 +2,7 @@
 id: LI-26
 title: "Show the time left for the first move, and why a game was aborted"
 type: task
-status: open
+status: done
 priority: medium
 ---
 
@@ -30,3 +30,22 @@ lengthen the time (its task M3-09), so take it from `millisToMove`, never a fixe
 
 **How to see it:** accept a 5+3 link made on the web as White and don't move on the web: 30 s later the game is
 aborted.
+
+## Resolution
+
+### 2026-12-02 — done (branch: features/firstMoveCountdown_021226)
+
+- **Countdown:** `OnlineClient` reads a state's `expiration` (`millisToMove` less `idleMillis`, never a fixed 30 s)
+  from `gameFull` and each `gameState`: `firstMoveExpiration(msLeft, plies)`, -1 once a state has none. ChessGui's
+  `FirstMoveTimer` counts it down; `ChessConnector.FirstMoveSeconds` only while the board is at that ply. The side to
+  move's card shows "28 s to play the first move" in the captured pieces' place (none can be taken before it), for
+  both players, the whole time it runs: yellow from 20 s, red from 10 s.
+- **Abort's reason:** an abort once the countdown has run out says "Game aborted: <side> didn't move in time" (the
+  result card, and once it is closed the moves panel's status); an earlier one "Game aborted". After the end the
+  cards drop the turn's marks and the countdown, the clock stays still: the board no longer looks playable.
+- **Not done here:** the optional nudge (a shake or a ghost move): LI-28.
+- **Tests:** `FakeLichess.setFirstMoveTime()`; `tst_lichess` `test_17b_firstMoveCountdown` (the player's card, then
+  the opponent's after 1. e4; an early abort without a reason) and `test_17c_firstMoveNotMade` (red, run out, the
+  reason on the result card); `LichessClientTest` `FirstMoveExpiration_FromTheStates`. Scenes `first-move`
+  (also `@1400x900`) and `first-move-aborted`. All 16 UI test files passed; the 141 light scenes are identical to
+  `develop`'s (real window), the offscreen dark ones too but for LI-25's three (its baselines were taken before it).

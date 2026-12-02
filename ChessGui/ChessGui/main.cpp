@@ -98,7 +98,7 @@ static void seedScreenshotProfiles(UserManager* um, const OnlineClient* lichess,
 	                  "clock-online", "clock-correspondence", "premove", "premove-capture", "premove-played", "premove-dropped", "reconnecting", "rejoin",
 	                  "challenge", "challenge-accepting", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline",
 	                  "draw-offer", "messages", "opponent-left", "opponent-left-claim", "opponent-left-turn",
-	                  "opponent-left-error", "lichess-result", "lichess-new-opponent", "games", "games-empty", "games-filter", "games-lichess", "analysis" }.contains(scene))
+	                  "opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "games", "games-empty", "games-filter", "games-lichess", "analysis" }.contains(scene))
 		return;
 	um->createUser("Bob", "fox");
 	const QString bob = um->activeUserId();
@@ -421,6 +421,29 @@ static void playLichessResultScene(ChessConnector* connector, OnlineClient* lich
 	}, Qt::SingleShotConnection);
 }
 
+// Scenes "first-move" and "first-move-aborted" (LI-26): a Lichess game that waits for White's (the player's) first
+// move, as the Board API says it ("expiration"): 17 s left, yellow on the player's card (time stands still). Aborted:
+// the time ran out and Lichess aborted the game, the result card says why.
+static void playFirstMoveScene(ChessConnector* connector, OnlineClient* lichess, const QString& scene)
+{
+	lichess->setCurrentGameId(QStringLiteral("first1"));
+	lichess->handleGameStreamLine(scene == "first-move"
+		? R"({"type":"gameFull","id":"first1","clock":{"initial":300000,"increment":3000},
+			"white":{"id":"testerchess","name":"TesterChess","rating":1523},"black":{"id":"friend","name":"Friend","rating":1610},
+			"state":{"moves":"","wtime":300000,"btime":300000,"winc":3000,"binc":3000,"status":"started",
+			"expiration":{"idleMillis":13000,"millisToMove":30000}}})"
+		: R"({"type":"gameFull","id":"first1","clock":{"initial":300000,"increment":3000},
+			"white":{"id":"testerchess","name":"TesterChess","rating":1523},"black":{"id":"friend","name":"Friend","rating":1610},
+			"state":{"moves":"","wtime":300000,"btime":300000,"winc":3000,"binc":3000,"status":"started",
+			"expiration":{"idleMillis":30000,"millisToMove":30000}}})");
+	QObject::connect(connector, &ChessConnector::boardIdle, lichess, [=]() {
+		if (scene == "first-move-aborted")
+			lichess->handleGameStreamLine(R"({"type":"gameState","moves":"","wtime":300000,"btime":300000,
+				"winc":3000,"binc":3000,"status":"aborted"})");
+		emit connector->screenshotSceneReady();
+	}, Qt::SingleShotConnection);
+}
+
 // Scenes "challenge", "challenge-unplayable" and "challenge-ingame" (BL-10): challenges to Tester
 // (TesterChess on Lichess), fed to the event stream's parser (no network).
 static void seedChallenges(OnlineClient* lichess, const QString& scene)
@@ -515,7 +538,7 @@ int main(int argc, char* argv[])
 		"premove", "premove-capture", "premove-played", "premove-dropped", "premove-robot", "reconnecting", "rejoin",
 		"challenge", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline", "captures", "check",
 		"draw-offer", "messages", "home-message", "opponent-left", "opponent-left-claim", "opponent-left-turn",
-		"opponent-left-error", "lichess-result", "lichess-new-opponent", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
+		"opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
 		"chess960", "chess960-select", "chess960-castled", "computer-960", "capture", "capture-ep",
 		"quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days",
 		"pieces", "game-chessnut", "game-obsidian"
@@ -666,6 +689,9 @@ int main(int argc, char* argv[])
 	if (screenshotMode && (scene == "lichess-result" || scene == "lichess-new-opponent"))
 		QObject::connect(connector, &ChessConnector::screenshotSceneSetUp, connector,
 			[=]() { playLichessResultScene(connector, lichessClient, scene); }, Qt::QueuedConnection);
+	if (screenshotMode && scene.startsWith("first-move"))
+		QObject::connect(connector, &ChessConnector::screenshotSceneSetUp, connector,
+			[=]() { playFirstMoveScene(connector, lichessClient, scene); }, Qt::QueuedConnection);
 	if (screenshotMode && scene == "reconnecting")
 		QObject::connect(connector, &ChessConnector::screenshotSceneSetUp, connector,
 			[=]() { playReconnectingScene(connector, lichessClient); }, Qt::QueuedConnection);

@@ -8,6 +8,8 @@ import QtQuick.Layouts
 // In a row above or below the board, or `stacked` in the player column left of it (BL-13): the clock
 // on its own row and the captured pieces wrapping; `clockFirst` puts the clock at the card's top (the
 // top card) instead of its bottom, so both clocks sit at the column's outer edges, as on lichess.org.
+// LI-26: while an online game waits for this side's first move, its time left for it shows in the captured
+// pieces' place (none can be taken before it): yellow from 20 s, red from 10 s.
 Rectangle {
     id: card
 
@@ -26,6 +28,7 @@ Rectangle {
     property bool   clockLow:  false
     property bool   stacked:   false
     property bool   clockFirst: false  // stacked: the clock on top
+    property int    firstMoveSeconds: -1   // LI-26: the seconds left for this side's first move; -1 none
 
     signal avatarClicked()
 
@@ -36,6 +39,7 @@ Rectangle {
 
     Accessible.role: Accessible.Pane
     Accessible.name: (title !== "" ? title + " " : "") + name + (detail !== "" ? ", " + detail : "") + (isActive ? ", to move" : "") + (clockText !== "" ? ", " + clockText : "")
+                     + (firstMoveSeconds >= 0 ? ", " + _firstMoveText : "")
 
     // The side to move: an accent bar on the left edge.
     Rectangle {
@@ -107,6 +111,17 @@ Rectangle {
             ToolTip.text: card.avatarTip
             ToolTip.delay: 300
         }
+    }
+
+    readonly property string _firstMoveText: firstMoveSeconds + " s to play the first move"
+    // In the captured pieces' place: the time left for the first move while it runs, else the pieces.
+    component FirstMove: Label {
+        objectName: "firstMoveCountdown"
+        text: card._firstMoveText
+        font: card.firstMoveSeconds <= 20 ? Theme.bodyStrong : Theme.caption
+        color: card.firstMoveSeconds <= 10 ? Theme.critical
+             : card.firstMoveSeconds <= 20 ? Theme.caution : Theme.textSecondary
+        elide: Text.ElideRight
     }
 
     component NameRow: RowLayout {
@@ -184,6 +199,8 @@ Rectangle {
         pieceSize: 18
         wrapWidth: width
     }
+    Component { id: stackedPieces; StackedPieces {} }
+    Component { id: stackedFirstMove; FirstMove { wrapMode: Text.WordWrap } }
 
     // Only the layout in use is built (its avatar, clock and captured pieces), and in the stacked one
     // only the clock and pieces slots that `clockFirst` uses.
@@ -210,10 +227,16 @@ Rectangle {
                 NameRow { Layout.fillWidth: true }
 
                 CapturedStrip {
+                    visible: card.firstMoveSeconds < 0
                     pieces: card.pieces
                     advantage: card.advantage
                     pieceSize: 18
                     Layout.preferredHeight: 18
+                }
+                FirstMove {
+                    visible: card.firstMoveSeconds >= 0
+                    Layout.preferredHeight: 18
+                    Layout.fillWidth: true
                 }
             }
 
@@ -249,7 +272,7 @@ Rectangle {
                 active: !card.clockFirst
                 visible: active
                 Layout.fillWidth: true
-                sourceComponent: StackedPieces {}
+                sourceComponent: card.firstMoveSeconds >= 0 ? stackedFirstMove : stackedPieces
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -264,7 +287,7 @@ Rectangle {
                 active: card.clockFirst
                 visible: active
                 Layout.fillWidth: true
-                sourceComponent: StackedPieces {}
+                sourceComponent: card.firstMoveSeconds >= 0 ? stackedFirstMove : stackedPieces
             }
             Loader {
                 active: !card.clockFirst && card.clockText !== ""

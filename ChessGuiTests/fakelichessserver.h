@@ -2,6 +2,7 @@
 
 #include "../ChessQtTests/FakeLichess.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QJsonObject>
 #include <QList>
@@ -58,6 +59,10 @@ public:
 	// LI-23: the game has no clock (an Unlimited challenge): its gameFull has none, and Your games lists it with the
 	// speed "correspondence" and no time left, as rookrelay and Lichess do.
 	Q_INVOKABLE void setNoClock(const QString& gameId);
+	// LI-26: the game (or the challenge's game, before it is accepted) aborts unless each side's first move comes
+	// within `ms`: its states say so as Lichess's do ("expiration": idleMillis, millisToMove) until both have
+	// moved. The fake doesn't abort it itself: the test ends it (endGame(id, "aborted", "")).
+	Q_INVOKABLE void setFirstMoveTime(const QString& gameId, int ms) { _firstMoveMs.insert(gameId, ms); }
 	// LI-20: the game (or the challenge's game, before it is accepted) is rated: its gameFull says so, and its
 	// export (GET /game/export/<id>) gives these rating changes once it has ended, after `exportsWithout`
 	// exports without them (Lichess still computing them).
@@ -122,6 +127,7 @@ private:
 		bool noClock = false; // setNoClock (LI-23)
 		int clockMs = 600000, incrementMs = 5000; // gameFull's clock (a seek's game: the seek's, LI-16)
 		bool rated = false;
+		qint64 waitingSince = QDateTime::currentMSecsSinceEpoch(); // the last move, or the start (LI-26)
 		QList<QPointer<QTcpSocket>> streams;
 	};
 
@@ -158,6 +164,7 @@ private:
 		int exportsWithout = 0;
 	};
 	QHash<QString, RatingChange> _ratingChanges; // by game id
+	QHash<QString, int> _firstMoveMs;            // setFirstMoveTime(), by game id
 	QList<QPointer<QTcpSocket>> _eventStreams;
 	qint64 _streamsDownUntil = 0; // ms since epoch: game streams answer 503 until then
 	QPointer<QTcpSocket> _seek;   // the open real-time seek's request

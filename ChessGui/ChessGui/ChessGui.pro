@@ -23,6 +23,7 @@ SOURCES += main.cpp \
     movelistmodel.cpp \
     movegate.cpp \
     claimwin.cpp \
+    firstmovetimer.cpp \
     layoutgate.cpp \
     sceneinput.cpp \
     gameclock.cpp \
@@ -77,6 +78,7 @@ HEADERS += \
     movelistmodel.h \
     movegate.h \
     claimwin.h \
+    firstmovetimer.h \
     layoutgate.h \
     sceneinput.h \
     gameclock.h \

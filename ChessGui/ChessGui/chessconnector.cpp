@@ -78,6 +78,8 @@ ChessConnector::ChessConnector(QObject* parent)
 	connect(_claimWin, &ClaimWin::goneChanged, this, &ChessConnector::opponentGoneChanged);
 	connect(_claimWin, &ClaimWin::secondsLeftChanged, this, &ChessConnector::claimWinSecondsChanged);
 	connect(_claimWin, &ClaimWin::canClaimChanged, this, &ChessConnector::canClaimVictoryChanged);
+	_firstMove = new FirstMoveTimer(this);
+	connect(_firstMove, &FirstMoveTimer::secondsLeftChanged, this, &ChessConnector::firstMoveSecondsChanged);
 	connect(_clock, &GameClock::flagged, this, &ChessConnector::onClockFlagged);
 	_leaveAfterResign.setSingleShot(true);
 	connect(&_leaveAfterResign, &QTimer::timeout, this, &ChessConnector::endGame);
@@ -518,6 +520,7 @@ void ChessConnector::EmitMoveCountUpdates(bool emitHistoryChanged)
 	emit moveCountChanged();
 	emit IsWhiteMoveChanged();
 	updateClaimTurn();
+	emit firstMoveSecondsChanged(); // shown only while the board is at its ply (LI-26)
 	emit lastMoveChanged();
 	if (emitHistoryChanged)
 		emit moveHistoryChanged();
@@ -650,6 +653,7 @@ void ChessConnector::setResult(const QString& result, const QString& text)
 		cancelPremove();
 		setPendingOffer({});
 		setOpponentGone(false);
+		_firstMove->stop();
 	}
 	emit gameResultChanged();
 	if (!result.isEmpty())
@@ -1065,6 +1069,7 @@ bool ChessConnector::startOnlineGame(const QString& gameId, bool playingAsWhite,
 	setPendingOffer({});
 	setOpponentGone(false);
 	setReconnecting(false);
+	_firstMove->stop(); // its state's expiration starts it (LI-26)
 	_onlineRealTime = false; // until its clock says (onOnlineClockStarted)
 	_engineAutoPlay = false;
 	_onlineGameId = gameId;
@@ -1195,7 +1200,9 @@ void ChessConnector::onOnlineGameEnded(const QString& status, const QString& win
 	const bool loserKnown = hasWinner && loserText.contains(status);
 
 	QString text;
-	if (status == QLatin1String("aborted"))
+	if (status == QLatin1String("aborted") && _firstMove->expired()) // LI-26: the side to move's first move
+		text = QStringLiteral("Game aborted: %1 didn't move in time").arg(sideName(_firstMove->ply() % 2 == 0));
+	else if (status == QLatin1String("aborted"))
 		text = QStringLiteral("Game aborted");
 	else if (loserKnown)
 		text = sideName(!whiteWon) + loserText.value(status);
@@ -1694,6 +1701,12 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 	connect(client, &OnlineClient::gameStreamStopped, this, [this, client]() {
 		if (client == _onlineClient) setReconnecting(false);
 	});
+	connect(client, &OnlineClient::firstMoveExpiration, this, [this, client](qint64 msLeft, int plies) {
+		if (client == _onlineClient && isOnlineGame() && !_gameOver) { // LI-26
+			_firstMove->start(msLeft, plies);
+			emit firstMoveSecondsChanged(); // another ply, maybe the same seconds
+		}
+	});
 	connect(client, &OnlineClient::clockUpdated, this,
 		[this, client](qint64 whiteMs, qint64 blackMs, bool whiteToMove, bool running) {
 			if (client == _onlineClient && isOnlineGame()) // the server's times are for its game only, never a local game's clock
@@ -1942,6 +1955,7 @@ void ChessConnector::setScreenshotScene(const QVariantMap& scene)
 	_screenshotScene = scene;
 	_clock->setClock([] { return qint64(0); }); // time stands still: the same scene gives the same picture
 	_claimWin->freeze();
+	_firstMove->freeze();
 }
 
 void ChessConnector::setScreenshotClock(int whiteMs, int blackMs)
@@ -2528,6 +2542,7 @@ void ChessConnector::endGame()
 	setPendingOffer({});
 	setOpponentGone(false);
 	setReconnecting(false);
+	_firstMove->stop();
 	keepGameOnLeave(); // an unfinished local game stays in the library as it is: Continue offers it
 	_clock->stop();
 	if (!_onlineGameId.isEmpty()) {

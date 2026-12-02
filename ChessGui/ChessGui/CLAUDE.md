@@ -7,7 +7,7 @@ that needs `ChessConnector`'s API, Read it or `chessconnector.h`.
 - **Start:** `main.cpp` → `AppServices` (makes the services, wires them, registers the QML singletons in
   module `ChessPlusPlus`); the UI tests' `TestSetup` uses `AppServices` too.
 - **The C++ by area:**
-  - the game: `chessconnector`, `boardpieces`, `movelistmodel`, `movegate`, `gameclock`, `claimwin`;
+  - the game: `chessconnector`, `boardpieces`, `movelistmodel`, `movegate`, `gameclock`, `claimwin`, `firstmovetimer`;
   - the robot: `ChessEnginePlayer`, `EngineLevel.h`, `engineworker`;
   - kept games: `gamelibrary`, `gamesignature`, `gamepgn`, `gameanalysis`, `gameanalyzer`;
   - profiles and app services: `UserManager`, `AvatarProvider`, `AppInfo`, `AppConfig`, `appservices`;

@@ -425,6 +425,7 @@ Page {
                              + "\nClick for level info"
                            : ""
         pieces:    white ? ChessConnector.CapturedByLight : ChessConnector.CapturedByDark
+        firstMoveSeconds: isActive ? ChessConnector.FirstMoveSeconds : -1   // LI-26: the side to move's
         advantage: white ? ChessConnector.MaterialBalance : -ChessConnector.MaterialBalance
         isActive:  !page.gameOver && page.mode !== "replay" && (ChessConnector.IsWhiteMove === 1) === white
         clockText:    white ? ChessConnector.Clock.whiteText : ChessConnector.Clock.blackText
