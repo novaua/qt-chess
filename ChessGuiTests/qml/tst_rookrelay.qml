@@ -74,6 +74,8 @@ TestCase {
         app.scrollIntoView("quickPairingGrid")
         verify(!app.item("quickRated").visible, "no Rated choice for a guest")
         verify(app.item("guestCasual").visible)
+        verify(app.item("challengeCard").visible, "the challenge card")
+        verify(!app.item("challengeRated").visible, "nor in Challenge a friend (LI-27: rookrelay refuses a guest's)")
         compare(app.item("quickTile_1+0").opacity, 1, "Bullet, as any tile")
         compare(app.item("quickTile_3+0").opacity, 1, "Blitz")
     }

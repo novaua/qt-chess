@@ -56,6 +56,10 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `ChessConnector::onLichessGameStarted` starts from it or refuses the game with `gameStartFailed`;
   `challengePlayer(…, variant)`; a Chess960 rematch sends the game's `fen` (the same position); the `chess960`
   rating pool.
+- **Rated challenges (LI-27):** `createOpenChallenge` and `challengePlayer` take `rated`; `rated=true` goes out
+  only with a clock or days and without a `fen` (an Unlimited game, and a Chess960 rematch, are casual). A
+  rematch is rated as its game was (`RematchInfo::rated`). Whether a guest may is the server's (`guestsRated`;
+  QML hides the choice).
 - **Players (LI-07, LI-11):** `gamePlayer(white)`: the game's `OnlinePlayer` from `gameFull` (id, name, title,
   rating, provisional; the AI is "Stockfish level N"; gameFull has no flair), set before `gameStarted`;
   `toJson()` writes it back in that shape, with the flair (a kept Lichess game's players, LI-14);

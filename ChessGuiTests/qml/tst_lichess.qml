@@ -361,6 +361,55 @@ TestCase {
         app.waitForPage("home", 5000)
     }
 
+    // LI-27: the challenge card's Rated or Casual: Casual by default, none for Unlimited (casual); Rated chosen is
+    // remembered and sent with the link and to a named player. (FakeLichess answers both with 404: no dialog.)
+    function test_11b_challengeRated() {
+        const opens = () => FakeLichess.requests.filter(r => r === "POST /api/challenge/open").length
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        app.scrollIntoView("challengeTimeType")
+        compare(app.item("challengeTimeType").checkedIndex, 1, "Real time")
+        verify(app.item("challengeRated").visible, "the choice with a clock")
+        compare(app.item("challengeRated").checkedIndex, 1, "Casual by default")
+        compare(AppSettings.challengeRated, false)
+        app.clickIn("online", "challengeTimeType_0")
+        verify(!app.item("challengeRated").visible, "Unlimited: casual, no choice")
+        app.clickIn("online", "challengeTimeType_1")
+        verify(app.item("challengeRated").visible)
+        app.clickIn("online", "challengeRated_0")
+        compare(AppSettings.challengeRated, true, "Rated remembered")
+
+        let before = opens()
+        app.scrollIntoView("challengeButton")
+        app.click("challengeButton")
+        tryVerify(() => opens() === before + 1, 3000, "the link asked for")
+        verify(FakeLichess.bodyOf("POST /api/challenge/open").indexOf("rated=true") >= 0,
+               FakeLichess.bodyOf("POST /api/challenge/open"))
+        tryVerify(() => app.item("challengeButton").enabled, 3000, "the button free again")
+
+        app.item("challengeOpponent").text = "RatedFriend"
+        app.click("challengeButton")
+        waitRequest("POST /api/challenge/RatedFriend")
+        verify(FakeLichess.bodyOf("POST /api/challenge/RatedFriend").indexOf("rated=true") >= 0,
+               FakeLichess.bodyOf("POST /api/challenge/RatedFriend"))
+        app.item("challengeOpponent").text = ""
+        tryVerify(() => app.item("challengeButton").enabled, 3000, "the button free again")
+
+        app.scrollIntoView("challengeTimeType")
+        app.clickIn("online", "challengeTimeType_0")
+        before = opens()
+        app.scrollIntoView("challengeButton")
+        app.click("challengeButton")
+        tryVerify(() => opens() === before + 1, 3000, "an Unlimited link asked for")
+        verify(FakeLichess.bodyOf("POST /api/challenge/open").indexOf("rated=false") >= 0,
+               FakeLichess.bodyOf("POST /api/challenge/open"))
+        compare(AppSettings.challengeRated, true, "the choice kept for the next game with a clock")
+        AppSettings.challengeRated = false
+        tryVerify(() => app.item("challengeButton").enabled, 3000, "the button free again")
+        keyClick(Qt.Key_Escape)   // Back
+        app.waitForPage("home", 5000)
+    }
+
     // LI-10: a right click on a Lichess game's card, Your games on the Online page: its menu. A Crazyhouse
     // game (not playable here) has Open on lichess.org and Copy link, no Continue; Copy link puts its URL
     // on the clipboard and says "Link copied". The Menu key and Shift+F10 on its button open the menu too.

@@ -128,14 +128,17 @@ public:
 	static QString startFenOf(const QJsonObject& gameFull);
 	// color: our side, "white", "black" or "random". Lichess's open challenge has no colour of its
 	// own: we take our seat when we accept it (waitForGameStart), and the friend gets the other link.
-	// days > 0 (with minutes 0): a correspondence game with that many days per move.
+	// days > 0 (with minutes 0): a correspondence game with that many days per move. rated (LI-27): sent only
+	// with a clock or days (unlimited is casual); a server may refuse it for a guest (rookrelay: 403).
 	Q_INVOKABLE void createOpenChallenge(int minutes, int increment, const QString& color, const QString& variant,
-	                                     int days = 0);
+	                                     int days = 0, bool rated = false);
 	// A challenge to a named player: the only way to play Blitz from a Board API app (LI-02). Sent:
 	// directChallengeSent; refused by Lichess (no such player): networkError. limitSec 0 with days 0:
 	// unlimited. color: "white", "black" or "random". variant: "standard" or "chess960" (Lichess picks the position).
+	// rated: as createOpenChallenge's. A rematch (createRematch) is rated as its game was, but a Chess960
+	// rematch, which sends its position, is casual.
 	Q_INVOKABLE void challengePlayer(const QString& username, int limitSec, int incrementSec, int days, const QString& color,
-	                                 const QString& variant = QStringLiteral("standard"));
+	                                 const QString& variant = QStringLiteral("standard"), bool rated = false);
 	Q_INVOKABLE static bool isUsername(const QString& text); // could be one: 2 to 30 letters, digits, - or _
 	// Lichess drops a challenge with a clock after 20 s unless a request keeps it alive. The others
 	// stay there for two weeks: no need to wait for them.
@@ -386,8 +389,8 @@ private:
 	QString errorMessage(const QByteArray& body, const QNetworkReply* reply) const;
 	void checkAuthExpired(QNetworkReply* reply, bool unauthorized);
 	void postGameAction(const QString& gameId, const QString& action, const QString& failed);
-	void createOpenChallengeSec(int limitSec, int incrementSec, int days,
-	                            const QString& color, const QString& variant, const QString& startFen = {});
+	void createOpenChallengeSec(int limitSec, int incrementSec, int days, const QString& color,
+	                            const QString& variant, bool rated, const QString& startFen = {});
 	void challengeUser(const RematchInfo& game, const QString& color);
 	void handleDirectChallengeLine(const QByteArray& line);
 	void stopDirectChallenge();

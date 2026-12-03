@@ -484,19 +484,28 @@ static void addTimeControl(QUrlQuery& body, int limitSec, int incrementSec, int 
     }
 }
 
-void OnlineClient::createOpenChallenge(int minutes, int increment, const QString& color, const QString& variant,
-                                        int days)
+// LI-27: "rated", true only with a clock or days and without a position of our own (Lichess: a fen is casual only).
+static void addRated(QUrlQuery& body, bool rated, int limitSec, int incrementSec, int days, const QString& startFen)
 {
-    createOpenChallengeSec(minutes * 60, minutes > 0 ? increment : 0, minutes > 0 ? 0 : days, color, variant);
+    const bool timed = limitSec > 0 || incrementSec > 0 || days > 0;
+    body.addQueryItem(QStringLiteral("rated"), rated && timed && startFen.isEmpty() ? QStringLiteral("true")
+                                                                                    : QStringLiteral("false"));
 }
 
-void OnlineClient::createOpenChallengeSec(int limitSec, int incrementSec, int days,
-                                           const QString& color, const QString& variant, const QString& startFen)
+void OnlineClient::createOpenChallenge(int minutes, int increment, const QString& color, const QString& variant,
+                                        int days, bool rated)
+{
+    createOpenChallengeSec(minutes * 60, minutes > 0 ? increment : 0, minutes > 0 ? 0 : days, color, variant, rated);
+}
+
+void OnlineClient::createOpenChallengeSec(int limitSec, int incrementSec, int days, const QString& color,
+                                           const QString& variant, bool rated, const QString& startFen)
 {
     if (limitSec > 0 || incrementSec > 0)
         cancelSeek(); // LI-09: one real-time game at a time; the challenge is the player's newer choice
     QUrlQuery body;
     addTimeControl(body, limitSec, incrementSec, days);
+    addRated(body, rated, limitSec, incrementSec, days, startFen);
     // No "color" here: /api/challenge/open has none (Lichess answers "color":"random" and picks a
     // finalColor). Our side is taken when we accept it below.
     body.addQueryItem(QStringLiteral("variant"), variant);
@@ -1606,7 +1615,7 @@ void OnlineClient::createRematch()
     const QString color = _lastGame.playedAsWhite ? QStringLiteral("black") : QStringLiteral("white");
     if (_lastGame.opponentId.isEmpty())
         createOpenChallengeSec(_lastGame.clockLimitSec, _lastGame.clockIncrementSec, _lastGame.days,
-                               color, _lastGame.variant, _lastGame.startFen);
+                               color, _lastGame.variant, _lastGame.rated, _lastGame.startFen);
     else
         challengeUser(_lastGame, color);
 }
@@ -1621,7 +1630,7 @@ void OnlineClient::seekAgain()
 }
 
 void OnlineClient::challengePlayer(const QString& username, int limitSec, int incrementSec, int days, const QString& color,
-                                    const QString& variant)
+                                    const QString& variant, bool rated)
 {
     if (!isUsername(username)) { // it goes into the URL
         emit networkError(QStringLiteral("That isn't a %1 username").arg(_server->name()));
@@ -1634,6 +1643,7 @@ void OnlineClient::challengePlayer(const QString& username, int limitSec, int in
     game.clockIncrementSec = incrementSec;
     game.days              = days;
     game.variant           = variant;
+    game.rated             = rated;
     challengeUser(game, color);
 }
 
@@ -1652,7 +1662,7 @@ void OnlineClient::challengeUser(const RematchInfo& game, const QString& color)
 
     QUrlQuery body;
     addTimeControl(body, game.clockLimitSec, game.clockIncrementSec, game.days);
-    body.addQueryItem(QStringLiteral("rated"),   QStringLiteral("false"));
+    addRated(body, game.rated, game.clockLimitSec, game.clockIncrementSec, game.days, game.startFen);
     body.addQueryItem(QStringLiteral("color"),   color);
     body.addQueryItem(QStringLiteral("variant"), game.variant);
     if (!game.startFen.isEmpty())
