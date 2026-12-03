@@ -40,6 +40,7 @@ Page {
     signal switchUserRequested()
     signal checkShown()            // the page opened on a position with the king in check (Continue)
     signal lowTimeShown()          // our clock went low; not before the page has opened (a Lichess game rejoined)
+    signal firstMoveNudge()        // LI-28: the player's first move hasn't come for a while (the window: sound, flash)
 
     readonly property string mode: ChessConnector.GameMode
     readonly property bool gameOver: ChessConnector.GameResult !== ""
@@ -181,6 +182,28 @@ Page {
         function onReduceMotionChanged() { page._syncMoveTiming() }
     }
 
+    // ── LI-28: the player's first move of an online game doesn't come (the server aborts the game when its
+    // time runs out, LI-26): after a random 20–40 s of silence, once per game, the player's pieces that can move
+    // wiggle (not with Reduce animations) and the window plays the low-time sound and flashes the taskbar
+    // button. The silence starts again when the board stops showing that position (a review, the board
+    // turning); never for the opponent's first move.
+    readonly property bool _awaitingMyFirstMove: !gameOver && mode !== "replay" && _playerToMove
+                                                 && ChessConnector.FirstMoveSeconds >= 0 && _boardSettled
+    property int firstMoveNudgeMs: _nudgeDelay()   // the UI tests shorten it
+    function _nudgeDelay() { return 20000 + Math.floor(Math.random() * 20001) }
+    property bool _nudged: false
+    Timer {
+        id: firstMoveNudgeTimer
+        interval: page.firstMoveNudgeMs
+        running: page._awaitingMyFirstMove && !page._nudged
+        onTriggered: {
+            page._nudged = true
+            if (!Theme.reduceMotion && !chessBoard.dragging)
+                chessBoard.wiggle(ChessConnector.movableSquares())
+            page.firstMoveNudge()
+        }
+    }
+
     Connections {
         target: ChessConnector
         function onNewGameStarted() {
@@ -191,6 +214,8 @@ Page {
             page._movesWhenOpened = ChessConnector.MoveCount
             page._checkAsked = false
             page._reportShown(false)
+            page._nudged = false   // LI-28: once per game
+            page.firstMoveNudgeMs = page._nudgeDelay()
         }
         function onPlayerPlaysWhiteChanged() { page._facePlayer() }
         function onReviewStateChanged() {

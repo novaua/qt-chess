@@ -787,6 +787,89 @@ TestCase {
         app.leaveToHome()
     }
 
+    // LI-28: the squares whose pieces wiggle now, sorted.
+    function wiggling() {
+        const pieces = app.item("chessPiecesRptr"), squares = []
+        for (let i = 0; i < pieces.count; ++i) {
+            const p = pieces.itemAt(i)
+            if (p && p.wiggling)
+                squares.push(p.square)
+        }
+        return squares.sort((a, b) => a - b)
+    }
+    function squares(names) { return names.map(n => app.square(n)).sort((a, b) => a - b) }
+    // A Lichess game whose first moves wait (no abort meanwhile), accepted; the nudge's delay shortened.
+    function acceptSlowStart(gameId, opponent, color) {
+        FakeLichess.setFirstMoveTime(gameId, 60000)
+        FakeLichess.challenge(gameId, opponent, 1500, color)
+        tryVerify(() => bar().visible && bar().text.indexOf(opponent) === 0, 3000, "its challenge on the bar: " + bar().text)
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        app.page().firstMoveNudgeMs = 400
+        nudge.target = app.page()
+        nudge.clear()
+    }
+    SignalSpy { id: nudge; signalName: "firstMoveNudge" }
+    SignalSpy { id: nudgeSounds; signalName: "played" }
+
+    // LI-28: the player's first move doesn't come: once per game, the player's pieces that can move wiggle, with
+    // the low-time sound; never for the opponent's first move; with Reduce animations only the sound.
+    function test_17d_firstMoveNudge() {
+        const soundWasOn = AppSettings.musicEnabled
+        AppSettings.musicEnabled = true
+        Theme.forceReduceMotion = false
+        nudgeSounds.target = app.item("gameSounds")
+        try {
+            // The player White: the knights and the pawns.
+            acceptSlowStart("game0028", "Dawdler", "black")
+            nudgeSounds.clear()
+            nudge.wait(5000)
+            compare(wiggling(), squares(["b1", "g1", "a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2"]), "White's movable pieces")
+            compare(Array.from(ChessConnector.movableSquares()).sort((a, b) => a - b), wiggling())
+            verify(nudgeSounds.signalArguments.some(a => a[0] === "lowTime"), "the low-time sound")
+            wait(1200)   // three times the delay: once per game
+            compare(nudge.count, 1, "once per game")
+            tryVerify(() => wiggling().length === 0, 2000, "the wiggle over")
+            app.waitBoardIdle()
+            app.dragPiece("e2", "e4")
+            waitRequest("POST /api/board/game/game0028/move/e2e4")
+            tryVerify(() => countdown("opponentCard") !== null, 3000, "the opponent's first move awaited")
+            wait(1200)
+            compare(nudge.count, 1, "not for the opponent's first move")
+            FakeLichess.endGame("game0028", "aborted", "")
+            tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
+            app.leaveToHome()
+
+            // The player Black: after the opponent's 1. e4, Black's knights and pawns.
+            acceptSlowStart("game0029", "Dawdler", "white")
+            wait(1200)
+            compare(nudge.count, 0, "not while the opponent's first move is awaited")
+            FakeLichess.play("game0029", "e2e4")
+            app.waitPiece("e4", "P")
+            nudge.wait(5000)
+            compare(wiggling(), squares(["b8", "g8", "a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7"]), "Black's movable pieces")
+            FakeLichess.endGame("game0029", "aborted", "")
+            tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
+            app.leaveToHome()
+
+            // Reduce animations: the sound, no wiggle.
+            Theme.forceReduceMotion = true
+            acceptSlowStart("game0030", "Dawdler", "black")
+            nudgeSounds.clear()
+            nudge.wait(5000)
+            compare(wiggling(), [], "no wiggle with Reduce animations")
+            verify(nudgeSounds.signalArguments.some(a => a[0] === "lowTime"), "the low-time sound still")
+            FakeLichess.endGame("game0030", "aborted", "")
+            tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
+            app.leaveToHome()
+        } finally {
+            Theme.forceReduceMotion = true
+            AppSettings.musicEnabled = soundWasOn
+            nudgeSounds.target = null
+            nudge.target = null
+        }
+    }
+
     // LI-14 (review of #250-#252): in a correspondence game the gate holds the opponent's move until the board
     // has settled. One held past the game's end still completes the kept game's record once it is played, so
     // the record has every move (its analysis then fits the board).

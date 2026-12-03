@@ -396,6 +396,9 @@ public slots:
 	Q_INVOKABLE void setMoveTiming(int slideMs);
 	// The gate: the page has settled, it shows the live position, and no move waits to be shown.
 	Q_INVOKABLE bool isBoardIdle() const;
+	// The squares of the side to move whose piece has a move the player can play now; empty when the player
+	// can't move (LI-28: the pieces that wiggle when the first move doesn't come).
+	Q_INVOKABLE QList<int> movableSquares() const;
 	// One line on the robot and the gate for the log (a scene that timed out, BL-28): thinking, the
 	// request waited for, whether a move is held and why.
 	QString robotState() const;

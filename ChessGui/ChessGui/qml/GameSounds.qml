@@ -5,7 +5,8 @@ import ChessPlusPlus
 // Every sound the app plays (BL-35): one instance in the window, `sounds`. The sound effects switch
 // (AppSettings.musicEnabled) and the volume apply to them all.
 // - play(name): at once. The window asks for "check" (a resumed game that opens in check: GamePage
-//   holds it until its board is idle) and "lowTime"; SettingsPage's volume preview.
+//   holds it until its board is idle) and "lowTime" (also the first move's nudge, LI-28); SettingsPage's
+//   volume preview.
 // - playWhenSeen(name, then): a sound about the position comes once the board shows it (BL-34, BL-35
 //   step 1b: the move first, then its sound): at ChessConnector's boardIdle (the slide and a beat); at
 //   once if the board is idle or a position is being reviewed. `then` (optional) runs with it, also with

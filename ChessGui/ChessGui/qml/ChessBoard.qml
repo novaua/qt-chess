@@ -33,6 +33,15 @@ Rectangle {
     readonly property int dropSquare: dragging ? squareAt(dragPoint.x, dragPoint.y) : -1
     function endDrag() { dragFrom = -1; dragPiece = "" }
 
+    // LI-28: the pieces on these squares wiggle once (ChessFigures); wiggleRun counts the calls, so the same
+    // squares again wiggle again.
+    property var wiggleSquares: []
+    property int wiggleRun: 0
+    function wiggle(squares) {
+        wiggleSquares = squares
+        wiggleRun++
+    }
+
     Shortcut {
         sequence: "Escape"
         enabled: chessBoard.dragging
