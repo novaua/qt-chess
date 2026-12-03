@@ -212,6 +212,56 @@ namespace ChessQtTests
 			Assert::IsTrue(before == hub.client("alpha")->serverObject(), L"a fixed address stays");
 		}
 
+		// LI-21: every client's challenges and unfinished games together, by the servers' order, each row with its
+		// server's id and name; a new challenge is told with its server; Refresh goes to every client.
+		TEST_METHOD(EveryServersChallengesAndGames)
+		{
+			OnlineHub hub;
+			FakePlugin alpha("alpha"), beta("beta");
+			hub.addPlugin(&beta, metadata("beta", 20));
+			hub.addPlugin(&alpha, metadata("alpha", 10));
+			int gamesChanges = 0, challengesChanges = 0;
+			QStringList received;
+			QObject::connect(&hub, &OnlineHub::ongoingGamesChanged, [&]() { ++gamesChanges; });
+			QObject::connect(&hub, &OnlineHub::incomingChallengesChanged, [&]() { ++challengesChanges; });
+			QObject::connect(&hub, &OnlineHub::challengeReceived, [&](const QString& server, const QString& id) {
+				received.append(server + '/' + id);
+			});
+			Assert::AreEqual(0, (int)hub.ongoingGames().size());
+			Assert::AreEqual(0, (int)hub.incomingChallenges().size());
+
+			hub.client("beta")->setOngoingGames({ QVariantMap{ { "gameId", "b1" } }, QVariantMap{ { "gameId", "b2" } } });
+			hub.client("alpha")->setOngoingGames({ QVariantMap{ { "gameId", "a1" } } });
+			Assert::AreEqual(2, gamesChanges);
+			const QVariantList games = hub.ongoingGames();
+			Assert::AreEqual(3, (int)games.size());
+			QStringList rows;
+			for (const QVariant& game : games)
+				rows.append(game.toMap().value("server").toString() + '/' + game.toMap().value("gameId").toString()
+				            + '/' + game.toMap().value("serverName").toString());
+			Assert::AreEqual(QString("alpha/a1/ALPHA,beta/b1/BETA,beta/b2/BETA"), rows.join(','), L"by the servers' order");
+
+			const QByteArray challenge = R"({"type":"challenge","challenge":{"id":"c1","direction":"in","status":"created",
+				"challenger":{"id":"friend","name":"Friend"},"timeControl":{"type":"unlimited"},"variant":{"key":"standard"},
+				"color":"random","speed":"correspondence"}})";
+			hub.client("beta")->handleEventStreamLine(QByteArray(challenge).replace('\n', ' '));
+			Assert::AreEqual(1, challengesChanges);
+			Assert::AreEqual(QString("beta/c1"), received.join(','), L"told with its server");
+			const QVariantMap row = hub.incomingChallenges().first().toMap();
+			Assert::AreEqual(QString("c1"), row.value("id").toString());
+			Assert::AreEqual(QString("beta"), row.value("server").toString());
+			Assert::AreEqual(QString("Friend"), row.value("challengerName").toString(), L"the client's row as it is");
+			Assert::AreEqual(0, (int)hub.client("alpha")->incomingChallenges().size(), L"the other client has none");
+			Assert::AreEqual(QString("alpha"), hub.current()->server().id(), L"the current server stays");
+
+			hub.client("alpha")->setOngoingGames({});
+			Assert::AreEqual(2, (int)hub.ongoingGames().size());
+			Assert::IsFalse(hub.ongoingGamesLoading());
+			Assert::AreEqual(0, (int)hub.ongoingGamesErrors().size());
+			hub.refreshOngoingGames(); // no token anywhere: nothing asked
+			Assert::IsFalse(hub.ongoingGamesLoading());
+		}
+
 		// A folder without plugins (the app shipped without them): no server, no failure.
 		TEST_METHOD(LoadPlugins_EmptyFolder_None)
 		{

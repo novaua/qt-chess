@@ -42,7 +42,10 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   else the first by the plugin's `order`), `available`, `client(id)`, `providers` (`{ id, name }`). Step 5b:
   `createServer(id, address)` (a sign-in at an address), `setAddress(id, address)` (a server whose traits have
   `serverAddress` plays at the account's: `OnlineClient::setServer`); one seek across the servers (a seek or a
-  game starting on one client, or another current, ends the others' seeks).
+  game starting on one client, or another current, ends the others' seeks). LI-21: every client's
+  `incomingChallenges` and `ongoingGames` together (by the servers' order, each row with its `server` and
+  `serverName`; a client without a token has none), `ongoingGamesLoading`, `ongoingGamesErrors`,
+  `refreshOngoingGames()`, `challengeReceived(serverId, id)`: Home, the challenge bar and the Continue list.
 - `OnlineProviderPlugin` — a server's plugin: `createServer(address)`; `Q_PLUGIN_METADATA(IID
   OnlineProviderPlugin_iid FILE "<server>.json")` with `{ id, name, order, coreVersion }`.
 - `OnlinePlayer`, `RematchInfo` (in `OnlineClient.h`): a game's player as `gameFull` gives them; the last game's

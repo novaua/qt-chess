@@ -2,7 +2,7 @@
 id: LI-21
 title: "Home's challenges and Continue list from every online server"
 type: task
-status: open
+status: done
 priority: medium
 ---
 
@@ -26,3 +26,20 @@ Wanted: `OnlineHub` gathers `incomingChallenges` and `ongoingGames` of every cli
 id; the bar, Home and the Continue list show them all; Accept and Continue go to the row's server
 (`ChessConnector.acceptChallenge(serverId, id)`, `continueOnlineGame(serverId, gameId)`: make that server
 current first, as a game that starts on another client does now in `ChessConnector::connectOnlineClient`).
+
+## Resolution
+
+### 2026-12-03 — done (branch: features/bothServersOnHome_031226)
+- `OnlineHub`: every client's `incomingChallenges` and `ongoingGames` together (by the servers' order, each row with
+  `server` and `serverName`), `ongoingGamesLoading`, `ongoingGamesErrors`, `refreshOngoingGames()`,
+  `challengeReceived(serverId, id)`.
+- `ChessConnector`: `acceptChallenge(id, server)` and `continueOnlineGame(id, server)` make that server current
+  first (`useOnlineServer`), refused while an online game goes on (its signals come from the current client);
+  `continueOnlyGame()` decides on every server's games.
+- QML: the challenge bar (Accept, Decline, Hide, Open on, "on rookrelay" for another server's; Accept hidden for
+  another server's during an online game), its sound and taskbar flash, Home's Continue and Play online cards, the
+  Continue list (cards with their server, Refresh of all) read the hub. The Online page stays its server's.
+- Tests: `OnlineHubTests::EveryServersChallengesAndGames` (ChessQtTests, 12/12 OnlineHub tests pass);
+  `tst_rookrelay` test_4c (both signed in, the Online page on rookrelay: Lichess's challenge in the bar and on
+  Home, sounded; both servers' games in the Continue list; Continue and Accept play on Lichess). All 16 UI test
+  files pass (Release). Offscreen dark scenes: no change beyond LI-25's and LI-27's known ones.

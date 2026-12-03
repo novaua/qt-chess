@@ -292,7 +292,7 @@ Item {
         if (name === "continue-list-starting" || name === "continue-starting")
             ChessConnector.continueOnlineGame("aEPqtBMc")
         if (name === "challenge-accepting")
-            window.challenges.accept("chal0001")
+            window.challenges.accept(Online.incomingChallenges.find(c => c.id === "chal0001"))
         // BL-16: "Starting the game…" as while a game page is built (no game here), over the setup
         // dialog that started it (in the app the dialog is closing then): the notice must be on top.
         if (name === "starting") {

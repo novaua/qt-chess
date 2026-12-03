@@ -7,13 +7,15 @@ import "qrc:/qml"   // AppSettings
 // LI-18 step 5b: rookrelay beside Lichess. rookrelay is FakeRookrelay (FakeLichess in rookrelay mode, on
 // 127.0.0.1): the profile signs in there as a guest at its address, the Online page switches between the
 // two servers, a guest's quick pairing is casual and may be Bullet, and a challenge game is played and kept
-// with rookrelay's link. Nothing goes to the other server.
+// with rookrelay's link. Nothing goes to the other server. LI-21: signed in to both, Home shows both servers'
+// challenges and games (test_4c).
 TestCase {
     id: test
     name: "Rookrelay"
     when: windowShown
 
     AppDriver { id: app; test: test }
+    SignalSpy { id: sounds; signalName: "played" }   // GameSounds' (test_4c)
 
     function initTestCase() {
         app.start()
@@ -160,9 +162,80 @@ TestCase {
         app.leaveToHome()
     }
 
+    // LI-21: signed in to both servers while the Online page is on rookrelay: Home's challenge bar, its Play
+    // online card and the Continue list show Lichess's too (said, and sounded), and Continue and Accept play
+    // there: Lichess becomes the current server.
+    function test_4c_everyServersOnHome() {
+        compare(Online.current.server.id, "rookrelay")
+        TestRun.linkLichess(FakeLichess.username)
+        tryVerify(() => UserManager.accounts.find(a => a.server === "lichess")?.connected ?? false, 3000, "Lichess linked too")
+        tryCompare(FakeLichess, "eventStreamOpen", true, 3000, "Lichess's event stream")
+        compare(Online.current.server.id, "rookrelay", "the Online page's server stays")
+
+        // A challenge on Lichess: the bar says where, Home's card counts it, its sound plays.
+        sounds.target = app.item("gameSounds")
+        sounds.clear()
+        FakeLichess.challenge("lc21game", "Rival", 1600, "black")
+        const bar = app.item("challengeBar")
+        tryVerify(() => bar.visible, 3000, "Lichess's challenge over rookrelay's Home")
+        compare(bar.text, "Rival (1600) challenges you on Lichess · 10+5 · Casual · You play White")
+        verify(app.item("challengeAcceptButton").visible, "Accept")
+        compare(app.item("onlineCard").description, "1 challenge waiting for you on Lichess")
+        tryVerify(() => sounds.signalArguments.some(a => a[0] === "challenge"), 3000, "its sound")
+
+        // An unfinished game on each: Continue lists both, each with its server; Lichess's is continued.
+        FakeLichess.addOngoingGame("lc21cont", "Slowpoke", "black", "e2e4 e7e5",
+                                   "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
+        FakeRookrelay.addOngoingGame("rr21cont", "Friend", "black", "e2e4",
+                                     "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
+        Online.refreshOngoingGames()
+        tryVerify(() => Online.ongoingGames.length === 2, 3000, "both servers' games: "
+                  + Online.ongoingGames.map(g => g.server + "/" + g.gameId).join(","))
+        compare(Online.ongoingGames.map(g => g.server + "/" + g.gameId).join(","), "lichess/lc21cont,rookrelay/rr21cont",
+                "by the servers' order")
+        compare(app.item("continueCard").description, "2 online games · your turn in 1")
+        app.click("continueCard")
+        app.waitForPage("games", 5000)
+        tryVerify(() => app.find("ongoingGame_lc21cont") !== null && app.find("ongoingGame_rr21cont") !== null, 3000, "both cards")
+        verify(app.item("ongoingGame_lc21cont").details.startsWith("Lichess · "), app.item("ongoingGame_lc21cont").details)
+        verify(app.item("ongoingGame_rr21cont").details.startsWith("rookrelay · "), app.item("ongoingGame_rr21cont").details)
+        const cont = findChild(app.item("ongoingGame_lc21cont"), "actionButton")
+        compare(cont.text, "Continue")
+        app.laidOut()
+        mouseClick(cont)
+        tryVerify(() => FakeLichess.received("GET /api/board/game/stream/lc21cont"), 3000, "rejoined on Lichess")
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.GameServer.id, "lichess")
+        compare(Online.current.server.id, "lichess", "Lichess current now")
+        tryCompare(ChessConnector, "MoveCount", 2, 3000, "its two moves")
+        verify(!FakeRookrelay.requests.some(r => r.indexOf("lc21cont") >= 0), "nothing of it went to rookrelay")
+        FakeLichess.endGame("lc21cont", "resign", "black")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        app.leaveToHome()
+
+        // The Online page back on rookrelay: the bar's Accept plays the challenge on Lichess.
+        Online.setCurrent("rookrelay")
+        tryVerify(() => bar.visible && bar.text.indexOf("on Lichess") >= 0, 3000, "the bar: " + bar.text)
+        app.click("challengeAcceptButton")
+        tryVerify(() => FakeLichess.received("POST /api/challenge/lc21game/accept"), 3000, "accepted on Lichess")
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.GameServer.id, "lichess")
+        compare(Online.current.server.id, "lichess")
+        verify(!FakeRookrelay.received("POST /api/challenge/lc21game/accept"), "not on rookrelay")
+        FakeLichess.endGame("lc21game", "resign", "black")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        app.leaveToHome()
+
+        // As it was for the next tests: rookrelay current, Lichess not linked.
+        Online.setCurrent("rookrelay")
+        UserManager.unlinkAccount("lichess")
+        tryVerify(() => !(UserManager.accounts.find(a => a.server === "lichess")?.linked ?? false), 3000, "Lichess unlinked")
+        tryVerify(() => Online.ongoingGames.every(g => g.server === "rookrelay"), 3000, "Lichess's games gone with its token")
+    }
+
     // LI-24: the token is revoked on rookrelay's site while the Online page is open: the 401 is said at once
     // (the window's message, kept in Recent messages), and the page shows the sign-in expired, as Home does.
-    function test_4c_revokedTokenSaid() {
+    function test_4d_revokedTokenSaid() {
         app.click("onlineCard")
         app.waitForPage("online", 5000)
         compare(Online.current.server.id, "rookrelay")

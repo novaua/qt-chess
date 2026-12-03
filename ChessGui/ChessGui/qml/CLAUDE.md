@@ -10,7 +10,10 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - Online play is `Online.current` (LI-18: the `OnlineClient` of the server chosen on the Online page,
   `AppSettings.onlineServer`, else of the first server plugin), **null without a plugin**: what is always there (the window, Home, the command bars, the game page, the Continue list) reads it
   with `?.` and `??`, and hides online play by `Online.available` (Home's `onlineCard`, Welcome's sign-in
-  buttons, the profile's `onlineAccounts`); the Online page and its parts are reached only with it.
+  buttons, the profile's `onlineAccounts`); the Online page and its parts are reached only with it. What is
+  every server's (LI-21) reads the hub: `Online.incomingChallenges` (the challenge bar, Home's Play online card)
+  and `Online.ongoingGames` (Home's Continue, the Continue list), each row with its `server`, whose Accept,
+  Decline and Continue go to that server; the Online page keeps its server's (`Online.current`).
 - What a server allows is its traits (`Online.current.server.traits`, the game's `ChessConnector.GameServer`;
   LI-18 step 5), its words its `name` and `webHost` ("Lichess", "lichess.org"): never a server's id or a fixed
   "Lichess" in a page (the speeds of `QuickPairingGrid`, `SeekDialog`, `TimeControlPicker`; `VariantPicker`'s
@@ -59,8 +62,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `LichessChallenges.qml` — the Lichess challenges' state, one instance in the window (`lichessChallenges`,
   `window.challenges` for `ScreenshotScene`): the player's challenge waiting for the opponent (`pendingId`,
   `opponentName`, `rematch`; `resumePending()`, `clearPending()`; a rematch is withdrawn by `ChessConnector.endGame()`; it asks the window to
-  open or close `ChallengeDialog`) and the ones to the player (`challengesShown`, `challenge`, `text()`,
-  `accept()`, `hide()`). The challenge bar and the dialog stay in the window; a new one's sound is GameSounds',
+  open or close `ChallengeDialog`) and the ones to the player, of every server (`challengesShown`, `challenge`,
+  `text()`: "on rookrelay" for one not of the current server, `canAccept(c)`: another server's only once the
+  online game on the board is over, `accept(c)`, `decline(c)`, `hide(c)`). The challenge bar and the dialog stay in the window; a new one's sound is GameSounds',
   the taskbar flash the window's.
 - `ProfileFiles.qml` — a profile's export, import (`ImportConflictDialog` when it is here already) and delete
   (`deleteProfileConfirm`), with their dialogs; one instance in the window (`profileFiles`), which forwards the
@@ -75,7 +79,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `HomePage.qml` — account menu; Continue: the only unfinished game directly, two or more:
   `ContinueGamesPage` (`ChessGame.continueGames()`); action cards, among them **Games** (Ctrl+O): `GamesPage`.
 - `ContinueGamesPage.qml` — every unfinished game: the kept local games first as `GameCard`s
-  (`GameLibrary.unfinishedGames`), then the Lichess ones as `OngoingGameCard`s.
+  (`GameLibrary.unfinishedGames`), then every server's (`Online.ongoingGames`) as `OngoingGameCard`s, and
+  `OngoingGamesRefresh { allServers: true }`.
 - `GamesPage.qml` — the games library, objectName `library`: every kept game as a `GameCard`, Open (a replay) or
   Continue, Export PGN, Delete; the filters All · vs Robot · Two players · Lichess (the server's name when the profile
   uses only one: its kept games', its accounts', else the current; else "Online": `kind === "online"`) · Unfinished. A kept online game (LI-14) is only opened: its card's
@@ -158,7 +163,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   messages" in the game's More menu and Home's account menu, Ctrl+M, a dot for new ones (`NewMessagesDot`,
   `RecentMessagesMenuItem`); cleared when the profile changes.
 - `GameCard` — a game: a `BoardPreview`, who, whose turn or the result, Continue / Open, an optional Delete.
-  `OngoingGameCard`: one of `Online.current.ongoingGames`; a right click opens its menu: Continue (a game playable
+  `OngoingGameCard`: one of `Online.current.ongoingGames`, or of `Online.ongoingGames` (its `server`: its host,
+  and Continue there); a right click opens its menu: Continue (a game playable
   here), Open on <its host>, Copy link (`AppInfo.copyToClipboard`, "Link copied"); `serverLabel`: "Lichess · ".
 - `TimeControlPicker` (the clock tiles of the setup dialogs and the challenge card), `VariantPicker` (the setup
   dialogs' Variant row, Standard / Chess960, `AppSettings.chess960`; none in Play from here; `online`: the Online

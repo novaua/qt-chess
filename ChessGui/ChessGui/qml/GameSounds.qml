@@ -106,10 +106,10 @@ Item {
         }
     }
 
-    // BL-10: a new challenge to the player (one resent after a reconnect isn't new). The window flashes
-    // the taskbar button.
+    // BL-10: a new challenge to the player, on any server (LI-21; one resent after a reconnect isn't new). The
+    // window flashes the taskbar button.
     Connections {
-        target: Online.current
-        function onChallengeReceived(challengeId) { sounds.play("challenge") }
+        target: Online
+        function onChallengeReceived(serverId, challengeId) { sounds.play("challenge") }
     }
 }

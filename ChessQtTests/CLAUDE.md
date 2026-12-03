@@ -20,7 +20,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
   signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `GameAnalysisTest.cpp`
   (the engine's analysis of a kept game), `UciConnectorTest.cpp` (the UCI protocol), `ChessEnginePlayerTest.cpp`
   (also `EngineWorker`), `OnlineHubTest.cpp` (LI-18: the plugins taken or skipped, their order, the current one, an
-  address), `RookrelayTest.cpp` (LI-18 step 5b: rookrelay's server, its sign-in against `FakeLichess`, a guest's
+  address; LI-21: every server's challenges and games), `RookrelayTest.cpp` (LI-18 step 5b: rookrelay's server, its sign-in against `FakeLichess`, a guest's
   account), and the Lichess ones below.
 - **Lichess without Lichess:** `LichessClientTest.cpp`'s `LichessReconnectTests`, `LichessStreamTest.cpp`,
   `LichessChallengeTest.cpp` and `LichessSeekTest.cpp` (LI-09's quick pairing seek, `FakeSeekLichess`) play

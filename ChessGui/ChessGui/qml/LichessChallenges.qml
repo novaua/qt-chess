@@ -48,21 +48,31 @@ Item {
         Online.current?.resumeOpenChallenge(center.pendingId, center.pendingUrl)
     }
     // ── BL-10: challenges to the player ──
-    // The bar shows the oldest one not hidden. The finished game's rematch offer has its own bar.
-    property var  _hidden: ({})   // id → true: "Hide" until the next challenge arrives
+    // The bar shows the oldest one not hidden, of any server (LI-21: Online.incomingChallenges, each row with
+    // its `server`). The finished game's rematch offer has its own bar.
+    property var  _hidden: ({})   // "<server>/<id>" → true: "Hide" until the next challenge arrives
     // Lichess's answer to an Accept is awaited (the bar's or the Online page's: one state, BL-16)
     readonly property bool accepting: ChessConnector.AcceptingChallengeId !== ""
-    readonly property var challengesShown: (Online.current?.incomingChallenges ?? []).filter(c =>
-        !_hidden[c.id] && c.id !== Online.current.rematchOfferId)
+    readonly property var challengesShown: Online.incomingChallenges.filter(c =>
+        !_hidden[c.server + "/" + c.id] && c.id !== (Online.client(c.server)?.rematchOfferId ?? ""))
     readonly property var challenge: challengesShown.length > 0 ? challengesShown[0] : null
+    readonly property string _currentServer: Online.current?.server.id ?? ""
+
+    // Accept is offered: a challenge the app can play, not during a running real-time game, and one of
+    // another server only once the online game on the board is over (its server stays current until then).
+    function canAccept(c) {
+        return c.canPlayHere && ChessConnector.CanAcceptChallenge
+            && (c.server === center._currentServer || !ChessConnector.IsOnlineGame || ChessConnector.GameResult !== "")
+    }
 
     function text(c) {
         let text = c.challengerText + (c.rematchOf !== "" ? " offers a rematch" : " challenges you")
+                 + (c.server !== center._currentServer ? " on " + c.serverName : "")
                  + " · " + c.timeControlText + (c.variant !== "standard" ? " · " + c.variantName : "")
                  + " · " + (c.rated ? "Rated" : "Casual") + " · " + c.sideText
         if (!c.canPlayHere)
             text += " · Can't be played in this app"
-        else if (!ChessConnector.CanAcceptChallenge)
+        else if (!center.canAccept(c))
             text += ". Finish your game first: it waits on " + (Online.current?.server.name ?? "") + "."
         if (center.challengesShown.length > 1)
             text += " (+" + (center.challengesShown.length - 1) + " more)"
@@ -70,13 +80,17 @@ Item {
     }
 
     // A local game on the board is kept for Continue (BL-19), a Lichess game goes on at Lichess.
-    function accept(id) {
-        ChessConnector.acceptChallenge(id)
+    // c: a row of Online.incomingChallenges (its server becomes current).
+    function accept(c) {
+        ChessConnector.acceptChallenge(c.id, c.server)
+    }
+    function decline(c) {
+        Online.client(c.server)?.declineChallenge(c.id)
     }
 
-    function hide(id) {
+    function hide(c) {
         const hidden = Object.assign({}, center._hidden)
-        hidden[id] = true
+        hidden[c.server + "/" + c.id] = true
         center._hidden = hidden
     }
 

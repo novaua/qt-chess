@@ -610,29 +610,30 @@ ApplicationWindow {
                 // During a running real-time Lichess game: Decline only (the text says why).
                 BusyButton {
                     objectName: "challengeAcceptButton"
-                    visible: lichessChallenges.challenge !== null && lichessChallenges.challenge.canPlayHere && ChessConnector.CanAcceptChallenge
+                    visible: lichessChallenges.challenge !== null && lichessChallenges.canAccept(lichessChallenges.challenge)
                     idleText: "Accept"
                     busy: lichessChallenges.challenge !== null && ChessConnector.AcceptingChallengeId === lichessChallenges.challenge.id
+                          && lichessChallenges.challenge.server === (Online.current?.server.id ?? "")
                     busyText: "Accepting…"
                     highlighted: true
                     enabled: !lichessChallenges.accepting
-                    onClicked: lichessChallenges.accept(lichessChallenges.challenge.id)
+                    onClicked: lichessChallenges.accept(lichessChallenges.challenge)
                 }
                 Button {
                     visible: lichessChallenges.challenge !== null && !lichessChallenges.challenge.canPlayHere
-                    text: "Open on " + (Online.current?.server.webHost ?? "")
+                    text: "Open on " + (Online.client(lichessChallenges.challenge?.server ?? "")?.server.webHost ?? "")
                     onClicked: Qt.openUrlExternally(lichessChallenges.challenge.url)
                 }
                 Button {
                     objectName: "challengeDeclineButton"
                     text: "Decline"
-                    onClicked: Online.current?.declineChallenge(lichessChallenges.challenge.id)
+                    onClicked: lichessChallenges.decline(lichessChallenges.challenge)
                 }
                 Button {
                     objectName: "challengeHideButton"
                     text: "Hide"
                     flat: true
-                    onClicked: lichessChallenges.hide(lichessChallenges.challenge.id)
+                    onClicked: lichessChallenges.hide(lichessChallenges.challenge)
                 }
             }
 
@@ -750,19 +751,22 @@ ApplicationWindow {
         }
     }
 
-    // Lichess, the window's part: the taskbar flash and the seek's dialog and messages. The challenges'
-    // own: LichessChallenges.
+    // BL-10: a new challenge to the player, on any server (LI-21); one resent after a reconnect isn't new. Its
+    // sound: GameSounds.
+    Connections {
+        target: Online
+        function onChallengeReceived(serverId, challengeId) {
+            if (!root.active)
+                root.alert(0)   // the taskbar button flashes until the window is activated
+        }
+    }
+
+    // Lichess, the window's part: the seek's dialog and messages. The challenges' own: LichessChallenges.
     Connections {
         target: Online.current   // null without a plugin: nothing to hear
 
         function onGameStarted(gameId, playingAsWhite, opponentName, opponentAvatarUrl) {
             seekDialog.closeAtOnce()   // BL-16: not a fade under "Starting the game…"
-        }
-
-        // BL-10: a new challenge to the player; one resent after a reconnect isn't new. Its sound: GameSounds.
-        function onChallengeReceived(challengeId) {
-            if (!root.active)
-                root.alert(0)   // the taskbar button flashes until the window is activated
         }
 
         // LI-09: a seek waiting beyond the Online page ended without a game (Lichess refused or ended

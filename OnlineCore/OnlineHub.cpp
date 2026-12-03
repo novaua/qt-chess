@@ -101,11 +101,23 @@ bool OnlineHub::addPlugin(const OnlineProviderPlugin* plugin, const QJsonObject&
 			endOtherSeeks(client);
 	});
 	connect(client, &OnlineClient::gameStarted, this, [this, client]() { endOtherSeeks(client); });
+	// LI-21: every server's challenges and games together (a server's name is in its rows).
+	connect(client, &OnlineClient::incomingChallengesChanged, this, &OnlineHub::incomingChallengesChanged);
+	connect(client, &OnlineClient::ongoingGamesChanged, this, &OnlineHub::ongoingGamesChanged);
+	connect(client, &OnlineClient::serverChanged, this, [this]() {
+		emit incomingChallengesChanged();
+		emit ongoingGamesChanged();
+	});
+	connect(client, &OnlineClient::challengeReceived, this, [this, client](const QString& challengeId) {
+		emit challengeReceived(client->server().id(), challengeId);
+	});
 	const auto at = std::find_if(_clients.begin(), _clients.end(), [&](const Entry& e) {
 		return e.order > entry.order || (e.order == entry.order && e.id > entry.id);
 	});
 	_clients.insert(at, entry);
 	emit providersChanged();
+	emit incomingChallengesChanged();
+	emit ongoingGamesChanged();
 	if (current() != before)
 		emit currentChanged();
 	return true;
@@ -186,4 +198,52 @@ QVariantList OnlineHub::providers() const
 	for (const Entry& e : _clients)
 		list.append(QVariantMap{ { QStringLiteral("id"), e.id }, { QStringLiteral("name"), e.name } });
 	return list;
+}
+
+QVariantList OnlineHub::gathered(QVariantList (OnlineClient::*rows)() const) const
+{
+	QVariantList list;
+	for (const Entry& e : _clients) {
+		const QString name = e.client->server().name();
+		for (const QVariant& row : (e.client->*rows)()) {
+			QVariantMap map = row.toMap();
+			map.insert(QStringLiteral("server"), e.id);
+			map.insert(QStringLiteral("serverName"), name);
+			list.append(map);
+		}
+	}
+	return list;
+}
+
+QVariantList OnlineHub::incomingChallenges() const
+{
+	return gathered(&OnlineClient::incomingChallenges);
+}
+
+QVariantList OnlineHub::ongoingGames() const
+{
+	return gathered(&OnlineClient::ongoingGames);
+}
+
+bool OnlineHub::ongoingGamesLoading() const
+{
+	return std::any_of(_clients.begin(), _clients.end(), [](const Entry& e) { return e.client->ongoingGamesLoading(); });
+}
+
+QVariantList OnlineHub::ongoingGamesErrors() const
+{
+	QVariantList list;
+	for (const Entry& e : _clients)
+		if (!e.client->ongoingGamesError().isEmpty())
+			list.append(QVariantMap{ { QStringLiteral("server"), e.id },
+				{ QStringLiteral("serverName"), e.client->server().name() },
+				{ QStringLiteral("error"), e.client->ongoingGamesError() } });
+	return list;
+}
+
+void OnlineHub::refreshOngoingGames()
+{
+	for (const Entry& e : _clients)
+		if (!e.client->ongoingGamesLoading())
+			e.client->refreshOngoingGames();
 }
