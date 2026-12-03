@@ -854,27 +854,34 @@ QString ChessConnector::gameTitle() const
 bool ChessConnector::continueOnlyGame()
 {
 	const QList<GameRecord> local = _library ? _library->unfinished() : QList<GameRecord>{};
-	const bool linked = onlineAccountConnected();
-	// Before the Lichess games have ever come, the list shows the local games at once and the Lichess
+	// Before a server's games have ever come, the list shows the local games at once and the online
 	// ones when they come. Once they have, a refresh in flight (and there are several in the first
-	// seconds after a start) doesn't make the last list wrong: decide on it (BL-24).
-	if (linked && !_onlineClient->ongoingGamesLoaded()) {
-		qDebug() << "ChessConnector: Continue opens the list | local:" << local.size() << "| Lichess games not loaded yet";
-		return false;
+	// seconds after a start) doesn't make the last list wrong: decide on it (BL-24). LI-21: every server's; one
+	// whose list failed (unreachable) counts as none, so it doesn't keep Continue from the only game.
+	const QList<OnlineClient*> clients = _onlineHub ? _onlineHub->clients() : QList<OnlineClient*>{};
+	for (const OnlineClient* client : clients) {
+		if (_userManager && _userManager->accountConnected(client->server().id()) && !client->ongoingGamesLoaded()
+		    && client->ongoingGamesError().isEmpty()) {
+			qDebug() << "ChessConnector: Continue opens the list | local:" << local.size() << "|" << client->server().id()
+			         << "games not loaded yet";
+			return false;
+		}
 	}
-	const QVariantList online = linked ? _onlineClient->ongoingGames() : QVariantList{};
+	const QVariantList online = _onlineHub ? _onlineHub->ongoingGames() : QVariantList{};
 	if (local.size() == 1 && online.isEmpty())
 		return continueGame(local.first().id);
-	if (local.isEmpty() && online.size() == 1 && online.first().toMap().value(QStringLiteral("canPlayHere")).toBool())
-		return continueOnlineGame(online.first().toMap().value(QStringLiteral("gameId")).toString());
-	qDebug() << "ChessConnector: Continue opens the list | local:" << local.size() << "| Lichess:" << online.size()
-	         << (linked && _onlineClient->ongoingGamesLoading() ? "(refreshing)" : "");
+	if (local.isEmpty() && online.size() == 1 && online.first().toMap().value(QStringLiteral("canPlayHere")).toBool()) {
+		const QVariantMap game = online.first().toMap();
+		return continueOnlineGame(game.value(QStringLiteral("gameId")).toString(), game.value(QStringLiteral("server")).toString());
+	}
+	qDebug() << "ChessConnector: Continue opens the list | local:" << local.size() << "| online:" << online.size()
+	         << (_onlineHub && _onlineHub->ongoingGamesLoading() ? "(refreshing)" : "");
 	return false;
 }
 
-bool ChessConnector::continueOnlineGame(const QString& gameId)
+bool ChessConnector::continueOnlineGame(const QString& gameId, const QString& serverId)
 {
-	if (gameId.isEmpty() || !onlineAccountConnected())
+	if (gameId.isEmpty() || !useOnlineServer(serverId) || !onlineAccountConnected())
 		return false;
 	_onlineStartUserId = _userManager->activeUserId();
 	_startTiming.begin(QStringLiteral("continue on Lichess"));
@@ -899,6 +906,23 @@ void ChessConnector::checkOnlineStart()
 bool ChessConnector::onlineAccountConnected() const
 {
 	return _onlineClient && _userManager && _userManager->accountConnected(_onlineClient->server().id());
+}
+
+bool ChessConnector::useOnlineServer(const QString& serverId)
+{
+	if (serverId.isEmpty() || (_onlineClient && _onlineClient->server().id() == serverId))
+		return true;
+	if (!_onlineHub || !_onlineHub->client(serverId) || !_userManager || !_userManager->accountConnected(serverId))
+		return false;
+	// An online game on the board, even finished (its rematch, its server's page), or a start under way here
+	// stays with the current client: never two starts, nor a game whose client isn't current (review of #282).
+	if (isOnlineGame() || startingOnlineGame() || !acceptingChallengeId().isEmpty()) {
+		qWarning() << "ChessConnector:" << serverId << "not made current: a game or a start on"
+		           << (_onlineClient ? _onlineClient->server().id() : QString());
+		return false;
+	}
+	_onlineHub->setCurrent(serverId); // onOnlineCurrentChanged: _onlineClient, the account (UserManager) follow
+	return _onlineClient == _onlineHub->client(serverId);
 }
 
 void ChessConnector::flagKing(bool white)
@@ -1753,9 +1777,9 @@ void ChessConnector::beginGame(bool online)
 	emit canRematchChanged();
 }
 
-bool ChessConnector::acceptChallenge(const QString& challengeId)
+bool ChessConnector::acceptChallenge(const QString& challengeId, const QString& serverId)
 {
-	if (!_onlineClient || !canAcceptChallenge())
+	if (!canAcceptChallenge() || !useOnlineServer(serverId) || !_onlineClient)
 		return false;
 	_startTiming.begin(QStringLiteral("accept a Lichess challenge"));
 	_onlineStartUserId = _userManager ? _userManager->activeUserId() : QString();

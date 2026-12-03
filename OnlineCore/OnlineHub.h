@@ -20,6 +20,15 @@ class ONLINECORE_EXPORT OnlineHub : public QObject
 	Q_PROPERTY(bool available READ available NOTIFY currentChanged)
 	// The loaded servers, in order: { id, name } each.
 	Q_PROPERTY(QVariantList providers READ providers NOTIFY providersChanged)
+	// LI-21: every client's challenges to the player and unfinished games together, by the servers' order, each
+	// row as its client gives it (OnlineClient's incomingChallenges, ongoingGames) with its `server` id and
+	// `serverName`: Home, the challenge bar and the Continue list show every server's. A client without a token
+	// has none.
+	Q_PROPERTY(QVariantList incomingChallenges READ incomingChallenges NOTIFY incomingChallengesChanged)
+	Q_PROPERTY(QVariantList ongoingGames READ ongoingGames NOTIFY ongoingGamesChanged)
+	Q_PROPERTY(bool ongoingGamesLoading READ ongoingGamesLoading NOTIFY ongoingGamesChanged) // any client's
+	// The servers whose last refresh failed: { server, serverName, error } each.
+	Q_PROPERTY(QVariantList ongoingGamesErrors READ ongoingGamesErrors NOTIFY ongoingGamesChanged)
 
 public:
 	// What a plugin's "coreVersion" must be: raised when OnlineServer or OnlineProviderPlugin change.
@@ -46,6 +55,13 @@ public:
 	QList<OnlineClient*> clients() const;
 	QVariantList providers() const;
 
+	QVariantList incomingChallenges() const;
+	QVariantList ongoingGames() const;
+	bool ongoingGamesLoading() const;
+	QVariantList ongoingGamesErrors() const;
+	// Each client's list again, but one already loading (no-op without a token).
+	Q_INVOKABLE void refreshOngoingGames();
+
 	// LI-18 step 5b: that server at `address` (OnlineServer::normalAddress, "" its plugin's default), made by its
 	// plugin; null when it isn't loaded or the address isn't one. A sign-in checks a token where it will be used.
 	std::shared_ptr<OnlineServer> createServer(const QString& serverId, const QString& address) const;
@@ -56,6 +72,10 @@ public:
 signals:
 	void currentChanged();
 	void providersChanged();
+	void incomingChallengesChanged();
+	void ongoingGamesChanged();
+	// A new challenge to the player on that server (OnlineClient::challengeReceived): the sound, the taskbar flash.
+	void challengeReceived(const QString& serverId, const QString& challengeId);
 
 private:
 	struct Entry
@@ -71,6 +91,8 @@ private:
 	const Entry* entry(const QString& serverId) const;
 	// One seek at a time across the servers: a client that starts one, or a game, ends the others' seeks.
 	void endOtherSeeks(const OnlineClient* client);
+	// The rows of every client, each with its server's id and name.
+	QVariantList gathered(QVariantList (OnlineClient::*rows)() const) const;
 
 	QList<Entry> _clients; // by order, then id
 	QString      _currentId; // setCurrent: the chosen server

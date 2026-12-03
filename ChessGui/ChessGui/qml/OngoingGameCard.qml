@@ -3,15 +3,16 @@ import QtQuick.Controls
 import ChessPlusPlus
 import "lichess.js" as Lichess
 
-// An unfinished online game (a row of Online.current.ongoingGames) as a GameCard: Continue rejoins it
-// (ChessConnector.continueOnlineGame), or its server's page (lichess.org) opens a game the Board API can't
-// play here. On the Online page and in the Continue list (BL-17). A right click on it opens a menu (LI-10):
-// Continue, Open on <its host>, Copy link.
+// An unfinished online game (a row of Online.current.ongoingGames, or of Online.ongoingGames with its
+// `server`, LI-21) as a GameCard: Continue rejoins it on its server (ChessConnector.continueOnlineGame), or
+// its server's page (lichess.org) opens a game the Board API can't play here. On the Online page and in the
+// Continue list (BL-17). A right click on it opens a menu (LI-10): Continue, Open on <its host>, Copy link.
 GameCard {
     id: card
 
     property var game
-    readonly property var server: Online.current?.server ?? null
+    readonly property string serverId: game?.server ?? ""   // "": the current server's row
+    readonly property var server: (serverId !== "" ? Online.client(serverId)?.server : Online.current?.server) ?? null
     readonly property string url: server ? server.gameUrl(game?.gameId ?? "", "") : ""
     property bool serverLabel: false   // "Lichess · " before the details, beside other kinds of games
 
@@ -26,14 +27,14 @@ GameCard {
     actionIcon: playable ? "play" : "link"
     actionTip: playable ? "" : "This kind of game can't be played in Chess++ yet"
     busy: ChessConnector.StartingOnlineGame
-    starting: ChessConnector.StartingGameId === game.gameId
+    starting: ChessConnector.StartingGameId === game.gameId && (serverId === "" || serverId === (Online.current?.server.id ?? ""))
     objectName: "ongoingGame_" + (game?.gameId ?? "")
     hasMenu: true
     onMenuRequested: openMenu()
 
     onActivated: {
         if (playable)
-            ChessConnector.continueOnlineGame(game.gameId)
+            ChessConnector.continueOnlineGame(game.gameId, card.serverId)
         else
             Qt.openUrlExternally(card.url)
     }

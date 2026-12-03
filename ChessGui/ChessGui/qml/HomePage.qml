@@ -25,16 +25,22 @@ Page {
     readonly property var _levels: ChessConnector.Levels
 
     // BL-17: every unfinished game, the kept local ones (BL-19: vs the robot and two players) and the
-    // online ones (LI-04). Continue opens the only one directly, else the list of them all.
-    readonly property var _onlineGames: UserManager.currentAccount.connected ? (Online.current?.ongoingGames ?? []) : []
-    readonly property int _challengeCount: Online.current?.incomingChallenges.length ?? 0
+    // online ones (LI-04) of every server the profile is signed in to (LI-21: a server without its token has
+    // none). Continue opens the only one directly, else the list of them all.
+    readonly property var _onlineGames: Online.ongoingGames
+    readonly property var _challenges: Online.incomingChallenges   // every server's (LI-21)
     readonly property string _serverName: Online.current?.server.name ?? ""   // "Lichess"
+    // The online games' server when they are all of one ("Lichess"), else "online".
+    readonly property string _gamesServerName: {
+        const names = [...new Set(_onlineGames.map(g => g.serverName))]
+        return names.length === 1 ? names[0] : "online"
+    }
     readonly property var _localGames: GameLibrary.unfinishedGames
     readonly property int _myTurnCount: _onlineGames.filter(g => g.isMyTurn).length
     readonly property int _pendingCount: _localGames.length + _onlineGames.length
     readonly property string _continueText: {
         const n = _onlineGames.length
-        const games = n + " " + _serverName + (n === 1 ? " game" : " games")
+        const games = n + " " + _gamesServerName + (n === 1 ? " game" : " games")
         const turn = _myTurnCount === 0 ? "waiting for " + (n === 1 ? "your opponent" : "your opponents")
                    : n === 1 ? "your turn" : "your turn in " + _myTurnCount
         if (_localGames.length > 0)
@@ -44,10 +50,7 @@ Page {
 
     // A fresh list each time Home shows (back from a game, Settings, the profile): an opponent may
     // have moved or ended a game meanwhile.
-    StackView.onActivated: {
-        if (UserManager.currentAccount.connected && Online.current && !Online.current.ongoingGamesLoading)
-            Online.current.refreshOngoingGames()
-    }
+    StackView.onActivated: Online.refreshOngoingGames()   // every signed-in server's
 
     // Transparent: the window's photo shows through (ChessGame.qml, BL-11).
     background: Item {}
@@ -166,7 +169,7 @@ Page {
                 busy: _rejoining
                 text: page._pendingCount > 1 ? "Continue a game"
                     : page._localGames.length > 0 ? "Continue game" : "Continue online game"
-                description: _rejoining ? "Connecting to " + page._serverName + "…" : page._continueText
+                description: _rejoining ? "Connecting to " + page._gamesServerName + "…" : page._continueText
                 icon.source: Theme.icon("play")
                 Layout.fillWidth: true
                 Layout.bottomMargin: Theme.s2
@@ -201,14 +204,23 @@ Page {
                     objectName: "onlineCard"
                     visible: Online.available   // LI-18: no online server's plugin, no online play
                     text: "Play online"
-                    // BL-10: the challenges waiting for an answer are on the Online page.
-                    description: UserManager.currentAccount.connected
-                                 ? (page._challengeCount === 1 ? "1 challenge waiting for you"
-                                    : page._challengeCount > 1 ? page._challengeCount + " challenges waiting for you"
-                                    : "Challenge a friend on " + page._serverName)
+                    // BL-10: the challenges waiting for an answer are on the Online page; LI-21: every
+                    // server's, with its name when one isn't the Online page's.
+                    readonly property string _challengesText: {
+                        const n = page._challenges.length
+                        if (n === 0)
+                            return ""
+                        const current = Online.current?.server.id ?? ""
+                        const others = [...new Set(page._challenges.filter(c => c.server !== current).map(c => c.serverName))]
+                        const servers = page._challenges.some(c => c.server === current) ? [page._serverName].concat(others) : others
+                        return (n === 1 ? "1 challenge waiting for you" : n + " challenges waiting for you")
+                             + (others.length > 0 ? " on " + servers.join(" and ") : "")
+                    }
+                    description: _challengesText !== "" ? _challengesText
+                               : UserManager.currentAccount.connected ? "Challenge a friend on " + page._serverName
                                : UserManager.currentAccount.needsReconnect ? page._serverName + " sign-in expired: reconnect in your profile"
                                : "Link your " + page._serverName + " account in your profile first"
-                    dimmed: !UserManager.currentAccount.connected
+                    dimmed: !UserManager.currentAccount.connected && _challengesText === ""
                     icon.source: Theme.icon("globe")
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                     onClicked: page.onlineGameRequested()

@@ -5,8 +5,8 @@ import ChessPlusPlus
 import "games.js" as Games
 
 // Every unfinished game (BL-17), from Home's Continue when there are two or more: the local games
-// first (the games library, BL-19: vs the robot and two players, newest first), then the Lichess
-// games, most urgent first (as on the Online page). Pushed over Home; Back pops it. A game that
+// first (the games library, BL-19: vs the robot and two players, newest first), then the online
+// games of every server (LI-21), by server, most urgent first (as on the Online page). Pushed over Home; Back pops it. A game that
 // starts replaces it by the game page (ChessGame.qml route()); a rejoin that fails says so over the
 // command bar (gameStartFailed).
 Page {
@@ -16,7 +16,7 @@ Page {
     signal backRequested()
 
     readonly property var _local: GameLibrary.unfinishedGames
-    readonly property var _games: UserManager.currentAccount.connected ? (Online.current?.ongoingGames ?? []) : []
+    readonly property var _games: Online.ongoingGames   // a server without the profile's token has none
     readonly property int _count: _local.length + _games.length
     // "Your turn" as the cards say it: a game vs the robot on the player's move (a two-player game is
     // both players' at this computer), a Lichess game on theirs.
@@ -62,7 +62,7 @@ Page {
 
             Label {
                 text: page._count === 0
-                      ? (Online.current?.ongoingGamesLoading ? "Loading…" : "No unfinished games.")
+                      ? (Online.ongoingGamesLoading ? "Loading…" : "No unfinished games.")
                       : page._count + (page._count === 1 ? " unfinished game" : " unfinished games")
                         + (page._myTurnCount === 0 ? "" : page._count === 1 ? " · your turn" : " · your turn in " + page._myTurnCount)
                 color: Theme.textSecondary
@@ -111,10 +111,11 @@ Page {
                 }
             }
 
-            // The Lichess games come from lichess.org: refresh them, or say why they're missing.
+            // The online games come from their servers: refresh them, or say why they're missing.
             OngoingGamesRefresh {
                 id: refreshRow
-                visible: UserManager.currentAccount.connected
+                visible: UserManager.accounts.some(a => a.connected)
+                allServers: true
                 showError: true
                 Layout.fillWidth: true
             }

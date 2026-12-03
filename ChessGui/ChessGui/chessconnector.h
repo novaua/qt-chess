@@ -366,12 +366,13 @@ public slots:
 	Q_INVOKABLE bool startLocalGameFrom(const QString& gameId, int ply, bool playerPlaysWhite, const QString& opponentUserId,
 	                                    int limitSec = 0, int incSec = 0);
 	// BL-17: Home's Continue. The only unfinished game starts: the one kept local game, or the one
-	// Lichess game (when it can be played here). False with none, two or more, or while the Lichess
-	// list is loading: the Continue list shows them then.
+	// online game of any server (LI-21; when it can be played here). False with none, two or more, or while
+	// a server's list hasn't come yet: the Continue list shows them then.
 	Q_INVOKABLE bool continueOnlyGame();
-	// Rejoin an unfinished Lichess game (the Continue list, the Online page): StartingOnlineGame, then
-	// the game page, or gameStartFailed. False without a linked account.
-	Q_INVOKABLE bool continueOnlineGame(const QString& gameId);
+	// Rejoin an unfinished online game (the Continue list, the Online page): StartingOnlineGame, then
+	// the game page, or gameStartFailed. serverId: its server ("" the current), made current first (LI-21).
+	// False without a linked account there, or for another server while an online game is on the board.
+	Q_INVOKABLE bool continueOnlineGame(const QString& gameId, const QString& serverId = QString());
 	Q_INVOKABLE void cancelOnlineStart(); // drop a rejoin under way (Back from its page)
 	// BL-19 step 6: the engine analyses a kept game ("": the game on the board, once kept) in the
 	// background; a running analysis stops first. analysisFinished when it is on the record, else
@@ -444,8 +445,9 @@ public slots:
 	// started the new one (then a robot game is autosaved, a correspondence game goes on at Lichess),
 	// so a refused Accept (OnlineClient::challengeAcceptFailed) loses nothing. The game starts
 	// through OnlineClient::gameStarted, as for a link. False (nothing sent) while
-	// CanAcceptChallenge is false.
-	Q_INVOKABLE bool acceptChallenge(const QString& challengeId);
+	// CanAcceptChallenge is false. serverId: the challenge's server ("" the current), made current first
+	// (LI-21); not while an online game is on the board (its server stays current until it is left).
+	Q_INVOKABLE bool acceptChallenge(const QString& challengeId, const QString& serverId = QString());
 
 private slots:
 	void onEngineMoveFound(int request, const QString& move);
@@ -641,6 +643,10 @@ private:
 	void checkOnlineStart();    // the profile or its online account changed: a rejoin of the other's is dropped
 	// The active profile has a working account on the online client's server (LI-18 step 4).
 	bool onlineAccountConnected() const;
+	// LI-21: the server of a challenge or game the player chose ("" the current) becomes current: false when it
+	// isn't loaded or not signed in, or is another while an online game is on the board (finished too) or a start
+	// is under way (their signals come from the current one). Not saved: AppSettings.onlineServer is the Online page's.
+	bool useOnlineServer(const QString& serverId);
 };
 
 #endif // CHESSCONNECTOR_H
