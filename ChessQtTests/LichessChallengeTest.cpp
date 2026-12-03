@@ -622,6 +622,128 @@ namespace LichessTests
 			const QUrlQuery body = bodyOf(lichess, "POST /api/challenge/friend");
 			Assert::AreEqual(QString("standard"), body.queryItemValue("variant"));
 			Assert::IsFalse(body.hasQueryItem("fen"));
+			Assert::AreEqual(QString("false"), body.queryItemValue("rated"), L"a casual game's rematch");
+		}
+	};
+
+	// LI-27: Casual or Rated in the challenges sent: rated only with a clock or days, never with a position.
+	TEST_CLASS(LichessRatedChallengeTests)
+	{
+		static constexpr const char* Start960 = "bbqnnrkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNNRKR w KQkq - 0 1";
+
+		static QString ratedOf(const FakeLichess& lichess, const QString& request)
+		{
+			waitUntil([&] { return lichess.requests.contains(request); });
+			return QUrlQuery(lichess.bodies.value(int(lichess.requests.indexOf(request)))).queryItemValue("rated");
+		}
+
+		static void setUp(LichessClient& client, FakeLichess& lichess)
+		{
+			lichess.onRequest = [](QTcpSocket* socket, const QString&, const QString&) { FakeLichess::startStream(socket); };
+			client.setUsername("me");
+			client.setBaseUrl(lichess.url());
+			client.setToken("token");
+		}
+
+		// A finished rated game against `opponent` ("{}": anonymous, a link's).
+		static void playedRatedGame(LichessClient& client, const QByteArray& variantAndFen, const char* opponent)
+		{
+			client.handleGameStreamLine(QByteArray(R"({"type":"gameFull","id":"g1","rated":true,)") + variantAndFen
+				+ R"(,"clock":{"initial":600000,"increment":5000},"white":{"id":"me","name":"Me"},"black":)" + opponent
+				+ R"(,"state":{"moves":"","status":"resign","winner":"white"}})");
+		}
+
+	public:
+		TEST_METHOD(OpenChallenge_CasualByDefault)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+
+			client.createOpenChallenge(10, 5, "random", "standard");
+
+			Assert::AreEqual(QString("false"), ratedOf(lichess, "POST /api/challenge/open"));
+		}
+
+		TEST_METHOD(OpenChallenge_RatedWithAClock)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+
+			client.createOpenChallenge(10, 5, "random", "standard", 0, true);
+
+			Assert::AreEqual(QString("true"), ratedOf(lichess, "POST /api/challenge/open"));
+		}
+
+		TEST_METHOD(OpenChallenge_RatedCorrespondence)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+
+			client.createOpenChallenge(0, 0, "white", "chess960", 3, true);
+
+			Assert::AreEqual(QString("true"), ratedOf(lichess, "POST /api/challenge/open"));
+		}
+
+		TEST_METHOD(OpenChallenge_Unlimited_Casual)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+
+			client.createOpenChallenge(0, 0, "random", "standard", 0, true);
+
+			Assert::AreEqual(QString("false"), ratedOf(lichess, "POST /api/challenge/open"), L"no clock: casual");
+		}
+
+		TEST_METHOD(ChallengePlayer_Rated)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+
+			client.challengePlayer("friend", 300, 3, 0, "black", "standard", true);
+
+			Assert::AreEqual(QString("true"), ratedOf(lichess, "POST /api/challenge/friend"));
+		}
+
+		TEST_METHOD(Rematch_RatedGame_Rated)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+			playedRatedGame(client, R"("variant":{"key":"standard"},"initialFen":"startpos")", R"({"id":"friend","name":"Friend"})");
+
+			client.createRematch();
+
+			Assert::AreEqual(QString("true"), ratedOf(lichess, "POST /api/challenge/friend"));
+		}
+
+		TEST_METHOD(Rematch_RatedLinkGame_Rated)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+			playedRatedGame(client, R"("variant":{"key":"standard"},"initialFen":"startpos")", "{}");
+
+			client.createRematch();
+
+			Assert::AreEqual(QString("true"), ratedOf(lichess, "POST /api/challenge/open"));
+		}
+
+		TEST_METHOD(Rematch_RatedChess960_CasualWithItsPosition)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+			playedRatedGame(client, QByteArray(R"("variant":{"key":"chess960"},"initialFen":")") + Start960 + "\"",
+			                R"({"id":"friend","name":"Friend"})");
+
+			client.createRematch();
+
+			Assert::AreEqual(QString("false"), ratedOf(lichess, "POST /api/challenge/friend"), L"a fen is casual only");
 		}
 	};
 }

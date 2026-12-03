@@ -33,6 +33,7 @@ Settings {
     property bool chess960:           false // the last new game's variant: Chess960 (LI-01A), else standard
     property bool onlineChess960:     false // the Online page's last challenge: Chess960 (LI-01A stage 2), apart from the local games'
     property bool quickRated:         true  // the Online page's quick pairing: rated seeks, as lichess.org's default (LI-09)
+    property bool challengeRated:     false // its challenge card: rated, with a clock or days (LI-27); casual by default, as lichess.org's
     property string onlineServer:     ""    // the Online page's server (Online.setCurrent; LI-18 step 5b); "": the first
     property bool quickChess960:      false // its variant, apart from the challenge card's: two pickers on one page
     property bool seekCorrespondence: false // its Custom seek (SeekDialog): the last one sent, real time or correspondence

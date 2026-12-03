@@ -45,6 +45,9 @@ Page {
     // A guest plays casual only where the server says so (rookrelay, LI-18 step 5b): no Rated choice then.
     readonly property bool _ratedAllowed: UserManager.currentAccount.kind !== "guest" || _traits.guestsRated
     readonly property bool _quickRated: AppSettings.quickRated && _ratedAllowed
+    // LI-27: the challenge card's Rated choice, with a clock or days only: an Unlimited game is casual.
+    readonly property bool _challengeRatedShown: _ratedAllowed && tcType.checkedIndex !== 0
+    readonly property bool _challengeRated: _challengeRatedShown && AppSettings.challengeRated
     readonly property var _challenges: Online.current.incomingChallenges
 
     // BL-10: one line under the challenger's name.
@@ -130,10 +133,11 @@ Page {
         // Standard or Chess960 (LI-01A stage 2): Lichess picks the 960 position.
         const v = variant.chess960 ? "chess960" : "standard"
         variant.remember()
+        const rated = _challengeRated
         if (_opponent !== "")
-            _start(() => Online.current.challengePlayer(_opponent, limitSec, incSec, days, color, v))
+            _start(() => Online.current.challengePlayer(_opponent, limitSec, incSec, days, color, v, rated))
         else
-            _start(() => Online.current.createOpenChallenge(limitSec / 60, incSec, color, v, days))
+            _start(() => Online.current.createOpenChallenge(limitSec / 60, incSec, color, v, days, rated))
     }
 
     Connections {
@@ -481,6 +485,16 @@ Page {
                     allowed: page._traits.chess960
                     Layout.fillWidth: true
                     Component.onCompleted: choose(AppSettings.onlineChess960)
+                }
+                // LI-27: Rated or Casual (Quick pairing's order), casual by default as lichess.org's form; none
+                // for a guest who plays casual only (the note is Quick pairing's, above) nor for Unlimited.
+                ChoiceRow {
+                    id: challengeRated
+                    objectName: "challengeRated"
+                    visible: page._challengeRatedShown
+                    checkedIndex: AppSettings.challengeRated ? 0 : 1
+                    options: [{ label: "Rated" }, { label: "Casual" }]
+                    onCheckedIndexChanged: AppSettings.challengeRated = checkedIndex === 0
                 }
                 Label {
                     objectName: "challengeRating"

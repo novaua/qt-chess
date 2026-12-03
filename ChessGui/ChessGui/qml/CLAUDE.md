@@ -90,7 +90,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   Casual, `AppSettings.quickRated`, `quickChess960`); the seek goes on when the page is left, shown in every
   command bar (`SeekIndicator`). A new challenge (a link, or to a named Lichess player, the only way to play
   Blitz; its Variant row, `AppSettings.onlineChess960`, apart from the local dialogs', and the Chess960 rating
-  when chosen); join by link; last the unfinished Lichess games as `OngoingGameCard`s with Continue and
+  when chosen; LI-27: Rated / Casual, `challengeRated`, `AppSettings.challengeRated` (casual by default), only
+  with a clock or days and where `_ratedAllowed`); join by link; last the unfinished Lichess games as `OngoingGameCard`s with Continue and
   `OngoingGamesRefresh`. `timecontrols.js`: the clock presets, shared with `TimeControlPicker`; `lichess.js`:
   Lichess's words for a game, shared with the Continue list.
 - `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (LI-26: while an
