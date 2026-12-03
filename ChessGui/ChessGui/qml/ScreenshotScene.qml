@@ -291,8 +291,13 @@ Item {
         // rejoined game's Continue (or Home's card) and the challenge bar's Accept say so.
         if (name === "continue-list-starting" || name === "continue-starting")
             ChessConnector.continueOnlineGame("aEPqtBMc")
-        if (name === "challenge-accepting")
-            window.challenges.accept(Online.incomingChallenges.find(c => c.id === "chal0001"))
+        if (name === "challenge-accepting") {
+            const row = Online.incomingChallenges.find(c => c.id === "chal0001")
+            if (row)
+                window.challenges.accept(row)
+            else
+                console.warn("ScreenshotScene: challenge chal0001 isn't listed")
+        }
         // BL-16: "Starting the game…" as while a game page is built (no game here), over the setup
         // dialog that started it (in the app the dialog is closing then): the notice must be on top.
         if (name === "starting") {

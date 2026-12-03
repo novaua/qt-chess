@@ -56,10 +56,11 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   `continueOnlineGame(id)` rejoins (`StartingOnlineGame`, `StartingGameId` until it starts, `gameStartFailed`).
   `cancelOnlineStart()` or another profile drops both. `continueOnlyGame()` (Home's Continue): the only
   unfinished game of any server (`OnlineHub::ongoingGames`), else false and the list opens; it decides on the last
-  lists while they refresh, and waits only for a signed-in server's list that never came
+  lists while they refresh, and waits only for a signed-in server's list that never came and didn't fail
   (`OnlineClient::ongoingGamesLoaded`). LI-21: `acceptChallenge(id, server)` and `continueOnlineGame(id, server)`
-  make the row's server current first (`useOnlineServer`; "" the current), never while an online game goes on
-  (that game's signals come from the current client). `Reconnecting`; `switchUser` (also ends a seek).
+  make the row's server current first (`useOnlineServer`; "" the current; not saved), never while an online game
+  is on the board (finished too) or a start is under way: their signals come from the current client.
+  `Reconnecting`; `switchUser` (also ends a seek).
 - **A game action Lichess refuses** (LI-13): `gameActionFailed(message)` (the window's short message), also after
   the game was left; not for a game already over. `resignAndLeave()`'s resign refused: the game stays
   (`resignAndLeaveStopped`, `LeaveFlow` asks again on Home).

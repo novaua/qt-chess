@@ -211,7 +211,22 @@ TestCase {
         verify(!FakeRookrelay.requests.some(r => r.indexOf("lc21cont") >= 0), "nothing of it went to rookrelay")
         FakeLichess.endGame("lc21cont", "resign", "black")
         tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+
+        // Review of #282: another server's challenge waits while an online game is on the board, finished too
+        // (its rematch, its server's page): the game's server stays current until it is left.
+        FakeRookrelay.challenge("rr21chal", "Friend", 1500, "white")
+        tryVerify(() => Online.incomingChallenges.some(c => c.id === "rr21chal"), 3000, "rookrelay's challenge")
+        const rr = Online.incomingChallenges.find(c => c.id === "rr21chal")
+        const challenges = app.window.challenges
+        verify(!challenges.canAccept(rr), "no Accept beside the finished Lichess game")
+        verify(challenges.text(rr).indexOf("Leave this game first to play on rookrelay.") >= 0, challenges.text(rr))
+        verify(!ChessConnector.acceptChallenge("rr21chal", "rookrelay"), "refused")
+        compare(Online.current.server.id, "lichess", "the game's server stays current")
         app.leaveToHome()
+        verify(challenges.canAccept(rr), "Accept once the game is left")
+        Online.client("rookrelay").declineChallenge("rr21chal")
+        tryVerify(() => FakeRookrelay.received("POST /api/challenge/rr21chal/decline"), 3000, "declined on rookrelay")
+        tryVerify(() => !Online.incomingChallenges.some(c => c.id === "rr21chal"), 3000, "gone")
 
         // The Online page back on rookrelay: the bar's Accept plays the challenge on Lichess.
         Online.setCurrent("rookrelay")

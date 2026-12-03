@@ -371,7 +371,7 @@ public slots:
 	Q_INVOKABLE bool continueOnlyGame();
 	// Rejoin an unfinished online game (the Continue list, the Online page): StartingOnlineGame, then
 	// the game page, or gameStartFailed. serverId: its server ("" the current), made current first (LI-21).
-	// False without a linked account there, or for another server while an online game goes on.
+	// False without a linked account there, or for another server while an online game is on the board.
 	Q_INVOKABLE bool continueOnlineGame(const QString& gameId, const QString& serverId = QString());
 	Q_INVOKABLE void cancelOnlineStart(); // drop a rejoin under way (Back from its page)
 	// BL-19 step 6: the engine analyses a kept game ("": the game on the board, once kept) in the
@@ -446,7 +446,7 @@ public slots:
 	// so a refused Accept (OnlineClient::challengeAcceptFailed) loses nothing. The game starts
 	// through OnlineClient::gameStarted, as for a link. False (nothing sent) while
 	// CanAcceptChallenge is false. serverId: the challenge's server ("" the current), made current first
-	// (LI-21); not while an online game goes on (its server stays current until it ends).
+	// (LI-21); not while an online game is on the board (its server stays current until it is left).
 	Q_INVOKABLE bool acceptChallenge(const QString& challengeId, const QString& serverId = QString());
 
 private slots:
@@ -644,7 +644,8 @@ private:
 	// The active profile has a working account on the online client's server (LI-18 step 4).
 	bool onlineAccountConnected() const;
 	// LI-21: the server of a challenge or game the player chose ("" the current) becomes current: false when it
-	// isn't loaded, or is another while an online game goes on (that game's signals come from the current one).
+	// isn't loaded or not signed in, or is another while an online game is on the board (finished too) or a start
+	// is under way (their signals come from the current one). Not saved: AppSettings.onlineServer is the Online page's.
 	bool useOnlineServer(const QString& serverId);
 };
 

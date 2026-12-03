@@ -63,8 +63,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `window.challenges` for `ScreenshotScene`): the player's challenge waiting for the opponent (`pendingId`,
   `opponentName`, `rematch`; `resumePending()`, `clearPending()`; a rematch is withdrawn by `ChessConnector.endGame()`; it asks the window to
   open or close `ChallengeDialog`) and the ones to the player, of every server (`challengesShown`, `challenge`,
-  `text()`: "on rookrelay" for one not of the current server, `canAccept(c)`: another server's only once the
-  online game on the board is over, `accept(c)`, `decline(c)`, `hide(c)`). The challenge bar and the dialog stay in the window; a new one's sound is GameSounds',
+  `text()`: "on rookrelay" for one not of the current server, `canAccept(c)`: another server's only without an
+  online game on the board, finished too ("Leave this game first"), nor a start under way, `accept(c)`, `decline(c)`, `hide(c)`). The challenge bar and the dialog stay in the window; a new one's sound is GameSounds',
   the taskbar flash the window's.
 - `ProfileFiles.qml` — a profile's export, import (`ImportConflictDialog` when it is here already) and delete
   (`deleteProfileConfirm`), with their dialogs; one instance in the window (`profileFiles`), which forwards the

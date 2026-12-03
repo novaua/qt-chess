@@ -59,10 +59,12 @@ Item {
     readonly property string _currentServer: Online.current?.server.id ?? ""
 
     // Accept is offered: a challenge the app can play, not during a running real-time game, and one of
-    // another server only once the online game on the board is over (its server stays current until then).
+    // another server only without an online game on the board (finished too: its server stays current until
+    // it is left) and without a start under way (ChessConnector.acceptChallenge refuses the same).
     function canAccept(c) {
         return c.canPlayHere && ChessConnector.CanAcceptChallenge
-            && (c.server === center._currentServer || !ChessConnector.IsOnlineGame || ChessConnector.GameResult !== "")
+            && (c.server === center._currentServer
+                || (!ChessConnector.IsOnlineGame && !ChessConnector.StartingOnlineGame && !center.accepting))
     }
 
     function text(c) {
@@ -72,8 +74,10 @@ Item {
                  + " · " + (c.rated ? "Rated" : "Casual") + " · " + c.sideText
         if (!c.canPlayHere)
             text += " · Can't be played in this app"
-        else if (!center.canAccept(c))
+        else if (!ChessConnector.CanAcceptChallenge)
             text += ". Finish your game first: it waits on " + (Online.current?.server.name ?? "") + "."
+        else if (!center.canAccept(c) && ChessConnector.IsOnlineGame)
+            text += ". Leave this game first to play on " + c.serverName + "."
         if (center.challengesShown.length > 1)
             text += " (+" + (center.challengesShown.length - 1) + " more)"
         return text

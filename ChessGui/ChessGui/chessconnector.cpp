@@ -856,10 +856,12 @@ bool ChessConnector::continueOnlyGame()
 	const QList<GameRecord> local = _library ? _library->unfinished() : QList<GameRecord>{};
 	// Before a server's games have ever come, the list shows the local games at once and the online
 	// ones when they come. Once they have, a refresh in flight (and there are several in the first
-	// seconds after a start) doesn't make the last list wrong: decide on it (BL-24). LI-21: every server's.
+	// seconds after a start) doesn't make the last list wrong: decide on it (BL-24). LI-21: every server's; one
+	// whose list failed (unreachable) counts as none, so it doesn't keep Continue from the only game.
 	const QList<OnlineClient*> clients = _onlineHub ? _onlineHub->clients() : QList<OnlineClient*>{};
 	for (const OnlineClient* client : clients) {
-		if (_userManager && _userManager->accountConnected(client->server().id()) && !client->ongoingGamesLoaded()) {
+		if (_userManager && _userManager->accountConnected(client->server().id()) && !client->ongoingGamesLoaded()
+		    && client->ongoingGamesError().isEmpty()) {
 			qDebug() << "ChessConnector: Continue opens the list | local:" << local.size() << "|" << client->server().id()
 			         << "games not loaded yet";
 			return false;
@@ -910,10 +912,13 @@ bool ChessConnector::useOnlineServer(const QString& serverId)
 {
 	if (serverId.isEmpty() || (_onlineClient && _onlineClient->server().id() == serverId))
 		return true;
-	if (!_onlineHub || !_onlineHub->client(serverId))
+	if (!_onlineHub || !_onlineHub->client(serverId) || !_userManager || !_userManager->accountConnected(serverId))
 		return false;
-	if (isOnlineGame() && !_gameOver) {
-		qWarning() << "ChessConnector:" << serverId << "not made current during a game on" << _onlineClient->server().id();
+	// An online game on the board, even finished (its rematch, its server's page), or a start under way here
+	// stays with the current client: never two starts, nor a game whose client isn't current (review of #282).
+	if (isOnlineGame() || startingOnlineGame() || !acceptingChallengeId().isEmpty()) {
+		qWarning() << "ChessConnector:" << serverId << "not made current: a game or a start on"
+		           << (_onlineClient ? _onlineClient->server().id() : QString());
 		return false;
 	}
 	_onlineHub->setCurrent(serverId); // onOnlineCurrentChanged: _onlineClient, the account (UserManager) follow
