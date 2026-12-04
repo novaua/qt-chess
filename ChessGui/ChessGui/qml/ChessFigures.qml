@@ -170,6 +170,26 @@ Item {
                 }
             }
 
+            // LI-28: the player's first move doesn't come: a piece that can move rocks in place a moment
+            // (ChessBoard.wiggle). The image turns, not the item: its rotation follows the board's.
+            readonly property bool wiggling: wiggleAnim.running
+            Connections {
+                target: chessBoard
+                function onWiggleRunChanged() {
+                    if (!chessPiecesItm.taken && !chessPiecesItm.dragged
+                            && chessBoard.wiggleSquares.indexOf(chessPiecesItm.square) >= 0)
+                        wiggleAnim.restart()
+                }
+            }
+            onDraggedChanged: if (dragged && wiggleAnim.running) { wiggleAnim.stop(); chessPiecesImg.rotation = 0 }
+            SequentialAnimation {
+                id: wiggleAnim
+                loops: 2
+                NumberAnimation { target: chessPiecesImg; property: "rotation"; to: 10;  duration: 75;  easing.type: Easing.OutQuad }
+                NumberAnimation { target: chessPiecesImg; property: "rotation"; to: -10; duration: 150; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: chessPiecesImg; property: "rotation"; to: 0;   duration: 75;  easing.type: Easing.InQuad }
+            }
+
             Image{
                 id:chessPiecesImg
                 objectName: "pieceImage"   // the UI tests: its set (BL-43)

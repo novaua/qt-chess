@@ -422,6 +422,11 @@ ApplicationWindow {
             onSwitchUserRequested:  leaveFlow.switchUser()
             onCheckShown:           root.announceCheck()
             onLowTimeShown:         sounds.play("lowTime")
+            onFirstMoveNudge: {     // LI-28: the player's first move hasn't come
+                sounds.play("lowTime")
+                if (!root.active)
+                    root.alert(0)
+            }
         }
     }
 

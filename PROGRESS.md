@@ -1,8 +1,8 @@
 # Active Handover
 
-- **Last completed:** LI-21 (`features/bothServersOnHome_031226`): Home, the challenge bar and the Continue list show every server's challenges and unfinished games; Accept / Continue make that server current.
-- **Current focus:** None.
-- **Next up:** LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`; with both signed in, LI-21's bar and Continue too), close. LI-28 (its questions for the owner). When the release comes: BL-42, BL-41's list.
+- **Last completed:** LI-28 (`features/firstMoveNudge_031226`): 20–40 s of silence before the player's first online move: the pieces that can move wiggle, the low-time sound, the taskbar flash; once per game.
+- **Current focus:** LI-28: the owner sees it once on lichess.org, then close.
+- **Next up:** LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`; with both signed in, LI-21's bar and Continue too), close. When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - `.tasks/archive/_unmatched-progress.md`: 7 old log entries that match no ticket, for the owner to file or drop.
   - Screenshots in a real window time out while the screen is off: `-Offscreen`. `test-results\baselines` (local): light = `develop`'s real-window scenes of 2026-12-02 (after LI-25), dark = its offscreen ones (before LI-25; LI-25 changes `draw-offer`, `messages`, `opponent-left-claim` / `-turn` at 640x560, LI-27 `online-blitz`, `online-challenge`, `online-days`); `-Screens`' real-window dark shots don't match the offscreen dark baselines.

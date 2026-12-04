@@ -2328,6 +2328,18 @@ bool ChessConnector::isBoardIdle() const
 	return _gate->isIdle();
 }
 
+QList<int> ChessConnector::movableSquares() const
+{
+	QList<int> squares;
+	if (!canPlayerMove())
+		return squares;
+	const auto side = _game->IsWhiteMove() ? Chess::PieceColors::Light : Chess::PieceColors::Dark;
+	for (int square = 0; square < 64; ++square)
+		if (_game->GetPieceAt(square).Color == side && !moveTargets(square).empty())
+			squares.append(square);
+	return squares;
+}
+
 QString ChessConnector::robotState() const
 {
 	return QStringLiteral("robot: %1, thinking %2, request %3, auto-play %4; gate: holding %5, board settled %6, idle %7; "

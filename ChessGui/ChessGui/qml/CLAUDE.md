@@ -101,7 +101,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   Lichess's words for a game, shared with the Continue list.
 - `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (LI-26: while an
   online game waits for a first move, the side to move's card shows its time left there, `firstMoveCountdown` from
-  `ChessConnector.FirstMoveSeconds`, yellow from 20 s, red from 10 s) (in a wide
+  `ChessConnector.FirstMoveSeconds`, yellow from 20 s, red from 10 s; LI-28: after a random 20–40 s of silence
+  before the player's own first move, once per game, the pieces that can move wiggle, `ChessConnector.movableSquares()`,
+  not with Reduce animations, and `firstMoveNudge`: the window's low-time sound and taskbar flash) (in a wide
   window where that gives a bigger board, the cards go `stacked` in a column left of the board, `area.side`); the
   moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard` over the board (a rated
   online game's "Rating 1531 +8" once the server told it: `ChessConnector.PlayerRatingChange`, LI-20); `EvalBar`
@@ -135,7 +137,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   once for both layers).
 - `ChessFigures.qml` — the pieces, one item per row of `ChessConnector.Pieces` on its square; it slides when the
   square changes, a captured one fades out; a `DragHandler` per piece of the side to move, or of the player during
-  the opponent's turn (a premove); drop → `ChessConnector.movePiece`.
+  the opponent's turn (a premove); drop → `ChessConnector.movePiece`. A piece rocks in place a moment when its
+  square is in `ChessBoard.wiggle(squares)` (LI-28; its image turns, `wiggling`).
 - `MoveArrows.qml` — on a judged move, over the pieces: the move played in its mark's colour and the engine's best
   in green.
 
