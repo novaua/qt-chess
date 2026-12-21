@@ -25,6 +25,6 @@ side, with every change Chess++ needs: `docs/rookrelay/chesspp-update-211226.md`
 
 **Plan:** [`docs/LI-30-VigerChatPlan.md`](../../docs/LI-30-VigerChatPlan.md): the update doc's U1–U4 (chat on; whose
 line by its `color`; the text cleaned as the server does; a game with a guest: the nine phrases only), in two PRs,
-then hand tests. Its "To decide" list (Q1–Q4) waits for the owner. U5–U8 and a finding are LI-31 to LI-35.
+then hand tests. The owner chose the recommended Q1–Q4 (2026-12-21). U5–U8 and a finding are LI-31 to LI-35.
 
 Related: [LI-08](LI-08-chat-in-lichess-games.md) (the chat), LI-18 (the plugin).

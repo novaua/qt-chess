@@ -43,7 +43,7 @@ pairing turned casual would then not be taken as ours. Filed as LI-35.
 
 In `OnlineClient::chatText`, after dropping characters and before cutting to 140: also drop U+200B, U+200E, U+200F,
 U+202A–U+202E, U+2060–U+2064, U+2066–U+2069 and U+FEFF; normalise to NFC; `simplified()` (runs of white space one
-space, trimmed). For every server (Q1): on lichess.org a line with two spaces in a row then goes with one, and its
+space, trimmed). For every server (Q1, decided): on lichess.org a line with two spaces in a row then goes with one, and its
 echo still matches our row, because we send the cleaned text. This is the update doc's one exception to "lichess.org
 as today".
 
@@ -101,13 +101,9 @@ popup's rules are listed there.
 Emoji on Viger Chess (the update doc's "optional" in U3) would need a trait of its own (`CoreVersion` 6): not now
 (Q2).
 
-## To decide (the owner)
+## Decided (the owner, 2026-12-21)
 
-- **Q1. The cleaning (U3):** for every server, lichess.org too (recommended: one rule, the echo matches on both) /
-  for Viger Chess only (a trait: `CoreVersion` 6).
-- **Q2. Emoji on Viger Chess:** not now (recommended; lines from the website with emoji are shown anyway) / send
-  them there (a trait, `CoreVersion` 6).
-- **Q3. Knowing a guest (U4):** `guestSignIn` and a player without `profile` (recommended: no new trait, no
-  `CoreVersion` change) / a trait of its own (`CoreVersion` 6).
-- **Q4. The phrases with a guest (U4):** all nine, always (recommended: the server takes any of them at any time) /
-  lichess.org's two groups, but none goes once said.
+- **Q1. The cleaning (U3):** for every server, lichess.org too: one rule, the echo matches on both.
+- **Q2. Emoji on Viger Chess:** not now; lines from the website with emoji are shown anyway.
+- **Q3. Knowing a guest (U4):** `guestSignIn` and a player without `profile`: no new trait, `CoreVersion` stays 5.
+- **Q4. The phrases with a guest (U4):** all nine, always; none goes once said.
