@@ -204,19 +204,25 @@ Page {
         function onReduceMotionChanged() { page._syncMoveTiming() }
     }
 
-    // ── LI-28: the player's first move of an online game doesn't come (the server aborts the game when its
-    // time runs out, LI-26): after a random 20–40 s of silence, once per game, the player's pieces that can move
-    // wiggle (not with Reduce animations) and the window plays the low-time sound and flashes the taskbar
-    // button. The silence starts again when the board stops showing that position (a review, the board
-    // turning); never for the opponent's first move.
-    readonly property bool _awaitingMyFirstMove: !gameOver && mode !== "replay" && _playerToMove
-                                                 && ChessConnector.FirstMoveSeconds >= 0 && _boardSettled
+    // ── LI-28: the player's first move doesn't come: after a random 20–40 s of silence, once per game, the
+    // player's pieces that can move wiggle (not with Reduce animations) and the window plays the low-time sound
+    // and flashes the taskbar button. Only if "Nudge before my first move" is on (AppSettings.nudgeFirstMove).
+    // For the player White in a game against the robot or online (a game with the AI, a challenge, Quick
+    // pairing), and for the player Black where the server awaits the first move (Quick pairing: the game is
+    // aborted when its time runs out, LI-26: the delay is half then, 10–20 s). Not in a two-player game. The
+    // silence starts again when the board stops showing that position (a review, the board turning); never for
+    // the opponent's first move.
+    readonly property bool _firstMoveTimed: ChessConnector.FirstMoveSeconds >= 0
+    readonly property bool _whiteFirstMove: ChessConnector.PlayerPlaysWhite && ChessConnector.MoveCount === 0
+                                            && (mode === "computer" || mode === "online")
+    readonly property bool _awaitingMyFirstMove: AppSettings.nudgeFirstMove && !gameOver && mode !== "replay"
+                                                 && _playerToMove && (_firstMoveTimed || _whiteFirstMove) && _boardSettled
     property int firstMoveNudgeMs: _nudgeDelay()   // the UI tests shorten it
     function _nudgeDelay() { return 20000 + Math.floor(Math.random() * 20001) }
     property bool _nudged: false
     Timer {
         id: firstMoveNudgeTimer
-        interval: page.firstMoveNudgeMs
+        interval: page._firstMoveTimed ? page.firstMoveNudgeMs / 2 : page.firstMoveNudgeMs
         running: page._awaitingMyFirstMove && !page._nudged
         onTriggered: {
             page._nudged = true

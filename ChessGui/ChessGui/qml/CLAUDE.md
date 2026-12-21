@@ -102,8 +102,11 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (LI-26: while an
   online game waits for a first move, the side to move's card shows its time left there, `firstMoveCountdown` from
   `ChessConnector.FirstMoveSeconds`, yellow from 20 s, red from 10 s; LI-28: after a random 20–40 s of silence
-  before the player's own first move, once per game, the pieces that can move wiggle, `ChessConnector.movableSquares()`,
-  not with Reduce animations, and `firstMoveNudge`: the window's low-time sound and taskbar flash) (in a wide
+  before the player's own first move (the player White vs the robot or online, any server; the player Black only
+  where the server awaits the first move, Quick pairing, and then after 10–20 s; not two players), once per game,
+  the pieces that can move wiggle, `ChessConnector.movableSquares()`, not with Reduce animations, and
+  `firstMoveNudge`: the window's low-time sound and taskbar flash; all off with Settings' "Nudge before my first
+  move", `AppSettings.nudgeFirstMove`, on by default) (in a wide
   window where that gives a bigger board, the cards go `stacked` in a column left of the board, `area.side`); the
   moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard` over the board (a rated
   online game's "Rating 1531 +8" once the server told it: `ChessConnector.PlayerRatingChange`, LI-20); `EvalBar`
@@ -119,7 +122,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   chat when it is left or the chat goes (`ChatOpen = false`). The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
   (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`.
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
-  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
+  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; its "Nudge before my first move" switch, LI-28). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
   ratings, its public page from `server.profileUrl`, Disconnect… → the window's `disconnectAccountConfirm`), its
   sign-in expired (Reconnect), or what its traits offer (step 5b): Link in the browser, a token

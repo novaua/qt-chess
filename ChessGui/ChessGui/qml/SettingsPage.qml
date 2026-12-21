@@ -137,6 +137,16 @@ Page {
                         Accessible.name: "Reduce animations"
                     }
                 }
+                SettingRow {
+                    title: "Nudge before my first move"
+                    description: "When you play White and haven't moved for a while, the pieces that can move wiggle, with a sound, and the taskbar button flashes if the window isn't in front. Reduce animations leaves the sound and the flash."
+                    Switch {
+                        objectName: "nudgeFirstMoveSwitch"
+                        checked: AppSettings.nudgeFirstMove
+                        onToggled: AppSettings.nudgeFirstMove = checked
+                        Accessible.name: "Nudge before my first move"
+                    }
+                }
             }
 
             // ── Sound ──

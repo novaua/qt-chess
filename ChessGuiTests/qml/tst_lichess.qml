@@ -795,9 +795,11 @@ TestCase {
     function squares(names) { return names.map(n => app.square(n)).sort((a, b) => a - b) }
     property string slowGameId: ""   // the game test_17d plays, ended in its finally
     // A Lichess game whose first moves wait (no abort meanwhile), accepted; the nudge's delay shortened.
-    function acceptSlowStart(gameId, opponent, color) {
+    // `untimed`: one the server sets no time for (a challenge from a friend: no "expiration").
+    function acceptSlowStart(gameId, opponent, color, untimed) {
         slowGameId = gameId
-        FakeLichess.setFirstMoveTime(gameId, 60000)
+        if (!untimed)
+            FakeLichess.setFirstMoveTime(gameId, 60000)
         FakeLichess.challenge(gameId, opponent, 1500, color)
         tryVerify(() => bar().visible && bar().text.indexOf(opponent) === 0, 3000, "its challenge on the bar: " + bar().text)
         app.click("challengeAcceptButton")
@@ -877,6 +879,57 @@ TestCase {
             endSlowGame()
         } finally {
             if (slowGameId !== "") {   // failed in a game: end it, so the next tests start from Home
+                FakeLichess.endGame(slowGameId, "aborted", "")
+                tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
+                slowGameId = ""
+                app.leaveToHome()
+            }
+            Theme.forceReduceMotion = true
+            AppSettings.musicEnabled = soundWasOn
+            nudgeSounds.target = null
+            nudge.target = null
+        }
+    }
+
+    // LI-28: a game the server sets no time for (a challenge from a friend: no countdown, no abort): the player
+    // White is nudged all the same, the player Black isn't (the opponent's move may take as long as it likes);
+    // with "Nudge before my first move" off nothing happens in a game that has a time either.
+    function test_17e_nudgeWithoutAServerTime() {
+        const soundWasOn = AppSettings.musicEnabled
+        AppSettings.musicEnabled = true
+        Theme.forceReduceMotion = false
+        const motion = !Theme.reduceMotion
+        const ifMotion = list => motion ? list : []
+        nudgeSounds.target = app.item("gameSounds")
+        try {
+            acceptSlowStart("game0031", "Dawdler", "black", true)
+            compare(ChessConnector.FirstMoveSeconds, -1, "the server sets no time")
+            nudgeSounds.clear()
+            nudge.wait(5000)
+            const white = squares(["b1", "g1", "a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2"])
+            tryCompare(test, "wiggledCount", ifMotion(white).length, 2000, "White's movable pieces wiggle")
+            verify(nudgeSounds.signalArguments.some(a => a[0] === "lowTime"), "the low-time sound")
+            wait(1200)
+            compare(nudge.count, 1, "once per game")
+            endSlowGame()
+
+            acceptSlowStart("game0032", "Dawdler", "white", true)
+            wait(1200)
+            FakeLichess.play("game0032", "e2e4")
+            app.waitPiece("e4", "P")
+            wait(1200)
+            compare(nudge.count, 0, "not for the player Black, whose first move has no time")
+            endSlowGame()
+
+            AppSettings.nudgeFirstMove = false
+            acceptSlowStart("game0033", "Dawdler", "black")
+            wait(1200)
+            compare(nudge.count, 0, "off: no nudge")
+            compare(wiggledSquares(), [], "off: no wiggle")
+            endSlowGame()
+        } finally {
+            AppSettings.nudgeFirstMove = true
+            if (slowGameId !== "") {
                 FakeLichess.endGame(slowGameId, "aborted", "")
                 tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
                 slowGameId = ""
