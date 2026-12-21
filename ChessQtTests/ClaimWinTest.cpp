@@ -40,13 +40,49 @@ namespace ClaimWinTests
 			_claim.tick();
 			Assert::AreEqual(1, _claim.secondsLeft());
 			Assert::IsFalse(_claim.canClaim());
-			_claim.tick();
+			_claim.tick();   // the last second is the server's (BL-48)
+			Assert::AreEqual(1, _claim.secondsLeft());
+			Assert::IsFalse(_claim.canClaim());
+			_claim.setGone(true, 0);
 			Assert::AreEqual(0, _claim.secondsLeft());
 			Assert::IsTrue(_claim.canClaim());
 			Assert::AreEqual(1, _canClaimSignals);
 			_claim.tick();   // stays at 0
 			Assert::AreEqual(0, _claim.secondsLeft());
 			Assert::AreEqual(3, _secondsSignals);   // -1 → 2 → 1 → 0
+		}
+
+		// BL-48: lichess.org refused a claim sent when the count here reached 0 and took it once its own
+		// stream said 0 (~5 s later): the count stands at 1 until then, however long it ticks.
+		TEST_METHOD(WaitsForTheServersZero)
+		{
+			_claim.setOpponentToMove(true);
+			_claim.setGone(true, 6);
+			for (int i = 0; i < 5; ++i)
+				_claim.tick();
+			Assert::AreEqual(1, _claim.secondsLeft());
+			_claim.setGone(true, 1);   // the stream's next line: still 1
+			for (int i = 0; i < 9; ++i)
+				_claim.tick();
+			Assert::AreEqual(1, _claim.secondsLeft());
+			Assert::IsFalse(_claim.canClaim());
+			_claim.setGone(true, 0);
+			Assert::IsTrue(_claim.canClaim());
+			Assert::AreEqual(1, _canClaimSignals);
+		}
+
+		// A server that says the countdown once and then nothing isn't waited for forever.
+		TEST_METHOD(QuietServerEndsTheCountAnyway)
+		{
+			_claim.setOpponentToMove(true);
+			_claim.setGone(true, 1);
+			for (int i = 0; i < 9; ++i)
+				_claim.tick();
+			Assert::AreEqual(1, _claim.secondsLeft());
+			Assert::IsFalse(_claim.canClaim());
+			_claim.tick();   // the tenth second at 1
+			Assert::AreEqual(0, _claim.secondsLeft());
+			Assert::IsTrue(_claim.canClaim());
 		}
 
 		TEST_METHOD(NotSaidMeansNow)

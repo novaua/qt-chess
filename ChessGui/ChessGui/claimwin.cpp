@@ -14,6 +14,7 @@ void ClaimWin::setGone(bool gone, int seconds)
 	const bool could = canClaim();
 	const bool goneChanges = _gone != gone;
 	_gone = gone;
+	_held = 0;
 	if (goneChanges)
 		emit goneChanged();
 	setSeconds(seconds);
@@ -41,6 +42,9 @@ void ClaimWin::freeze()
 void ClaimWin::tick()
 {
 	if (!_gone || _seconds <= 0)
+		return;
+	// The last second is the server's to end (BL-48), unless it has gone quiet.
+	if (_seconds == 1 && ++_held < kSilentHold)
 		return;
 	const bool could = canClaim();
 	setSeconds(_seconds - 1);

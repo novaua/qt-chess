@@ -7,6 +7,9 @@
 // takes the claim only on the opponent's turn (lila's Pov.mightClaimWin; else "This is not the time to
 // claim victory"), though it sends claimWinInSeconds 0 either way. ChessConnector owns one and tells it
 // whose turn it is.
+// The count here only shows the seconds between the stream's opponentGone lines (Lichess sends one every
+// ~5 s): it stops at 1 until the server itself says 0, since Lichess refuses a claim sent a few seconds
+// before that (BL-48). A server that says nothing more for kSilentHold seconds isn't waited for.
 class ClaimWin : public QObject
 {
 	Q_OBJECT
@@ -22,7 +25,7 @@ public:
 	void tick();     // a second has passed (the timer; the tests)
 
 	bool gone()        const { return _gone; }
-	int  secondsLeft() const { return _seconds; } // -1: not gone, or not said
+	int  secondsLeft() const { return _seconds; } // -1: not gone, or not said; 1 while the server's 0 is awaited
 	bool canClaim()    const { return _gone && _seconds <= 0 && _opponentToMove; }
 
 signals:
@@ -34,9 +37,12 @@ private:
 	void setSeconds(int seconds);
 	void updateTimer();
 
+	static constexpr int kSilentHold = 10; // seconds at 1 without a word from the server: then 0 anyway
+
 	QTimer _timer;
 	bool _gone = false;
 	int  _seconds = -1;
 	bool _opponentToMove = false;
+	int  _held = 0;   // seconds the count has stood at 1 since the server's last countdown
 	bool _frozen = false;
 };

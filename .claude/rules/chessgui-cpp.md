@@ -68,7 +68,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (`resignAndLeaveStopped`, `LeaveFlow` asks again on Home).
 - **The opponent left:** `ClaimWin` (`claimwin.h/cpp`): Lichess's countdown and "only on the opponent's turn"
   (Lichess refuses it on the player's) behind `OpponentGone`, `ClaimWinSeconds`, `CanClaimVictory`;
-  `claimVictory()` posts only then. The opponent can no longer play (rookrelay's `opponentLeft`, LI-18 step 5):
+  `claimVictory()` posts only then. Its own count stops at 1 until the server's stream says 0 (lichess.org refuses
+  a claim a few seconds before that, BL-48), or 10 s with no word from the server. The opponent can no longer play (rookrelay's `opponentLeft`, LI-18 step 5):
   `opponentLeft(forfeitAt)` (an invalid time: taken back), the window's short message.
 - **The online game's chat** (LI-08, `docs/LI-08-ChatPlan.md`): `Chat` (`ChatModel`, `chatmodel.h/cpp`: rows `{ who,
   title, text, kind }`, kind `opponent` / `mine` / `server`, at most 200, cleared with the game), `ChatAvailable` (an
