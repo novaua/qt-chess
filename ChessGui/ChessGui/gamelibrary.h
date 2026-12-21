@@ -82,8 +82,6 @@ public:
 
 	QJsonObject toJson() const;
 	static OnlineGameInfo fromJson(const QJsonObject& o); // empty when there is none
-	// A record of kind "lichess" (LI-14, before LI-18 step 4): its "lichess" object, a game on lichess.org.
-	static OnlineGameInfo fromOldLichessJson(const QJsonObject& o);
 
 private:
 	QString _server;
