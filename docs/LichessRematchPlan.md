@@ -152,6 +152,22 @@ Waiting for a direct challenge:
 | 6 | App restarted while a rematch challenge is pending | Anonymous (open) rematch: restored like an open challenge today. Direct rematch: not restored, because closing the app closes the keep-alive request, which cancels the challenge |
 | 7 | Menu button / Escape while a rematch is pending | Challenge withdrawn, start menu shown without the challenge dialog |
 
+**Live run, 2026-12-21** (the owner's two test accounts, A in the app and B a script on the real lichess.org; a
+Debug build of `develop` 44605bb with a temporary hook; Casual 10+0 games):
+
+| # | Result |
+|---|---|
+| 1 | **OK.** B accepts A's rematch challenge: the game starts in the app, colours swapped (the setting on). |
+| 2 | **OK.** B declines: the banner "<B> declined the rematch", the dialog closes, the result card stays and Rematch works again. |
+| 3 | **OK.** Cancel rematch while waiting: B's event stream gets `challengeCanceled`. |
+| 4 | Not run (needs a browser without a login). |
+| 5 | Not run live (local, the UI tests). |
+| 6 | Not run (restart with a pending challenge). |
+| 7 | **OK.** Esc while the rematch dialog is open closes it and withdraws the challenge (B: `challengeCanceled`); Home with one pending withdraws it too (UI test 19). |
+| `opponentGone` | **OK, with a note.** B closed its game stream with B to move: `opponentGone` reached the app in 13–18 s, `claimWinInSeconds` ~112 counting down in 5 s steps; the bar says "Your opponent left the game. You can claim victory in N s." At 0 the app enables **Claim victory**; the first claim at once was refused ("Claim victory failed: You cannot claim victory in this game"), the second 5 s later ended the game ("B left the game"). Filed: BL-48. |
+
+Not seen: B clicking Rematch in its own browser (Risks, first point).
+
 ## 6. Risks and open questions
 
 - **Opponent clicks Rematch in their browser.** We probably never see that offer through the

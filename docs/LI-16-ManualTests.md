@@ -69,3 +69,21 @@ Result:
 2. **Ctrl+N** does what New opponent does (the seek starts, the page stays).
 
 Result:
+
+## Live run, 2026-12-21 (the owner's two test accounts: A in the app, B played by a script)
+
+Debug build of `develop` (44605bb) with a temporary, uncommitted hook that points the UI-test window at
+lichess.org (the live harness, outside the repo). Real lichess.org, **Casual**; B took the seek by sending the
+same seek from its own token. The seeks used a clock real players rarely seek (13+7): on a busy lobby a stranger
+took the app's 10+0 seek before B did, twice.
+
+| # | Result |
+| :-- | :-- |
+| 1 | **OK.** A seek's game ends: the card shows Rematch, **New opponent**, Review moves, Analyse; no New game. New opponent is "Looking for an opponent…" and can't be clicked again; the seek icon is in the command bar; Review moves and Analyse stay enabled. B's seek pairs it and the new game replaces the finished one on the same page. Both games' `gameStart` had `source` `lobby`. |
+| 2 | **OK in the app, Lichess's side not seen.** Cancel seeking from the icon: the button is New opponent again, the app's request is closed (app log). That Lichess's lobby list no longer shows the seek wasn't checked: a probe seek from B can be taken by a real player (it was, once). |
+| 3 | **OK.** Home while it waits: the icon is in Home's command bar and the seek goes on; B's seek pairs it and the game opens from Home. |
+| 4 | **OK.** B challenges A, A accepts on the bar, the game is played to its end: the card shows New game, no New opponent. |
+| 5 | **OK.** Ctrl+N on the finished game starts the seek. |
+
+Also seen: a seek sent right after others gets Lichess's **429**: "Quick pairing: Lichess asks to wait a minute before
+seeking again" on the page (see `LI-09-ManualTests.md`, the live run).
