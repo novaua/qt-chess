@@ -95,6 +95,8 @@ TestCase {
 
     // A challenge on rookrelay, accepted from Home's bar: the game is rookrelay's (its name in the title, its
     // server for the game page), moves both ways, the end; kept with rookrelay's link, a game page but no analysis.
+    // LI-30: its chat, the player a guest: the nine phrases only (all of them, kept), typing off; the opponent's line
+    // is told by its side.
     function test_4_challengeGame() {
         app.click("onlineBackButton")
         app.waitForPage("home")
@@ -106,7 +108,25 @@ TestCase {
         app.waitForPage("game", 10000)
         compare(ChessConnector.GameServer.id, "rookrelay")
         compare(ChessConnector.GameTitle, "rookrelay · vs Friend")
-        verify(!ChessConnector.ChatAvailable, "its server has no chat (LI-08)")
+        verify(ChessConnector.ChatAvailable, "Viger Chess has chat (LI-30)")
+        verify(ChessConnector.ChatPhrasesOnly, "the player is a guest")
+        compare(ChessConnector.ChatPhrases.length, 9, "all nine phrases")
+        app.click("chatButton")
+        tryVerify(() => app.item("chatPopup").visible, 3000, "the chat window")
+        verify(!app.item("chatInput").enabled, "nothing typed with a guest")
+        compare(app.item("chatInput").placeholderText, "With a guest, only these phrases can be sent")
+        ChessConnector.sendChat("hi there")
+        app.click("chatPhrase-0")
+        waitRequest("POST /api/board/game/rrgame01/chat")
+        compare(FakeRookrelay.bodyOf("POST /api/board/game/rrgame01/chat"), "room=player&text=Hello", "only the phrase went")
+        tryVerify(() => app.item("chatList").count === 1, 3000, "Hello, once: its echo matched")
+        compare(ChessConnector.ChatPhrases.length, 9, "the phrases stay once one is said")
+        app.click("chatPhrase-1")
+        tryVerify(() => FakeRookrelay.chatLines("rrgame01") === 2, 3000, "Good luck after Hello")
+        ChessConnector.ChatOpen = false
+        tryVerify(() => !app.item("chatPopup").visible, 3000)
+        FakeRookrelay.say("rrgame01", "Friend", "Have fun!")
+        tryCompare(ChessConnector, "ChatUnread", 1, 3000, "the opponent's line, by its side")
         FakeRookrelay.play("rrgame01", "e2e4")
         tryCompare(ChessConnector, "MoveCount", 1, 3000, "1. e4 from rookrelay")
         app.waitBoardIdle()
@@ -132,11 +152,15 @@ TestCase {
     // BL-47: Leave the game? Resign before both sides have moved. rookrelay refuses a resign then ("Nobody has
     // moved yet. Abort the game instead."), so the app aborts: the game ends and Home opens.
     function test_4a_leaveBeforeAMove() {
+        FakeRookrelay.setProfile("Player", true) // LI-30: two accounts: any text, lichess.org's phrase groups
         FakeRookrelay.challenge("rrgame02", "Friend", 1500, "white")
         tryVerify(() => app.item("challengeBar").visible, 3000, "the challenge bar")
         app.click("challengeAcceptButton")
         app.waitForPage("game", 10000)
         compare(ChessConnector.MoveCount, 0)
+        verify(!ChessConnector.ChatPhrasesOnly, "two accounts")
+        compare(ChessConnector.ChatPhrases, ["Hello", "Good luck", "Have fun!", "You too!"])
+        FakeRookrelay.setProfile("Player", false)
         app.click("homeButton")
         const dialog = app.item("leaveOnlineDialog")
         tryVerify(() => dialog.opened, 3000, "Leave the game? asked")

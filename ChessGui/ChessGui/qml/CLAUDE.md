@@ -175,7 +175,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `ChatPopup` (LI-08; lichess.org's chat: "Chat room" with the on/off switch `chatSwitch`, lines `name: text` with the
   title before it, our own name in the accent colour, the server's lines grey italics; the phrase chips
   `chatPhrase-<n>` from `ChessConnector.ChatPhrases`; the input `chatInput`, "Please be nice in the chat!", 140
-  characters, Enter sends; the failure under it, `chatError`). A panel in the page, not a Popup, no scrim: the board
+  characters, Enter sends; off in a `ChessConnector.ChatPhrasesOnly` game, "With a guest, only these phrases can be sent"; the failure under it, `chatError`). A panel in the page, not a Popup, no scrim: the board
   stays playable. All its state is `ChessConnector`'s. A line that comes while it is closed: the window's
   `chatLineReceived` → the "chat" sound and a Recent messages line, no short message.
 - `MessagesFlyout` — the recent messages: the last 20 of the session, an open offer still answerable; "Recent

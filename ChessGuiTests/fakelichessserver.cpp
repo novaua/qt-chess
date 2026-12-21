@@ -131,8 +131,10 @@ void FakeLichessServer::say(const QString& gameId, const QString& user, const QS
 	if (game == _games.end())
 		return;
 	game->chat.append({ user, text });
-	sendGameLine(gameId, QString::fromUtf8(compact(QJsonObject{
-		{ "type", "chatLine" }, { "room", "player" }, { "username", user }, { "text", text } })));
+	QJsonObject line{ { "type", "chatLine" }, { "room", "player" }, { "username", user }, { "text", text } };
+	if (_rookrelay)
+		line.insert("color", colorOf(*game, user)); // LI-30: Viger Chess's
+	sendGameLine(gameId, QString::fromUtf8(compact(line)));
 }
 
 void FakeLichessServer::refuseChat(int status, const QString& message)
@@ -392,8 +394,12 @@ void FakeLichessServer::chat(QTcpSocket* socket, bool get, const QString& gameId
 		return FakeLichess::answer(socket, 404, "Not Found");
 	if (get) {
 		QJsonArray lines;
-		for (const auto& line : std::as_const(game->chat))
-			lines.append(QJsonObject{ { "text", line.second }, { "user", line.first } });
+		for (const auto& line : std::as_const(game->chat)) {
+			QJsonObject o{ { "text", line.second }, { "user", line.first } };
+			if (_rookrelay)
+				o.insert("color", colorOf(*game, line.first));
+			lines.append(o);
+		}
 		return FakeLichess::json(socket, QJsonDocument(lines).toJson(QJsonDocument::Compact));
 	}
 	if (_chatRefusal != 0)
@@ -513,6 +519,8 @@ QByteArray FakeLichessServer::playing() const
 QJsonObject FakeLichessServer::player(const QString& name) const
 {
 	QJsonObject p{ { "id", name.toLower() }, { "name", name } };
+	if (_rookrelay && _profiles.value(name, name != username()))
+		p.insert("profile", true); // LI-30: an account's; the guest "Player" has none
 	const auto it = _players.constFind(name);
 	if (it == _players.constEnd())
 		return p;
@@ -636,6 +644,12 @@ void FakeLichessServer::sendEvent(const QJsonObject& event)
 QString FakeLichessServer::playerColor(const Game& game) const
 {
 	return game.whiteName == username() ? QStringLiteral("white") : QStringLiteral("black");
+}
+
+QString FakeLichessServer::colorOf(const Game& game, const QString& user) const
+{
+	const QString mine = playerColor(game);
+	return user == username() ? mine : mine == QLatin1String("white") ? QStringLiteral("black") : QStringLiteral("white");
 }
 
 void FakeLichessServer::keepAlive()

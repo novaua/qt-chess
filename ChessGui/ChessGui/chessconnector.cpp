@@ -1741,7 +1741,7 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 	connect(client, &OnlineClient::chatSent, this, [this, client](const QString& gameId, const QString& text) {
 		if (client != _onlineClient || gameId != _onlineGameId) return;
 		_chat->addMine(text);
-		if (chatPhrases().contains(text))
+		if (!chatPhrasesOnly() && chatPhrases().contains(text))
 			_chatGroupsUsed.append(chatGroup()); // lichess.org: the group goes once one of its phrases is said
 		emit chatChanged();
 	});
@@ -2599,19 +2599,32 @@ bool ChessConnector::chatAvailable() const
 	return isOnlineGame() && _onlineClient && _onlineClient->server().traits().chat() && !_lichessOpponent.isAi();
 }
 
+// LI-30: Viger Chess takes only the nine phrases when a guest plays (a player without "profile"); Lichess has no
+// guests, and sends no "profile".
+bool ChessConnector::chatPhrasesOnly() const
+{
+	return chatAvailable() && _onlineClient->server().traits().guestSignIn()
+		&& (!_lichessMe.hasProfile() || !_lichessOpponent.hasProfile());
+}
+
 QString ChessConnector::chatGroup() const
 {
 	return _chatEnded ? QStringLiteral("end") : QStringLiteral("start");
 }
 
-// lichess.org's: before the end, then after it; a group is gone once one of its phrases was said.
+// lichess.org's: before the end, then after it; a group is gone once one of its phrases was said. In a game with a
+// guest on Viger Chess all nine, all the time: nothing else can be said there (LI-30).
 QStringList ChessConnector::chatPhrases() const
 {
 	static const QStringList start = { QStringLiteral("Hello"), QStringLiteral("Good luck"), QStringLiteral("Have fun!"),
 	                                   QStringLiteral("You too!") };
 	static const QStringList end = { QStringLiteral("Good game"), QStringLiteral("Well played"), QStringLiteral("Thank you"),
 	                                 QStringLiteral("I've got to go"), QStringLiteral("Bye!") };
-	if (!chatAvailable() || _chatMuted || _chatGroupsUsed.contains(chatGroup()))
+	if (!chatAvailable() || _chatMuted)
+		return {};
+	if (chatPhrasesOnly())
+		return start + end;
+	if (_chatGroupsUsed.contains(chatGroup()))
 		return {};
 	return _chatEnded ? end : start;
 }
@@ -2637,6 +2650,9 @@ void ChessConnector::sendChat(const QString& text)
 	const QString line = OnlineClient::chatText(text); // as the server keeps it: its echo must match our row
 	if (!chatAvailable() || _chatMuted || _reconnecting || line.isEmpty())
 		return;
+	if (chatPhrasesOnly() && !chatPhrases().contains(line))
+		return; // the server would refuse it
+
 	_chat->notePending(line);
 	_onlineClient->sendChat(_onlineGameId, line);
 }

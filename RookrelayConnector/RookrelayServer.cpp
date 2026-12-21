@@ -53,7 +53,8 @@ OnlineTraits RookrelayServer::traits() const
 		.setServerAddress(true)
 		.setFastSpeeds(true)
 		.setClocks(clocks())
-		.setGamePage(true, false);
+		.setGamePage(true, false)
+		.setChat(true); // LI-30: the players' chat, no lines of its own; with a guest the nine phrases only
 }
 
 // Any speed: rookrelay has no days per move, so its "correspondence" is a game without a clock (as Lichess

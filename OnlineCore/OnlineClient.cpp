@@ -2180,6 +2180,7 @@ OnlinePlayer OnlinePlayer::fromJson(const QJsonObject& player)
     p._rating      = player.value(QStringLiteral("rating")).toInt();
     p._provisional = player.value(QStringLiteral("provisional")).toBool();
     p._aiLevel     = player.value(QStringLiteral("aiLevel")).toInt();
+    p._profile     = player.value(QStringLiteral("profile")).toBool();
     p._flairUrl    = player.value(QStringLiteral("flairUrl")).toString(); // not in gameFull: a kept game's (LI-14)
     if (const QJsonValue diff = player.value(QStringLiteral("ratingDiff")); diff.isDouble())
         p.setRatingDiff(diff.toInt()); // not in gameFull either: a kept game's (LI-20), named as the export names it
@@ -2195,6 +2196,7 @@ QJsonObject OnlinePlayer::toJson() const
     if (_rating > 0)          o[QStringLiteral("rating")]      = _rating;
     if (_provisional)         o[QStringLiteral("provisional")] = true;
     if (_aiLevel > 0)         o[QStringLiteral("aiLevel")]     = _aiLevel;
+    if (_profile)             o[QStringLiteral("profile")]     = true;
     if (!_flairUrl.isEmpty()) o[QStringLiteral("flairUrl")]    = _flairUrl;
     if (_hasRatingDiff)       o[QStringLiteral("ratingDiff")]  = _ratingDiff;
     return o;

@@ -50,7 +50,8 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `refreshOngoingGames()`, `challengeReceived(serverId, id)`: Home, the challenge bar and the Continue list.
 - `OnlineProviderPlugin` — a server's plugin: `createServer(address)`; `Q_PLUGIN_METADATA(IID
   OnlineProviderPlugin_iid FILE "<server>.json")` with `{ id, name, order, coreVersion }`.
-- `OnlinePlayer`, `RematchInfo` (in `OnlineClient.h`): a game's player as `gameFull` gives them; the last game's
+- `OnlinePlayer`, `RematchInfo` (in `OnlineClient.h`): a game's player as `gameFull` gives them (`hasProfile`: Viger
+  Chess's `profile`, an account's; a guest there has none, Lichess never sends it); the last game's
   settings for a rematch.
 
 ## OnlineClient by area

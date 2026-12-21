@@ -61,6 +61,9 @@ public:
 	bool    isAi() const { return _aiLevel > 0; }
 	QString id() const { return _id; }          // Lichess's user id (lowercase); "" for the AI, an anonymous player
 	QString flairUrl() const { return _flairUrl; } // LI-11: the flair's image, "" without one (or not known yet)
+	// LI-30: gameFull's "profile": true, Viger Chess's for a player with an account (a page of their own); a guest
+	// there has none. Lichess never sends it.
+	bool    hasProfile() const { return _profile; }
 	void    setFlairUrl(const QString& url) { _flairUrl = url; }
 	// LI-20: a rated game's change of the player's rating, once the server has told it (gameRatingChanged);
 	// rating() stays the one from before the game.
@@ -76,6 +79,7 @@ private:
 	int     _rating = 0;
 	bool    _provisional = false;
 	int     _aiLevel = 0;
+	bool    _profile = false;
 	int     _ratingDiff = 0;
 	bool    _hasRatingDiff = false;
 };

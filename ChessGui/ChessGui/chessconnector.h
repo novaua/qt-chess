@@ -137,11 +137,14 @@ class ChessConnector : public QObject
 		// ChatAvailable: an online game on the board (finished too, until it is left) whose server has chat and whose
 		// opponent isn't the AI. ChatMuted: "Chat off" for this game. ChatPhrases: the preset phrases still to offer
 		// (lichess.org's: one group while the game goes on, another once it is over, each gone once one of it was sent).
+		// ChatPhrasesOnly (LI-30): a game on a server with guests (Viger Chess) where either player is one (no
+		// "profile"): only the nine phrases go there, so ChatPhrases is all nine, all the time, and nothing is typed.
 		// ChatUnread: lines not ours that came while ChatOpen (the window) was false.
 		Q_PROPERTY(QAbstractItemModel* Chat READ chat CONSTANT)
 		Q_PROPERTY(bool ChatAvailable READ chatAvailable NOTIFY chatChanged)
 		Q_PROPERTY(bool ChatMuted READ chatMuted NOTIFY chatChanged)
 		Q_PROPERTY(QStringList ChatPhrases READ chatPhrases NOTIFY chatChanged)
+		Q_PROPERTY(bool ChatPhrasesOnly READ chatPhrasesOnly NOTIFY chatChanged)
 		Q_PROPERTY(int ChatUnread READ chatUnread NOTIFY chatUnreadChanged)
 		Q_PROPERTY(bool ChatOpen READ chatOpen WRITE setChatOpen NOTIFY chatOpenChanged)
 		// BL-17: an unfinished Lichess game is being rejoined (continueOnlineGame) until its game
@@ -252,6 +255,7 @@ public:
 	// LI-08
 	QAbstractItemModel* chat() const { return _chat; }
 	bool chatAvailable() const;
+	bool chatPhrasesOnly() const;
 	bool chatMuted() const { return _chatMuted; }
 	QStringList chatPhrases() const;
 	int  chatUnread() const { return _chat->unread(); }
@@ -465,8 +469,9 @@ public slots:
 	Q_INVOKABLE void exportPgn(const QUrl& file, const QString& gameId = QString());
 
 	// LI-08: say it in the game's chat (cut to 140 characters; nothing for empty text, when chat is muted or the game
-	// isn't one with chat). A line that went appears in Chat; one that didn't: chatFailed. A preset phrase of
-	// ChatPhrases that went takes its group away.
+	// isn't one with chat; in a ChatPhrasesOnly game, anything but one of the phrases). A line that went appears in
+	// Chat; one that didn't: chatFailed. A preset phrase of ChatPhrases that went takes its group away (not in a
+	// ChatPhrasesOnly game).
 	Q_INVOKABLE void sendChat(const QString& text);
 	// "Chat off" for the game on the board: its lines are dropped (and not counted or told); on again, the chat so
 	// far is read from the server. Not kept for the next game.

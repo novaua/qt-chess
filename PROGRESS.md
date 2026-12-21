@@ -1,8 +1,8 @@
 # Active Handover
 
-- **Last completed:** LI-30 step 1 (features/vigerChatSide_211226): a chat line's side (`color`) decides whose it is; chat text cleaned as Viger Chess does, on every server. Before: the plan (#306).
-- **Current focus:** LI-30 (chat on Viger Chess, ex. rookrelay): step 2 next (U1 chat on, U4 phrases only with a guest; never U1 without step 1). Also waiting on the owner: close LI-16, TSK-04, LI-09? LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
-- **Next up:** LI-30 step 2; then LI-31 (the name Viger Chess) and LI-35 (a rated seek turned casual). When the release comes: BL-42, BL-41's list.
+- **Last completed:** LI-30 step 2 (features/vigerChatOn_211226): chat on Viger Chess; a game with a guest gets the nine phrases only. Before: step 1 (#307), BL-51 (#308).
+- **Current focus:** LI-30: the owner's hand tests on the server (`docs/LI-30-ManualTests.md`), then close. Also waiting on the owner: close LI-16, TSK-04, LI-09? LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
+- **Next up:** LI-31 (the name Viger Chess), LI-35 (a rated seek turned casual). When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - Live runs (`C:\Users\vital\chesspp-live-harness`, README there; tokens in `lichess-test-tokens.txt` / `rookrelay-test-tokens.txt`, never printed or committed): a temporary `TestSetup` hook and a script playing B, reverted after each run. Lichess limits seeks to ~6 a minute per address (both accounts share it; then 429 for ~50 s); real players take a public seek in seconds, so use a rare clock (13+7); a probe seek can be taken by a stranger: don't probe. A correspondence seek is joined, not paired: don't send one.
   - A live probe that leaves games unplayed (aborted) gets the test account a seek ban ("Too many aborts", ~10 min). A rookrelay event stream repeats every game already running: ignore those.
