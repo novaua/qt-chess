@@ -2,7 +2,7 @@
 id: LI-08
 title: "Chat in Lichess games"
 type: task
-status: open
+status: in_progress
 priority: medium
 ---
 
@@ -21,3 +21,29 @@ priority: medium
   - Esc or a click outside closes it; opening it marks everything read. It stays open across moves, and closes when the game ends and the result card shows. Keyboard: a shortcut to open it, with focus in the input.
   - **C++:** `LichessClient` parses `chatLine` and posts chat (`chatReceived(username, text, room)`, `sendChat(text)`; spectator lines ignored); `ChessConnector` keeps the game's chat as a model (`Chat`, `ChatUnread`, `sendChat`), cleared when the game changes. Not kept after the game (Lichess games have no record).
   - **Tests (chat):** `LichessStreamTest` / `LichessClientTest` for `chatLine` and the POST; `FakeLichessServer` that chats back; `tst_lichess`: the badge counts, the window opens, a phrase is sent, Esc closes it. Scenes: `chat-badge`, `chat-open`, light and dark, narrow. A hand test on lichess.org with two accounts.
+
+## Resolution
+
+### 2026-12-21 — step 1: the Board API, the client and the connector (branch: features/chatClient_211226)
+
+#### What was done
+- `OnlineClient`: the stream's `chatLine` (room `player`), `sendChat(gameId, text)` (form POST, 140 characters, a 429 worded)
+  and `fetchChat(gameId)` (GET, after a started game's `gameFull` and a resync, never against the AI); both take the
+  game's id and survive `stopStream()`, so they work after the game's end. `OnlineChatLine`; signals `chatReceived`,
+  `chatSent`, `chatLoaded`, `chatFailed(gameId, text, message)`.
+- `OnlineTraits::chat` (Lichess yes, rookrelay no), `OnlineServer::chatSystemUser()` (Lichess `"lichess"`);
+  `OnlineHub::CoreVersion` 4 → 5 (plugins' JSON too: build the solution again).
+- `ChatModel` (new) and `ChessConnector`: `Chat`, `ChatAvailable`, `ChatMuted`, `ChatPhrases` (lichess.org's two groups, in
+  C++, not a `chat.js`), `ChatUnread`, `ChatOpen`, `sendChat`, `setChatMuted`, `chatLineReceived`, `chatFailed`; the echo of
+  our own line is dropped whichever comes first, the echo or the POST's answer; a light poll after the game's end.
+- Tests: `ChatModelTest` (10), `LichessChatTest` (9), `RookrelayTest` (no chat), `tst_chat` (9, the connector through
+  `FakeLichess`: `say`, `setChatEchoes`, `refuseChat`), `tst_rookrelay` (no chat). `FakeLichess` (ChessQtTests) answers the
+  chat paths for every test: two old fakes took the new `GET …/chat` for a second game stream.
+- ChessQtTests 424 pass, ChessTests 165, UI tests 17 files (Debug) all pass.
+
+#### Left
+- The owner's recording of one real game (`docs/LI-08-ManualTests.md`, part 1): whether the stream echoes our lines, a
+  `gameFull` replays the chat, and above all whether POST and GET still work **after the game's end** (the plan's D; if
+  not, the chat closes with the game).
+- Step 2: the window (`ChatButton`, `ChatPopup`, the strip in `GamePage`, the sound, Recent messages, the `C` key), its UI
+  tests and scenes. Then the hand tests (part 2) and the fixes.

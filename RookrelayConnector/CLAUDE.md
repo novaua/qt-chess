@@ -13,7 +13,7 @@ Board API with the same paths and JSON). Here only what rookrelay does its own w
   (`gameIdFromUrl` / `colorFromUrl` take that shape on any host: the server writes its links with its own web
   address, which may not be the one it is called by); `traits()`: a token (`<address>/me`) or a guest, no
   browser sign-in, the address the player's, every clock of `clocks()` (Bullet and Blitz too), standard chess
-  only, no correspondence, guests casual only, game pages without analysis, no rematch offers; `canPlay`: any
+  only, no correspondence, guests casual only, game pages without analysis, no rematch offers, no chat (LI-08); `canPlay`: any
   speed (its "correspondence" is a game without a clock, as Lichess names one: no days per move there, LI-23);
   its 429 wording.
 - `RookrelayAuth` — its `OnlineAuth`: `GET /x/health` first ("No rookrelay server at <address> (…)"), then a guest

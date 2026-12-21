@@ -29,6 +29,7 @@ FakeLichessServer::FakeLichessServer(QObject* parent, bool rookrelay)
 		onRequest(socket, method, path);
 		emit requestsChanged();
 	};
+	_server.answersChat = false; // LI-08: the chat is kept here
 	_keepAlive.setInterval(1000);
 	connect(&_keepAlive, &QTimer::timeout, this, &FakeLichessServer::keepAlive);
 	_keepAlive.start();
@@ -122,6 +123,22 @@ void FakeLichessServer::offerDraw(const QString& gameId)
 		return;
 	(playerColor(*game) == QLatin1String("white") ? game->bdraw : game->wdraw) = true;
 	sendState(*game);
+}
+
+void FakeLichessServer::say(const QString& gameId, const QString& user, const QString& text)
+{
+	auto game = _games.find(gameId);
+	if (game == _games.end())
+		return;
+	game->chat.append({ user, text });
+	sendGameLine(gameId, QString::fromUtf8(compact(QJsonObject{
+		{ "type", "chatLine" }, { "room", "player" }, { "username", user }, { "text", text } })));
+}
+
+void FakeLichessServer::refuseChat(int status, const QString& message)
+{
+	_chatRefusal = status;
+	_chatRefusalMessage = message;
 }
 
 void FakeLichessServer::offerTakeback(const QString& gameId)
@@ -322,6 +339,9 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 			return FakeLichess::answer(socket, 404, "Not Found");
 		return FakeLichess::json(socket, gameExport(*game));
 	}
+	// LI-08: /api/board/game/<id>/chat
+	if (parts.size() == 5 && parts[1] == QLatin1String("board") && parts[2] == QLatin1String("game") && parts[4] == QLatin1String("chat"))
+		return chat(socket, get, parts[3]);
 	// /api/board/game/stream/<id>
 	if (get && parts.size() == 5 && parts[1] == QLatin1String("board") && parts[3] == QLatin1String("stream"))
 		return openGameStream(socket, parts[4]);
@@ -361,6 +381,30 @@ void FakeLichessServer::openGameStream(QTcpSocket* socket, const QString& gameId
 	game->streams << socket;
 	FakeLichess::line(socket, gameFull(*game));
 	emit streamsChanged();
+}
+
+// LI-08: GET: the lines so far, [{ "text", "user" }]; POST (room=player&text=...): the player's line, echoed on the
+// stream unless the test turned that off. Both work after the game has ended, as lichess.org's chat does.
+void FakeLichessServer::chat(QTcpSocket* socket, bool get, const QString& gameId)
+{
+	auto game = _games.find(gameId);
+	if (game == _games.end())
+		return FakeLichess::answer(socket, 404, "Not Found");
+	if (get) {
+		QJsonArray lines;
+		for (const auto& line : std::as_const(game->chat))
+			lines.append(QJsonObject{ { "text", line.second }, { "user", line.first } });
+		return FakeLichess::json(socket, QJsonDocument(lines).toJson(QJsonDocument::Compact));
+	}
+	if (_chatRefusal != 0)
+		return FakeLichess::json(socket, compact(QJsonObject{ { "error", _chatRefusalMessage } }), _chatRefusal);
+	const QUrlQuery body(_server.bodies.last());
+	const QString text = body.queryItemValue(QStringLiteral("text"), QUrl::FullyDecoded);
+	ok(socket);
+	if (_chatEchoes)
+		say(gameId, username(), text);
+	else
+		game->chat.append({ username(), text });
 }
 
 void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, const QStringList& action)

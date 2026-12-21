@@ -106,6 +106,7 @@ TestCase {
         app.waitForPage("game", 10000)
         compare(ChessConnector.GameServer.id, "rookrelay")
         compare(ChessConnector.GameTitle, "rookrelay · vs Friend")
+        verify(!ChessConnector.ChatAvailable, "its server has no chat (LI-08)")
         FakeRookrelay.play("rrgame01", "e2e4")
         tryCompare(ChessConnector, "MoveCount", 1, 3000, "1. e4 from rookrelay")
         app.waitBoardIdle()

@@ -78,6 +78,10 @@ ChessConnector::ChessConnector(QObject* parent)
 	connect(_claimWin, &ClaimWin::goneChanged, this, &ChessConnector::opponentGoneChanged);
 	connect(_claimWin, &ClaimWin::secondsLeftChanged, this, &ChessConnector::claimWinSecondsChanged);
 	connect(_claimWin, &ClaimWin::canClaimChanged, this, &ChessConnector::canClaimVictoryChanged);
+	_chat = new ChatModel(this);
+	connect(_chat, &ChatModel::unreadChanged, this, &ChessConnector::chatUnreadChanged);
+	_chatPoll.setInterval(_chatPollFastMs);
+	connect(&_chatPoll, &QTimer::timeout, this, &ChessConnector::pollChat);
 	_firstMove = new FirstMoveTimer(this);
 	connect(_firstMove, &FirstMoveTimer::secondsLeftChanged, this, &ChessConnector::firstMoveSecondsChanged);
 	connect(_clock, &GameClock::flagged, this, &ChessConnector::onClockFlagged);
@@ -1098,6 +1102,10 @@ bool ChessConnector::startOnlineGame(const QString& gameId, bool playingAsWhite,
 	_engineAutoPlay = false;
 	_onlineGameId = gameId;
 	_drawOfferPly = -1;
+	resetChat(); // LI-08: a fresh chat for this game
+	if (_onlineClient)
+		_chat->setPeople(_lichessMe.name(), _lichessOpponent.name(), _lichessOpponent.title(),
+		                 _onlineClient->server().chatSystemUser());
 	emit isOnlineGameChanged();
 	_wasVsComputer = false;
 	beginGame(true);
@@ -1198,6 +1206,9 @@ void ChessConnector::onOnlineGameEnded(const QString& status, const QString& win
 {
 	if (!isOnlineGame())
 		return; // not the game on the board: its result isn't this game's
+	_chatEnded = true; // LI-08: the stream closes, the chat goes on: its end phrases, and a poll for the opponent's lines
+	updateChatPoll();
+	emit chatChanged();
 	if (_onlineClient) {
 		_onlineClient->stopStream();
 		_onlineClient->watchForRematch();
@@ -1627,6 +1638,7 @@ void ChessConnector::onOnlineCurrentChanged()
 	emit startingOnlineGameChanged();
 	emit acceptingChallengeChanged();
 	emit gameInfoChanged(); // GameServer
+	emit chatChanged();
 }
 
 // Every client's signals, each heard only while it is the current one (_onlineClient): the game is played on
@@ -1715,6 +1727,25 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 	connect(client, &OnlineClient::opponentLeft, this, [this, client](qint64 forfeitAtMs) {
 		if (client == _onlineClient && isOnlineGame() && !_gameOver)
 			emit opponentLeft(forfeitAtMs > 0 ? QDateTime::fromMSecsSinceEpoch(forfeitAtMs) : QDateTime());
+	});
+	// LI-08: the game's chat; only of the game on the board.
+	connect(client, &OnlineClient::chatReceived, this, [this, client](const QString& gameId, const OnlineChatLine& line) {
+		if (client == _onlineClient && gameId == _onlineGameId) onOnlineChatLine(line);
+	});
+	connect(client, &OnlineClient::chatSent, this, [this, client](const QString& gameId, const QString& text) {
+		if (client != _onlineClient || gameId != _onlineGameId) return;
+		_chat->addMine(text);
+		if (chatPhrases().contains(text))
+			_chatGroupsUsed.append(chatGroup()); // lichess.org: the group goes once one of its phrases is said
+		emit chatChanged();
+	});
+	connect(client, &OnlineClient::chatLoaded, this, [this, client](const QString& gameId, const QList<OnlineChatLine>& lines) {
+		if (client == _onlineClient && gameId == _onlineGameId) onOnlineChatLoaded(lines);
+	});
+	connect(client, &OnlineClient::chatFailed, this, [this, client](const QString& gameId, const QString& text, const QString& message) {
+		if (client != _onlineClient || gameId != _onlineGameId) return;
+		_chat->dropPending(text);
+		emit chatFailed(message);
 	});
 	connect(client, &OnlineClient::clockStarted, this, [this, client](qint64 limitMs, qint64 incrementMs, bool correspondence) {
 		if (client == _onlineClient) onOnlineClockStarted(limitMs, incrementMs, correspondence);
@@ -2556,6 +2587,129 @@ void ChessConnector::resignAndLeave()
 	_leaveAfterResign.start(5000); // without an answer the loss isn't recorded here; Lichess has it
 }
 
+// LI-08 ----------------------------------------------------------------------------------------------------
+bool ChessConnector::chatAvailable() const
+{
+	return isOnlineGame() && _onlineClient && _onlineClient->server().traits().chat() && !_lichessOpponent.isAi();
+}
+
+QString ChessConnector::chatGroup() const
+{
+	return _chatEnded ? QStringLiteral("end") : QStringLiteral("start");
+}
+
+// lichess.org's: before the end, then after it; a group is gone once one of its phrases was said.
+QStringList ChessConnector::chatPhrases() const
+{
+	static const QStringList start = { QStringLiteral("Hello"), QStringLiteral("Good luck"), QStringLiteral("Have fun!"),
+	                                   QStringLiteral("You too!") };
+	static const QStringList end = { QStringLiteral("Good game"), QStringLiteral("Well played"), QStringLiteral("Thank you"),
+	                                 QStringLiteral("I've got to go"), QStringLiteral("Bye!") };
+	if (!chatAvailable() || _chatMuted || _chatGroupsUsed.contains(chatGroup()))
+		return {};
+	return _chatEnded ? end : start;
+}
+
+void ChessConnector::setChatOpen(bool open)
+{
+	if (open == _chat->isOpen())
+		return;
+	_chat->setOpen(open);
+	emit chatOpenChanged();
+}
+
+void ChessConnector::setChatPollTiming(int fastMs, int slowMs, int quietPolls)
+{
+	_chatPollFastMs = fastMs;
+	_chatPollSlowMs = slowMs;
+	_chatQuietPolls = quietPolls;
+	_chatPoll.setInterval(fastMs);
+}
+
+void ChessConnector::sendChat(const QString& text)
+{
+	if (!chatAvailable() || _chatMuted || _reconnecting || text.trimmed().isEmpty())
+		return;
+	_chat->notePending(text.trimmed().left(OnlineClient::ChatMaxLength)); // as OnlineClient sends it
+	_onlineClient->sendChat(_onlineGameId, text);
+}
+
+void ChessConnector::setChatMuted(bool muted)
+{
+	if (muted == _chatMuted)
+		return;
+	_chatMuted = muted;
+	if (!muted && chatAvailable())
+		_onlineClient->fetchChat(_onlineGameId); // what was said meanwhile
+	updateChatPoll();
+	emit chatChanged();
+}
+
+void ChessConnector::resetChat()
+{
+	_chat->clear();
+	_chatMuted = false;
+	_chatEnded = false;
+	_chatGroupsUsed.clear();
+	_chatPoll.stop();
+	_chatPoll.setInterval(_chatPollFastMs);
+	_chatQuiet = 0;
+	emit chatChanged();
+}
+
+// The stream is closed once the game is over, so what the opponent says after it ("good game") comes by asking: every
+// few seconds, every few more once nothing came for a while.
+void ChessConnector::updateChatPoll()
+{
+	if (_chatEnded && chatAvailable() && !_chatMuted) {
+		if (!_chatPoll.isActive()) {
+			_chatQuiet = 0;
+			_chatPoll.setInterval(_chatPollFastMs);
+			_chatPoll.start();
+		}
+	} else {
+		_chatPoll.stop();
+	}
+}
+
+void ChessConnector::pollChat()
+{
+	if (!_onlineClient || _onlineGameId.isEmpty())
+		return;
+	_onlineClient->fetchChat(_onlineGameId);
+	if (++_chatQuiet >= _chatQuietPolls)
+		_chatPoll.setInterval(_chatPollSlowMs);
+}
+
+void ChessConnector::onOnlineChatLine(const OnlineChatLine& line)
+{
+	if (_chatMuted)
+		return;
+	const bool shown = _chat->isOpen();
+	const QString kind = _chat->kindOf(line.user());
+	if (!_chat->addReceived(line))
+		return; // the echo of a line we sent
+	if (!shown && kind != QLatin1String("mine"))
+		emit chatLineReceived(line.user(), _chat->titleOf(line.user()), line.text(), kind == QLatin1String("server"));
+}
+
+void ChessConnector::onOnlineChatLoaded(const QList<OnlineChatLine>& lines)
+{
+	if (_chatMuted)
+		return;
+	const bool shown = _chat->isOpen();
+	const QList<OnlineChatLine> added = _chat->replace(lines);
+	if (added.isEmpty())
+		return;
+	_chatQuiet = 0; // something came: the poll is quick again
+	_chatPoll.setInterval(_chatPollFastMs);
+	if (shown)
+		return;
+	for (const OnlineChatLine& line : added)
+		emit chatLineReceived(line.user(), _chat->titleOf(line.user()), line.text(),
+		                      _chat->kindOf(line.user()) == QLatin1String("server"));
+}
+
 void ChessConnector::withdrawRematch()
 {
 	if (_rematchChallengeId.isEmpty())
@@ -2584,6 +2738,7 @@ void ChessConnector::endGame()
 	if (!_onlineGameId.isEmpty()) {
 		if (_onlineClient) _onlineClient->stopStream();
 		_onlineGameId.clear();
+		resetChat(); // LI-08
 		_afterHeldMoves.clear();
 		_listAfterPromotion.reset();
 		emit isOnlineGameChanged();

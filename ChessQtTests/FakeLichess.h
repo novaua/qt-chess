@@ -21,6 +21,13 @@ namespace LichessTests
 		QStringList requests; // "GET /api/board/game/stream/g1", ...
 		QStringList bodies;   // their bodies, in the same order ("reason=tooFast"; "" for a GET)
 		QStringList dropped;  // the requests whose connection the client closed (not answer(), json(), close())
+		// LI-08: the game's chat, answered here for every game (a handler's own routes never see it): GET gives
+		// chatHistory, a POST chatPostStatus (200: {"ok":true}); chatPosts are the posted bodies, "room=player&text=...".
+		QByteArray  chatHistory = "[]";
+		int         chatPostStatus = 200;
+		QByteArray  chatPostError = R"({"error":"Chat is disabled"})";
+		QStringList chatPosts;
+		bool        answersChat = true; // false: the handler answers the chat paths itself (the UI tests' fake)
 
 		FakeLichess()
 		{
@@ -50,6 +57,15 @@ namespace LichessTests
 							if (!socket->property("closedHere").toBool())
 								dropped << socket->property("request").toString();
 						});
+						if (answersChat && path.startsWith("/api/board/game/") && path.endsWith("/chat")) {
+							if (method == "POST") {
+								chatPosts << bodies.last();
+								json(socket, chatPostStatus == 200 ? QByteArray(R"({"ok":true})") : chatPostError, chatPostStatus);
+							} else {
+								json(socket, chatHistory);
+							}
+							return;
+						}
 						if (onRequest)
 							onRequest(socket, method, path);
 					});

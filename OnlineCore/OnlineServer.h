@@ -59,6 +59,10 @@ public:
 	// variant can be played here through the Board API: a challenge's or ongoing game's canPlayHere.
 	virtual bool canPlay(const QString& speed, const QString& source, const QString& variant) const = 0;
 
+	// LI-08: the name the server's own lines in a game's chat come under (Lichess: "lichess": a draw offered, a
+	// takeback...); "" when it has none. Only for a server whose traits have chat.
+	virtual QString chatSystemUser() const { return {}; }
+
 	// A seek refused for asking too often (HTTP 429).
 	virtual QString seekRateLimitMessage() const = 0;
 

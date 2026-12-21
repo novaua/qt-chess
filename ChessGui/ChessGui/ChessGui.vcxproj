@@ -358,6 +358,7 @@
     <ClCompile Include="boardpieces.cpp" />
     <ClCompile Include="frametrace.cpp" />
     <ClCompile Include="movelistmodel.cpp" />
+    <ClCompile Include="chatmodel.cpp" />
     <ClCompile Include="movegate.cpp" />
     <ClCompile Include="claimwin.cpp" />
     <ClCompile Include="firstmovetimer.cpp" />
@@ -389,6 +390,7 @@
     <QtMoc Include="chessconnector.h" />
     <QtMoc Include="boardpieces.h" />
     <QtMoc Include="movelistmodel.h" />
+    <QtMoc Include="chatmodel.h" />
     <QtMoc Include="movegate.h" />
     <QtMoc Include="claimwin.h" />
     <QtMoc Include="firstmovetimer.h" />
