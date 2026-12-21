@@ -139,8 +139,12 @@ void AppInfo::probeNext()
             finish({});
     });
     connect(probe, &QProcess::finished, probe, [finish]() { finish({}); });
-    // Stockfish answers in milliseconds; don't wait forever on something that isn't a UCI engine.
-    QTimer::singleShot(5000, probe, [finish]() { finish({}); });
+    // Stockfish answers in milliseconds once it runs; don't wait forever on something that isn't a UCI
+    // engine. Counted from its start (BL-49): the time Windows takes to start it (a busy machine, an
+    // antivirus scanning a new exe) isn't the engine's.
+    connect(probe, &QProcess::started, probe, [probe, finish]() {
+        QTimer::singleShot(5000, probe, [finish]() { finish({}); });
+    });
 
     probe->start(path, {});
     probe->write("uci\n");
