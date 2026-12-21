@@ -1309,7 +1309,12 @@ void ChessConnector::onOnlineClockStarted(qint64 limitMs, qint64 incrementMs, bo
 void ChessConnector::resignGame()
 {
 	if (!_onlineGameId.isEmpty() && _onlineClient) {
-		_onlineClient->resign(_onlineGameId);
+		// A game in which both sides haven't moved yet is aborted, as the Board API has it: lichess.org turns a resign
+		// then into an abort, rookrelay refuses it ("Nobody has moved yet. Abort the game instead.", BL-47).
+		if (_game->GetMoveCount() < 2)
+			_onlineClient->abortGame(_onlineGameId);
+		else
+			_onlineClient->resign(_onlineGameId);
 		return;
 	}
 	if (_gameOver)
@@ -1702,7 +1707,7 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 		const bool thisGame = gameId == _onlineGameId;
 		if (thisGame && !_gameResult.isEmpty())
 			return; // over anyway (e.g. the opponent's flag at the same time)
-		if (thisGame && action == QLatin1String("resign") && _leaveAfterResign.isActive()) {
+		if (thisGame && (action == QLatin1String("resign") || action == QLatin1String("abort")) && _leaveAfterResign.isActive()) {
 			_leaveAfterResign.stop();
 			emit resignAndLeaveStopped();
 		}

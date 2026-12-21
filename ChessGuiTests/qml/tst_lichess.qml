@@ -505,7 +505,7 @@ TestCase {
         const dialog = app.item("leaveOnlineDialog")
         tryVerify(() => dialog.opened, 3000, "Leave the game? asked")
         app.clickIn("leaveOnlineDialog", "resignButton")
-        waitRequest("POST /api/board/game/seek0001/resign")
+        waitRequest("POST /api/board/game/seek0001/abort")   // BL-47: no move played yet: an abort, not a resign
         app.waitForPage("home", 5000)
         app.waitClosed(dialog)
         verify(GameLibrary.game("lichess-seek0001").id === undefined, "LI-14: no move played: not kept")
@@ -567,7 +567,7 @@ TestCase {
         const dialog = app.item("leaveOnlineDialog")
         tryVerify(() => dialog.opened, 3000, "Leave the game? asked")
         app.clickIn("leaveOnlineDialog", "resignButton")
-        waitRequest("POST /api/board/game/seek0002/resign")
+        waitRequest("POST /api/board/game/seek0002/abort")   // BL-47: no move played yet: an abort, not a resign
         app.waitForPage("home", 5000)
         app.waitClosed(dialog)
 
@@ -1020,8 +1020,8 @@ TestCase {
         const dialog = app.item("leaveOnlineDialog")
         tryVerify(() => dialog.opened, 3000, "Leave the game? asked")
         app.clickIn("leaveOnlineDialog", "resignButton")
-        waitRequest("POST /api/board/game/game0022/resign")
-        app.waitMessage("Resign failed: This game can't be resigned")
+        waitRequest("POST /api/board/game/game0022/abort")   // BL-47: no move played yet
+        app.waitMessage("Abort failed: This game can't be resigned")
         app.waitClosed(dialog)
         wait(5500)   // longer than resignAndLeave()'s wait for an answer: it was stopped
         compare(app.page().objectName, "game", "the game goes on: still on its page")
@@ -1032,7 +1032,7 @@ TestCase {
         tryVerify(() => dialog.opened, 3000, "asked again, not left at once")
         app.clickIn("leaveOnlineDialog", "resignButton")
         app.waitForPage("home", 5000)
-        compare(FakeLichess.status("game0022"), "resign")
+        compare(FakeLichess.status("game0022"), "aborted", "BL-47: no move was played: aborted")
         // BL-44: its fade over, or its modal overlay takes the next test's first click (Accept).
         app.waitClosed(dialog)
     }

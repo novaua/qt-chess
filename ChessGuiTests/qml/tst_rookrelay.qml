@@ -129,6 +129,25 @@ TestCase {
         app.leaveToHome()
     }
 
+    // BL-47: Leave the game? Resign before both sides have moved. rookrelay refuses a resign then ("Nobody has
+    // moved yet. Abort the game instead."), so the app aborts: the game ends and Home opens.
+    function test_4a_leaveBeforeAMove() {
+        FakeRookrelay.challenge("rrgame02", "Friend", 1500, "white")
+        tryVerify(() => app.item("challengeBar").visible, 3000, "the challenge bar")
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.MoveCount, 0)
+        app.click("homeButton")
+        const dialog = app.item("leaveOnlineDialog")
+        tryVerify(() => dialog.opened, 3000, "Leave the game? asked")
+        app.clickIn("leaveOnlineDialog", "resignButton")
+        waitRequest("POST /api/board/game/rrgame02/abort")
+        verify(!FakeRookrelay.received("POST /api/board/game/rrgame02/resign"), "no resign was sent")
+        app.waitForPage("home", 5000)
+        app.waitClosed(dialog)
+        compare(FakeRookrelay.status("rrgame02"), "aborted")
+    }
+
     // LI-23: an unfinished game without a clock (an Unlimited challenge): rookrelay lists it as "correspondence",
     // with no time left. It is playable here: its card on the Online page says Continue, which rejoins it.
     function test_4b_noClockGameContinues() {

@@ -432,6 +432,9 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 			game->wdraw = game->bdraw = false;
 		}
 	} else if (what == QLatin1String("resign")) {
+		// rookrelay (as recorded on its real server, BL-47): no resign until both sides have moved.
+		if (_rookrelay && game->moves.size() < 2)
+			return FakeLichess::json(socket, compact(QJsonObject{ { "error", QStringLiteral("Nobody has moved yet. Abort the game instead.") } }), 400);
 		game->status = QStringLiteral("resign");
 		game->winner = white ? QStringLiteral("black") : QStringLiteral("white");
 	} else if (what == QLatin1String("abort")) {

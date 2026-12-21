@@ -61,6 +61,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   make the row's server current first (`useOnlineServer`; "" the current; not saved), never while an online game
   is on the board (finished too) or a start is under way: their signals come from the current client.
   `Reconnecting`; `switchUser` (also ends a seek).
+- **Resign before a move** (BL-47): `resignGame()` of an online game with fewer than two plies posts `abort`, not `resign` (rookrelay
+  refuses a resign then; lichess.org turns it into an abort); a refused abort stops a Resign-and-leave like a refused resign.
 - **A game action Lichess refuses** (LI-13): `gameActionFailed(message)` (the window's short message), also after
   the game was left; not for a game already over. `resignAndLeave()`'s resign refused: the game stays
   (`resignAndLeaveStopped`, `LeaveFlow` asks again on Home).
