@@ -3,7 +3,7 @@ id: LI-30
 title: "Chat on rookrelay: the server has it, the app's traits say no"
 type: task
 status: open
-priority: low
+priority: medium
 ---
 
 # LI-30 Chat on rookrelay: the server has it, the app's traits say no
@@ -19,6 +19,12 @@ the Board API's chat, although `docs/rookrelay/chesspp-connection.md` says nothi
   system lines seen (a draw offer was not tried).
 - Not yet known: the limits (length, rate), a line after the game's end, `room` `spectator`, how a refusal reads.
 
-To do: ask the owner whether the chat is meant to be there; if so, set the `chat` trait (`CoreVersion` stays: a
-trait's value only), check `OnlineChatLine::fromJson` with `color`, record the real answers like `docs/LI-08-Recorded.md`
-and run LI-08's window checks (`docs/LI-08-ManualTests.md`) on rookrelay. Related: [LI-08](LI-08-chat-in-lichess-games.md).
+**The owner (2026-12-21):** yes, chat is meant to be there; it is part of the server's release 1.0. The server's
+side, with every change Chess++ needs: `docs/rookrelay/chesspp-update-211226.md` (#305); the site is now called
+**Viger Chess** (the id `rookrelay` stays).
+
+**Plan:** [`docs/LI-30-VigerChatPlan.md`](../../docs/LI-30-VigerChatPlan.md): the update doc's U1–U4 (chat on; whose
+line by its `color`; the text cleaned as the server does; a game with a guest: the nine phrases only), in two PRs,
+then hand tests. The owner chose the recommended Q1–Q4 (2026-12-21). U5–U8 and a finding are LI-31 to LI-35.
+
+Related: [LI-08](LI-08-chat-in-lichess-games.md) (the chat), LI-18 (the plugin).
