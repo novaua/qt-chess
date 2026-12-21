@@ -114,12 +114,14 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   real time: the request held open while it waits, `cancelSeek()` aborts it; `days`: a correspondence seek left
   on Lichess, `seekSent`); `seek` (`{ limitSec, incrementSec, speed, rated, variant, since }`), `seeking`,
   `seekWaitedSec` (counted once here for every view), `seekFailed`, `speedOf`. Its game is the first `gameStart`
-  that `seekMatches` (source lobby or pool, its speed, variant and rating, no move of ours, not a known game),
+  that `seekMatches` (source lobby or pool, its speed, variant and rating, no move of ours, not a known game; a
+  rated seek takes a casual game too: Viger Chess makes one casual after 10 rated games between the same two players
+  in 24 hours, gameFull's `casualReason`, `RematchInfo::casualReason`, LI-35),
   else Your games polled quietly once Lichess ends the request. A seek ends with a game starting,
   `acceptChallenge`, a real-time challenge of ours, a new token, Switch user (`ChessConnector::switchUser`).
   Hand tests: `docs/LI-09-ManualTests.md`. LI-16: the seek's game is remembered (`_seekGameId`; its `gameFull`
   sets `RematchInfo::fromSeek`, with `rated`): `canSeekAgain()`, `seekAgain()` (the same clock, rating and
-  variant); a rejoin of it after a restart isn't known as one. Hand tests: `docs/LI-16-ManualTests.md`.
+  variant; rated again after a game the server made casual); a rejoin of it after a restart isn't known as one. Hand tests: `docs/LI-16-ManualTests.md`.
 - **Screenshot mode:** no refreshes of its own, our moves aren't posted, the token is a placeholder.
 
 ## Invariants

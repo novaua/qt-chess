@@ -97,6 +97,7 @@ struct RematchInfo
 	QString variant           = QStringLiteral("standard");
 	QString startFen;            // a Chess960 game's start (gameFull's initialFen): its rematch keeps it (LI-01A); "" = none
 	bool    rated             = false;
+	QString casualReason;        // LI-35: why the server made a rated game casual (Viger Chess's "pairLimit"); "" = it didn't
 	bool    fromSeek          = false; // LI-16: paired by our real-time seek (quick pairing): seekAgain() repeats it
 	bool    valid             = false;
 };
@@ -233,7 +234,7 @@ public:
 	// (limitSec / incrementSec; the Board API allows Rapid and Classical only, Lichess refuses the rest):
 	// the seek lives while its request stays open, seekState() says so, and its game starts as any
 	// (gameStarted), from the first gameStart of a lobby or pool game that isn't a known one and is of
-	// the seek's speed, variant and rating (seekMatches). days > 0 (limitSec 0): a correspondence seek,
+	// the seek's speed, variant and rating (seekMatches; a rated seek's game may be casual, LI-35). days > 0 (limitSec 0): a correspondence seek,
 	// left on Lichess (seekSent; the API can't cancel it). One seek at a time: a new one replaces the last.
 	// Not while a real-time challenge of ours waits (one game at a time): refused. Refused or ended
 	// unpaired: seekFailed. Offline (screenshot mode): the state only, nothing sent.
@@ -485,7 +486,9 @@ private:
 	bool findSeekGame(const QVariantList& games); // a game there is the seek's: it starts
 	// One rule for a gameStart and a row of Your games: a game Lichess paired (lobby, pool), new (not
 	// known when the seek began, nor on the board or being accepted, no move of ours yet), of the seek's
-	// speed, variant and rating. An empty speed or a missing rating: not told, not against it.
+	// speed, variant and rating. An empty speed or a missing rating: not told, not against it. A casual game
+	// is a rated seek's too (LI-35): a server may make it casual (Viger Chess, after 10 rated games between the
+	// same two players in 24 hours: gameFull's "casualReason"), and none makes a casual seek's game rated.
 	bool seekMatches(const QString& gameId, const QString& source, const QString& speed, const QString& variant,
 	                 const QVariant& rated, bool hasMoved) const;
 	bool challengeWaiting() const;    // ours, created and waiting for the opponent (the challenge dialog)
