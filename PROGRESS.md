@@ -1,8 +1,8 @@
 # Active Handover
 
-- **Last completed:** BL-50 (bugs/chatTestOrder_211226): the chat tests take the two posts' answers in any order. Before: LI-19 (#303), BL-49 (#302).
-- **Current focus:** None. Waiting on the owner: close LI-16 (all five scenarios OK, Lichess's lobby side of 2 not seen)? Close TSK-04 (4 and 6 not run)? LI-09 (1, 5 and the lobby-list parts not run: they need lichess.org in a browser)? Also LI-08 (part 2's 9, 11, 12) and LI-18 (rookrelay parts).
-- **Next up:** the owner's call: LI-30 (does rookrelay mean to serve chat?); else BL-30 (time the game library's disk work). When the release comes: BL-42, BL-41's list.
+- **Last completed:** LI-30's plan (docs/li30VigerChatPlan_211226): `docs/LI-30-VigerChatPlan.md` from the server's update doc (#305); LI-31 to LI-35 filed. Before: BL-50 (#304).
+- **Current focus:** LI-30 (chat on Viger Chess, ex. rookrelay): the plan waits for the owner's Q1–Q4, then step 1 (U2 + U3). Also waiting on the owner: close LI-16, TSK-04, LI-09? LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
+- **Next up:** LI-30 step 1; then LI-31 (the name Viger Chess) and LI-35 (a rated seek turned casual). When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - Live runs (`C:\Users\vital\chesspp-live-harness`, README there; tokens in `lichess-test-tokens.txt` / `rookrelay-test-tokens.txt`, never printed or committed): a temporary `TestSetup` hook and a script playing B, reverted after each run. Lichess limits seeks to ~6 a minute per address (both accounts share it; then 429 for ~50 s); real players take a public seek in seconds, so use a rare clock (13+7); a probe seek can be taken by a stranger: don't probe. A correspondence seek is joined, not paired: don't send one.
   - A live probe that leaves games unplayed (aborted) gets the test account a seek ban ("Too many aborts", ~10 min). A rookrelay event stream repeats every game already running: ignore those.
