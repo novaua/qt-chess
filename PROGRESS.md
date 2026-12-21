@@ -1,7 +1,7 @@
 # Active Handover
 
-- **Last completed:** LI-08 first hand check (`docs/li08FirstHandCheck_211226`, docs only): the owner saw the chat work on lichess.org, also after the game's end. Before it: LI-08 steps 0-2 (#284-#286).
-- **Current focus:** LI-08 (chat): merged; the owner's first look is good; the rest of `docs/LI-08-ManualTests.md` part 2 (echo, rejoin, closed chat, 429, narrow window) is open; fixes for what it finds, then ask before closing. LI-28: the owner sees it once on lichess.org, then close.
+- **Last completed:** LI-08 recording (`bugs/chatLineNormalise_211226`): two test accounts played one game through the API; fixed our line showing twice when it had an emoji (`OnlineClient::chatText`) and the reason of a refused form. Before it: LI-08 steps 0-2.
+- **Current focus:** LI-08 (chat): `docs/LI-08-Recorded.md` settles part 1; the owner's window checks (part 2: 2, 6, 7, 8, 11, 12) are open; ask before closing. LI-28: the owner sees it once on lichess.org, then close.
 - **Next up:** LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`; with both signed in, LI-21's bar and Continue too), close. When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - `.tasks/archive/_unmatched-progress.md`: 7 old log entries that match no ticket, for the owner to file or drop.

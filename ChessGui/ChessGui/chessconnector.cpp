@@ -2628,10 +2628,11 @@ void ChessConnector::setChatPollTiming(int fastMs, int slowMs, int quietPolls)
 
 void ChessConnector::sendChat(const QString& text)
 {
-	if (!chatAvailable() || _chatMuted || _reconnecting || text.trimmed().isEmpty())
+	const QString line = OnlineClient::chatText(text); // as the server keeps it: its echo must match our row
+	if (!chatAvailable() || _chatMuted || _reconnecting || line.isEmpty())
 		return;
-	_chat->notePending(text.trimmed().left(OnlineClient::ChatMaxLength)); // as OnlineClient sends it
-	_onlineClient->sendChat(_onlineGameId, text);
+	_chat->notePending(line);
+	_onlineClient->sendChat(_onlineGameId, line);
 }
 
 void ChessConnector::setChatMuted(bool muted)

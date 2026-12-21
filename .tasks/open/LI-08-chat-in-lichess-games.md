@@ -61,3 +61,9 @@ priority: medium
 
 - The owner played with the merged window on lichess.org: it works as expected, **and the chat keeps working after the game's end** (plan's D holds; the "close with the game" fallback is not needed).
 - Not yet said: the echo of own lines, a rejoin's history, a closed chat, the 429 and the narrow window (`docs/LI-08-ManualTests.md` part 2). LI-08 stays `in_progress`; ask before closing.
+
+### 2026-12-21 — the recording and what it found (branch: bugs/chatLineNormalise_211226)
+
+- The part 1 recording was made with two test accounts (`docs/LI-08-Recorded.md`). It confirms the plan: the stream echoes our own lines, Lichess's own lines come in the stream (`lichess`), a rejoin's `gameFull` has no chat (the app asks with `GET`), and **POST and GET work after the game's end** (also 25 s later).
+- Found: Lichess **drops emoji and symbols, tabs and line breaks** from a line, so our row (the typed text) did not match the stream's echo and showed twice; and a refused form's reason is in an `error` **object**. Fixed: `OnlineClient::chatText` (same cleaning before sending, ChessConnector uses it for its pending row), `errorMessage` reads the object. Tests: `LichessChatTest` 2 more (426 pass), `tst_chat` `test_06b_emojiLine` (all 18 UI files pass, Debug).
+- Left: part 2's 2, 6, 7, 8, 11, 12 in the window (owner). A closed or kid-mode chat and a 429 can't be made with ordinary accounts. Ask before closing LI-08.

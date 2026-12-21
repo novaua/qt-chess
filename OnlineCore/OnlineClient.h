@@ -314,10 +314,14 @@ public:
 	Q_INVOKABLE void abortGame(const QString& gameId);
 	// LI-08: the game's chat (the Board API's room "player"). Both take the game's id and work after the game has
 	// ended (the stream is closed then and currentGameId() is clear); stopStream() doesn't cancel them. sendChat cuts
-	// the text to ChatMaxLength and sends nothing for an empty one; nothing at all without the server's chat trait.
+	// the text to chatText() and sends nothing for an empty one; nothing at all without the server's chat trait.
 	// A line that went: chatSent (the stream may echo it as a chatLine); one that didn't: chatFailed. fetchChat:
 	// chatLoaded, or nothing when it fails (a chat that can't be read is not an error to show).
 	static constexpr int ChatMaxLength = 140;
+	// A line as the server keeps it (recorded on lichess.org, 2026-12-21): control characters (tab, line break) and
+	// "other symbols" (emoji, a chess piece, a heart, a tick) are dropped, then it is trimmed. The same text must be
+	// what ChessConnector expects back as the stream's echo, or our own line shows twice.
+	static QString chatText(const QString& text);
 	Q_INVOKABLE void sendChat(const QString& gameId, const QString& text);
 	void fetchChat(const QString& gameId);
 	void claimVictory(const QString& gameId); // allowed once opponentGone's countdown ends
