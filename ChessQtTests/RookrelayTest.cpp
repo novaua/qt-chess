@@ -1,8 +1,10 @@
+#include <QJsonDocument>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <CppUnitTest.h>
 #include "AppConfig.h"
 #include "FakeLichess.h"
+#include "OnlineClient.h"
 #include "RookrelayAuth.h"
 #include "RookrelayServer.h"
 #include "UserManager.h"
@@ -98,14 +100,32 @@ namespace ChessQtTests
 			Assert::IsTrue(t.gamePage());
 			Assert::IsFalse(t.analysisPage());
 			Assert::IsFalse(t.rematchOffers());
-			Assert::IsFalse(t.chat()); // LI-08: its server has none (yet)
-			Assert::AreEqual(QString(), server.chatSystemUser());
+			Assert::IsTrue(t.chat()); // LI-30: the players' chat
+			Assert::AreEqual(QString(), server.chatSystemUser(), L"no lines of its own");
 
 			Assert::IsTrue(server.canPlay("bullet", "lobby", "standard"));
 			Assert::IsTrue(server.canPlay("blitz", "pool", "standard"));
 			// LI-23: a game without a clock is "correspondence" there (no days per move): played as any other.
 			Assert::IsTrue(server.canPlay("correspondence", "friend", "standard"));
 			Assert::IsFalse(server.canPlay("rapid", "friend", "chess960"));
+		}
+
+		// LI-30: gameFull's players as Viger Chess sends them: "profile": true for an account (a bot too), none for a
+		// guest; kept through toJson (a kept game's players). Lichess's players have none.
+		TEST_METHOD(Player_Profile)
+		{
+			const auto read = [](const char* json) {
+				return OnlinePlayer::fromJson(QJsonDocument::fromJson(json).object());
+			};
+			const OnlinePlayer guest = read(R"({"id":"v9kaf8f3","name":"Player","title":null,"rating":1500,"provisional":true})");
+			const OnlinePlayer account = read(R"({"id":"u5jfrzkl","name":"AnnPlays","title":null,"rating":1500,"provisional":true,"profile":true})");
+			const OnlinePlayer bot = read(R"({"id":"7vj58wgh","name":"Ada-bot","title":"BOT","botLevel":3,"rating":1500,"profile":true})");
+			Assert::IsFalse(guest.hasProfile());
+			Assert::IsTrue(account.hasProfile());
+			Assert::IsTrue(bot.hasProfile());
+			Assert::IsTrue(account.toJson().value("profile").toBool(), L"written back");
+			Assert::IsFalse(guest.toJson().contains("profile"));
+			Assert::IsTrue(OnlinePlayer::fromJson(account.toJson()).hasProfile());
 		}
 
 		// A guest: the server is asked if it is rookrelay, then for a guest; its token, name and kind come back.

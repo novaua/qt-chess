@@ -79,7 +79,9 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   AI), `ChatMuted` / `setChatMuted(bool)` ("Chat off": this game only; its lines are dropped, and on again the chat is read
   from the server), `ChatUnread` (lines not ours that came while `ChatOpen` was false), `ChatPhrases` (lichess.org's
   presets: *Hello, Good luck, Have fun!, You too!* while the game goes on, *Good game, Well played, Thank you, I've got to
-  go, Bye!* once it is over; a group is gone once one of its phrases was sent), `sendChat(text)`; signals
+  go, Bye!* once it is over; a group is gone once one of its phrases was sent; all nine, kept, in a `ChatPhrasesOnly`
+  game), `ChatPhrasesOnly` (LI-30: a server with guests, Viger Chess, and either player without `profile`: only the
+  phrases go, `sendChat` sends nothing else), `sendChat(text)`; signals
   `chatLineReceived(who, title, text, server)` (only while the window is closed: its sound and Recent messages),
   `chatFailed(message)`. The model drops the stream's echo of our own line whichever comes first, the echo or the POST's
   answer (`notePending`, `addMine`, `addReceived`). **After the end** the stream is closed, so a `QTimer` polls

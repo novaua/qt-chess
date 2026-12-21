@@ -74,6 +74,9 @@ public:
 	Q_INVOKABLE void setPlayer(const QString& name, const QString& title, int rating, bool provisional,
 	                           const QString& flair = {});
 	Q_INVOKABLE QString flairUrl(const QString& flair) const { return url() + "/assets/flair/img/" + flair + ".webp"; }
+	// LI-30, rookrelay mode: gameFull's "profile": true (a player with an account) for everyone but the guest "Player",
+	// until a test says otherwise for a name. Lichess mode never sends it.
+	Q_INVOKABLE void setProfile(const QString& name, bool profile) { _profiles.insert(name, profile); }
 	// The opponent: a move, a draw offer, or the game's end (status "resign", "mate", "draw", …;
 	// winner "white", "black" or "").
 	Q_INVOKABLE void play(const QString& gameId, const QString& uciMove);
@@ -85,7 +88,8 @@ public:
 	// A line of the server's own on the game's stream, as it is (LI-18 step 5: rookrelay's "opponentLeft").
 	Q_INVOKABLE void sendGameLine(const QString& gameId, const QString& json);
 	// LI-08: the game's chat (/api/board/game/<id>/chat, GET and POST, also after the game's end). say(): a line of the
-	// other side's (`user`) on the game's stream and in the chat GET gives. The app's own POST lands in the chat as
+	// other side's (`user`) on the game's stream and in the chat GET gives; in rookrelay mode each line has its side,
+	// "color" (the player's for the player's name, else the opponent's: LI-30). The app's own POST lands in the chat as
 	// the player's line, and echoes on the stream (as chatLine) unless setChatEchoes(false). refuseChat(): the next
 	// POSTs are refused with this status and {"error": message}; 0: taken again.
 	Q_INVOKABLE void say(const QString& gameId, const QString& user, const QString& text);
@@ -154,6 +158,7 @@ private:
 	void sendState(Game& game);
 	void sendEvent(const QJsonObject& event);
 	QString playerColor(const Game& game) const; // "white" / "black"
+	QString colorOf(const Game& game, const QString& user) const; // LI-30: the side of a chat line's user
 	void keepAlive();
 
 	LichessTests::FakeLichess _server;
@@ -168,6 +173,7 @@ private:
 		QString flair; // LI-11
 	};
 	QHash<QString, Player> _players; // setPlayer(), by name
+	QHash<QString, bool> _profiles;  // LI-30: setProfile(), by name
 	struct RatingChange // LI-20: setRatingChange()
 	{
 		int whiteDiff = 0, blackDiff = 0;

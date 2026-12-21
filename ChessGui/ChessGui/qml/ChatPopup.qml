@@ -8,7 +8,8 @@ import ChessPlusPlus
 // still to offer, and the input ("Please be nice in the chat!", 140 characters, Enter sends). A panel in
 // the page, not a Popup (as MessagesFlyout): GamePage puts it above the chat button and shows it while
 // `ChessConnector.ChatOpen`. Nothing is covered by a scrim: the board stays playable. All the chat's
-// state is ChessConnector's (Chat, ChatMuted, ChatPhrases, sendChat, setChatMuted); this only draws it.
+// state is ChessConnector's (Chat, ChatMuted, ChatPhrases, ChatPhrasesOnly, sendChat, setChatMuted); this only
+// draws it. With a guest on Viger Chess (ChatPhrasesOnly) the input is off: the phrases are all there is (LI-30).
 Rectangle {
     id: popup
     objectName: "chatPopup"
@@ -25,6 +26,7 @@ Rectangle {
     clip: true
 
     readonly property bool muted: ChessConnector.ChatMuted
+    readonly property bool phrasesOnly: ChessConnector.ChatPhrasesOnly // LI-30: a guest plays on Viger Chess
 
     function focusInput() { input.forceActiveFocus() }
 
@@ -32,7 +34,7 @@ Rectangle {
         if (visible) {
             error = ""
             list.stick = true
-            Qt.callLater(() => { list.positionViewAtEnd(); if (!muted) input.forceActiveFocus() })
+            Qt.callLater(() => { list.positionViewAtEnd(); if (!muted && !phrasesOnly) input.forceActiveFocus() })
         } else {
             input.focus = false
         }
@@ -188,8 +190,9 @@ Rectangle {
             id: input
             objectName: "chatInput"
             Layout.fillWidth: true
-            enabled: !popup.muted
-            placeholderText: "Please be nice in the chat!"
+            enabled: !popup.muted && !popup.phrasesOnly
+            placeholderText: popup.phrasesOnly ? "With a guest, only these phrases can be sent"
+                                               : "Please be nice in the chat!"
             maximumLength: 140
             Accessible.name: "Chat message"
             onTextEdited: popup.error = ""
