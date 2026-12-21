@@ -72,7 +72,9 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   a claim a few seconds before that, BL-48), or 10 s with no word from the server. The opponent can no longer play (rookrelay's `opponentLeft`, LI-18 step 5):
   `opponentLeft(forfeitAt)` (an invalid time: taken back), the window's short message.
 - **The online game's chat** (LI-08, `docs/LI-08-ChatPlan.md`): `Chat` (`ChatModel`, `chatmodel.h/cpp`: rows `{ who,
-  title, text, kind }`, kind `opponent` / `mine` / `server`, at most 200, cleared with the game), `ChatAvailable` (an
+  title, text, kind }`, kind `opponent` / `mine` / `server`, at most 200, cleared with the game; a line with a side,
+  `OnlineChatLine::color`, is told by it, ours when it is the player's side (`setPeople`'s `myColor`: every guest on
+  Viger Chess is "Player"), one without by its name), `ChatAvailable` (an
   online game on the board, finished too until it is left, whose server has the `chat` trait and whose opponent isn't the
   AI), `ChatMuted` / `setChatMuted(bool)` ("Chat off": this game only; its lines are dropped, and on again the chat is read
   from the server), `ChatUnread` (lines not ours that came while `ChatOpen` was false), `ChatPhrases` (lichess.org's

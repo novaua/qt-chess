@@ -111,7 +111,8 @@ namespace LichessTests
 		}
 
 		// Lichess drops control characters and "other symbols" (emoji, a chess piece, a heart) and trims, and says
-		// nothing for a line left empty: we send the same text, so the stream's echo matches our row.
+		// nothing for a line left empty: we send the same text, so the stream's echo matches our row. A run of spaces
+		// goes as one (Viger Chess's rule, on every server: LI-30).
 		TEST_METHOD(SendChat_DropsWhatLichessDrops)
 		{
 			FakeLichess lichess;
@@ -124,7 +125,7 @@ namespace LichessTests
 			client.sendChat("g1", QString::fromUtf8("ok \xF0\x9F\x98\x80"));
 			waitUntil([&] { return watch.sent.size() >= 2; });
 
-			areEqualInAnyOrder({ QStringLiteral("room=player&text=Hi%20th%C3%A9re%20%20%20%21"),
+			areEqualInAnyOrder({ QStringLiteral("room=player&text=Hi%20th%C3%A9re%20%21"),
 			                     QStringLiteral("room=player&text=ok") }, lichess.chatPosts);
 			Assert::AreEqual(QStringLiteral("ok"), OnlineClient::chatText(QString::fromUtf8(" ok \xF0\x9F\x98\x80 ")));
 			Assert::AreEqual(140, int(OnlineClient::chatText(QString(150, QLatin1Char('a'))).size()));
@@ -173,6 +174,58 @@ namespace LichessTests
 			waitUntil([&] { return !watch.failed.isEmpty(); });
 
 			areEqual(lines({ "g1 Chat failed: you are sending too fast [hi]" }), watch.failed);
+		}
+
+		// LI-30: the text as Viger Chess keeps it, on every server: zero-width and direction marks dropped, composed
+		// letters (NFC), each run of white space one space, then trimmed and cut to 140.
+		TEST_METHOD(ChatText_AsVigerChessKeepsIt)
+		{
+			Assert::AreEqual(QStringLiteral("good game"), OnlineClient::chatText(QStringLiteral("good  game")));
+			Assert::AreEqual(QStringLiteral("good game"), OnlineClient::chatText(QString::fromUtf8("good\xC2\xA0\xC2\xA0game")),
+			                 L"no-break spaces are white space too");
+			Assert::AreEqual(QStringLiteral("ab"), OnlineClient::chatText(QString::fromUtf8("a\xE2\x80\x8B" "b")), L"U+200B");
+			Assert::AreEqual(QStringLiteral("hi"), OnlineClient::chatText(QString::fromUtf8("\xE2\x80\xAEhi\xE2\x80\xAC")),
+			                 L"U+202E, U+202C");
+			Assert::AreEqual(QStringLiteral("ok"), OnlineClient::chatText(QString::fromUtf8("\xEF\xBB\xBFok\xE2\x81\xA0")),
+			                 L"U+FEFF, U+2060");
+			Assert::AreEqual(QString::fromUtf8("caf\xC3\xA9"), OnlineClient::chatText(QString::fromUtf8("cafe\xCC\x81")),
+			                 L"e and a combining acute: one letter");
+			Assert::AreEqual(140, int(OnlineClient::chatText(QString(100, QLatin1Char('a')) + "    " + QString(100, QLatin1Char('b'))).size()),
+			                 L"cut after the spaces are made one");
+			Assert::AreEqual(QString(), OnlineClient::chatText(QString::fromUtf8(" \xE2\x80\x8B ")), L"nothing left");
+		}
+
+		// LI-30: a line's side, where the server says (Viger Chess's "color"): the stream's and the GET's; Lichess's
+		// lines have none, and neither has anything but white or black.
+		TEST_METHOD(ChatLine_ItsSide)
+		{
+			FakeLichess lichess;
+			lichess.onRequest = [](QTcpSocket* socket, const QString&, const QString&) {
+				FakeLichess::startStream(socket);
+				FakeLichess::line(socket, FakeLichess::gameFull(""));
+				FakeLichess::line(socket, R"({"type":"chatLine","room":"player","username":"Player","text":"a","color":"white"})");
+				FakeLichess::line(socket, R"({"type":"chatLine","room":"player","username":"Player","text":"b","color":"black"})");
+				FakeLichess::line(socket, R"({"type":"chatLine","room":"player","username":"friend","text":"c"})");
+				FakeLichess::line(socket, R"({"type":"chatLine","room":"player","username":"x","text":"d","color":"red"})");
+			};
+			LichessClient client;
+			setUp(client, lichess);
+			QStringList sides;
+			QObject::connect(&client, &LichessClient::chatReceived, [&](QString, OnlineChatLine line) {
+				sides << line.text() + "=" + line.color();
+			});
+			client.streamGame("g1");
+			waitUntil([&] { return sides.size() >= 4; });
+			areEqual(lines({ "a=white", "b=black", "c=", "d=" }), sides);
+
+			const QList<OnlineChatLine> got = OnlineChatLine::fromJson(
+				R"([{"user":"Player","text":"Good luck","color":"white"},{"user":"Player","text":"Have fun!","color":"black"},{"user":"friend","text":"hi"}])");
+			Assert::AreEqual(3, int(got.size()));
+			Assert::AreEqual(QStringLiteral("white"), got[0].color());
+			Assert::AreEqual(QStringLiteral("black"), got[1].color());
+			Assert::AreEqual(QString(), got[2].color());
+			Assert::IsFalse(got[0] == OnlineChatLine("Player", "Good luck", "black"), L"the side is part of the line");
+			Assert::IsTrue(got[0] == OnlineChatLine("Player", "Good luck", "white"));
 		}
 
 		// GET: [{ text, user }], a line without text left out; a failed GET says nothing.

@@ -79,9 +79,10 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   the player has left. `OnlinePlayer::ratingDiff()` / `hasRatingDiff()` (`toJson` writes it as the export names it).
 - **Chat (LI-08, plan `docs/LI-08-ChatPlan.md`; only where the server's traits have `chat`):** the game stream's
   `chatLine` of room `player` → `chatReceived(gameId, OnlineChatLine)` (spectator lines and lines without text are left
-  out); `sendChat(gameId, text)` (`POST /api/board/game/<id>/chat`, form `room=player&text=…`, `chatText()`: control characters and "other symbols" such as emoji dropped as Lichess does, trimmed, cut to
-  `ChatMaxLength` 140, nothing for empty text; a refused form's reason is read out of its `error` object) → `chatSent(gameId, text)` or `chatFailed(gameId, text, "Chat failed:
-  <reason>")` (a 429: "you are sending too fast"); `fetchChat(gameId)` (`GET …/chat`, `[{ text, user }]`) →
+  out; `OnlineChatLine::color()`: the side that wrote it, from Viger Chess's `color`, "" from Lichess); `sendChat(gameId, text)` (`POST /api/board/game/<id>/chat`, form `room=player&text=…`, `chatText()`: control characters and "other symbols" such as emoji dropped as Lichess does, zero-width and
+  direction marks too, composed (NFC), each run of white space one space and trimmed as Viger Chess does (on every
+  server), cut to `ChatMaxLength` 140, nothing for empty text; a refused form's reason is read out of its `error` object) → `chatSent(gameId, text)` or `chatFailed(gameId, text, "Chat failed:
+  <reason>")` (a 429: "you are sending too fast"); `fetchChat(gameId)` (`GET …/chat`, `[{ text, user, color }]`) →
   `chatLoaded(gameId, lines)`, silent when it fails; asked after a started game's `gameFull` (a rejoin) and a stream
   resync, never for a game with the AI. **Both take the game's id and are not stopped by `stopStream()`**: the stream
   closes when the game ends (`_currentGameId` is clear then) and the chat goes on.

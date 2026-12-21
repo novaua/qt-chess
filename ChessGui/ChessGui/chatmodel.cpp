@@ -33,31 +33,41 @@ QHash<int, QByteArray> ChatModel::roleNames() const
 }
 
 void ChatModel::setPeople(const QString& me, const QString& opponent, const QString& opponentTitle,
-                          const QString& systemUser)
+                          const QString& systemUser, const QString& myColor)
 {
 	_me = me;
 	_opponent = opponent;
 	_opponentTitle = opponentTitle;
 	_systemUser = systemUser;
+	_myColor = myColor;
 }
 
-QString ChatModel::titleOf(const QString& user) const
+bool ChatModel::bySide(const OnlineChatLine& line) const
 {
-	return !_opponent.isEmpty() && same(user, _opponent) ? _opponentTitle : QString();
+	return !line.color().isEmpty() && !_myColor.isEmpty();
 }
 
-QString ChatModel::kindOf(const QString& user) const
+QString ChatModel::titleOf(const OnlineChatLine& line) const
 {
-	if (!_me.isEmpty() && same(user, _me))
+	if (bySide(line))
+		return line.color() != _myColor ? _opponentTitle : QString();
+	return !_opponent.isEmpty() && same(line.user(), _opponent) ? _opponentTitle : QString();
+}
+
+QString ChatModel::kindOf(const OnlineChatLine& line) const
+{
+	if (bySide(line))
+		return line.color() == _myColor ? QStringLiteral("mine") : QStringLiteral("opponent");
+	if (!_me.isEmpty() && same(line.user(), _me))
 		return QStringLiteral("mine");
-	if (!_systemUser.isEmpty() && same(user, _systemUser))
+	if (!_systemUser.isEmpty() && same(line.user(), _systemUser))
 		return QStringLiteral("server");
 	return QStringLiteral("opponent");
 }
 
 ChatModel::Row ChatModel::rowOf(const OnlineChatLine& line) const
 {
-	return { line.user(), titleOf(line.user()), line.text(), kindOf(line.user()) };
+	return { line.user(), titleOf(line), line.text(), kindOf(line) };
 }
 
 int ChatModel::foreignCount() const
@@ -179,5 +189,6 @@ void ChatModel::clear()
 	_opponent.clear();
 	_opponentTitle.clear();
 	_systemUser.clear();
+	_myColor.clear();
 	setUnread(0);
 }

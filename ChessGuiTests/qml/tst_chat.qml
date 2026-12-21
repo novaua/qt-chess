@@ -187,14 +187,15 @@ TestCase {
     }
 
     // lichess.org drops emoji and symbols from a line; so do we before sending, and its echo is not a second row.
+    // The two spaces left go as one (Viger Chess's rule, on every server: LI-30).
     function test_06b_emojiLine() {
         const before = rows()
         ChessConnector.sendChat("nice \uD83D\uDE00 move \u265F")
         tryVerify(() => rows() === before + 1, 3000)
         wait(300) // the echo comes meanwhile
         compare(rows(), before + 1)
-        compare(field(before, textRole), "nice  move")
-        compare(FakeLichess.bodyOf("POST /api/board/game/" + game + "/chat"), "room=player&text=nice%20%20move")
+        compare(field(before, textRole), "nice move")
+        compare(FakeLichess.bodyOf("POST /api/board/game/" + game + "/chat"), "room=player&text=nice%20move")
         ChessConnector.sendChat("\uD83D\uDE00")
         wait(300)
         compare(rows(), before + 1, "a line of emoji only is not sent")
