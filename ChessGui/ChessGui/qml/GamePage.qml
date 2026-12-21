@@ -671,6 +671,22 @@ Page {
         onClicked: page.toggleChat()
     }
 
+    // BL-46: in a narrow window the open panel can lie over board squares and would swallow a click on one without
+    // a word. Then a click anywhere else closes the chat (as the moves sheet's scrim does) instead of doing
+    // nothing; where the panel is clear of the squares the board stays playable and nothing is caught.
+    readonly property bool chatCoversBoard: chatPopup.visible
+        && chatPopup.x < area.x + area.boardX + area.inset + area.squaresSize
+        && chatPopup.x + chatPopup.width > area.x + area.boardX + area.inset
+        && chatPopup.y < area.y + area.boardY + area.inset + area.squaresSize
+        && chatPopup.y + chatPopup.height > area.y + area.boardY + area.inset
+    MouseArea {
+        objectName: "chatDismiss"
+        anchors.fill: parent
+        visible: page.chatCoversBoard
+        z: 6.5
+        onPressed: ChessConnector.ChatOpen = false
+    }
+
     ChatPopup {
         id: chatPopup
         visible: ChessConnector.ChatOpen && page.chatStrip

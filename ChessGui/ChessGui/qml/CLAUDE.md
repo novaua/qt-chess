@@ -119,7 +119,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   allows; else above the moves sheet's handle; the button follows the sheet), `ChatButton` (objectName `chatButton`,
   badge `chatBadge`) and, above it while `ChessConnector.ChatOpen`, `ChatPopup` (`chatPopup`); the page's `dialogOpen`
   is true then, so Esc closes the chat, not the game (the window's `C` shortcut → `openChat()`); the page closes the
-  chat when it is left or the chat goes (`ChatOpen = false`). The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
+  chat when it is left or the chat goes (`ChatOpen = false`). In a narrow window where the open panel lies over board squares (`chatCoversBoard`), a click elsewhere closes it (`chatDismiss`, BL-46) instead of being swallowed; clear of the squares, the board stays playable. The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
   (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`.
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
   the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; its "Nudge before my first move" switch, LI-28). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
