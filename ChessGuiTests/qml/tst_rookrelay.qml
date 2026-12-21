@@ -107,7 +107,7 @@ TestCase {
         waitRequest("POST /api/challenge/rrgame01/accept")
         app.waitForPage("game", 10000)
         compare(ChessConnector.GameServer.id, "rookrelay")
-        compare(ChessConnector.GameTitle, "rookrelay · vs Friend")
+        compare(ChessConnector.GameTitle, "Viger Chess · vs Friend", "its name, LI-31")
         verify(ChessConnector.ChatAvailable, "Viger Chess has chat (LI-30)")
         verify(ChessConnector.ChatPhrasesOnly, "the player is a guest")
         compare(ChessConnector.ChatPhrases.length, 9, "all nine phrases")
@@ -245,7 +245,7 @@ TestCase {
         app.waitForPage("games", 5000)
         tryVerify(() => app.find("ongoingGame_lc21cont") !== null && app.find("ongoingGame_rr21cont") !== null, 3000, "both cards")
         verify(app.item("ongoingGame_lc21cont").details.startsWith("Lichess · "), app.item("ongoingGame_lc21cont").details)
-        verify(app.item("ongoingGame_rr21cont").details.startsWith("rookrelay · "), app.item("ongoingGame_rr21cont").details)
+        verify(app.item("ongoingGame_rr21cont").details.startsWith("Viger Chess · "), app.item("ongoingGame_rr21cont").details)
         const cont = findChild(app.item("ongoingGame_lc21cont"), "actionButton")
         compare(cont.text, "Continue")
         app.laidOut()
@@ -266,7 +266,7 @@ TestCase {
         const rr = Online.incomingChallenges.find(c => c.id === "rr21chal")
         const challenges = app.window.challenges
         verify(!challenges.canAccept(rr), "no Accept beside the finished Lichess game")
-        verify(challenges.text(rr).indexOf("Leave this game first to play on rookrelay.") >= 0, challenges.text(rr))
+        verify(challenges.text(rr).indexOf("Leave this game first to play on Viger Chess.") >= 0, challenges.text(rr))
         verify(!ChessConnector.acceptChallenge("rr21chal", "rookrelay"), "refused")
         compare(Online.current.server.id, "lichess", "the game's server stays current")
         app.leaveToHome()
@@ -308,10 +308,10 @@ TestCase {
         FakeRookrelay.revokeToken()
         app.click("quickTile_3+0")   // before the event stream is back: the seek's 401 is the first
         tryVerify(() => UserManager.currentAccount.needsReconnect, 5000, "the 401 heard")
-        const text = "Your sign-in to rookrelay (" + Online.current.server.webHost + ") expired: reconnect in your profile"
+        const text = "Your sign-in to Viger Chess (" + Online.current.server.webHost + ") expired: reconnect in your profile"
         tryCompare(app.item("shortMessage"), "text", text, 3000, "said at once")
         compare(app.recentMessages()[0], text, "kept in Recent messages")
-        // Review of #277: said once, not again as the seek's failure ("Quick pairing: rookrelay sign-in expired").
+        // Review of #277: said once, not again as the seek's failure ("Quick pairing: Viger Chess sign-in expired").
         verify(FakeRookrelay.received("POST /api/board/seek"), "the seek was asked")
         wait(700)
         compare(app.recentMessages().length, before + 1, "one message: " + app.recentMessages().join(" | "))
@@ -324,7 +324,7 @@ TestCase {
         app.click("onlineBackButton")
         app.waitForPage("home")
         const home = app.item("onlineCard")
-        verify(home.description.indexOf("rookrelay sign-in expired") >= 0, home.description)
+        verify(home.description.indexOf("Viger Chess sign-in expired") >= 0, home.description)
     }
 
     // Back to Lichess on the Online page: remembered too.

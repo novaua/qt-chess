@@ -28,7 +28,7 @@ void RookrelayAuth::cancel()
 void RookrelayAuth::startLogin()
 {
 	cancel();
-	emit loginFailed(QStringLiteral("rookrelay has no sign-in in the browser: use a token, or play as a guest"));
+	emit loginFailed(QStringLiteral("Viger Chess has no sign-in in the browser: use a token, or play as a guest"));
 }
 
 void RookrelayAuth::useToken(const QString& token)
@@ -49,12 +49,12 @@ QNetworkReply* RookrelayAuth::track(QNetworkReply* reply)
 	return reply;
 }
 
-// The server's {"error": …}, else Qt's; a request that timed out: "rookrelay didn't answer". cancel()
+// The server's {"error": …}, else Qt's; a request that timed out: "Viger Chess didn't answer". cancel()
 // disconnects before it aborts: a canceled reply here timed out.
 QString RookrelayAuth::errorMessage(const QNetworkReply* reply, const QByteArray& body) const
 {
 	if (OnlineClient::timedOut(reply))
-		return QStringLiteral("rookrelay didn't answer at %1").arg(_address);
+		return QStringLiteral("Viger Chess didn't answer at %1").arg(_address);
 	const QString error = QJsonDocument::fromJson(body).object().value(QStringLiteral("error")).toString();
 	return error.isEmpty() ? reply->errorString() : error;
 }
@@ -69,8 +69,8 @@ void RookrelayAuth::checkServer(const std::function<void()>& next)
 		const QJsonObject health = QJsonDocument::fromJson(body).object();
 		if (reply->error() != QNetworkReply::NoError || !health.value(QStringLiteral("ok")).toBool()) {
 			const QString why = reply->error() != QNetworkReply::NoError ? errorMessage(reply, body)
-			                                                             : QStringLiteral("not rookrelay's answer");
-			emit loginFailed(QStringLiteral("No rookrelay server at %1 (%2)").arg(_address, why));
+			                                                             : QStringLiteral("not Viger Chess's answer");
+			emit loginFailed(QStringLiteral("No Viger Chess server at %1 (%2)").arg(_address, why));
 			return;
 		}
 		next();

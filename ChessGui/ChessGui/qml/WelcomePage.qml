@@ -71,7 +71,7 @@ Page {
                 Layout.fillWidth: true
 
                 Button {
-                    objectName: "continueWith" + serverSignIn.modelData.name   // "continueWithLichess"
+                    objectName: "continueWith_" + serverSignIn.modelData.id   // "continueWith_lichess": its id, as its name may have spaces
                     text: page._linking && UserManager.linkingServer === serverSignIn.modelData.id
                           ? (serverSignIn.browser ? "Waiting for the browser…" : "Connecting…")
                           : serverSignIn.browser ? "Continue with " + serverSignIn.modelData.name

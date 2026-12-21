@@ -169,7 +169,7 @@ namespace ChessQtTests
 			auth.startGuest();
 			waitUntil([&]() { return failed.count() > 0; });
 			Assert::AreEqual(1, (int)failed.count());
-			Assert::IsTrue(failed.first().at(0).toString().startsWith("No rookrelay server at " + fake.url()),
+			Assert::IsTrue(failed.first().at(0).toString().startsWith("No Viger Chess server at " + fake.url()),
 			               failed.first().at(0).toString().toStdWString().c_str());
 			Assert::AreEqual(QString("GET /x/health"), fake.requests.join(','));
 

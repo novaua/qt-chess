@@ -1,13 +1,14 @@
 # RookrelayConnector/
 
-rookrelay, our own online server, as a plugin (LI-18 step 5b, plan `docs/LI-18-OnlineServersPlan.md`; the
+Viger Chess (ex. rookrelay, the working name), our own online server, as a plugin (LI-18 step 5b, plan `docs/LI-18-OnlineServersPlan.md`; the
 server's side: `docs/rookrelay/chesspp-connection.md`): `x64\<config>\online\RookrelayOnline.dll`, Qt Core +
 Network, on `OnlineCore` (`OnlineCore/CLAUDE.md`: `OnlineClient` does all the playing; rookrelay answers Lichess's
 Board API with the same paths and JSON). Here only what rookrelay does its own way. Its tests:
 `ChessQtTests/RookrelayTest.cpp` (against `FakeLichess`), the UI tests' `tst_rookrelay` (`FakeRookrelay`).
 
 ## Files
-- `RookrelayServer` — rookrelay's `OnlineServer`: id and name `rookrelay`; its address is the account's (made
+- `RookrelayServer` — rookrelay's `OnlineServer`: id `rookrelay` (accounts, kept games and settings are stored under it),
+  name "Viger Chess" (LI-31: what the player reads, in messages and titles); its address is the account's (made
   for one by `createServer(address)`, `OnlineServer::normalAddress`; the default `http://127.0.0.1:3000`, a server
   on this PC), the same for the API, the flairs and the game pages; its links `<address>/<id>[/white|/black]`
   (`gameIdFromUrl` / `colorFromUrl` take that shape on any host: the server writes its links with its own web
@@ -16,8 +17,8 @@ Board API with the same paths and JSON). Here only what rookrelay does its own w
   only, no correspondence, guests casual only, game pages without analysis, no rematch offers, chat (LI-30: the players' only, no lines of its own; with a guest in the game the nine
   phrases only, `ChessConnector::chatPhrasesOnly`); `canPlay`: any
   speed (its "correspondence" is a game without a clock, as Lichess names one: no days per move there, LI-23);
-  its 429 wording.
-- `RookrelayAuth` — its `OnlineAuth`: `GET /x/health` first ("No rookrelay server at <address> (…)"), then a guest
+  its 429 wording ("Viger Chess allows 120 searches an hour…").
+- `RookrelayAuth` — its `OnlineAuth`: `GET /x/health` first ("No Viger Chess server at <address> (…)"), then a guest
   (`POST /x/guest`: token, name "Player", kind "guest") or a pasted token (`GET /api/account`, kind "user" unless
   it says otherwise); `startLogin` fails at once.
 - `RookrelayPlugin` (`rookrelay.json`: id `rookrelay`, order 20) — the plugin `OnlineHub` loads: `createServer`.
