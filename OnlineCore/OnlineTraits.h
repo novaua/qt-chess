@@ -24,6 +24,7 @@ class ONLINECORE_EXPORT OnlineTraits
 	Q_PROPERTY(bool gamePage READ gamePage CONSTANT)
 	Q_PROPERTY(bool analysisPage READ analysisPage CONSTANT)
 	Q_PROPERTY(bool rematchOffers READ rematchOffers CONSTANT)
+	Q_PROPERTY(bool chat READ chat CONSTANT)
 
 public:
 	bool browserSignIn() const { return _browserSignIn; }   // a sign-in in the browser (Lichess's OAuth)
@@ -40,6 +41,7 @@ public:
 	bool gamePage() const { return _gamePage; }             // a game has a page there: "Open on <host>"
 	bool analysisPage() const { return _analysisPage; }     // and its analysis: <game page>/analysis
 	bool rematchOffers() const { return _rematchOffers; }   // a rematch comes as an offer (else as a new challenge)
+	bool chat() const { return _chat; }                     // LI-08: the game's chat (the Board API's chat paths)
 
 	OnlineTraits& setBrowserSignIn(bool on) { _browserSignIn = on; return *this; }
 	OnlineTraits& setTokenSignIn(bool on, const QString& pageUrl = {}) { _tokenSignIn = on; _tokenPageUrl = pageUrl; return *this; }
@@ -52,6 +54,7 @@ public:
 	OnlineTraits& setGuestsRated(bool on) { _guestsRated = on; return *this; }
 	OnlineTraits& setGamePage(bool on, bool analysis) { _gamePage = on; _analysisPage = on && analysis; return *this; }
 	OnlineTraits& setRematchOffers(bool on) { _rematchOffers = on; return *this; }
+	OnlineTraits& setChat(bool on) { _chat = on; return *this; }
 
 private:
 	bool        _browserSignIn  = false;
@@ -67,4 +70,5 @@ private:
 	bool        _gamePage       = false;
 	bool        _analysisPage   = false;
 	bool        _rematchOffers  = false;
+	bool        _chat           = false;
 };

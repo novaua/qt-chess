@@ -23,11 +23,13 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `gameUrl` (QML too), `gameIdFromUrl`, `colorFromUrl`, `canPlay(speed, source, variant)`,
   `seekRateLimitMessage`, `createAuth`; for the Profile page's account `profileUrl(username)` ("" none) and
   `tokenHint` (LI-18 step 4); `traits()` (step 5, `CoreVersion` 3), and `playsVariant` from them; `apiUrl` for QML
-  and `normalAddress(text)` (what the player typed → `http(s)://host[:port]`, else ""; step 5b, `CoreVersion` 4).
+  and `normalAddress(text)` (what the player typed → `http(s)://host[:port]`, else ""; step 5b, `CoreVersion` 4); `chatSystemUser()` (LI-08, `CoreVersion` 5: the name its own chat lines come
+  under, "" none).
 - `OnlineTraits` — what a server allows, a `Q_GADGET` (QML: `client.server.traits.x`): `browserSignIn`,
   `tokenSignIn` / `tokenPageUrl`, `guestSignIn`, `serverAddress`, `fastSpeeds` (Bullet and Blitz anywhere),
   `clocks` (the only ones it takes; empty: any), `variants` / `chess960`, `correspondence`, `guestsRated`,
-  `gamePage` / `analysisPage`, `rematchOffers`. A new one allows standard chess only; each server sets the rest.
+  `gamePage` / `analysisPage`, `rematchOffers`, `chat` (LI-08). A new one allows standard chess only and no chat; each server
+  sets the rest.
   QML and `ChessConnector` decide by these, never by the server's id.
 - `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `startGuest` (step 5b), `cancel`;
   `loginSucceeded(token, username, kind)` / `loginFailed`), made by the server. The token goes to `UserManager` (ChessGui), which stores it as the
@@ -75,6 +77,14 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   isn't there yet; `handleGameExport` (tests and the `lichess-result` scene feed it) emits
   `gameRatingChanged(gameId, whiteDiff, blackDiff)`. Not stopped by `stopStream()`: a kept game wants it after
   the player has left. `OnlinePlayer::ratingDiff()` / `hasRatingDiff()` (`toJson` writes it as the export names it).
+- **Chat (LI-08, plan `docs/LI-08-ChatPlan.md`; only where the server's traits have `chat`):** the game stream's
+  `chatLine` of room `player` → `chatReceived(gameId, OnlineChatLine)` (spectator lines and lines without text are left
+  out); `sendChat(gameId, text)` (`POST /api/board/game/<id>/chat`, form `room=player&text=…`, trimmed and cut to
+  `ChatMaxLength` 140, nothing for empty text) → `chatSent(gameId, text)` or `chatFailed(gameId, text, "Chat failed:
+  <reason>")` (a 429: "you are sending too fast"); `fetchChat(gameId)` (`GET …/chat`, `[{ text, user }]`) →
+  `chatLoaded(gameId, lines)`, silent when it fails; asked after a started game's `gameFull` (a rejoin) and a stream
+  resync, never for a game with the AI. **Both take the game's id and are not stopped by `stopStream()`**: the stream
+  closes when the game ends (`_currentGameId` is clear then) and the chat goes on.
 - **The first move (LI-26):** while a side's first move is awaited a state has `expiration` (`millisToMove`, of
   which `idleMillis` are gone; Lichess 30 s, rookrelay may give more): `firstMoveExpiration(msLeft, plies)`, -1 once a
   state has none; not sent with the end (an abort's reason needs the last one).
@@ -124,6 +134,6 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   false, and a game of one that starts anyway is refused by `ChessConnector::onLichessGameStarted`.
 - `OnlineCore` includes no server's header and references no plugin: what is Lichess's goes into its plugin
   (LI-18; `scripts\Check-OnlineIsolation.ps1`).
-- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` and the plugins'.
+- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (5 since LI-08) and the plugins'.
 - Tests never play against lichess.org: `FakeLichess` on 127.0.0.1 (`setBaseUrl`). The one exception,
   `LichessNetworkTests`, only checks a fake token there.

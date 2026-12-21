@@ -11,6 +11,25 @@
 
 class QNetworkReply;
 
+// LI-08: a line of a game's chat: the Board API's chatLine (the game stream) or an element of GET .../chat.
+// The user is the name as the server sends it ("lichess" for the server's own lines: OnlineServer::chatSystemUser).
+class ONLINECORE_EXPORT OnlineChatLine
+{
+public:
+	OnlineChatLine() = default;
+	OnlineChatLine(const QString& user, const QString& text) : _user(user), _text(text) {}
+	QString user() const { return _user; }
+	QString text() const { return _text; }
+	bool operator==(const OnlineChatLine& other) const { return _user == other._user && _text == other._text; }
+
+	// GET .../chat: [{ "text": "...", "user": "name" }, ...], oldest first; a line without text is left out.
+	static QList<OnlineChatLine> fromJson(const QByteArray& body);
+
+private:
+	QString _user;
+	QString _text;
+};
+
 // LI-07: a player of an online game, as gameFull gives them (the Board API's GameEventPlayer): name,
 // title ("GM", "BOT", …), rating and whether it is provisional. Lichess's AI has no name, only its level.
 // gameFull has no flair: OnlineClient asks /api/users for it once the game has started (LI-11).
@@ -293,6 +312,14 @@ public:
 	Q_INVOKABLE void offerDraw(const QString& gameId, bool accept);
 	Q_INVOKABLE void requestTakeback(const QString& gameId, bool accept);
 	Q_INVOKABLE void abortGame(const QString& gameId);
+	// LI-08: the game's chat (the Board API's room "player"). Both take the game's id and work after the game has
+	// ended (the stream is closed then and currentGameId() is clear); stopStream() doesn't cancel them. sendChat cuts
+	// the text to ChatMaxLength and sends nothing for an empty one; nothing at all without the server's chat trait.
+	// A line that went: chatSent (the stream may echo it as a chatLine); one that didn't: chatFailed. fetchChat:
+	// chatLoaded, or nothing when it fails (a chat that can't be read is not an error to show).
+	static constexpr int ChatMaxLength = 140;
+	Q_INVOKABLE void sendChat(const QString& gameId, const QString& text);
+	void fetchChat(const QString& gameId);
 	void claimVictory(const QString& gameId); // allowed once opponentGone's countdown ends
 	Q_INVOKABLE void stopStream();
 	Q_INVOKABLE void cancelChallenge(const QString& challengeId); // challengeCanceled at once
@@ -349,6 +376,12 @@ signals:
 	// LI-13: resign, abort, draw or takeback (also an answer to the opponent's offer) failed: refused, or no
 	// answer. action: "resign", "abort", "draw", "takeback"; message: "Resign failed: <Lichess's reason>".
 	void gameActionFailed(QString gameId, QString action, QString message);
+	// LI-08: the opponent's (or the server's) line, from the game stream; ours, once its POST went (the stream may
+	// echo it); the chat so far (fetchChat); a line that didn't go: "Chat failed: <reason>".
+	void chatReceived(QString gameId, OnlineChatLine line);
+	void chatSent(QString gameId, QString text);
+	void chatLoaded(QString gameId, QList<OnlineChatLine> lines);
+	void chatFailed(QString gameId, QString text, QString message);
 	void rejoiningChanged();                          // rejoinGame() started, or ended (a game, a failure, stopStream)
 	void acceptingChanged();                          // acceptingChallengeId() changed
 	void rejoinFailed(QString gameId, QString message); // rejoinGame()'s stream ended before its game started
@@ -389,6 +422,7 @@ private:
 	QString errorMessage(const QByteArray& body, const QNetworkReply* reply) const;
 	void checkAuthExpired(QNetworkReply* reply, bool unauthorized);
 	void postGameAction(const QString& gameId, const QString& action, const QString& failed);
+	bool startedGameHasChat() const; // LI-08: the server has chat, and neither player is the AI (Lichess: no chat there)
 	void createOpenChallengeSec(int limitSec, int incrementSec, int days, const QString& color,
 	                            const QString& variant, bool rated, const QString& startFen = {});
 	void challengeUser(const RematchInfo& game, const QString& color);

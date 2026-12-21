@@ -38,7 +38,8 @@ OnlineTraits LichessServer::traits() const
 		.setVariants({ QStringLiteral("standard"), QStringLiteral("chess960") })
 		.setCorrespondence(true)
 		.setGamePage(true, true)
-		.setRematchOffers(true);
+		.setRematchOffers(true)
+		.setChat(true);
 }
 
 bool LichessServer::canPlay(const QString& speed, const QString& source, const QString& variant) const

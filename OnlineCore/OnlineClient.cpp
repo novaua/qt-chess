@@ -1325,6 +1325,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
             _gameStream->connected();
             if (lost)
                 emit networkError(QStringLiteral("Your move didn't reach %1. Play it again.").arg(_server->name()));
+            if (startedGameHasChat())
+                fetchChat(_currentGameId); // LI-08: what was said while the stream was away
         } else {
             _lastGame = parseRematchInfo(obj, _username);
             _lastGame.fromSeek = !_seekGameId.isEmpty() && _lastGame.gameId == _seekGameId; // LI-16
@@ -1357,6 +1359,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
             }
             startClock(obj);
             fetchPlayerFlairs();
+            if (startedGameHasChat())
+                fetchChat(_currentGameId); // LI-08: a rejoined game's chat so far (BL-18)
         }
 
         // Streaming a game that has already ended: Lichess sends only gameFull, then closes.
@@ -1382,6 +1386,11 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
     } else if (type == QLatin1String("opponentLeft")) { // LI-18 step 5, the connection doc's C4: not Lichess's
         const QJsonValue at = obj.value(QStringLiteral("forfeitAt"));
         emit opponentLeft(at.isDouble() ? at.toInteger() : 0); // null: taken back
+
+    } else if (type == QLatin1String("chatLine")) { // LI-08: only the players' room (the app doesn't watch games)
+        const QString text = obj.value(QStringLiteral("text")).toString();
+        if (obj.value(QStringLiteral("room")).toString() == QLatin1String("player") && !text.isEmpty())
+            emit chatReceived(_currentGameId, OnlineChatLine(obj.value(QStringLiteral("username")).toString(), text));
 
     } else if (type == QLatin1String("gameState")) {
         const QString moves  = obj.value(QStringLiteral("moves")).toString();
@@ -1603,6 +1612,66 @@ void OnlineClient::claimVictory(const QString& gameId)
         if (reply->error() != QNetworkReply::NoError)
             emit networkError(QStringLiteral("Claim victory failed: ")
                               + errorMessage(reply->readAll(), reply));
+    });
+}
+
+// LI-08 -------------------------------------------------------------------------------------------------
+QList<OnlineChatLine> OnlineChatLine::fromJson(const QByteArray& body)
+{
+    QList<OnlineChatLine> lines;
+    const auto doc = QJsonDocument::fromJson(body);
+    if (!doc.isArray())
+        return lines;
+    for (const QJsonValue& value : doc.array()) {
+        const QJsonObject line = value.toObject();
+        const QString text = line.value(QStringLiteral("text")).toString();
+        if (text.isEmpty())
+            continue;
+        const QJsonValue user = line.value(QStringLiteral("user"));
+        // A name, as Lichess writes it; tolerate a user object too.
+        lines.append(OnlineChatLine(user.isObject() ? user.toObject().value(QStringLiteral("name")).toString()
+                                                    : user.toString(), text));
+    }
+    return lines;
+}
+
+bool OnlineClient::startedGameHasChat() const
+{
+    return _server->traits().chat() && !_offline && !_white.isAi() && !_black.isAi();
+}
+
+void OnlineClient::sendChat(const QString& gameId, const QString& text)
+{
+    const QString line = text.trimmed().left(ChatMaxLength);
+    if (line.isEmpty() || gameId.isEmpty() || _offline || !_server->traits().chat())
+        return;
+    const QByteArray body = "room=player&text=" + QUrl::toPercentEncoding(line); // a space is %20, a plus %2B
+    auto* reply = _nam.post(makeRequest(QStringLiteral("/api/board/game/") + gameId + QStringLiteral("/chat")), body);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, gameId, line]() {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError) {
+            emit chatSent(gameId, line);
+            return;
+        }
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const bool authExpired = reply->property("authExpiredReported").toBool() || status == 401;
+        const QString reason = authExpired ? signInExpiredMessage()
+                             : status == 429 ? QStringLiteral("you are sending too fast")
+                             : errorMessage(reply->readAll(), reply);
+        qDebug() << "OnlineClient: chat failed for" << gameId << "| HTTP" << status << "|" << reason;
+        emit chatFailed(gameId, line, QStringLiteral("Chat failed: ") + reason);
+    });
+}
+
+void OnlineClient::fetchChat(const QString& gameId)
+{
+    if (gameId.isEmpty() || _offline || !_server->traits().chat())
+        return;
+    auto* reply = _nam.get(makeRequest(QStringLiteral("/api/board/game/") + gameId + QStringLiteral("/chat")));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, gameId]() {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError)
+            emit chatLoaded(gameId, OnlineChatLine::fromJson(reply->readAll()));
     });
 }
 

@@ -84,6 +84,14 @@ public:
 	Q_INVOKABLE void dropGameStreams(const QString& gameId, int downMs);
 	// A line of the server's own on the game's stream, as it is (LI-18 step 5: rookrelay's "opponentLeft").
 	Q_INVOKABLE void sendGameLine(const QString& gameId, const QString& json);
+	// LI-08: the game's chat (/api/board/game/<id>/chat, GET and POST, also after the game's end). say(): a line of the
+	// other side's (`user`) on the game's stream and in the chat GET gives. The app's own POST lands in the chat as
+	// the player's line, and echoes on the stream (as chatLine) unless setChatEchoes(false). refuseChat(): the next
+	// POSTs are refused with this status and {"error": message}; 0: taken again.
+	Q_INVOKABLE void say(const QString& gameId, const QString& user, const QString& text);
+	Q_INVOKABLE void setChatEchoes(bool echoes) { _chatEchoes = echoes; }
+	Q_INVOKABLE void refuseChat(int status, const QString& message = {});
+	Q_INVOKABLE int chatLines(const QString& gameId) const { return int(_games.value(gameId).chat.size()); }
 	// LI-09: someone takes the open seek: its game starts (a gameStart of source "lobby" on the event
 	// stream, the player White) and its request is closed, as Lichess does; its gameFull has the seek's clock,
 	// rating and variant. False without an open seek.
@@ -129,12 +137,14 @@ private:
 		bool rated = false;
 		qint64 waitingSince = QDateTime::currentMSecsSinceEpoch(); // the last move, or the start (LI-26)
 		QList<QPointer<QTcpSocket>> streams;
+		QList<QPair<QString, QString>> chat; // LI-08: (user, text), oldest first
 	};
 
 	void onRequest(QTcpSocket* socket, const QString& method, const QString& path);
 	void openGameStream(QTcpSocket* socket, const QString& gameId);
 	void accept(QTcpSocket* socket, const QString& challengeId);
 	void boardAction(QTcpSocket* socket, const QString& gameId, const QStringList& action);
+	void chat(QTcpSocket* socket, bool get, const QString& gameId); // LI-08
 	QByteArray account() const;
 	QByteArray playing() const;
 	QJsonObject player(const QString& name) const;
@@ -176,4 +186,7 @@ private:
 	bool _rookrelay = false; // LI-18 step 5b: rookrelay's own calls, the player a guest
 	int _guests = 0;         // POST /x/guest so far
 	bool _tokenRevoked = false; // revokeToken()
+	bool _chatEchoes = true;    // LI-08: the stream sends the app's own chat lines back
+	int _chatRefusal = 0;       // refuseChat()
+	QString _chatRefusalMessage;
 };

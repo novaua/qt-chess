@@ -98,6 +98,8 @@ namespace ChessQtTests
 			Assert::IsTrue(t.gamePage());
 			Assert::IsFalse(t.analysisPage());
 			Assert::IsFalse(t.rematchOffers());
+			Assert::IsFalse(t.chat()); // LI-08: its server has none (yet)
+			Assert::AreEqual(QString(), server.chatSystemUser());
 
 			Assert::IsTrue(server.canPlay("bullet", "lobby", "standard"));
 			Assert::IsTrue(server.canPlay("blitz", "pool", "standard"));

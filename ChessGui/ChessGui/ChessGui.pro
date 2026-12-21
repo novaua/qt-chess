@@ -21,6 +21,7 @@ SOURCES += main.cpp \
     boardpieces.cpp \
     frametrace.cpp \
     movelistmodel.cpp \
+    chatmodel.cpp \
     movegate.cpp \
     claimwin.cpp \
     firstmovetimer.cpp \
@@ -76,6 +77,7 @@ HEADERS += \
     boardpieces.h \
     frametrace.h \
     movelistmodel.h \
+    chatmodel.h \
     movegate.h \
     claimwin.h \
     firstmovetimer.h \

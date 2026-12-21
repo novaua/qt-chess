@@ -27,12 +27,14 @@ public:
 	QString colorFromUrl(const QString& url) const override;
 
 	// Browser sign-in or a token; the Board API's speeds only; standard and chess960 (LI-01A: the Board API
-	// itself takes any); correspondence; game pages with their analysis; rematch offers.
+	// itself takes any); correspondence; game pages with their analysis; rematch offers; the game's chat (LI-08).
 	OnlineTraits traits() const override;
 	// The Board API plays Rapid, Classical and Correspondence; Blitz only in a direct challenge (from the
 	// website "friend", from the API "api"), bulk pairing ("api") or vs Lichess AI (Lichess API spec,
 	// "Board → Restrictions").
 	bool canPlay(const QString& speed, const QString& source, const QString& variant) const override;
+
+	QString chatSystemUser() const override { return QStringLiteral("lichess"); } // LI-08: its own lines in a chat
 
 	QString seekRateLimitMessage() const override
 	{

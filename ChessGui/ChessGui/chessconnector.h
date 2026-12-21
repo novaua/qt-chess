@@ -23,6 +23,7 @@
 #include "gameclock.h"
 #include "frametrace.h"
 #include "claimwin.h"
+#include "chatmodel.h"
 #include "firstmovetimer.h"
 #include "engineworker.h"
 #include "AppConfig.h"
@@ -132,6 +133,17 @@ class ChessConnector : public QObject
 		// aborts the game; -1 none.
 		Q_PROPERTY(int  FirstMoveSeconds READ firstMoveSeconds NOTIFY firstMoveSecondsChanged)
 		Q_PROPERTY(bool CanClaimVictory READ canClaimVictory NOTIFY canClaimVictoryChanged)
+		// LI-08: the online game's chat. Chat: the lines ({ who, title, text, kind }, kind "opponent", "mine" or "server").
+		// ChatAvailable: an online game on the board (finished too, until it is left) whose server has chat and whose
+		// opponent isn't the AI. ChatMuted: "Chat off" for this game. ChatPhrases: the preset phrases still to offer
+		// (lichess.org's: one group while the game goes on, another once it is over, each gone once one of it was sent).
+		// ChatUnread: lines not ours that came while ChatOpen (the window) was false.
+		Q_PROPERTY(QAbstractItemModel* Chat READ chat CONSTANT)
+		Q_PROPERTY(bool ChatAvailable READ chatAvailable NOTIFY chatChanged)
+		Q_PROPERTY(bool ChatMuted READ chatMuted NOTIFY chatChanged)
+		Q_PROPERTY(QStringList ChatPhrases READ chatPhrases NOTIFY chatChanged)
+		Q_PROPERTY(int ChatUnread READ chatUnread NOTIFY chatUnreadChanged)
+		Q_PROPERTY(bool ChatOpen READ chatOpen WRITE setChatOpen NOTIFY chatOpenChanged)
 		// BL-17: an unfinished Lichess game is being rejoined (continueOnlineGame) until its game
 		// starts, it fails (gameStartFailed) or it is dropped (cancelOnlineStart, another profile).
 		Q_PROPERTY(bool StartingOnlineGame READ startingOnlineGame NOTIFY startingOnlineGameChanged)
@@ -237,6 +249,17 @@ public:
 	// Only while the board is at the ply it waits for: not the opponent's held move, nor our move not yet echoed.
 	int     firstMoveSeconds() const { return _firstMove->ply() == plyCount() ? _firstMove->secondsLeft() : -1; }
 	bool    canClaimVictory() const { return _claimWin->canClaim(); }
+	// LI-08
+	QAbstractItemModel* chat() const { return _chat; }
+	bool chatAvailable() const;
+	bool chatMuted() const { return _chatMuted; }
+	QStringList chatPhrases() const;
+	int  chatUnread() const { return _chat->unread(); }
+	bool chatOpen() const { return _chat->isOpen(); }
+	void setChatOpen(bool open);
+	// The poll for the chat after the game's end (the stream is closed then): every fastMs, every slowMs once
+	// quietPolls in a row brought nothing new. The tests make it quick.
+	Q_INVOKABLE void setChatPollTiming(int fastMs, int slowMs, int quietPolls);
 	bool startingOnlineGame() const { return !startingGameId().isEmpty(); }
 	QString startingGameId() const { return _onlineClient ? _onlineClient->rejoiningGameId() : QString(); }
 	QString acceptingChallengeId() const { return _onlineClient ? _onlineClient->acceptingChallengeId() : QString(); }
@@ -305,6 +328,15 @@ signals:
 	void claimWinSecondsChanged();
 	void firstMoveSecondsChanged();
 	void canClaimVictoryChanged();
+	// LI-08: ChatAvailable, ChatMuted or ChatPhrases changed; the unread count; the window opened or closed.
+	void chatChanged();
+	void chatUnreadChanged();
+	void chatOpenChanged();
+	// A line of the opponent's (or the server's own) came while the chat window was closed: the window plays its
+	// sound and adds it to Recent messages. title: the opponent's ("GM"), else "".
+	void chatLineReceived(QString who, QString title, QString text, bool server);
+	// A line didn't go: "Chat failed: <reason>" (the chat window shows it under its input).
+	void chatFailed(QString message);
 	void reconnectingChanged();
 	void canAcceptChallengeChanged();
 	void reconnected(); // the Lichess game's connection is back, the board up to date
@@ -432,6 +464,14 @@ public slots:
 	Q_INVOKABLE void copyPgn();
 	Q_INVOKABLE void exportPgn(const QUrl& file, const QString& gameId = QString());
 
+	// LI-08: say it in the game's chat (cut to 140 characters; nothing for empty text, when chat is muted or the game
+	// isn't one with chat). A line that went appears in Chat; one that didn't: chatFailed. A preset phrase of
+	// ChatPhrases that went takes its group away.
+	Q_INVOKABLE void sendChat(const QString& text);
+	// "Chat off" for the game on the board: its lines are dropped (and not counted or told); on again, the chat so
+	// far is read from the server. Not kept for the next game.
+	Q_INVOKABLE void setChatMuted(bool muted);
+
 	Q_INVOKABLE void resignGame();
 	Q_INVOKABLE void offerDraw();
 	Q_INVOKABLE void claimVictory(); // Lichess: after the opponent left the game
@@ -463,6 +503,8 @@ private slots:
 	void onOnlineOpponentGone(bool gone, int claimWinInSeconds);
 	void onOnlineClockStarted(qint64 limitMs, qint64 incrementMs, bool correspondence);
 	void onOnlineConnectionChanged(bool connected);
+	void onOnlineChatLine(const OnlineChatLine& line);            // LI-08: from the game stream
+	void onOnlineChatLoaded(const QList<OnlineChatLine>& lines);  // LI-08: the chat as the server has it
 	void onOnlineCurrentChanged(); // the hub's current client: _onlineClient
 	void onClockFlagged(bool white); // a local game: that side's time is up
 
@@ -571,6 +613,18 @@ private:
 	OnlineHub*     _onlineHub     = nullptr;
 	OnlineClient*  _onlineClient  = nullptr; // the hub's current: the game's, and what QML calls through us
 	QString         _onlineGameId;
+	// LI-08: the chat of that game (cleared when it is left, or another starts).
+	ChatModel* _chat = nullptr;
+	bool _chatMuted = false;
+	bool _chatEnded = false;          // the game is over: the stream is closed, so the chat is polled
+	QStringList _chatGroupsUsed;      // "start" / "end": a phrase of that group was sent
+	QTimer _chatPoll;
+	int _chatPollFastMs = 5000, _chatPollSlowMs = 20000, _chatQuietPolls = 24;
+	int _chatQuiet = 0;               // polls in a row that brought nothing new
+	void resetChat();                 // a new game, or the game left
+	void updateChatPoll();            // runs while the game is over and chat is on
+	void pollChat();
+	QString chatGroup() const;        // "start" while the game goes on, "end" once it is over
 	QThread* _engineThread = nullptr;
 	EngineWorker* _engineWorker = nullptr;
 	MoveGate* _gate = nullptr; // holds the robot's and the Lichess opponent's moves until the board is idle (BL-14)

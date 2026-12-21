@@ -117,6 +117,7 @@
   <ItemGroup>
     <ClCompile Include="BoardPiecesTest.cpp" />
     <ClCompile Include="MoveListModelTest.cpp" />
+    <ClCompile Include="ChatModelTest.cpp" />
     <ClCompile Include="MoveGateTest.cpp" />
     <ClCompile Include="ClaimWinTest.cpp" />
     <ClCompile Include="FirstMoveTimerTest.cpp" />
@@ -127,6 +128,7 @@
     <ClCompile Include="LichessStreamTest.cpp" />
     <ClCompile Include="LichessChallengeTest.cpp" />
     <ClCompile Include="LichessSeekTest.cpp" />
+    <ClCompile Include="LichessChatTest.cpp" />
     <ClCompile Include="OnlineHubTest.cpp" />
     <ClCompile Include="RookrelayTest.cpp" />
     <ClCompile Include="UciConnectorTest.cpp" />
@@ -162,6 +164,7 @@
     <!-- The board's piece model -->
     <ClCompile Include="..\ChessGui\ChessGui\boardpieces.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\movelistmodel.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\chatmodel.cpp" />
     <!-- The move pacing gate -->
     <ClCompile Include="..\ChessGui\ChessGui\movegate.cpp" />
     <!-- Claiming the win when the Lichess opponent left -->
@@ -175,6 +178,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\AvatarProvider.h" />
     <QtMoc Include="..\ChessGui\ChessGui\boardpieces.h" />
     <QtMoc Include="..\ChessGui\ChessGui\movelistmodel.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\chatmodel.h" />
     <QtMoc Include="..\ChessGui\ChessGui\movegate.h" />
     <QtMoc Include="..\ChessGui\ChessGui\claimwin.h" />
     <QtMoc Include="..\ChessGui\ChessGui\firstmovetimer.h" />

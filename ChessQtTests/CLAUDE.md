@@ -15,7 +15,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
   test spins its own `QEventLoop` to wait for signals.
 - `TestSupport.h`: `ToString(QString)` for CppUnitTest's messages; include it, don't define another.
 - One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `BoardPiecesTest.cpp`,
-  `MoveListModelTest.cpp`, `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `FirstMoveTimerTest.cpp` (LI-26), `UserManagerTest.cpp`,
+  `MoveListModelTest.cpp`, `ChatModelTest.cpp` (LI-08), `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `FirstMoveTimerTest.cpp` (LI-26), `UserManagerTest.cpp`,
   `GameLibraryTest.cpp` (the games library, BL-19; its signed files, BL-20), `GameSignatureTest.cpp` (BL-20: the
   signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `GameAnalysisTest.cpp`
   (the engine's analysis of a kept game), `UciConnectorTest.cpp` (the UCI protocol), `ChessEnginePlayerTest.cpp`
@@ -23,7 +23,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
   address; LI-21: every server's challenges and games), `RookrelayTest.cpp` (LI-18 step 5b: rookrelay's server, its sign-in against `FakeLichess`, a guest's
   account), and the Lichess ones below.
 - **Lichess without Lichess:** `LichessClientTest.cpp`'s `LichessReconnectTests`, `LichessStreamTest.cpp`,
-  `LichessChallengeTest.cpp` and `LichessSeekTest.cpp` (LI-09's quick pairing seek, `FakeSeekLichess`) play
+  `LichessChallengeTest.cpp`, `LichessSeekTest.cpp` (LI-09's quick pairing seek, `FakeSeekLichess`) and `LichessChatTest.cpp` (LI-08; `FakeLichess` answers the chat paths itself: `chatHistory`, `chatPostStatus`, `chatPosts`) play
   against `FakeLichess` (`FakeLichess.h`), a `QTcpServer` on 127.0.0.1 that answers each request with
   `onRequest(socket, method, path)` and keeps a stream open until the handler closes it. The client is pointed at
   it with `LichessClient::setBaseUrl` and made quick with `setStreamTiming` (and `setRequestTimeout`: LI-12's

@@ -228,3 +228,13 @@ One state for one online game, in C++; QML only shows it and asks for one call p
   the opponent's lines come by a light poll. If step 1's recording shows that lichess.org refuses chat after the end,
   D falls back to closing the chat with the game (the ticket's first wording).
 - **Familiar to Lichess users:** wording, phrase groups, the `C` key, no chat against the AI (the first section).
+
+## Built in step 1 (2026-12-21): where it differs from the text above
+
+- **The phrases are in C++** (`ChessConnector.ChatPhrases`, the group still to offer), not in a `chat.js`: one place, tested.
+- **`ChatAvailable` doesn't depend on "Chat off"** (`ChatMuted` is its own property), so the window can still be opened to
+  turn chat back on.
+- **The echo and the POST's answer come in either order**: `ChatModel` has `notePending` (at send), `addMine` (POST went),
+  `addReceived` (the stream), and `dropPending` (refused); `chatFailed` carries the text that didn't go.
+- **The poll** runs every 5 s, every 20 s after 24 polls with nothing new (`setChatPollTiming` for the tests).
+- The old fakes of `LichessClientTest` took the new `GET …/chat` for a second stream: `FakeLichess` answers the chat paths itself.
