@@ -39,3 +39,11 @@ Board API), wait until the bar's countdown ends, click Claim victory at once.
   new); ChessQtTests' ClaimWin, Lichess, rookrelay and OnlineHub tests (208) and the UI tests pass (`tst_analysis` failed
   once in the full run and passed alone: BL-49, filed). Not seen
   again on the real lichess.org (it needs the live harness).
+
+### 2026-12-21 — the live run on lichess.org (branch: docs/bl48LiveRun_211226)
+
+- The live harness (two test accounts, the app's UI-test window against the real lichess.org, B played by a
+  script): B's challenge, both sides moved, B's game stream closed with B to move. `opponentGone` came 16 s later
+  (`claimWinInSeconds` 110); the count stood at 1 at 124 s and **Claim victory** came on at 127 s, after 2.7 s at 1:
+  the stream's own 0, not the 10 s fallback. The claim sent at once ended the game ("… left the game", a win), the
+  first try. No game left open on either account.
