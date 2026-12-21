@@ -63,7 +63,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `window.challenges` for `ScreenshotScene`): the player's challenge waiting for the opponent (`pendingId`,
   `opponentName`, `rematch`; `resumePending()`, `clearPending()`; a rematch is withdrawn by `ChessConnector.endGame()`; it asks the window to
   open or close `ChallengeDialog`) and the ones to the player, of every server (`challengesShown`, `challenge`,
-  `text()`: "on rookrelay" for one not of the current server, `canAccept(c)`: another server's only without an
+  `text()`: "on Viger Chess" for one not of the current server, `canAccept(c)`: another server's only without an
   online game on the board, finished too ("Leave this game first"), nor a start under way, `accept(c)`, `decline(c)`, `hide(c)`). The challenge bar and the dialog stay in the window; a new one's sound is GameSounds',
   the taskbar flash the window's.
 - `ProfileFiles.qml` — a profile's export, import (`ImportConflictDialog` when it is here already) and delete
@@ -128,8 +128,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   sign-in expired (Reconnect), or what its traits offer (step 5b): Link in the browser, a token
   (`server.tokenHint`; behind Advanced where the browser is offered), Play as a guest (`guest-<id>`), and the
   server's address where it is the player's (`address-<id>`, a warning for plain HTTP). Welcome: one button per
-  server with a browser sign-in ("Continue with Lichess", objectName `continueWith<name>`) or guests ("Play on
-  rookrelay as a guest", with its address). A guest where the server's `guestsRated` is false has no Rated choice
+  server with a browser sign-in ("Continue with Lichess", objectName `continueWith_<id>`) or guests ("Play on
+  Viger Chess as a guest", with its address). A guest where the server's `guestsRated` is false has no Rated choice
   in Quick pairing (`guestCasual`); the Custom seek takes only a server's `clocks` when it lists them.
 
 ## The board

@@ -6,7 +6,7 @@
 
 class QNetworkReply;
 
-// rookrelay's sign-in (LI-18 step 5b): first GET /x/health (a clear "no rookrelay server at this address"),
+// rookrelay's sign-in (LI-18 step 5b): first GET /x/health (a clear "No Viger Chess server at …"),
 // then a new guest (POST /x/guest: its token and name) or a pasted personal token (GET /api/account). No
 // browser sign-in. Only the server's own address is asked: a token is checked where it will be used.
 class ROOKRELAYCONNECTOR_EXPORT RookrelayAuth : public OnlineAuth
@@ -21,7 +21,7 @@ public:
 	void cancel() override;
 
 private:
-	// GET /x/health, then `next` when it is rookrelay's answer; else loginFailed.
+	// GET /x/health, then `next` when it is Viger Chess's answer; else loginFailed.
 	void checkServer(const std::function<void()>& next);
 	void fetchAccount(const QString& token);
 	void createGuest();

@@ -20,7 +20,7 @@ public:
 	explicit RookrelayServer(const QString& address = {}, QObject* parent = nullptr);
 
 	QString id() const override { return QStringLiteral("rookrelay"); }
-	QString name() const override { return QStringLiteral("rookrelay"); }
+	QString name() const override { return QStringLiteral("Viger Chess"); }   // LI-31; its id stays
 	QString apiUrl() const override { return _address; }
 	QString assetUrl() const override { return _address; }
 	// Its game links carry one web address of the server's; on a network server it is its address. (A server
@@ -43,7 +43,7 @@ public:
 
 	QString seekRateLimitMessage() const override
 	{
-		return QStringLiteral("rookrelay allows 120 searches an hour: try again later");
+		return QStringLiteral("Viger Chess allows 120 searches an hour: try again later");
 	}
 
 	OnlineAuth* createAuth(QObject* parent) const override;
