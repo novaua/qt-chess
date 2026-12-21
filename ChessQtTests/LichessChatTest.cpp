@@ -103,6 +103,43 @@ namespace LichessTests
 			Assert::IsTrue(watch.failed.isEmpty());
 		}
 
+		// Lichess drops control characters and "other symbols" (emoji, a chess piece, a heart) and trims, and says
+		// nothing for a line left empty: we send the same text, so the stream's echo matches our row.
+		TEST_METHOD(SendChat_DropsWhatLichessDrops)
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+			Watch watch(client);
+
+			client.sendChat("g1", QString::fromUtf8("Hi\t\xF0\x9F\x98\x80 th\xC3\xA9re\n \xE2\x99\x9F \xE2\x9D\xA4 !"));
+			client.sendChat("g1", QString::fromUtf8("\xF0\x9F\x98\x80\xF0\x9F\x98\x80"));
+			client.sendChat("g1", QString::fromUtf8("ok \xF0\x9F\x98\x80"));
+			waitUntil([&] { return watch.sent.size() >= 2; });
+
+			Assert::AreEqual(2, int(lichess.chatPosts.size()));
+			Assert::AreEqual(QStringLiteral("room=player&text=Hi%20th%C3%A9re%20%20%20%21"), lichess.chatPosts.first());
+			Assert::AreEqual(QStringLiteral("room=player&text=ok"), lichess.chatPosts.last());
+			Assert::AreEqual(QStringLiteral("ok"), OnlineClient::chatText(QString::fromUtf8(" ok \xF0\x9F\x98\x80 ")));
+			Assert::AreEqual(140, int(OnlineClient::chatText(QString(150, QLatin1Char('a'))).size()));
+		}
+
+		// A refused form's answer has the reason inside "error": {"text": ["..."]}.
+		TEST_METHOD(SendChat_RefusedForm_SaysTheField)
+		{
+			FakeLichess lichess;
+			lichess.chatPostStatus = 400;
+			lichess.chatPostError = R"({"text":["Maximum length is 140"],"error":{"text":["Maximum length is 140"]}})";
+			LichessClient client;
+			setUp(client, lichess);
+			Watch watch(client);
+
+			client.sendChat("g1", "hi");
+			waitUntil([&] { return !watch.failed.isEmpty(); });
+
+			areEqual(lines({ "g1 Chat failed: Maximum length is 140 [hi]" }), watch.failed);
+		}
+
 		TEST_METHOD(SendChat_Refused_SaysWhy)
 		{
 			FakeLichess lichess;

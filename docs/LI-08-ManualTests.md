@@ -54,4 +54,7 @@ Chess++ signed in as A, B on the website; a Rapid game between them.
 
 ## Result so far
 
-- 2026-12-21, first look by the owner on lichess.org: everything worked as expected; the chat works after the game's end. The other scenarios above are still to be ticked off.
+- 2026-12-21, first look by the owner on lichess.org: everything worked as expected; the chat works after the game's end.
+- 2026-12-21, part 1 done by a script with two test accounts: [LI-08-Recorded.md](LI-08-Recorded.md). It also covered, at
+  the API, part 2's 3 (the echo), 5 (draw and takeback lines come in the chat), 9 (a rejoin must `GET`) and 10 (the chat
+  after the end). Still to see in the window: 2, 6, 7, 8, 11, 12 (and the look of 5).

@@ -467,8 +467,17 @@ QString OnlineClient::errorMessage(const QByteArray& body, const QNetworkReply* 
     if (timedOut(reply))
         return noAnswerMessage();
     const auto doc = QJsonDocument::fromJson(body);
-    const QString apiError = doc.isObject()
-        ? doc.object().value(QStringLiteral("error")).toString() : QString();
+    const QJsonValue error = doc.isObject() ? doc.object().value(QStringLiteral("error")) : QJsonValue();
+    QString apiError = error.toString();
+    if (apiError.isEmpty() && error.isObject()) { // a refused form: {"error": {"text": ["Maximum length is 140"]}}
+        for (const QJsonValue& field : error.toObject()) {
+            const QJsonValue first = field.isArray() ? field.toArray().first() : field;
+            if (!first.toString().isEmpty()) {
+                apiError = first.toString();
+                break;
+            }
+        }
+    }
     return apiError.isEmpty() ? reply->errorString() : apiError;
 }
 
@@ -1640,9 +1649,23 @@ bool OnlineClient::startedGameHasChat() const
     return _server->traits().chat() && !_offline && !_white.isAi() && !_black.isAi();
 }
 
+QString OnlineClient::chatText(const QString& text)
+{
+    QString kept;
+    for (const char32_t code : text.toUcs4()) {
+        const QChar::Category category = QChar::category(code);
+        if (category != QChar::Other_Control && category != QChar::Symbol_Other)
+            kept += QString::fromUcs4(&code, 1);
+    }
+    QString line = kept.trimmed().left(ChatMaxLength);
+    if (!line.isEmpty() && line.back().isHighSurrogate())
+        line.chop(1); // not half of a pair
+    return line.trimmed();
+}
+
 void OnlineClient::sendChat(const QString& gameId, const QString& text)
 {
-    const QString line = text.trimmed().left(ChatMaxLength);
+    const QString line = chatText(text);
     if (line.isEmpty() || gameId.isEmpty() || _offline || !_server->traits().chat())
         return;
     const QByteArray body = "room=player&text=" + QUrl::toPercentEncoding(line); // a space is %20, a plus %2B

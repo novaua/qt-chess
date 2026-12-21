@@ -186,6 +186,20 @@ TestCase {
         verify(received.count === 1, "told: " + JSON.stringify(received.signalArguments.map(a => Array.from(a))))
     }
 
+    // lichess.org drops emoji and symbols from a line; so do we before sending, and its echo is not a second row.
+    function test_06b_emojiLine() {
+        const before = rows()
+        ChessConnector.sendChat("nice \uD83D\uDE00 move \u265F")
+        tryVerify(() => rows() === before + 1, 3000)
+        wait(300) // the echo comes meanwhile
+        compare(rows(), before + 1)
+        compare(field(before, textRole), "nice  move")
+        compare(FakeLichess.bodyOf("POST /api/board/game/" + game + "/chat"), "room=player&text=nice%20%20move")
+        ChessConnector.sendChat("\uD83D\uDE00")
+        wait(300)
+        compare(rows(), before + 1, "a line of emoji only is not sent")
+    }
+
     // The game is left: the chat is gone, and no poll goes on.
     function test_07_leftTheGame() {
         app.leaveToHome()
