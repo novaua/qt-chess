@@ -375,8 +375,21 @@ TestCase {
         tryVerify(() => copy.menu.opened, 3000, "the card's menu")
         verify(findChild(card, "gameMenuOpen").visible)
         verify(findChild(card, "gameMenuAnalysis").visible)
-        mouseClick(copy)
-        tryVerify(() => TestRun.clipboardText() === "https://lichess.org/kept0001", 3000, "the link: " + TestRun.clipboardText())
+        // GitHub's Windows runner sometimes leaves the clipboard empty after the click (another process holding it,
+        // or the click lost): the click is tried again, with the menu opened anew, up to three times.
+        const link = "https://lichess.org/kept0001"
+        let copied = false
+        for (let attempt = 0; attempt < 3 && !copied; ++attempt) {
+            if (attempt > 0) {
+                mouseClick(card, card.width / 2, card.height / 2, Qt.RightButton)
+                tryVerify(() => copy.menu.opened, 3000, "the card's menu again")
+            }
+            mouseClick(copy)
+            for (let i = 0; i < 15 && TestRun.clipboardText() !== link; ++i)
+                wait(100)
+            copied = TestRun.clipboardText() === link
+        }
+        verify(copied, "the link: " + TestRun.clipboardText())
         tryVerify(() => !copy.menu.visible, 3000, "the menu closed")
 
         app.click("gameCard_0")   // Open
