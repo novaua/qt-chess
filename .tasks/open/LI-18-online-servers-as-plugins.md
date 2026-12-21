@@ -153,3 +153,8 @@ Related: TSK-13 (fast games on a service of our own), LI-15, LI-01B.
   UI tests (Debug) 16 files: all passed (`tst_rookrelay` new: a guest at `FakeRookrelay`'s address, the switch,
   a casual Blitz seek, a challenge game kept with its link; `tst_games`' filter says "Lichess" again with both
   plugins; `tst_noOnline` reads no Welcome button).
+
+### 2026-12-21 — step 6, the Lichess half run by hand (branch: docs/li18LichessLive_211226)
+
+- Against the real lichess.org with two test accounts (a one-off harness, not committed): signed in through the plugin, a challenge declined and one accepted, moves both ways, a draw offer declined, the opponent's resignation (the game kept, its PGN, Analyse), quick pairing, a challenge by name: all 9 scenarios OK (`docs/LI-18-ManualTests.md` part 1).
+- Left: the rookrelay half (part 2: the owner's server and its tokens) and both signed in together (LI-21's bar and Continue list); then close.
