@@ -1399,7 +1399,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
     } else if (type == QLatin1String("chatLine")) { // LI-08: only the players' room (the app doesn't watch games)
         const QString text = obj.value(QStringLiteral("text")).toString();
         if (obj.value(QStringLiteral("room")).toString() == QLatin1String("player") && !text.isEmpty())
-            emit chatReceived(_currentGameId, OnlineChatLine(obj.value(QStringLiteral("username")).toString(), text));
+            emit chatReceived(_currentGameId, OnlineChatLine(obj.value(QStringLiteral("username")).toString(), text,
+                                                             obj.value(QStringLiteral("color")).toString()));
 
     } else if (type == QLatin1String("gameState")) {
         const QString moves  = obj.value(QStringLiteral("moves")).toString();
@@ -1625,6 +1626,12 @@ void OnlineClient::claimVictory(const QString& gameId)
 }
 
 // LI-08 -------------------------------------------------------------------------------------------------
+// static
+QString OnlineChatLine::sideOf(const QString& color)
+{
+    return color == QLatin1String("white") || color == QLatin1String("black") ? color : QString();
+}
+
 QList<OnlineChatLine> OnlineChatLine::fromJson(const QByteArray& body)
 {
     QList<OnlineChatLine> lines;
@@ -1639,7 +1646,7 @@ QList<OnlineChatLine> OnlineChatLine::fromJson(const QByteArray& body)
         const QJsonValue user = line.value(QStringLiteral("user"));
         // A name, as Lichess writes it; tolerate a user object too.
         lines.append(OnlineChatLine(user.isObject() ? user.toObject().value(QStringLiteral("name")).toString()
-                                                    : user.toString(), text));
+                                                    : user.toString(), text, line.value(QStringLiteral("color")).toString()));
     }
     return lines;
 }
@@ -1649,15 +1656,23 @@ bool OnlineClient::startedGameHasChat() const
     return _server->traits().chat() && !_offline && !_white.isAi() && !_black.isAi();
 }
 
+// static
+bool OnlineClient::isInvisibleMark(char32_t code)
+{
+    return code == 0x200B || code == 0x200E || code == 0x200F || (code >= 0x202A && code <= 0x202E)
+        || (code >= 0x2060 && code <= 0x2064) || (code >= 0x2066 && code <= 0x2069) || code == 0xFEFF;
+}
+
 QString OnlineClient::chatText(const QString& text)
 {
     QString kept;
     for (const char32_t code : text.toUcs4()) {
         const QChar::Category category = QChar::category(code);
-        if (category != QChar::Other_Control && category != QChar::Symbol_Other)
+        if (category != QChar::Other_Control && category != QChar::Symbol_Other && !isInvisibleMark(code))
             kept += QString::fromUcs4(&code, 1);
     }
-    QString line = kept.trimmed().left(ChatMaxLength);
+    // LI-30: as Viger Chess keeps it (its update doc's U3), on every server: composed letters, one space for a run.
+    QString line = kept.normalized(QString::NormalizationForm_C).simplified().left(ChatMaxLength);
     if (!line.isEmpty() && line.back().isHighSurrogate())
         line.chop(1); // not half of a pair
     return line.trimmed();

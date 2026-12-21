@@ -13,21 +13,32 @@ class QNetworkReply;
 
 // LI-08: a line of a game's chat: the Board API's chatLine (the game stream) or an element of GET .../chat.
 // The user is the name as the server sends it ("lichess" for the server's own lines: OnlineServer::chatSystemUser).
+// LI-30: the side that wrote it, where the server says (Viger Chess's "color", in both; every guest there has the
+// same name); Lichess doesn't.
 class ONLINECORE_EXPORT OnlineChatLine
 {
 public:
 	OnlineChatLine() = default;
-	OnlineChatLine(const QString& user, const QString& text) : _user(user), _text(text) {}
+	OnlineChatLine(const QString& user, const QString& text, const QString& color = {})
+		: _user(user), _text(text), _color(sideOf(color)) {}
 	QString user() const { return _user; }
 	QString text() const { return _text; }
-	bool operator==(const OnlineChatLine& other) const { return _user == other._user && _text == other._text; }
+	QString color() const { return _color; } // "white", "black", or "" when the server doesn't say
+	bool operator==(const OnlineChatLine& other) const
+	{
+		return _user == other._user && _text == other._text && _color == other._color;
+	}
 
-	// GET .../chat: [{ "text": "...", "user": "name" }, ...], oldest first; a line without text is left out.
+	// GET .../chat: [{ "text": "...", "user": "name", "color": "white" }, ...], oldest first; a line without text is
+	// left out.
 	static QList<OnlineChatLine> fromJson(const QByteArray& body);
 
 private:
+	static QString sideOf(const QString& color); // "white" or "black", else ""
+
 	QString _user;
 	QString _text;
+	QString _color;
 };
 
 // LI-07: a player of an online game, as gameFull gives them (the Board API's GameEventPlayer): name,
@@ -318,9 +329,11 @@ public:
 	// A line that went: chatSent (the stream may echo it as a chatLine); one that didn't: chatFailed. fetchChat:
 	// chatLoaded, or nothing when it fails (a chat that can't be read is not an error to show).
 	static constexpr int ChatMaxLength = 140;
-	// A line as the server keeps it (recorded on lichess.org, 2026-12-21): control characters (tab, line break) and
-	// "other symbols" (emoji, a chess piece, a heart, a tick) are dropped, then it is trimmed. The same text must be
-	// what ChessConnector expects back as the stream's echo, or our own line shows twice.
+	// A line as the server keeps it: control characters (tab, line break) and "other symbols" (emoji, a chess piece,
+	// a heart, a tick) are dropped (recorded on lichess.org, 2026-12-21); so are zero-width and direction marks; then
+	// it is composed (NFC) and each run of white space made one space, trimmed (Viger Chess's, LI-30; on lichess.org
+	// too, where inner spaces are kept: we send it already so). The same text must be what ChessConnector expects back
+	// as the stream's echo, or our own line shows twice.
 	static QString chatText(const QString& text);
 	Q_INVOKABLE void sendChat(const QString& gameId, const QString& text);
 	void fetchChat(const QString& gameId);
@@ -421,6 +434,8 @@ signals:
 	void seekSent(QString message);   // LI-09: a correspondence seek is on Lichess
 
 private:
+	// LI-30: zero-width and direction marks, dropped by chatText: U+200B, U+200E/F, U+202A–E, U+2060–4, U+2066–9, U+FEFF.
+	static bool isInvisibleMark(char32_t code);
 	QNetworkRequest makeRequest(const QString& path) const;
 	// An error reply's text: the body's {"error": …}, else Qt's; a timeout: noAnswerMessage().
 	QString errorMessage(const QByteArray& body, const QNetworkReply* reply) const;

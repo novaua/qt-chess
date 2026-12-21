@@ -1105,7 +1105,8 @@ bool ChessConnector::startOnlineGame(const QString& gameId, bool playingAsWhite,
 	resetChat(); // LI-08: a fresh chat for this game
 	if (_onlineClient)
 		_chat->setPeople(_lichessMe.name(), _lichessOpponent.name(), _lichessOpponent.title(),
-		                 _onlineClient->server().chatSystemUser());
+		                 _onlineClient->server().chatSystemUser(),
+		                 playingAsWhite ? QStringLiteral("white") : QStringLiteral("black"));
 	emit isOnlineGameChanged();
 	_wasVsComputer = false;
 	beginGame(true);
@@ -2692,11 +2693,11 @@ void ChessConnector::onOnlineChatLine(const OnlineChatLine& line)
 	if (_chatMuted)
 		return;
 	const bool shown = _chat->isOpen();
-	const QString kind = _chat->kindOf(line.user());
+	const QString kind = _chat->kindOf(line);
 	if (!_chat->addReceived(line))
 		return; // the echo of a line we sent
 	if (!shown && kind != QLatin1String("mine"))
-		emit chatLineReceived(line.user(), _chat->titleOf(line.user()), line.text(), kind == QLatin1String("server"));
+		emit chatLineReceived(line.user(), _chat->titleOf(line), line.text(), kind == QLatin1String("server"));
 }
 
 void ChessConnector::onOnlineChatLoaded(const QList<OnlineChatLine>& lines)
@@ -2712,8 +2713,8 @@ void ChessConnector::onOnlineChatLoaded(const QList<OnlineChatLine>& lines)
 	if (shown)
 		return;
 	for (const OnlineChatLine& line : added)
-		emit chatLineReceived(line.user(), _chat->titleOf(line.user()), line.text(),
-		                      _chat->kindOf(line.user()) == QLatin1String("server"));
+		emit chatLineReceived(line.user(), _chat->titleOf(line), line.text(),
+		                      _chat->kindOf(line) == QLatin1String("server"));
 }
 
 void ChessConnector::withdrawRematch()

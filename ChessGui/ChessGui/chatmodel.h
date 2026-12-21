@@ -25,11 +25,14 @@ public:
 	QVariant data(const QModelIndex& index, int role) const override;
 	QHash<int, QByteArray> roleNames() const override;
 
-	// Who is who: our name, the opponent's and their title ("GM", "BOT"), and the name of the server's own lines.
-	// Names are compared without case. Call before the first line of a game.
-	void setPeople(const QString& me, const QString& opponent, const QString& opponentTitle, const QString& systemUser);
-	QString titleOf(const QString& user) const; // the opponent's title for their lines, else ""
-	QString kindOf(const QString& user) const;  // "mine", "server" or "opponent"
+	// Who is who: our name, the opponent's and their title ("GM", "BOT"), the name of the server's own lines, and
+	// our side ("white" / "black"; "" not known). Names are compared without case. Call before the first line of a game.
+	void setPeople(const QString& me, const QString& opponent, const QString& opponentTitle, const QString& systemUser,
+	               const QString& myColor = {});
+	// A line with a side (OnlineChatLine::color, Viger Chess's: every guest there is "Player") is ours when it is our
+	// side, else the opponent's; a line without one (Lichess's) is told by its name (LI-30).
+	QString titleOf(const OnlineChatLine& line) const; // the opponent's title for their lines, else ""
+	QString kindOf(const OnlineChatLine& line) const;  // "mine", "server" or "opponent"
 
 	// A line from the game stream. False: it is the echo of a line we sent (addMine), left out.
 	bool addReceived(const OnlineChatLine& line);
@@ -57,6 +60,7 @@ private:
 	struct Row { QString who, title, text, kind; };
 
 	Row rowOf(const OnlineChatLine& line) const;
+	bool bySide(const OnlineChatLine& line) const; // the line and we both have a side: told by it, not by the name
 	void append(const Row& row);
 	int foreignCount() const; // rows that aren't ours
 	void setUnread(int unread);
@@ -66,7 +70,7 @@ private:
 	QStringList _unmatchedMine; // our lines whose POST went and that the stream hasn't echoed yet
 	QStringList _pendingMine;   // our lines whose POST is on its way
 	QStringList _echoedEarly;   // ... whose echo came first: their row is there, the POST's answer adds none
-	QString _me, _opponent, _opponentTitle, _systemUser;
+	QString _me, _opponent, _opponentTitle, _systemUser, _myColor;
 	int _unread = 0;
 	bool _open = false;
 };

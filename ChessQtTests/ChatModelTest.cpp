@@ -15,6 +15,13 @@ namespace ChatModelTests
 	static QString title(const ChatModel& m, int row) { return m.data(m.index(row), ChatModel::TitleRole).toString(); }
 
 	static void people(ChatModel& m) { m.setPeople(QStringLiteral("Me"), QStringLiteral("Magnus"), QStringLiteral("GM"), QStringLiteral("lichess")); }
+	// LI-30: a line with its side, as Viger Chess sends it.
+	static OnlineChatLine line(const char* user, const char* text, const char* color)
+	{
+		return OnlineChatLine(QString::fromLatin1(user), QString::fromLatin1(text), QString::fromLatin1(color));
+	}
+	// Two guests on Viger Chess: both are "Player"; we play White. The opponent's title, to see it given by side.
+	static void guests(ChatModel& m) { m.setPeople(QStringLiteral("Player"), QStringLiteral("Player"), QStringLiteral("X"), QString(), QStringLiteral("white")); }
 
 	TEST_CLASS(ChatModelTest)
 	{
@@ -146,6 +153,52 @@ namespace ChatModelTests
 			Assert::AreEqual(0, m.unread());
 			m.addReceived(line("Me", "x"));
 			Assert::AreEqual(QStringLiteral("opponent"), kind(m, 0), L"the people are forgotten until setPeople");
+			m.addReceived(line("Me", "y", "white"));
+			Assert::AreEqual(QStringLiteral("opponent"), kind(m, 1), L"our side too");
+		}
+
+		// LI-30: two guests, both "Player": a line is told by its side, not by the name.
+		TEST_METHOD(Same_Names_Told_Apart_By_Side_Test)
+		{
+			ChatModel m; guests(m);
+			Assert::IsTrue(m.addReceived(line("Player", "Good luck", "black")));
+			Assert::AreEqual(QStringLiteral("opponent"), kind(m, 0), L"Black's line: the opponent's, although the name is ours");
+			Assert::AreEqual(QStringLiteral("X"), title(m, 0));
+			Assert::AreEqual(1, m.unread(), L"unread, so the badge and the sound come");
+
+			m.addMine(QStringLiteral("Hello"));
+			Assert::IsFalse(m.addReceived(line("Player", "Hello", "white")), L"White's: the echo of ours");
+			Assert::IsTrue(m.addReceived(line("Player", "Hello", "black")), L"the same words from Black: a new line");
+			Assert::AreEqual(QStringLiteral("mine"), kind(m, 1));
+			Assert::AreEqual(QStringLiteral(""), title(m, 1));
+			Assert::AreEqual(QStringLiteral("opponent"), kind(m, 2));
+			Assert::AreEqual(2, m.unread());
+		}
+
+		// LI-30: the server's copy (GET) the same way: only Black's lines are new foreign ones.
+		TEST_METHOD(Replace_Tells_Same_Names_Apart_By_Side_Test)
+		{
+			ChatModel m; guests(m);
+			const QList<OnlineChatLine> added = m.replace({ line("Player", "Hello", "white"), line("Player", "Hi", "black") });
+			Assert::AreEqual(2, m.rowCount());
+			Assert::AreEqual(QStringLiteral("mine"), kind(m, 0));
+			Assert::AreEqual(QStringLiteral("opponent"), kind(m, 1));
+			Assert::AreEqual(1, int(added.size()));
+			Assert::AreEqual(QStringLiteral("Hi"), added.first().text());
+			Assert::AreEqual(1, m.unread());
+		}
+
+		// LI-30: without a side on either part (Lichess's lines; a side not known), the name decides, as before.
+		TEST_METHOD(Without_A_Side_The_Name_Decides_Test)
+		{
+			ChatModel m; people(m); // no side of ours
+			m.addReceived(line("Me", "a", "black"));
+			Assert::AreEqual(QStringLiteral("mine"), kind(m, 0), L"we have no side: by the name");
+			ChatModel n; guests(n);
+			n.addReceived(line("Player", "b"));
+			Assert::AreEqual(QStringLiteral("mine"), kind(n, 0), L"the line has no side: by the name");
+			n.addReceived(line("Someone", "c"));
+			Assert::AreEqual(QStringLiteral("opponent"), kind(n, 1));
 		}
 	};
 }

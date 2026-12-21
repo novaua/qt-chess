@@ -2,7 +2,7 @@
 id: LI-30
 title: "Chat on rookrelay: the server has it, the app's traits say no"
 type: task
-status: open
+status: in_progress
 priority: medium
 ---
 
@@ -28,3 +28,19 @@ line by its `color`; the text cleaned as the server does; a game with a guest: t
 then hand tests. The owner chose the recommended Q1–Q4 (2026-12-21). U5–U8 and a finding are LI-31 to LI-35.
 
 Related: [LI-08](LI-08-chat-in-lichess-games.md) (the chat), LI-18 (the plugin).
+
+## Resolution
+
+### 2026-12-21 — step 1: whose line by its side; the text cleaned as Viger Chess does (branch: features/vigerChatSide_211226)
+
+- `OnlineChatLine::color()` from `color` (the stream's `chatLine` and the GET; only "white" / "black", else ""), part
+  of `operator==`. `ChatModel::setPeople(…, myColor)` (`ChessConnector` gives the game's side); `kindOf(line)` /
+  `titleOf(line)`: a line with a side is ours when it is our side, else the opponent's (with their title); without a
+  side (Lichess), by the name as before. `ChessConnector`'s sound and message go by them.
+- `OnlineClient::chatText`: zero-width and direction marks dropped, NFC, `simplified()`, then cut to 140, on every
+  server (Q1): on lichess.org a run of spaces now goes as one (`tst_chat` test 6b's "nice  move" is "nice move").
+- Tests: `ChatModelTest` (two "Player"s told apart by side, from the stream and the GET; without a side the name
+  decides), `LichessChatTest` (`ChatText_AsVigerChessKeepsIt`, `ChatLine_ItsSide`; the emoji test's spaces);
+  ChessQtTests (Debug) without `LichessNetworkTests`: 429 of 429. `scripts\Run-UiTests.ps1 -Build`: 18 of 19 files,
+  then `tst_chat` (the spaces) fixed and `tst_chat`, `tst_chatWindow`, `tst_rookrelay`, `tst_lichess` again: all OK.
+- Left: step 2 (U1 chat on, U4 phrases only with a guest), then the hand tests.
