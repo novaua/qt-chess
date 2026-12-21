@@ -2,7 +2,7 @@
 id: BL-48
 title: "Claim victory is offered a few seconds before Lichess takes it"
 type: bug
-status: open
+status: done
 priority: low
 ---
 
@@ -24,3 +24,18 @@ send the claim again once after a refusal like this, or tell the player to try a
 
 **To see it:** a Lichess game, both sides moved, the opponent to move and its game stream closed (a script with the
 Board API), wait until the bar's countdown ends, click Claim victory at once.
+
+## Resolution
+
+### 2026-12-21 — done (branch: bugs/claimWinStreamCountdown_211226)
+
+- **Cause:** `ClaimWin` counted Lichess's `claimWinInSeconds` down by its own timer and enabled the claim at its
+  own 0; lichess.org's own count ends a few seconds later (its stream repeats the number only every ~5 s), and a
+  claim before that is refused ("You cannot claim victory in this game").
+- **Fix:** the first option. The count here stops at 1 until the stream itself says 0, so **Claim victory** comes
+  on when Lichess will take it. A server that says nothing more is not waited for: after 10 s at 1 the count
+  goes to 0 anyway (`ClaimWin::kSilentHold`).
+- **Tests:** `ClaimWinTest` (`CountdownThenClaim` changed; `WaitsForTheServersZero`, `QuietServerEndsTheCountAnyway`
+  new); ChessQtTests' ClaimWin, Lichess, rookrelay and OnlineHub tests (208) and the UI tests pass (`tst_analysis` failed
+  once in the full run and passed alone: BL-49, filed). Not seen
+  again on the real lichess.org (it needs the live harness).
