@@ -113,4 +113,4 @@ Plan: [`docs/LI-09-QuickPairingPlan.md`](../../docs/LI-09-QuickPairingPlan.md) (
   (a rare clock keeps two test accounts together); a correspondence seek is joined, not paired by a second seek.
 - **Not run** (need lichess.org's own pages or a stranger-safe probe): 1 (pool tile), 5 (rated, B's view), the Lobby
   list in 2 and 3, closing the app in 3, the Games page in 4, Your games in 8, a seek while A plays in a browser in 9.
-- Left: the owner's say whether LI-09 is closed with these not run, or runs them with a browser.
+- Left: the scenarios above are now a checklist, `docs/LI-09-ManualTests.md` ("Still to do by hand") with each scenario's remaining steps; LI-09 closes once the owner has run them or decides not to.

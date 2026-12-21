@@ -10,7 +10,7 @@ priority: medium
 
 <!-- migrated from TASKS.md:54 (In Progress) -->
 
-- [ ] Lichess rematch: live test with two Lichess accounts — direct rematch accept / decline / cancel, `opponentGone` + Claim victory (scenarios in [`docs/LichessRematchPlan.md`](docs/LichessRematchPlan.md) §5)
+- [ ] Lichess rematch: live test with two Lichess accounts — direct rematch accept / decline / cancel, `opponentGone` + Claim victory (scenarios in [`docs/LichessRematchPlan.md`](docs/LichessRematchPlan.md) §5); the hand tests left: [`docs/TSK-04-ManualTests.md`](../../docs/TSK-04-ManualTests.md)
 
 ## Resolution
 
@@ -20,4 +20,4 @@ priority: medium
   3 cancel while waiting, 7 Esc withdraws the challenge: all OK. 4 (anonymous opponent), 5, 6 not run.
 - `opponentGone` arrives 13–18 s after the opponent's stream closes; Claim victory works but the first claim, at the
   app's 0, was refused and the next one 5 s later accepted: filed BL-48.
-- Left: the owner's say whether TSK-04 is closed with 4 and 6 not run.
+- Left: what needs a browser or the app closed on purpose is written as hand tests, `docs/TSK-04-ManualTests.md` (an opponent without an account, B's Rematch click on lichess.org, restart with a rematch pending, a real tab closing). TSK-04 closes once the owner has run them or decides not to.

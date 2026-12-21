@@ -103,6 +103,31 @@ own pages (a pool tile, the Lobby list, a correspondence join, a rated seek seen
 | 9 | **Partly.** A seek the app refuses with 429 shows the page's error "Quick pairing: Lichess asks to wait a minute before seeking again". Not run: a seek while A plays on lichess.org (the app itself refuses a seek during its own game). |
 | 10 | As on 2026-11-22. |
 
+### Still to do by hand (what the live run could not show)
+
+Each needs lichess.org in a browser, so a person. Work from a browser signed in as **B** (a private window) and the
+app linked to **A**; Casual, and the Lobby tab for B's side.
+
+- [ ] **1.** A pool tile of lichess.org meets the app's rated seek (whole scenario below).
+- [ ] **2.** The app's seek is listed in B's **Lobby** (name, rating, clock, Casual); B joins it from the list (the live
+  run used B's own seek, which is another path); the `gameStart` line says `lobby`.
+- [ ] **3.** After Cancel (tile, icon), the seek is gone from B's Lobby list; closing the app with a seek waiting
+  removes it too (steps 2, 4 and 5 below).
+- [ ] **4.** A seek taken while the app is on **Games** opens the game without a click (the live run did Home).
+- [ ] **5.** A **rated** seek shows as Rated in B's Lobby (whole scenario below; cancel it, don't play it).
+- [ ] **8.** A correspondence seek is joined by B from the **Correspondence** tab; the game shows under Your games and
+  Home's Continue, and plays (steps 2 and 4 below). Cancel an unjoined one on lichess.org: it **can't be
+  cancelled from the app and a stranger may join it**, so join it at once.
+- [ ] **9.** A seek while A is in a real-time game on lichess.org: what does Lichess answer, and what does the page
+  say (whole scenario below).
+
+Optional: **7** the Blitz refusal (5+3: Seek off, with the reason) was checked only by the UI tests.
+
+Two limits to keep in mind while you do these: Lichess allows about **6 seeks a minute from one address** (then 429
+for about 50 s; the app says "Quick pairing: Lichess asks to wait a minute before seeking again"), so go slowly; and
+on a busy lobby a **stranger may take the app's seek** before B does: a rare clock (13+7 from Custom) keeps the
+two accounts together, and a game with a stranger that never began should be aborted (not left).
+
 ## 1. A pool tile on lichess.org meets the app's seek (Risk 1)
 
 lichess.org's Quick pairing tiles are rated pools, so the app's seek is rated here.
@@ -122,7 +147,8 @@ lichess.org's Quick pairing tiles are rated pools, so the app's seek is rated he
    - **Expected**: the game ends as aborted in the app too; no rating change on A's Profile page.
 4. Set the card back to **Casual**.
 
-Result: **Not run** (needs B on lichess.org's tile). Step 1 seen with real players: the tile waits and **Cancel** shows (2026-11-22).
+Result: **Not run** (needs B on lichess.org's tile; a token can't join a pool). Step 1 seen with real players: the tile waits and **Cancel** shows (2026-11-22).
+Live run 2026-12-21: not run. **To do by hand.**
 
 ## 2. B joins A's seek from the lobby list
 
@@ -138,7 +164,8 @@ Result: **Not run** (needs B on lichess.org's tile). Step 1 seen with real playe
 4. Play two moves each; then B resigns.
    - **Expected**: the moves go both ways; the result card.
 
-Result: **Partly OK** with real players instead of B (2026-11-22): the game opened at once each time, moves both ways, games won and lost to the end. Not checked: the lobby row, the `source` in the log.
+Result: **Partly OK** with real players instead of B (2026-11-22): the game opened at once each time, moves both ways, games won and lost to the end.
+Live run 2026-12-21: OK with B's own matching seek (the game opened at once, clocks as sent, `source` `lobby`). **To do by hand:** step 2's Lobby row and B joining from the list.
 
 ## 3. Cancel takes the seek off Lichess
 
@@ -155,7 +182,8 @@ Result: **Partly OK** with real players instead of B (2026-11-22): the game open
 5. Again 30+0, then close the app (the window's ×).
    - **Expected**: the seek is gone from B's lobby list.
 
-Result: **Partly OK** (2026-11-22): Cancel after 30 s and more stopped the search in the app. Not checked: the seek gone from the lobby list, Back with the icon, closing the app.
+Result: **Partly OK** (2026-11-22): Cancel after 30 s and more stopped the search in the app.
+Live run 2026-12-21: OK in the app: Cancel from the icon; Back → the message once and Home's icon. **To do by hand:** the seek gone from B's Lobby list after each cancel (steps 2 and 4), and after closing the app (step 5).
 
 ## 4. Paired while on another page
 
@@ -165,6 +193,7 @@ Result: **Partly OK** (2026-11-22): Cancel after 30 s and more stopped the searc
 3. B resigns.
 
 Result: Not run yet.
+Live run 2026-12-21: OK from **Home** (the game opened without a click). **To do by hand:** from the **Games** page, with B joining from the Lobby list.
 
 ## 5. A rated seek (not played)
 
@@ -173,6 +202,8 @@ Result: Not run yet.
 2. A cancels it (the tile). Don't let B take it.
 
 Result: Not run yet.
+Live run 2026-12-21: not run (a stranger could take a rated seek). **To do by hand**, quickly: B must not take it, and
+if a stranger does, resign the game at once (it is rated).
 
 ## 6. Chess960
 
@@ -185,6 +216,7 @@ Result: Not run yet.
 3. B resigns.
 
 Result: Not run yet.
+Live run 2026-12-21: **OK** (B's matching Chess960 seek): the title ends "· Chess960 #N", the pieces match B's start position. Not to be done again, unless B should join from the Lobby list (as 2).
 
 ## 7. A custom clock
 
@@ -204,6 +236,7 @@ Result: Not run yet.
    - Cancel from the Custom tile.
 
 Result: Not run yet.
+Live run 2026-12-21: **OK** for 20+0 and 13+7 (the dialog opens at the last clock; clocks as sent) and **½+12** (Lichess takes it, the game's clock is 0:30 + 12 s). Not run live: step 2's Blitz refusal (UI tests only), and B finding the seek in the Lobby list.
 
 ## 8. A correspondence seek
 
@@ -221,6 +254,7 @@ Result: Not run yet.
    - **Expected**: it is gone from B's list; the app shows nothing of it (it never followed it).
 
 Result: Not run yet.
+Live run 2026-12-21: only step 1's message was seen ("Your seek is on Lichess. …"). A second seek can't join a correspondence seek, so B has to join it in the browser (step 2); strangers joined the 3-day seeks of both test accounts within minutes, so **do step 2 right after step 1**. **To do by hand:** steps 2, 3 and 4 (Your games, Continue, playing, the other browser's cancel).
 
 ## 9. Lichess refuses
 
@@ -233,6 +267,7 @@ Result: Not run yet.
 3. Finish the browser game (resign).
 
 Result: Not run yet.
+Live run 2026-12-21: not run. What was seen: Lichess's **rate limit** (429) reaches the page as "Quick pairing: Lichess asks to wait a minute before seeking again". The app itself refuses a seek while its own game runs, so this scenario needs the game on lichess.org's website (B challenges A in the browser). **To do by hand.**
 
 ## 10. A real opponent (optional, any time)
 

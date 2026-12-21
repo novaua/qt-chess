@@ -70,6 +70,14 @@ Result:
 
 Result:
 
+## Left to do by hand
+
+Only one thing from the live run: **scenario 2, step 3** (B's Lobby tab no longer lists the seek after Cancel). With
+a second account B in a browser: A plays a Quick pairing game (Casual, e.g. **13+7** from Custom, so a stranger doesn't
+take the seek), it ends, A clicks **New opponent**, B sees the seek in the Lobby tab (name, 13+7, Casual), A cancels
+from the seek icon, and within a few seconds the row is gone (reload the page if it doesn't move). Don't join it with
+B. Optional: close the app with the second seek waiting, the row goes too (LI-09's scenario 3 step 5).
+
 ## Live run, 2026-12-21 (the owner's two test accounts: A in the app, B played by a script)
 
 Debug build of `develop` (44605bb) with a temporary, uncommitted hook that points the UI-test window at
