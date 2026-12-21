@@ -2,7 +2,7 @@
 id: BL-49
 title: "tst_analysis failed once in a full UI test run, passes alone"
 type: bug
-status: open
+status: done
 priority: low
 ---
 
@@ -25,3 +25,20 @@ answered: a slow machine at that moment (the run took three times as long). The 
 or to wait for what the button waits for.
 
 **To see it:** not seen again; run the whole suite a few times, or `tst_analysis` with the machine busy.
+
+## Resolution
+
+### 2026-12-21 — fixed (branch: bugs/analysisTestWait_211226)
+
+- **The cause, as far as can be told:** the test had checked `ChessConnector.CanAnalyse` just before (true), so the
+  greyed buttons were `AppInfo.engineFound` false: the engine check started with the app hadn't found FakeUci by
+  the time of the click. `tst_analysis` is the first file of a full run (names in order), so it meets the machine at
+  its busiest; the check waited 5 s for `uciok` counted from *before* `QProcess::start()`, so the time Windows took
+  to start the process counted as the engine's silence, and a check that gave up said "missing" until the next game
+  page. Not seen again: a fresh FakeUci build (its first start) passed 8 of 8 in 16 s.
+- **The fix:** `AppInfo::probeNext` counts the 5 s from `QProcess::started` (for a user too: a slow first start of Stockfish,
+  e.g. scanned by an antivirus after the install, no longer counts against it). `tst_analysis` test 1 waits up
+  to 15 s for the check to be over before Analyse, then compares `engineState` with `"ok"`: a failure now says
+  whether the check was slow or found nothing.
+- **Tests:** `scripts\Run-UiTests.ps1 -Build` (Release): 19 files, 0 failed (`tst_noEngine` too: a missing engine
+  is still "missing").

@@ -218,7 +218,7 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - `AvatarProvider`: the avatars (`avatarNames()`), the opponent's flair.
 - `AppInfo`: version, data and log folders, the engine's name. The engine is looked for at start
   (`AppServices::start()`) and again while it is missing (Settings, each game page's moves panel: a first start
-  slower than the probe's 5 s isn't final); `engineFound` only once one answered (the Analyse buttons need it).
+  slower than the probe's 5 s isn't final; the 5 s count from the process's start, BL-49); `engineFound` only once one answered (the Analyse buttons need it).
   `copyToClipboard(text, message)`: `copied(message)` becomes the window's short message.
 - `AppConfig`: the data paths; `writeFileAtomically` (QSaveFile) for every file the app writes;
   `useOwnQmlCache()` (BL-39): the executable's compiled QML in a cache folder of its own,

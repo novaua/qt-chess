@@ -40,6 +40,10 @@ TestCase {
         tryVerify(() => app.find("resultCard")?.visible, 5000, "the result card")
         verify(!analysed())
         verify(ChessConnector.CanAnalyse, "a finished kept game")
+        // BL-49: the button waits for the engine check too (started with the app; the first file of a
+        // full run, on a busy machine it took longer than the game): a failure says which it was.
+        tryVerify(() => AppInfo.engineState !== "checking", 15000, "the engine check over")
+        compare(AppInfo.engineState, "ok", "the engine check found FakeUci")
         app.click("analyseResultButton")
         tryVerify(() => ChessConnector.AnalysingThisGame, 3000)
         verify(!app.item("resultCard").visible, "the card goes: the progress is in the moves panel")
