@@ -67,3 +67,9 @@ priority: medium
 - The part 1 recording was made with two test accounts (`docs/LI-08-Recorded.md`). It confirms the plan: the stream echoes our own lines, Lichess's own lines come in the stream (`lichess`), a rejoin's `gameFull` has no chat (the app asks with `GET`), and **POST and GET work after the game's end** (also 25 s later).
 - Found: Lichess **drops emoji and symbols, tabs and line breaks** from a line, so our row (the typed text) did not match the stream's echo and showed twice; and a refused form's reason is in an `error` **object**. Fixed: `OnlineClient::chatText` (same cleaning before sending, ChessConnector uses it for its pending row), `errorMessage` reads the object. Tests: `LichessChatTest` 2 more (426 pass), `tst_chat` `test_06b_emojiLine` (all 18 UI files pass, Debug).
 - Left: part 2's 2, 6, 7, 8, 11, 12 in the window (owner). A closed or kid-mode chat and a 429 can't be made with ordinary accounts. Ask before closing LI-08.
+
+### 2026-12-21 — the window checked against the real lichess.org (branch: docs/li08LiveCheck_211226)
+
+- A one-off harness (not committed; the tests' rule is that they never reach lichess.org): the app's test window linked to a test account by a token from the environment (never in QML), a script playing the other account on cues; 12 steps passed, results in `docs/LI-08-ManualTests.md`.
+- Found, filed as BL-46 (low): the open panel covers part of the board in a 640x560 window and takes the clicks there.
+- Left: part 2's 9, 11 and 12 (a rejoin from Home, the polling stopping, a closed chat), none reachable this way. The hand tests that were possible have passed; ask the owner whether to close LI-08 on that.
