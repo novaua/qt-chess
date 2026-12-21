@@ -56,3 +56,8 @@ priority: medium
 
 #### Left
 - The owner's recording of one real game (`docs/LI-08-ManualTests.md`, part 1) and the hand tests, part 2; the fixes they bring. Ask before closing LI-08.
+
+### 2026-12-21 — owner's first look on lichess.org (branch: docs/li08FirstHandCheck_211226)
+
+- The owner played with the merged window on lichess.org: it works as expected, **and the chat keeps working after the game's end** (plan's D holds; the "close with the game" fallback is not needed).
+- Not yet said: the echo of own lines, a rejoin's history, a closed chat, the 429 and the narrow window (`docs/LI-08-ManualTests.md` part 2). LI-08 stays `in_progress`; ask before closing.

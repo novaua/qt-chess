@@ -51,3 +51,7 @@ Chess++ signed in as A, B on the website; a Rapid game between them.
 11. Leave the game: the chat is gone; nothing more is asked of lichess.org (watch `GET …/chat` stop in the log).
 12. Account B has chat disabled or is in a closed chat (if you can): the send shows "Chat failed: …" under the
     input, not a window message.
+
+## Result so far
+
+- 2026-12-21, first look by the owner on lichess.org: everything worked as expected; the chat works after the game's end. The other scenarios above are still to be ticked off.
