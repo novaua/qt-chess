@@ -1,8 +1,8 @@
 # Active Handover
 
-- **Last completed:** LI-19 (features/removeOldLichessFormats_211226): the readers of the old Lichess formats removed (the owner's data had none left). Before: BL-49 (#302, the engine check's 5 s from the process's start).
+- **Last completed:** BL-50 (bugs/chatTestOrder_211226): the chat tests take the two posts' answers in any order. Before: LI-19 (#303), BL-49 (#302).
 - **Current focus:** None. Waiting on the owner: close LI-16 (all five scenarios OK, Lichess's lobby side of 2 not seen)? Close TSK-04 (4 and 6 not run)? LI-09 (1, 5 and the lobby-list parts not run: they need lichess.org in a browser)? Also LI-08 (part 2's 9, 11, 12) and LI-18 (rookrelay parts).
-- **Next up:** BL-50 (a flaky chat test, test only); the owner's call: LI-30 (does rookrelay mean to serve chat?). When the release comes: BL-42, BL-41's list.
+- **Next up:** the owner's call: LI-30 (does rookrelay mean to serve chat?); else BL-30 (time the game library's disk work). When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - Live runs (`C:\Users\vital\chesspp-live-harness`, README there; tokens in `lichess-test-tokens.txt` / `rookrelay-test-tokens.txt`, never printed or committed): a temporary `TestSetup` hook and a script playing B, reverted after each run. Lichess limits seeks to ~6 a minute per address (both accounts share it; then 429 for ~50 s); real players take a public seek in seconds, so use a rare clock (13+7); a probe seek can be taken by a stranger: don't probe. A correspondence seek is joined, not paired: don't send one.
   - A live probe that leaves games unplayed (aborted) gets the test account a seek ban ("Too many aborts", ~10 min). A rookrelay event stream repeats every game already running: ignore those.

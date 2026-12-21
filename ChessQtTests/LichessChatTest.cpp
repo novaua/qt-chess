@@ -57,6 +57,14 @@ namespace LichessTests
 		{
 			Assert::AreEqual(expected.join(" || ").toStdWString(), actual.join(" || ").toStdWString());
 		}
+		// Lines sent at once go on connections of their own: they reach the server, and their answers come
+		// back, in any order (BL-50).
+		static void areEqualInAnyOrder(QStringList expected, QStringList actual)
+		{
+			expected.sort();
+			actual.sort();
+			areEqual(expected, actual);
+		}
 
 	public:
 		// Only the players' room: a spectator's line, a line without text and one of another type are left out.
@@ -96,10 +104,9 @@ namespace LichessTests
 			client.sendChat("", "no game");
 			waitUntil([&] { return watch.sent.size() >= 2; });
 
-			Assert::AreEqual(2, int(lichess.chatPosts.size()));
-			Assert::AreEqual(QStringLiteral("room=player&text=Good%20luck%20%2B%20have%20fun%21"), lichess.chatPosts.first());
-			Assert::AreEqual(QStringLiteral("room=player&text=") + QString(140, QLatin1Char('a')), lichess.chatPosts.last());
-			areEqual({ QStringLiteral("g1 Good luck + have fun!"), "g1 " + QString(140, QLatin1Char('a')) }, watch.sent);
+			areEqualInAnyOrder({ QStringLiteral("room=player&text=Good%20luck%20%2B%20have%20fun%21"),
+			                     QStringLiteral("room=player&text=") + QString(140, QLatin1Char('a')) }, lichess.chatPosts);
+			areEqualInAnyOrder({ QStringLiteral("g1 Good luck + have fun!"), "g1 " + QString(140, QLatin1Char('a')) }, watch.sent);
 			Assert::IsTrue(watch.failed.isEmpty());
 		}
 
@@ -117,9 +124,8 @@ namespace LichessTests
 			client.sendChat("g1", QString::fromUtf8("ok \xF0\x9F\x98\x80"));
 			waitUntil([&] { return watch.sent.size() >= 2; });
 
-			Assert::AreEqual(2, int(lichess.chatPosts.size()));
-			Assert::AreEqual(QStringLiteral("room=player&text=Hi%20th%C3%A9re%20%20%20%21"), lichess.chatPosts.first());
-			Assert::AreEqual(QStringLiteral("room=player&text=ok"), lichess.chatPosts.last());
+			areEqualInAnyOrder({ QStringLiteral("room=player&text=Hi%20th%C3%A9re%20%20%20%21"),
+			                     QStringLiteral("room=player&text=ok") }, lichess.chatPosts);
 			Assert::AreEqual(QStringLiteral("ok"), OnlineClient::chatText(QString::fromUtf8(" ok \xF0\x9F\x98\x80 ")));
 			Assert::AreEqual(140, int(OnlineClient::chatText(QString(150, QLatin1Char('a'))).size()));
 		}
