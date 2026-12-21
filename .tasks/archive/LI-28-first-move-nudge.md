@@ -2,7 +2,7 @@
 id: LI-28
 title: "A nudge when the first move doesn't come"
 type: task
-status: in_progress
+status: done
 priority: low
 ---
 
@@ -53,3 +53,6 @@ yet, the robot or an online game) or `_firstMoveTimed` (the server's time: also 
 `tst_nudge` (the switch, robot White, Reduce animations, switch off, robot Black, two players) and `tst_lichess`
 `test_17e` (a game without a server time: White yes, Black no; switch off). All 19 UI test files pass (Debug).
 Left: the owner sees it vs the robot and in a challenge, then close.
+
+### 2026-12-21 — closed
+The owner saw the nudge vs the robot and in a challenge ("looks nice"); the PR #296 is merged into `develop`. Built and tested as in the two entries above (all 19 UI test files pass, Debug).
