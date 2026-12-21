@@ -59,3 +59,13 @@ Related: [LI-08](LI-08-chat-in-lichess-games.md) (the chat), LI-18 (the plugin).
   0 failed. No screenshot scene shows a rookrelay game. A picture of the guest's chat window was looked at: nine
   phrases in three rows, the input off.
 - Hand tests written: `docs/LI-30-ManualTests.md` (the owner's server). Left: run them, then close.
+
+### 2026-12-21 — hand tests 1-7 run live (branch: features/vigerChatOn_211226)
+
+- On the owner's server, chat on, with the test accounts: Chess++ (step 2, offscreen) as one side through a
+  temporary `TestSetup` hook (removed after), the other side a script on the API. All of 1-7 passed: the guests'
+  phrases only (the server refuses a guest's typed line), the same name told apart by side, each line once,
+  "good  game" sent as "good game", "You have just sent that.", an emoji shown, Leave and Continue keep the lines,
+  a line after the end in 5.0 s.
+- Not run: the website's view, sound and colours on a real screen, 8 live. Left: the owner's look, then close.
+- Seen on the way: the leave dialog's Leave button has no `objectName` (a test would need one).
