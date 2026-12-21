@@ -208,6 +208,9 @@ TestCase {
                                    "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
         FakeRookrelay.addOngoingGame("rr21cont", "Friend", "black", "e2e4",
                                      "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
+        // The hub skips a client whose list is on its way, and that list may have been made before these games
+        // were added (Lichess's, asked when it was linked: BL-51, GitHub's Debug build). Ask once none is.
+        tryVerify(() => !Online.ongoingGamesLoading, 5000, "no list on its way")
         Online.refreshOngoingGames()
         tryVerify(() => Online.ongoingGames.length === 2, 3000, "both servers' games: "
                   + Online.ongoingGames.map(g => g.server + "/" + g.gameId).join(","))
