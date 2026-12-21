@@ -195,6 +195,34 @@ TestCase {
         tryVerify(() => !popup().visible, 3000)
     }
 
+    // BL-46: in a narrow window the open panel lies over board squares: a click on one closes the chat instead of
+    // vanishing; in a wide window the panel is clear of the squares and nothing is caught.
+    function test_07b_panelOverTheBoard() {
+        app.window.width = 640
+        app.window.height = 560
+        tryVerify(() => app.page().width === 640 && app.page().height < 600, 3000, "the window resized")
+        app.laidOut()
+        app.click("chatButton")
+        tryVerify(() => popup().visible, 3000, "the chat is open")
+        verify(overlap(popup(), app.grid()), "narrow: the panel lies over the squares")
+        tryVerify(() => app.item("chatDismiss").visible, 3000, "so a click elsewhere is caught")
+        const g1 = app.squarePoint("g1")
+        mouseClick(app.grid(), g1.x, g1.y)
+        tryVerify(() => !popup().visible, 3000, "a click on a covered square closes the chat")
+        verify(!app.item("chatDismiss").visible)
+
+        app.window.width = 1400
+        app.window.height = 900
+        tryVerify(() => app.page().width === 1400, 3000, "the window resized back")
+        app.laidOut()
+        app.click("chatButton")
+        tryVerify(() => popup().visible, 3000)
+        verify(!overlap(popup(), app.grid()), "wide: the panel is clear of the squares")
+        verify(!app.item("chatDismiss").visible, "wide: the board stays playable")
+        keyClick(Qt.Key_Escape)
+        tryVerify(() => !popup().visible, 3000)
+    }
+
     // Leaving the game takes the chat with it; a game against the robot has none.
     function test_08_noChatElsewhere() {
         app.leaveToHome()
