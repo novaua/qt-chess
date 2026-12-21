@@ -724,6 +724,12 @@ ApplicationWindow {
         function onMovesTakenBack(plies) { root.notify(plies === 1 ? "Move taken back" : plies + " moves taken back") }
         function onReconnected()       { root.notify("Reconnected to " + root._gameServerName, "success", true) }
         // LI-18 step 5 (the connection doc's C4): the opponent's account is gone; the server ends the game.
+        // LI-08: a line in the game's chat while its window is closed (the C++ tells only then): a soft sound and the
+        // recent messages; the button's badge says it too. Not a short message: it would cover the board.
+        function onChatLineReceived(who, title, text, server) {
+            sounds.play("chat")
+            messageCenter.addRecent((title !== "" ? title + " " : "") + who + ": " + text, "info", true, "message", "")
+        }
         function onOpponentLeft(forfeitAt) {
             if (!isNaN(forfeitAt.getTime()))
                 root.notify(ChessConnector.OpponentName + " can no longer play: the game ends in your favour at "
@@ -940,6 +946,11 @@ ApplicationWindow {
         sequence: "Ctrl+O"
         enabled: _page === "home" && !_dialogOpen
         onActivated: root.openGames()
+    }
+    Shortcut {   // LI-08: the chat (lichess.org's key): opens it, the cursor in its input
+        sequence: "C"
+        enabled: _onGamePage && ChessConnector.ChatAvailable && !_dialogOpen
+        onActivated: stack.currentItem.openChat()
     }
     Shortcut {
         sequence: "F"

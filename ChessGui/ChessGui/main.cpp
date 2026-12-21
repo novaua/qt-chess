@@ -98,7 +98,7 @@ static void seedScreenshotProfiles(UserManager* um, const OnlineClient* lichess,
 	                  "clock-online", "clock-correspondence", "premove", "premove-capture", "premove-played", "premove-dropped", "reconnecting", "rejoin",
 	                  "challenge", "challenge-accepting", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline",
 	                  "draw-offer", "messages", "opponent-left", "opponent-left-claim", "opponent-left-turn",
-	                  "opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "games", "games-empty", "games-filter", "games-lichess", "analysis" }.contains(scene))
+	                  "opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "chat-badge", "chat-open", "chat-open-ended", "games", "games-empty", "games-filter", "games-lichess", "analysis" }.contains(scene))
 		return;
 	um->createUser("Bob", "fox");
 	const QString bob = um->activeUserId();
@@ -397,6 +397,42 @@ static void playOpponentLeftScene(ChessConnector* connector, OnlineClient* liche
 	}, Qt::SingleShotConnection);
 }
 
+// Scenes "chat-badge", "chat-open" and "chat-open-ended" (LI-08): a Lichess game with FM Friend, whose words reach
+// the chat as the stream says them. Badge: the chat is closed, two lines unread. Open: it is open, with a line of
+// ours and one of Lichess's own. Open-ended: the game is over (Friend resigned), the chat stays open with the end
+// phrases and Friend's "Good game".
+static void playChatScene(ChessConnector* connector, OnlineClient* lichess, const QString& scene)
+{
+	lichess->setCurrentGameId(QStringLiteral("chat1"));
+	lichess->handleGameStreamLine(R"({"type":"gameFull","id":"chat1","speed":"rapid",
+		"clock":{"initial":600000,"increment":5000},
+		"white":{"id":"testerchess","name":"TesterChess","rating":1523},
+		"black":{"id":"friend","name":"Friend","title":"FM","rating":2105},
+		"state":{"moves":"e2e4 e7e5 g1f3 b8c6","wtime":431000,"btime":398000,"winc":5000,"binc":5000,"status":"started"}})");
+	QObject::connect(connector, &ChessConnector::boardIdle, lichess, [=]() {
+		auto say = [lichess](const char* user, const char* text) {
+			lichess->handleGameStreamLine(QByteArray(R"({"type":"chatLine","room":"player","username":")") + user
+			                              + R"(","text":")" + text + R"("})");
+		};
+		say("Friend", "Hello");
+		if (scene == "chat-badge") {
+			say("Friend", "Good luck, have fun!");
+		} else {
+			say("TesterChess", "Good luck");
+			say("Friend", "Ready for a long think?");
+			say("lichess", "Friend offers a draw");
+		}
+		if (scene == "chat-open-ended") {
+			say("Friend", "Good game"); // before the end: the stream is closed after it, the chat goes on by asking
+			lichess->handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5 g1f3 b8c6","wtime":431000,"btime":398000,
+				"winc":5000,"binc":5000,"status":"resign","winner":"white"})");
+		}
+		if (scene != "chat-badge")
+			connector->setChatOpen(true);
+		QTimer::singleShot(scene == "chat-open-ended" ? 600 : 0, connector, [=]() { emit connector->screenshotSceneReady(); });
+	}, Qt::SingleShotConnection);
+}
+
 // Scene "lichess-result" (LI-14): a rated Rapid game on Lichess, the opponent (FM Friend, Black) resigned after
 // 3. Bc4 Nf6: its result card has Analyse (when an engine is found), as a local game's, and the game is kept;
 // LI-20: Lichess's rating change has come, "Rating 1531 +8" under the result.
@@ -538,7 +574,7 @@ int main(int argc, char* argv[])
 		"premove", "premove-capture", "premove-played", "premove-dropped", "premove-robot", "reconnecting", "rejoin",
 		"challenge", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline", "captures", "check",
 		"draw-offer", "messages", "home-message", "opponent-left", "opponent-left-claim", "opponent-left-turn",
-		"opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
+		"opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "chat-badge", "chat-open", "chat-open-ended", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
 		"chess960", "chess960-select", "chess960-castled", "computer-960", "capture", "capture-ep",
 		"quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days",
 		"pieces", "game-chessnut", "game-obsidian"
@@ -689,6 +725,9 @@ int main(int argc, char* argv[])
 	if (screenshotMode && (scene == "lichess-result" || scene == "lichess-new-opponent"))
 		QObject::connect(connector, &ChessConnector::screenshotSceneSetUp, connector,
 			[=]() { playLichessResultScene(connector, lichessClient, scene); }, Qt::QueuedConnection);
+	if (screenshotMode && scene.startsWith("chat-"))
+		QObject::connect(connector, &ChessConnector::screenshotSceneSetUp, connector,
+			[=]() { playChatScene(connector, lichessClient, scene); }, Qt::QueuedConnection);
 	if (screenshotMode && scene.startsWith("first-move"))
 		QObject::connect(connector, &ChessConnector::screenshotSceneSetUp, connector,
 			[=]() { playFirstMoveScene(connector, lichessClient, scene); }, Qt::QueuedConnection);

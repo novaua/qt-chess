@@ -238,3 +238,10 @@ One state for one online game, in C++; QML only shows it and asks for one call p
   `addReceived` (the stream), and `dropPending` (refused); `chatFailed` carries the text that didn't go.
 - **The poll** runs every 5 s, every 20 s after 24 polls with nothing new (`setChatPollTiming` for the tests).
 - The old fakes of `LichessClientTest` took the new `GET …/chat` for a second stream: `FakeLichess` answers the chat paths itself.
+
+## Built in step 2 (2026-12-21): the window
+
+- `ChatButton.qml` and `ChatPopup.qml`, in `GamePage`: **a panel in the page** (like `MessagesFlyout`), above the button, with no scrim; a click on the board with it open plays the move. The page's `dialogOpen` is true while it is open, so Esc closes the chat and the game stays; its own Esc shortcut closes it.
+- **The strip** (56 px) is at the right in a wide window, and in a narrow one when the board is height-limited anyway; else above the moves sheet's handle (the button follows the sheet). A game without chat has no strip: its layout is unchanged.
+- Opponent's words while the chat is closed: the window's `chatLineReceived` → `chat.wav` and a Recent messages line (`FM Friend: Hello`), no short message. `C` opens the chat, the cursor in the input.
+- Scenes `chat-badge`, `chat-open`, `chat-open-ended`; UI tests `tst_chatWindow`.

@@ -47,3 +47,12 @@ priority: medium
   not, the chat closes with the game).
 - Step 2: the window (`ChatButton`, `ChatPopup`, the strip in `GamePage`, the sound, Recent messages, the `C` key), its UI
   tests and scenes. Then the hand tests (part 2) and the fixes.
+
+### 2026-12-21 — step 2: the window (branch: features/chatWindow_211226)
+
+#### What was done
+- `ChatButton` and `ChatPopup`; `GamePage` reserves the 56 px strip while `ChessConnector.ChatAvailable` (right in a wide window and where the width allows, else above the sheet's handle), puts the button in it and the panel above it; `dialogOpen` while open (Esc closes the chat, not the game); the chat is closed when the page is left. `chat.svg`, `chat.wav` (`scripts/make_sounds.py`), the window's `C` shortcut and the `chatLineReceived` sound plus Recent messages line.
+- Tests: `tst_chatWindow` (10: strip and button covering nothing at 1400x900 and 640x560, badge, sound, Recent messages, the panel's words, a phrase and a typed line sent, a refused line's reason, Esc, `C`, Chat off, the end phrases after the game, no chat on Home or against the computer), `tst_rookrelay` and `tst_chat` as before; all 18 UI test files pass (Debug). Scenes `chat-badge`, `chat-open`, `chat-open-ended` (also `640x560`, `1400x900`) looked at.
+
+#### Left
+- The owner's recording of one real game (`docs/LI-08-ManualTests.md`, part 1) and the hand tests, part 2; the fixes they bring. Ask before closing LI-08.
