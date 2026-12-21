@@ -85,16 +85,6 @@ OnlineGameInfo OnlineGameInfo::fromJson(const QJsonObject& o)
 		OnlinePlayer::fromJson(o.value(QStringLiteral("black")).toObject()));
 }
 
-OnlineGameInfo OnlineGameInfo::fromOldLichessJson(const QJsonObject& o)
-{
-	QJsonObject online = o;
-	const QString gameId = o.value(QStringLiteral("gameId")).toString();
-	online[QStringLiteral("server")]     = QStringLiteral("lichess");
-	online[QStringLiteral("serverName")] = QStringLiteral("Lichess");
-	online[QStringLiteral("url")]        = QStringLiteral("https://lichess.org/") + gameId;
-	return fromJson(online);
-}
-
 // ── GameRecord ───────────────────────────────────────────────────────────────
 
 bool GameRecord::rateable() const
@@ -206,10 +196,6 @@ GameRecord GameRecord::fromJson(const QJsonObject& o)
 	r.ratingChange     = o.value(QStringLiteral("ratingChange")).toInt(0);
 	r.ratedGames       = r.rated ? o.value(QStringLiteral("ratedGames")).toInt(0) : 0;
 	r.online           = OnlineGameInfo::fromJson(o.value(QStringLiteral("online")).toObject());
-	if (r.kind == QLatin1String("lichess")) { // LI-14's record, before LI-18 step 4: a game on lichess.org
-		r.kind   = QStringLiteral("online");
-		r.online = OnlineGameInfo::fromOldLichessJson(o.value(QStringLiteral("lichess")).toObject());
-	}
 	return r;
 }
 

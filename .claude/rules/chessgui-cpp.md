@@ -134,8 +134,7 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     finished one, `kind: "online"`, id `GameRecord::onlineRecordId(<server>, <its id>)` (`lichess-<id>`: never
     kept twice), and `OnlineGameInfo` (the JSON's `online` object: the server's id and name and the game's page,
     stored so it needs no plugin (LI-18 step 4), its id there, rated there, speed, days per move, both players as
-    `gameFull` gave them, `OnlinePlayer::toJson`). A record of LI-14's `kind: "lichess"` is read as one on
-    lichess.org (`OnlineGameInfo::fromOldLichessJson`). A rated game's rating changes come after its end
+    `gameFull` gave them, `OnlinePlayer::toJson`). A rated game's rating changes come after its end
     (LI-20, `setRatingDiffs`: the record written again) and its PGN tags them (`WhiteRatingDiff`,
     `BlackRatingDiff`). Never rated, continued (`continueGame`) or Played from
     here (`startFrom`); one cap with the local games; statistics rebuilt count it under its server's id; its PGN
@@ -198,9 +197,7 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     interrupted swap (`recoverInterruptedImports`). An export fails on a game file it can't read
     (`AppConfig::failWritesForTest` for the tests). `[Timing] profile import/export` lines in the log.
   - **Online accounts** (LI-18 step 4): at most one per server, `users.json`'s `"accounts": [{ server, address,
-    token, username, kind, expired, ratings }]`; a profile from before it gets its `lichess…` fields as a Lichess
-    account at lichess.org (read only: no file is written for an older Chess++ before the first public
-    release). QML: `accounts`, `currentAccount` (the server the app
+    token, username, kind, expired, ratings }]`. QML: `accounts`, `currentAccount` (the server the app
     plays on, `setCurrentServer`; every field there without one), `linkingServer`; `linkAccount(server,
     "browser" | "token" | "guest", token, address)`, `createUserWithAccount(server, method, address)`,
     `cancelLink()`, `unlinkAccount(server)`, `linkFailed(server, error)`, `accountsChanged`; a 401

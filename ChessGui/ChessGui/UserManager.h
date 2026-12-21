@@ -154,9 +154,6 @@ public:
     void setServerSource(const ServerSource& source) { _serverSource = source; }
     // The server whose account is currentAccount (the hub's current; "" none).
     void setCurrentServer(const QString& serverId);
-    // The Lichess account of before LI-18 step 4 (users.json's lichess… fields): its server and address.
-    static QString oldLichessServer()  { return QStringLiteral("lichess"); }
-    static QString oldLichessAddress() { return QStringLiteral("https://lichess.org"); }
 
     static QString usersFilePath();
     static QString backupFilePath(int n); // backups/users-<n>.json, 1 = newest

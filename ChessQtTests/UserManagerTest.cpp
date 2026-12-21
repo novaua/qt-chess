@@ -583,50 +583,6 @@ namespace UserManagerTests
 
 		// ── Online accounts (LI-18 step 4) ──────────────────────────────────
 
-		// A users.json from before LI-18 step 4: the Lichess sign-in in the profile's own fields becomes its
-		// Lichess account, at lichess.org; written back as "accounts" only (no compatibility with older
-		// Chess++ before the first public release).
-		TEST_METHOD(Accounts_OldLichessFields_Migrated)
-		{
-			QString encrypted;
-			{
-				UserManager um;
-				um.createUser("A", "cat");
-				linkLichess(um, "token-123", "a_li");
-				um.setAccountState("lichess", "a_li", { { "blitz", QVariantMap{ { "rating", 1500 } } } });
-				encrypted = um.accountTokenEncrypted("lichess");
-			}
-			// The file as the version before wrote it: the lichess… fields, no "accounts".
-			QJsonObject root = QJsonDocument::fromJson(readFile(UserManager::usersFilePath())).object();
-			QJsonArray users = root["users"].toArray();
-			QJsonObject a = users[0].toObject();
-			a.remove("accounts");
-			a["lichessToken"] = encrypted;
-			a["lichessUsername"] = "a_li";
-			a["lichessRatings"] = QJsonObject{ { "blitz", QJsonObject{ { "rating", 1500 } } } };
-			users[0] = a;
-			root["users"] = users;
-			writeFile(UserManager::usersFilePath(), QJsonDocument(root).toJson());
-
-			UserManager um;
-			Assert::IsTrue(um.accountConnected("lichess"));
-			Assert::AreEqual(QString("a_li"), um.accountUsername("lichess"));
-			Assert::AreEqual(QString("token-123"), lichessToken(um), L"its token, at lichess.org's address");
-			const QVariantMap lichess = account(um, "lichess");
-			Assert::AreEqual(kLichessAddress, lichess.value("address").toString());
-			Assert::AreEqual(1500, lichess.value("ratings").toMap().value("blitz").toMap().value("rating").toInt());
-
-			um.updateProfile("A2", "cat"); // written
-			const QJsonObject user = QJsonDocument::fromJson(readFile(UserManager::usersFilePath())).object()["users"].toArray()[0].toObject();
-			const QJsonArray accounts = user["accounts"].toArray();
-			Assert::AreEqual(1, (int)accounts.size());
-			Assert::AreEqual(QString("lichess"), accounts[0].toObject()["server"].toString());
-			Assert::AreEqual(encrypted, accounts[0].toObject()["token"].toString());
-			Assert::IsFalse(user.contains("lichessToken"), L"the old fields aren't written");
-			Assert::IsFalse(user.contains("lichessUsername"));
-			Assert::IsFalse(user.contains("lichessRatings"));
-		}
-
 		// A token goes only to the server that issued it: to the address it was linked at, never another
 		// server's, nor the same server at another address.
 		TEST_METHOD(Accounts_TokenOnlyForItsServerAndAddress)

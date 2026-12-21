@@ -240,29 +240,6 @@ namespace GameLibraryTests
 			Assert::AreEqual(1, _library->count());
 		}
 
-		// LI-18 step 4: a record of kind "lichess" (LI-14's, before step 4) is read as an online game on
-		// lichess.org: its server, name and page from its "lichess" object; written back as kind "online".
-		TEST_METHOD(AnOldLichessRecord_ReadAsAnOnlineGame)
-		{
-			QJsonObject o = makeRecord("local", true, { "e2e4", "e7e5" }).toJson();
-			o["id"] = "lichess-old00001";
-			o["kind"] = "lichess";
-			o["lichess"] = QJsonObject{ { "gameId", "old00001" }, { "rated", true }, { "speed", "blitz" },
-				{ "white", QJsonObject{ { "name", "Alice" } } }, { "black", QJsonObject{ { "name", "Magnus" }, { "rating", 2850 } } } };
-			const GameRecord r = GameRecord::fromJson(o);
-			Assert::IsTrue(r.isOnline());
-			Assert::AreEqual(QStringLiteral("lichess"), r.online.server());
-			Assert::AreEqual(QStringLiteral("Lichess"), r.online.serverName());
-			Assert::AreEqual(QStringLiteral("https://lichess.org/old00001"), r.online.url());
-			Assert::AreEqual(QStringLiteral("old00001"), r.online.gameId());
-			Assert::IsTrue(r.online.rated());
-			Assert::AreEqual(2850, r.online.player(false).rating());
-			const QJsonObject back = r.toJson();
-			Assert::AreEqual(QStringLiteral("online"), back["kind"].toString());
-			Assert::AreEqual(QStringLiteral("lichess"), back["online"].toObject()["server"].toString());
-			Assert::AreEqual(QStringLiteral("https://lichess.org/old00001"), back["online"].toObject()["url"].toString());
-		}
-
 		TEST_METHOD(PutWithTheSameIdReplaces)
 		{
 			addUser("Alice");

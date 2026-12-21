@@ -2,7 +2,7 @@
 id: LI-19
 title: "Remove the old Lichess formats (before LI-18 step 4)"
 type: task
-status: open
+status: done
 priority: low
 ---
 
@@ -52,3 +52,21 @@ Remove the code that still **reads** them, on one condition: **no capability is 
   games.
 
 Related: LI-18 (step 4 made the new formats), LI-14 (the kept Lichess games).
+
+## Resolution
+
+### 2026-12-21 — done (branch: features/removeOldLichessFormats_211226)
+
+- **The owner's data checked first** (`%LOCALAPPDATA%\ChessPlusPlus_Inc\ChessPlusPlus`, read only, no values
+  printed): `users.json` version 3, all 3 profiles with `accounts` (lichess; lichess and rookrelay; rookrelay) and
+  no `lichess…` field; the 60 kept game files are kinds `computer` 36, `local` 1, `online` 23: none `"lichess"`, so
+  nothing to re-save. (`ChessPlusPlus_Inc_Faild\ChessPlusPlus`, an old copy the app never reads, still has a
+  version-1 `users.json` with the old fields.)
+- **Nothing lost:** as the ticket says; the account and `OnlineGameInfo` hold every old field.
+- **Removed:** `UserManager::accountsFromJson`'s fallback to the `lichess…` fields (a profile without `accounts`
+  has none), `oldLichessServer()` / `oldLichessAddress()`, `OnlineGameInfo::fromOldLichessJson` and
+  `GameRecord::fromJson`'s `kind == "lichess"` branch; the tests `Accounts_OldLichessFields_Migrated` and
+  `AnOldLichessRecord_ReadAsAnOnlineGame`; `chessgui-cpp.md`'s two mentions.
+- **Tests:** ChessQtTests (Debug) without `LichessNetworkTests`: 423 of 424; the one failure,
+  `SendChat_PostsTheRoomAndTheText`, is flaky and unrelated (its answers' order): filed as BL-50.
+  `scripts\Run-UiTests.ps1 -Build` (Release): 19 files, 0 failed.

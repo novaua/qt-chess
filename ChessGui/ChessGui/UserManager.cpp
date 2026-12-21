@@ -641,34 +641,21 @@ QJsonArray UserManager::accountsToJson(const QList<Account>& accounts, bool with
 QList<UserManager::Account> UserManager::accountsFromJson(const QJsonObject& user)
 {
     QList<Account> accounts;
-    if (user.contains(QStringLiteral("accounts"))) {
-        for (const auto& value : user.value(QStringLiteral("accounts")).toArray()) {
-            const QJsonObject obj = value.toObject();
-            Account a;
-            a.server         = obj.value(QStringLiteral("server")).toString();
-            a.address        = obj.value(QStringLiteral("address")).toString();
-            a.tokenEncrypted = obj.value(QStringLiteral("token")).toString();
-            a.username       = obj.value(QStringLiteral("username")).toString();
-            a.kind           = obj.value(QStringLiteral("kind")).toString(QStringLiteral("user"));
-            a.expired        = obj.value(QStringLiteral("expired")).toBool(false);
-            a.ratings        = obj.value(QStringLiteral("ratings")).toObject().toVariantMap();
-            const bool known = std::any_of(accounts.cbegin(), accounts.cend(),
-                                           [&](const Account& b) { return b.server == a.server; });
-            if (!a.server.isEmpty() && !known) // one per server
-                accounts.append(a);
-        }
-        return accounts;
+    for (const auto& value : user.value(QStringLiteral("accounts")).toArray()) {
+        const QJsonObject obj = value.toObject();
+        Account a;
+        a.server         = obj.value(QStringLiteral("server")).toString();
+        a.address        = obj.value(QStringLiteral("address")).toString();
+        a.tokenEncrypted = obj.value(QStringLiteral("token")).toString();
+        a.username       = obj.value(QStringLiteral("username")).toString();
+        a.kind           = obj.value(QStringLiteral("kind")).toString(QStringLiteral("user"));
+        a.expired        = obj.value(QStringLiteral("expired")).toBool(false);
+        a.ratings        = obj.value(QStringLiteral("ratings")).toObject().toVariantMap();
+        const bool known = std::any_of(accounts.cbegin(), accounts.cend(),
+                                       [&](const Account& b) { return b.server == a.server; });
+        if (!a.server.isEmpty() && !known) // one per server
+            accounts.append(a);
     }
-    // Before LI-18 step 4: one Lichess sign-in in the profile's own fields.
-    Account lichess;
-    lichess.server         = oldLichessServer();
-    lichess.address        = oldLichessAddress();
-    lichess.tokenEncrypted = user.value(QStringLiteral("lichessToken")).toString();
-    lichess.username       = user.value(QStringLiteral("lichessUsername")).toString();
-    lichess.expired        = user.value(QStringLiteral("lichessExpired")).toBool(false);
-    lichess.ratings        = user.value(QStringLiteral("lichessRatings")).toObject().toVariantMap();
-    if (!lichess.tokenEncrypted.isEmpty() || !lichess.username.isEmpty())
-        accounts.append(lichess);
     return accounts;
 }
 
