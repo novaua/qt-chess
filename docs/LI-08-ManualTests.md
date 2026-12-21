@@ -58,3 +58,19 @@ Chess++ signed in as A, B on the website; a Rapid game between them.
 - 2026-12-21, part 1 done by a script with two test accounts: [LI-08-Recorded.md](LI-08-Recorded.md). It also covered, at
   the API, part 2's 3 (the echo), 5 (draw and takeback lines come in the chat), 9 (a rejoin must `GET`) and 10 (the chat
   after the end). Still to see in the window: 2, 6, 7, 8, 11, 12 (and the look of 5).
+
+- 2026-12-21, **the window itself against the real lichess.org**: account A in Chess++ (a one-off, uncommitted harness:
+  the app's UI-test window linked with a test token, account B played by a script on cues), a casual Rapid game.
+  Passed: 1 (the button covers no square, 1400x900), 2 (B's "Hello": badge 1, the `chat` sound, "...: Hello" first in
+  Recent messages, nothing over the board), 3 (a phrase and a typed line each once in the window and once on
+  lichess.org, no doubled echo, B's reply with the chat open: no sound, no badge), 4 (the four start phrases, "Good luck"
+  sent and the group gone; the field's limit 140), 5 (B's draw offer is a grey `server` line "Black offers draw"), 6 (Chat
+  off: nothing shown, counted or heard; on again, what B said meanwhile is there), 7 (Esc closes the chat and the game
+  stays, `C` opens it with the cursor in the input; a move played with the chat open), 8 (640x560: the button above the
+  handle, the panel inside the window), 10 (B resigned: the chat stays open, the end phrases show, our "Good game" and B's
+  "Thanks!" reached both sides, B's later line gave the badge and the sound within 5 s; B reading the chat afterwards
+  saw our three lines once each).
+  Found: with the chat open in the narrow window the panel covers part of the board and takes the clicks there:
+  [BL-46](../.tasks/open/BL-46-open-chat-covers-board-squares-in-narrow-window.md).
+  Not done: 9 (Continue from Home: the app can't leave a game without resigning; the rejoin's `GET` was seen in the
+  recording), 11 (that the polling stops: seen only with the fake server, `tst_chat`), 12 (a closed chat can't be made).
