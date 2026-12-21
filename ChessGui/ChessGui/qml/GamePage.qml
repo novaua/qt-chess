@@ -42,6 +42,25 @@ Page {
     signal lowTimeShown()          // our clock went low; not before the page has opened (a Lichess game rejoined)
     signal firstMoveNudge()        // LI-28: the player's first move hasn't come for a while (the window: sound, flash)
 
+    // LI-08: the chat button has a strip of its own, 56 px (right of the moves panel in a wide window, above
+    // the moves sheet's handle in a narrow one), so it covers nothing. The chat's panel is open above it: the
+    // window's shortcuts (Esc among them) wait while it is (`dialogOpen`), and its own Esc closes it.
+    readonly property bool chatStrip: ChessConnector.ChatAvailable
+    readonly property real chatStripSize: chatStrip ? 56 : 0
+    // The strip is at the right (wide window), or in a narrow one too when the board is limited by the height and the
+    // strip costs it nothing (640x560); else above the handle.
+    readonly property bool chatStripRight: chatStrip && (area.wide
+        || page.width - 2 * Theme.s4 - chatStripSize >= page.contentItem.height - Theme.sheetHandleHeight - Theme.s2
+                                                      - Theme.s4 - 2 * (Theme.playerCardHeight + Theme.s2))
+    readonly property bool chatStripBottom: chatStrip && !chatStripRight
+    readonly property bool dialogOpen: chatPopup.visible
+    function openChat() { ChessConnector.ChatOpen = true }
+    function toggleChat() { ChessConnector.ChatOpen = !ChessConnector.ChatOpen }
+    Connections {
+        target: ChessConnector
+        function onChatChanged() { if (!ChessConnector.ChatAvailable) ChessConnector.ChatOpen = false }
+    }
+
     readonly property string mode: ChessConnector.GameMode
     readonly property bool gameOver: ChessConnector.GameResult !== ""
     property bool _resultShown: false       // a beat after the game ends and the board has settled
@@ -125,7 +144,10 @@ Page {
         openTimer.start()
         page._reportShown(true)   // BL-11: the start's timing line, at the next frame
     }
-    Component.onDestruction: ChessConnector.setBoardSettled(false)
+    Component.onDestruction: {
+        ChessConnector.setBoardSettled(false)
+        ChessConnector.ChatOpen = false   // LI-08: the chat window is the game's
+    }
 
     // A resumed game may start in check. Say so when the board first settles — the page open for a
     // second, the board turned to the player, and nothing waiting to be shown. Not while the saved
@@ -464,7 +486,8 @@ Page {
         anchors {
             fill: parent
             margins: Theme.s4
-            bottomMargin: wide ? Theme.s4 : Theme.sheetHandleHeight + Theme.s2
+            bottomMargin: (wide ? Theme.s4 : Theme.sheetHandleHeight + Theme.s2) + (page.chatStripBottom ? page.chatStripSize : 0)
+            rightMargin: Theme.s4 + (page.chatStripRight ? page.chatStripSize : 0)
         }
 
         // Side panel at width >= 960 or a landscape window (ThemeTokens §5); else the move sheet.
@@ -627,6 +650,30 @@ Page {
                 }
             }
         }
+    }
+
+    // ── The chat (LI-08): its button in the strip, its panel above it ──
+    ChatButton {
+        id: chatButton
+        objectName: "chatButton"
+        visible: page.chatStrip
+        unread: ChessConnector.ChatUnread
+        active: ChessConnector.ChatOpen
+        x: page.width - width - Theme.s4 - (page.chatStripRight ? 4 : 0)
+        y: area.wide ? page.contentItem.height - height - Theme.s4 : sheet.y - height - Theme.s2
+        z: 6
+        onClicked: page.toggleChat()
+    }
+
+    ChatPopup {
+        id: chatPopup
+        visible: ChessConnector.ChatOpen && page.chatStrip
+        width: Math.min(implicitWidth, page.width - 2 * Theme.s4)
+        height: Math.min(implicitHeight, Math.max(160, chatButton.y - Theme.s2 - Theme.s2))
+        x: chatButton.x + chatButton.width - width
+        y: chatButton.y - Theme.s2 - height
+        z: 7
+        onCloseRequested: ChessConnector.ChatOpen = false
     }
 
     // ── Narrow window: the moves in a sheet at the bottom ──

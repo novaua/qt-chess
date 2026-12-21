@@ -73,8 +73,8 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
     misses). A button every dialog has (`acceptButton`): `clickIn(dialog, button)`.
   - `click` and `clickIn` wait for the window's layouts first (`laidOut()`): a button just shown in a `Flow` (a
     bar's actions) is placed only on the next polish.
-- Keys can't be typed into the app's window from a test (they go to the test's own): set a `TextField`'s text
-  instead.
+- Keys: `keyClick` reaches the window's shortcuts and the focused field (Esc, `C`, typed text, Enter: `tst_chatWindow`);
+  where it doesn't, set a `TextField`'s text instead.
 
 ## Offscreen
 - Hover doesn't reach items.

@@ -1,7 +1,7 @@
 # Active Handover
 
-- **Last completed:** LI-08 step 1 (`features/chatClient_211226`): the Board API's chat in `OnlineClient`, the `chat` trait (`CoreVersion` 5), `ChatModel` and `ChessConnector`'s chat, with tests; no window yet. Before it: LI-08's plan, LI-28.
-- **Current focus:** LI-08 (chat): step 1 is in its PR; **the owner records one real two-account game** (`docs/LI-08-ManualTests.md` part 1: echo of own lines, and whether chat works after the game's end), then step 2, the window. LI-28: the owner sees it once on lichess.org, then close.
+- **Last completed:** LI-08 step 2 (`features/chatWindow_211226`): the chat window: `ChatButton` in its strip, `ChatPopup`, `chat.wav`, the `C` key, Recent messages, scenes and `tst_chatWindow`. Before it: LI-08 step 1 (client, `ChatModel`), the plan.
+- **Current focus:** LI-08 (chat): built; **the owner records one real two-account game** (`docs/LI-08-ManualTests.md` part 1: echo of own lines, chat after the game's end) and runs the hand tests (part 2); then fixes, then ask before closing. LI-28: the owner sees it once on lichess.org, then close.
 - **Next up:** LI-18 step 6: hand tests on lichess.org and on the owner's rookrelay server (`docs/LI-18-ManualTests.md`; with both signed in, LI-21's bar and Continue too), close. When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - `.tasks/archive/_unmatched-progress.md`: 7 old log entries that match no ticket, for the owner to file or drop.

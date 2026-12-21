@@ -14,7 +14,8 @@ import ChessPlusPlus
 //   a check is told once, and only if the board still shows it when it settles (_playWaiting).
 //   Only a move's own sound plays as its slide starts: it is the move.
 // - Its own Connections play the moves, the mate and the win, and a new Lichess challenge.
-// Names: move, moveOpponent, check, checkmate, win, lowTime, challenge.
+// Names: move, moveOpponent, check, checkmate, win, lowTime, challenge, chat (a line in the game's chat, LI-08: asked by
+//   the window, while the chat is closed).
 Item {
     id: sounds
     visible: false
@@ -32,10 +33,11 @@ Item {
     SoundEffect { id: sndWin;          source: "qrc:/sounds/win.wav";           volume: sounds._volume }
     SoundEffect { id: sndLowTime;      source: "qrc:/sounds/lowtime.wav";       volume: sounds._volume }
     SoundEffect { id: sndChallenge;    source: "qrc:/sounds/challenge.wav";     volume: sounds._volume }
+    SoundEffect { id: sndChat;         source: "qrc:/sounds/chat.wav";          volume: sounds._volume }
 
     readonly property var _effects: ({
         move: sndMove, moveOpponent: sndMoveOpponent, check: sndCheck, checkmate: sndCheckmate,
-        win: sndWin, lowTime: sndLowTime, challenge: sndChallenge
+        win: sndWin, lowTime: sndLowTime, challenge: sndChallenge, chat: sndChat
     })
 
     function play(name) {

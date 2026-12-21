@@ -48,7 +48,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (`GamePage.barsArea`); the challenge bar over every page (Accept / Open on lichess.org, Decline, Hide; a sound
   and the taskbar flash for a new one).
 - `GameSounds.qml` — every sound the app plays, one instance in the window (objectName `gameSounds`), with the
-  sound effects switch and the volume. `play(name)` at once (check, low time, a challenge, SettingsPage's
+  sound effects switch and the volume. `play(name)` at once (check, low time, a challenge, a chat line, SettingsPage's
   preview through `soundPreviewRequested`); `playWhenSeen(name, then)` once the board shows the position
   (`ChessConnector.boardIdle`; at once while reviewing): a move's check (`then`: the "Check" message, with sound
   off too; told once, and only if the board still shows a check then), the mate and the win. Only a move's own sound, from its own Connections, plays as the slide starts.
@@ -110,7 +110,13 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   and `AnalysisSummary` (the moves panel; "Best was …" in green) for an analysed game; Analyse on the result card
   and in More. A Lichess game from Quick pairing (`ChessConnector.CanSeekAgain`, LI-16) has **New opponent** in
   New game's place, on the result card and in the moves panel (`ChessConnector.newOpponent()`; busy "Looking for
-  an opponent…" while `Online.current.seeking`; the page stays until the seek's game replaces it; Ctrl+N too). The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
+  an opponent…" while `Online.current.seeking`; the page stays until the seek's game replaces it; Ctrl+N too). LI-08: an online
+  game with chat (`ChessConnector.ChatAvailable`, finished too) has a 56 px **strip for the chat button** that the layout
+  reserves, so nothing is covered (`chatStrip`: at the right in a wide window, and in a narrow one when the width
+  allows; else above the moves sheet's handle; the button follows the sheet), `ChatButton` (objectName `chatButton`,
+  badge `chatBadge`) and, above it while `ChessConnector.ChatOpen`, `ChatPopup` (`chatPopup`); the page's `dialogOpen`
+  is true then, so Esc closes the chat, not the game (the window's `C` shortcut → `openChat()`); the page closes the
+  chat when it is left or the chat goes (`ChatOpen = false`). The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
   (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`.
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
   the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
@@ -162,6 +168,13 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   doesn't fit whole ("Takeback?", "Draw?", "Rematch?", "Opponent left · 12 s": LI-25, they fit the smallest window,
   so an offer never shrinks the board; also without buttons, rather than a text cut short); only what doesn't fit
   even so falls back to the InfoBar.
+- `ChatButton` (round 48 px: the unread badge "9+", a pulse until opened, a still ring with Reduce animations) and
+  `ChatPopup` (LI-08; lichess.org's chat: "Chat room" with the on/off switch `chatSwitch`, lines `name: text` with the
+  title before it, our own name in the accent colour, the server's lines grey italics; the phrase chips
+  `chatPhrase-<n>` from `ChessConnector.ChatPhrases`; the input `chatInput`, "Please be nice in the chat!", 140
+  characters, Enter sends; the failure under it, `chatError`). A panel in the page, not a Popup, no scrim: the board
+  stays playable. All its state is `ChessConnector`'s. A line that comes while it is closed: the window's
+  `chatLineReceived` → the "chat" sound and a Recent messages line, no short message.
 - `MessagesFlyout` — the recent messages: the last 20 of the session, an open offer still answerable; "Recent
   messages" in the game's More menu and Home's account menu, Ctrl+M, a dot for new ones (`NewMessagesDot`,
   `RecentMessagesMenuItem`); cleared when the profile changes.

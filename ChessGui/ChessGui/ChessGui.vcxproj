@@ -479,6 +479,8 @@
     <None Include="qml\PlayerCard.qml" />
     <None Include="qml\CapturedStrip.qml" />
     <None Include="qml\ResultCard.qml" />
+    <None Include="qml\ChatButton.qml" />
+    <None Include="qml\ChatPopup.qml" />
     <None Include="qml\GameSounds.qml" />
     <None Include="qml\StartNotice.qml" />
     <None Include="qml\MessageCenter.qml" />

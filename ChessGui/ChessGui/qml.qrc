@@ -60,6 +60,8 @@
         <file>qml/MoveList.qml</file>
         <file>qml/MovesPanel.qml</file>
         <file>qml/ResultCard.qml</file>
+        <file>qml/ChatButton.qml</file>
+        <file>qml/ChatPopup.qml</file>
         <file>qml/GameSounds.qml</file>
         <file>qml/StartNotice.qml</file>
         <file>qml/MessageCenter.qml</file>
@@ -179,6 +181,7 @@
         <file alias="sign-out.svg">pics/icons/sign-out.svg</file>
         <file alias="theme.svg">pics/icons/theme.svg</file>
         <file alias="trophy.svg">pics/icons/trophy.svg</file>
+        <file alias="chat.svg">pics/icons/chat.svg</file>
         <file alias="analyse.svg">pics/icons/analyse.svg</file>
         <file alias="two-players.svg">pics/icons/two-players.svg</file>
         <file alias="undo.svg">pics/icons/undo.svg</file>
@@ -193,5 +196,6 @@
         <file alias="move_opponent.wav">sounds/move_opponent.wav</file>
         <file alias="lowtime.wav">sounds/lowtime.wav</file>
         <file alias="challenge.wav">sounds/challenge.wav</file>
+        <file alias="chat.wav">sounds/chat.wav</file>
     </qresource>
 </RCC>

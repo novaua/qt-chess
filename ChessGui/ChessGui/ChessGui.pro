@@ -148,6 +148,8 @@ DISTFILES += \
     qml/PawnPromotionOptions.qml \
     qml/PlayerCard.qml \
     qml/ResultCard.qml \
+    qml/ChatButton.qml \
+    qml/ChatPopup.qml \
     qml/GameSounds.qml \
     qml/StartNotice.qml \
     qml/MessageCenter.qml \
