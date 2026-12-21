@@ -46,3 +46,10 @@ Related: LI-09 (Quick pairing), LI-14 (Analyse), LI-15.
   first) and test 19 (a challenge's game: New game). `FakeLichess` (UI) gives a seek's game the seek's clock,
   rating and variant. Scene `lichess-new-opponent` (also `@640x560`).
 - Left: the hand tests on lichess.org, `docs/LI-16-ManualTests.md`. LI-16 closes once they pass.
+
+### 2026-12-21 — live run on lichess.org (branch: docs/liveRunsLi16Li09Tsk04_211226)
+- Run with the owner's two test accounts (A in the app, B a script) on a Debug build of `develop`; the results are in
+  `docs/LI-16-ManualTests.md`: scenarios 1, 3, 4, 5 OK; 2 OK in the app (the seek's request closed), Lichess's lobby
+  side not seen. A seek's game is known as one (`source` `lobby`), New opponent seeks again, the paired game replaces
+  the finished one on the page, from Home too.
+- Left: scenario 2's lobby side, by hand (`docs/LI-16-ManualTests.md`, "Left to do by hand"); then the owner's say whether LI-16 is closed.

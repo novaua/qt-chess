@@ -103,3 +103,14 @@ Plan: [`docs/LI-09-QuickPairingPlan.md`](../../docs/LI-09-QuickPairingPlan.md) (
 - The tiles no longer show the player's rating in that pool ("1500?" read as a setting; lichess.org's tiles show none): `QuickPairingGrid` without `ratingText` / `chess960`; `tst_lichess` test_13 checks there is none; the plan's QML section and D4 say so.
 - A service of our own for Bullet and Blitz (which the Board API refuses): noted in TSK-13.
 - Left: scenarios 1 and 3–9 of the hand tests; then LI-09 is closed.
+
+### 2026-12-21 — live run on lichess.org with two test accounts (branch: docs/liveRunsLi16Li09Tsk04_211226)
+- Results in `docs/LI-09-ManualTests.md` ("Live run, 2026-12-21"): a seek pairs with B's matching seek in under 2 s,
+  `source` `lobby`; Chess960 OK; Custom 20+0, 13+7 and ½+12 OK (Lichess takes ½+12); Cancel from the icon and
+  Back → Home's icon OK; paired while on Home OK; the 429 refusal reads "Quick pairing: Lichess asks to wait a minute
+  before seeking again".
+- Learned: seeks are rate-limited per address (about 6, then ~50 s of 429); real players take a public seek in seconds
+  (a rare clock keeps two test accounts together); a correspondence seek is joined, not paired by a second seek.
+- **Not run** (need lichess.org's own pages or a stranger-safe probe): 1 (pool tile), 5 (rated, B's view), the Lobby
+  list in 2 and 3, closing the app in 3, the Games page in 4, Your games in 8, a seek while A plays in a browser in 9.
+- Left: the scenarios above are now a checklist, `docs/LI-09-ManualTests.md` ("Still to do by hand") with each scenario's remaining steps; LI-09 closes once the owner has run them or decides not to.
