@@ -1,0 +1,29 @@
+# The chess engines "Find engines" looks for (BL-06, docs/BL-06-EnginesPlan.md point 2): known open-source
+# UCI engines (and the free Dragon / Komodo), matched against an .exe's name without ".exe", case ignored.
+# One pattern a line, * any characters; a line starting with ! leaves such a name out (installers and the like).
+# A new engine: one more line. Only engines that answer `uci` are listed, and each is checked before it is added.
+stockfish*
+fairy-stockfish*
+lc0*
+berserk*
+ethereal*
+rubichess*
+koivisto*
+igel*
+caissa*
+obsidian*
+plentychess*
+viridithas*
+alexandria*
+clover*
+seer*
+arasan*
+texel*
+weiss*
+halogen*
+dragon*
+komodo*
+!*unins*
+!*setup*
+!*install*
+!*update*

@@ -1,9 +1,9 @@
-# BL-06 Other chess engines (steps 2 and 3: choose and check, the engine at the setup) — Manual Tests
+# BL-06 Other chess engines (steps 2–4: choose and check, the engine at the setup, find engines) — Manual Tests
 
 | | |
 | :---- | :---- |
 | **Date** | 2026-12-22 |
-| **Build** | `features/bl06ChooseEngine_221226` (Release); scenarios 7–9: `features/bl06EngineAtSetup_221226` |
+| **Build** | `features/bl06ChooseEngine_221226` (Release); scenarios 7–9: `features/bl06EngineAtSetup_221226`; 10–11: `features/bl06FindEngines_221226` |
 | **Plan** | [`BL-06-EnginesPlan.md`](BL-06-EnginesPlan.md) |
 
 The automated tests add copies of FakeUci, the tests' stand-in engine, and play it. Only a real engine shows
@@ -13,10 +13,11 @@ so the app log can be found: *Settings → Advanced → Log files*; this step's 
 and `[Analysis]`).
 
 **You need** Lc0 for the CPU (a release zip from GitHub, unpacked to a folder of its own, with its network
-file beside `lc0.exe`), and a USB stick for scenario 5. Step 4 adds *Look in a folder*; it isn't here yet.
+file beside `lc0.exe`), a USB stick for scenario 5, and for scenario 11 an official Stockfish download
+(`stockfish-windows-x86-64-avx2.exe`, the long name) in a folder on `PATH`.
 
 Already checked by the screenshot scenes, no need to look again: the dialog's layout (`engines`,
-`engines-failed`) and the Settings row (`settings`).
+`engines-failed`, `engines-find`) and the Settings row (`settings`).
 
 ## 1. Add Lc0 by its path
 
@@ -51,7 +52,7 @@ Result:
    - **Expected**: done in about 1 s a position; the accuracy and the marks look sensible. The log's
      `[Analysis]` line names Lc0.
 
-Result:
+Result: OK (2026-12-23): with Lc0 as the default, the analysis worked and looked right (the depth wasn't noted).
 
 ## 4. The engine's folder renamed while the app is closed
 
@@ -113,5 +114,29 @@ Result:
      *Cancel*: nothing happens. *Continue*: the game goes on, the robot's card says "Lc0 …, then Stockfish …".
 3. Leave; its card in *Games* names both engines; *Export PGN*: the robot's tag names both, without an Elo.
 4. Rename the folder back: a new Continue of another Lc0 game asks nothing.
+
+Result:
+
+## 10. Look in a folder (step 4)
+
+1. Remove Lc0 from the list if it is there (*Change…* → **Remove**). Put Lc0's folder inside another one, e.g.
+   `D:\Tools\lc0-v0.32.1-windows-cpu-dnnl\lc0.exe`.
+2. *Change…* → **Look in a folder…**, pick `D:\Tools`.
+   - **Expected**: a ring and "Checking lc0.exe…" for a moment, then under **Found**: "Lc0 v0.32.1", its path,
+     what it can do; the line beside the buttons: "Found 1 engine." Nothing was added to the list yet.
+3. Its **Add**. **Expected**: "Checking …" while the full check runs (a few seconds), then "Lc0 v0.32.1 was added.";
+   it is in the list (Checked), gone from Found; Stockfish is still the default.
+4. **Look in a folder…** of `D:\Tools` again. **Expected**: nothing under Found; "No new engine was found in
+   D:\Tools; 1 is in the list already."
+
+Result:
+
+## 11. Find engines on PATH (step 4)
+
+1. With the Stockfish download's folder on `PATH` (start the app after setting it), *Change…* → **Find engines**.
+   - **Expected**: under Found, "Stockfish …" at the long-named file's path (today's start lookup misses that
+     name). The bundled one (`engines\stockfish.exe`) isn't offered again. *Add* adds it as in scenario 10.
+2. Without any known engine on `PATH` or in the engines folders: "No new engine was found in the engines folders
+   or on PATH. Look in a folder, or add an engine by its file."
 
 Result:

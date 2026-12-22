@@ -100,6 +100,46 @@ namespace EngineCheckTests
 			Assert::IsTrue(r.abilities().contains("no strength limit"), r.abilities().toStdWString().c_str());
 		}
 
+		// Lc0 with MultiPV and Chess960, as v0.32.1 is: its info lines in Lc0's order ("score … multipv N pv …").
+		// Read in Stockfish's order only, it failed at "multipv": "Asked for its 3 best moves (MultiPV 3), it gave 1."
+		TEST_METHOD(AnEngineWithLc0sInfoLinesPasses)
+		{
+			FakeUciRun fake;
+			fake.SetForThisCopy("FAKEUCI_INFO", "lc0");
+			fake.SetForThisCopy("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength");
+			const auto r = EngineCheck::run(QString::fromStdString(fake.Exe()));
+			Assert::IsTrue(r.ok(), text(r));
+			Assert::IsTrue(r.multiPv());
+			Assert::IsTrue(r.chess960());
+			Assert::IsFalse(r.strengthLimit());
+		}
+
+		// Real engines other than Stockfish (Lc0, Berserk, …): CHESS_TEST_ENGINES, their exe paths separated by ';',
+		// set only in the command that runs it (no machine's path in the tests); skipped when it isn't set. Each
+		// passes the full check, and gives its 3 best lines with their scores, as the robot's weak levels and the
+		// analysis read them.
+		TEST_METHOD(RealEnginesPass)
+		{
+			const QStringList engines = qEnvironmentVariable("CHESS_TEST_ENGINES").split(QLatin1Char(';'), Qt::SkipEmptyParts);
+			if (engines.isEmpty()) {
+				Logger::WriteMessage("CHESS_TEST_ENGINES not set: no real engine to check");
+				return;
+			}
+			for (const QString& path : engines) {
+				const std::wstring what = path.toStdWString();
+				Logger::WriteMessage((L"Checking " + what).c_str());
+				const auto r = EngineCheck::run(path.trimmed());
+				Assert::IsTrue(r.ok(), (what + L": " + text(r)).c_str());
+				if (!r.multiPv())
+					continue;
+				UciConnector conn(path.trimmed().toStdString());
+				conn.Init();
+				const auto lines = conn.GetCandidateMoves(StartPosMoveRequest(), 3, 10, std::chrono::milliseconds(1000));
+				Assert::AreEqual(size_t(3), lines.size(), what.c_str());
+				Assert::IsTrue(lines[0].Move != lines[1].Move && lines[1].Move != lines[2].Move && lines[0].Move != lines[2].Move, what.c_str());
+			}
+		}
+
 		TEST_METHOD(AnEngineWithAnotherEloRange)
 		{
 			FakeUciRun fake;

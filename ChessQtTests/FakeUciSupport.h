@@ -48,6 +48,9 @@ public:
 	FakeUciRun(const FakeUciRun&) = delete;
 	FakeUciRun& operator=(const FakeUciRun&) = delete;
 
+	// FakeUci.exe as built, beside the test DLL: a test that lays out a folder of engines copies it.
+	static QString Source() { return QDir(TestDllFolder()).filePath(QStringLiteral("FakeUci.exe")); }
+
 	bool IsReady() const { return _dir.isValid() && QFileInfo::exists(_exe); }
 	std::string Exe() const { return QDir::toNativeSeparators(_exe).toStdString(); }
 	QString FolderName() const { return QFileInfo(_dir.path()).fileName(); }

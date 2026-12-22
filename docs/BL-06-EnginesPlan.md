@@ -295,3 +295,7 @@ Q1–Q7 as proposed:
 
 Then: the engine is chosen at the setup only, never during a game (C); a character is an engine, a level and a
 style (A).
+
+**Q8** (the owner, 2026-12-23, after analysing games with Lc0): the analysis keeps running the **default engine**
+(Settings → Computer → Change…), not the engine a game was played against; one engine for every analysis keeps
+accuracy and marks comparable between games.

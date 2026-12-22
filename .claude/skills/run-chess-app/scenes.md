@@ -10,7 +10,8 @@ link and statistics from `seedScreenshotProfiles()` in `main.cpp`). Read this fi
   `drag` (the same knight held over f3: faded on g1, dots, f3 outlined; `-Black` too), `drag-off` (the knight dragged off the board, over the bottom player card: drawn over it), `settings` (Settings page, top), `pieces` (BL-43: the same, Obsidian chosen in Pieces; also at `640x560`: the tiles wrap), `game-chessnut` / `game-obsidian` (the `game` scene in that piece set; every other scene sets Classic),
   `about` (Settings scrolled to About: version, licences, shortcuts), `restore` (Settings with the restore
   dialog: two backups, the newest the same as now), `engines` (BL-06: Settings with Computer → Change…'s Engines
-  dialog, the bundled engine), `engines-failed` (the same after an Add of a file that isn't there: the red line), `levels`,
+  dialog, the bundled engine), `engines-failed` (the same after an Add of a file that isn't there: the red line), `engines-find` (step 4: Look in a
+  folder… of a folder that isn't there: "No new engine was found in C:\Engines."), `levels`,
   `profile` (Profile page: Online accounts, Lichess linked with ratings (LI-18 step 4), statistics, the rating vs the robot from the `games` scene's two rated robot games: 1227?), `profile-local` (no account: Link Lichess account),
   `profile-expired` (the Lichess account's sign-in expired: Reconnect), `import` (importing Bob again: the conflict
   dialog), `online` (the Online page with four seeded games, at its end since BL-17: your turn / waiting, a Blitz lobby game to open on lichess.org), `online-empty` (signed in, no games), `online-disconnected` (no Lichess account), `computer` (vs-computer setup dialog), `players`
