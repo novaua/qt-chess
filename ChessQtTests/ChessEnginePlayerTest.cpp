@@ -7,6 +7,7 @@
 #include "Game.h"
 #include "ChessEnginePlayer.h"
 #include "engineworker.h"
+#include "FakeUciSupport.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -216,6 +217,104 @@ namespace EnginePlayerTests
 			delete thread;
 			Assert::AreEqual(0, answers.load(), L"a stopped request gives no answer");
 			Assert::IsTrue(ms < 300, (L"stopped during its start, not after it: " + std::to_wstring(ms) + L" ms").c_str());
+		}
+	};
+	// BL-06: the levels with an engine that isn't Stockfish. FakeUci, through CHESS_ENGINE_PATH, without some
+	// of its options; its log says what it was asked.
+	TEST_CLASS(OtherEngineLevelTests)
+	{
+		static string FindMove(FakeUciRun& fake, int level, chrono::milliseconds clock = {})
+		{
+			Assert::IsTrue(fake.IsReady(), L"FakeUci.exe is built next to the tests");
+			fake.UseAsTheEngine();
+			ChessEnginePlayer player(EngineLevel{ level }, PositionMode::StartPos);
+			auto move = player.FindMove(Play({ "e2e4" }), clock);
+			player.KillEngine();
+			return move;
+		}
+
+	public:
+		TEST_METHOD(EngineLevel_WithoutElo_PickerThenFullStrength)
+		{
+			for (int level = 1; level <= 4; ++level) {
+				const EngineLevel withoutElo(level, false);
+				Assert::IsTrue(withoutElo.UsesPicker(), (L"level " + to_wstring(level)).c_str());
+				Assert::IsFalse(withoutElo.UsesEngineElo());
+				Assert::IsTrue(withoutElo.SearchCap().count() > 0);
+			}
+			const EngineLevel top(5, false);
+			Assert::IsFalse(top.UsesPicker());
+			Assert::IsFalse(top.UsesEngineElo());
+			Assert::AreEqual(2500ll, (long long)top.MoveTime().count());
+			Assert::AreEqual(0, EngineLevel(3, false).DisplayElo(), L"no Elo is known for it");
+			Assert::AreEqual(string(EngineLevel(3).Name()), string(EngineLevel(3, false).Name()), L"the same names");
+		}
+
+		TEST_METHOD(EngineLevel_Stockfish_AsBefore)
+		{
+			Assert::IsTrue(EngineLevel(1).UsesPicker() && EngineLevel(2).UsesPicker());
+			for (int level = 3; level <= 5; ++level)
+				Assert::IsTrue(EngineLevel(level).UsesEngineElo() && !EngineLevel(level).UsesPicker());
+			Assert::AreEqual(1320, EngineLevel(3).DisplayElo());
+			Assert::AreEqual(1500ll, (long long)EngineLevel(1).ThinkTime().count(), L"the picker's cap");
+			Assert::AreEqual(500ll, (long long)EngineLevel(3).ThinkTime().count(), L"its move time");
+		}
+
+		TEST_METHOD(Level3_WithoutUciElo_PicksAmongItsBestMoves)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength");
+			Assert::IsFalse(FindMove(fake, 3).empty());
+			Assert::IsFalse(fake.ReceivedAnyStartingWith("setoption name UCI_Elo"), L"no Elo asked");
+			Assert::IsFalse(fake.ReceivedAnyStartingWith("setoption name UCI_LimitStrength"));
+			Assert::IsTrue(fake.Received("setoption name MultiPV value 6"));
+			Assert::IsTrue(fake.Received("go depth 10 movetime 1500"), L"its depth, or the time");
+		}
+
+		TEST_METHOD(Level5_WithoutUciElo_FullStrengthForItsTime)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength");
+			Assert::IsFalse(FindMove(fake, 5).empty());
+			Assert::IsTrue(fake.Received("go movetime 2500"));
+			Assert::IsFalse(fake.ReceivedAnyStartingWith("setoption"), L"nothing to set");
+		}
+
+		TEST_METHOD(Level3_WithUciElo_UsesIt)
+		{
+			FakeUciRun fake;
+			Assert::IsFalse(FindMove(fake, 3).empty());
+			Assert::IsTrue(fake.Received("setoption name UCI_LimitStrength value true"));
+			Assert::IsTrue(fake.Received("setoption name UCI_Elo value 1320"));
+			Assert::IsTrue(fake.Received("go movetime 500"));
+		}
+
+		TEST_METHOD(Level1_WithoutMultiPV_ItsBestMoveForThePickersTime)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_WITHOUT", "MultiPV");
+			Assert::IsFalse(FindMove(fake, 1).empty());
+			Assert::IsFalse(fake.ReceivedAnyStartingWith("setoption name MultiPV"));
+			Assert::IsTrue(fake.Received("go movetime 1500"));
+		}
+
+		TEST_METHOD(Picker_StaysWithinTheClock)
+		{
+			FakeUciRun fake;
+			Assert::IsFalse(FindMove(fake, 1, chrono::milliseconds(100)).empty());
+			Assert::IsTrue(fake.Received("go depth 6 movetime 100"), L"the robot's clock shortens the cap");
+		}
+
+		TEST_METHOD(DebugDump_SaysTheEngineHasNoElo)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength");
+			fake.UseAsTheEngine();
+			ChessEnginePlayer player(EngineLevel{ 5 }, PositionMode::StartPos);
+			player.FindMove(Play({ "e2e4" }));
+			const auto dump = player.DebugDump(Play({ "e2e4" }));
+			player.KillEngine();
+			Assert::IsTrue(dump.find("level 5 (the engine has no UCI_Elo), full strength, movetime 2500 ms") != string::npos);
 		}
 	};
 }

@@ -2,6 +2,7 @@
 
 #include <iosfwd>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -21,13 +22,20 @@
 // an analysis sees a piece taken or left to be taken, and a mate, the same way every time.
 // Chess960 (LI-01A) as Stockfish plays it: "setoption name UCI_Chess960 value true", then "position fen"
 // of a Chess960 start and its moves; castling is the king onto its own rook.
+// Other engines than Stockfish (BL-06): options left out (Lc0 has no UCI_Elo), another UCI_Elo range, a
+// banner before "id name" (as Lc0 prints), and a log of every line it was sent.
 class FakeEngine
 {
 public:
 	FakeEngine(std::vector<std::string> script, int delayMs);
 
-	// Reads commands until "quit" or the end of the input.
-	void Run(std::istream& in, std::ostream& out);
+	// Options it doesn't have: not listed for "uci", and setting them does nothing ("UCI_Elo", "MultiPV", …).
+	void LeaveOut(std::set<std::string> options) { _leftOut = std::move(options); }
+	void SetEloRange(int min, int max) { _eloMin = min; _eloMax = max; }
+	void SetBanner(bool on) { _banner = on; } // lines before "id name", as Lc0's logo
+
+	// Reads commands until "quit" or the end of the input; `log` (when given) gets each line as it comes.
+	void Run(std::istream& in, std::ostream& out, std::ostream* log = nullptr);
 
 	// The position (for the tests of the engine itself, and the "position" command)
 	void SetStartPosition(const Chess::StartPosition& start = Chess::StartPosition());
@@ -54,4 +62,10 @@ private:
 	int _ply = 0;
 	std::string _castling = "KQkq"; // from the FEN: what may still castle
 	bool _chess960 = false;
+	std::set<std::string> _leftOut;
+	int _eloMin = 1320, _eloMax = 3190;
+	bool _banner = false;
+
+	bool Has(const std::string& option) const { return _leftOut.count(option) == 0; }
+	void OnUci(std::ostream& out) const;
 };

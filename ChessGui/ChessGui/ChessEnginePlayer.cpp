@@ -21,8 +21,17 @@ void ChessEnginePlayer::StartEngine()
 		throw std::logic_error("engine request cancelled");
 	if (_start.IsChess960())
 		_connector->SetChess960(true);
+	// The level as this engine can play it (BL-06): one without UCI_Elo (Lc0) gets the picker, or its full
+	// strength at the top level.
+	_level = EngineLevel(_level.Level(), _connector->HasStrengthLimit());
 	if (_level.UsesEngineElo())
 		_connector->SetDifficulty(_level.Elo());
+}
+
+// The level's own time, shortened by the robot's clock (0: no cap).
+static std::chrono::milliseconds Capped(std::chrono::milliseconds own, std::chrono::milliseconds clockCap)
+{
+	return clockCap.count() > 0 ? std::min(own, clockCap) : own;
 }
 
 // A pawn that reached the last rank but has no piece chosen yet. Sent to the engine
@@ -91,11 +100,12 @@ std::string ChessEnginePlayer::FindMove(const MovesHistory& history, std::chrono
 
 	const StartPosMoveRequest req = MakeRequest(history, history.size(), _mode, _start);
 
-	if (_level.UsesEngineElo())
-		return _connector->GetEngineMove(req, maxMoveTime.count() > 0 ? std::min(_level.MoveTime(), maxMoveTime)
-		                                                              : _level.MoveTime()).BestMove;
+	const auto thinkTime = Capped(_level.ThinkTime(), maxMoveTime);
+	// The picker needs the engine's best moves (MultiPV); without it the engine plays its own best for the time.
+	if (!_level.UsesPicker() || !_connector->HasOption("MultiPV"))
+		return _connector->GetEngineMove(req, thinkTime).BestMove;
 
-	auto candidates = _connector->GetCandidateMoves(req, _level.CandidateCount(), _level.SearchDepth());
+	auto candidates = _connector->GetCandidateMoves(req, _level.CandidateCount(), _level.SearchDepth(), thinkTime);
 	return PickWeakMove(candidates, _level.TemperatureCp(), _rng);
 }
 
@@ -112,13 +122,18 @@ std::string ChessEnginePlayer::DebugDump(const MovesHistory& history)
 	std::string out = std::string("mode: ") + modeNames[static_cast<int>(_mode)]
 		+ (_start.IsChess960() ? ", Chess960 #" + std::to_string(_start.Number()) : std::string())
 		+ ", level " + std::to_string(_level.Level());
+	if (!_level.EngineHasElo())
+		out += " (the engine has no UCI_Elo)";
 	if (_level.UsesEngineElo())
 		out += ", Elo " + std::to_string(_level.Elo())
 			+ ", movetime " + std::to_string(_level.MoveTime().count()) + " ms\n";
-	else
+	else if (_level.UsesPicker())
 		out += ", weak picker: " + std::to_string(_level.CandidateCount()) + " candidates"
 			+ ", depth " + std::to_string(_level.SearchDepth())
+			+ " or " + std::to_string(_level.SearchCap().count()) + " ms"
 			+ ", temperature " + std::to_string(_level.TemperatureCp()) + " cp\n";
+	else
+		out += ", full strength, movetime " + std::to_string(_level.MoveTime().count()) + " ms\n";
 	out += std::string("side to move: ") + (game->IsWhiteMove() ? "white" : "black")
 		+ ", plies played: " + std::to_string(history.size()) + "\n";
 	out += "fen: " + game->MakeFen() + "\n";

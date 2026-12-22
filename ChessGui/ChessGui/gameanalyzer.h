@@ -55,6 +55,10 @@ public:
 	void setPositionMode(Chess::PositionMode mode) { _mode = mode; }
 	int  depth() const { return _depth; }
 	void setDepth(int depth); // MinDepth…MaxDepth; the next analysis uses it
+	// A position's search stops at its depth or after this long (BL-06): an engine whose depth is slow
+	// (Lc0 on a CPU: depth 10 in 18 s) still analyses a game in minutes. Settings' Fast (10) 1 s, Normal (14)
+	// 3 s, Deep (18) 8 s; Stockfish reaches the depth long before.
+	static std::chrono::milliseconds searchCap(int depth);
 
 	bool    running() const { return _worker != nullptr; }
 	QString gameId() const { return _gameId; }  // the game being analysed (or the last one)

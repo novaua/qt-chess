@@ -8,6 +8,7 @@
 #include "Serializer.h"
 #include "LruCacheMap.hpp"
 #include "UciConnector.h"
+#include "FakeUciSupport.h"
 
 namespace fs = std::filesystem;
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -313,6 +314,128 @@ namespace ConnectorTests
 			auto move = Move::Parse(response.BestMove);
 
 			Assert::AreNotEqual<int>(move.PromotedTo.Type, PieceTypes::EMPTY, L"Likely promoted!");
+		}
+	};
+	// BL-06: any UCI engine, by its path: FakeUci copied into a folder of its own, as an engine the user added.
+	TEST_CLASS(AnyEngineTests)
+	{
+		static void Start(UciConnector& conn, const FakeUciRun& fake)
+		{
+			Assert::IsTrue(fake.IsReady(), L"FakeUci.exe is built next to the tests");
+			conn.Init();
+			Assert::IsTrue(conn.IsInitialized());
+		}
+
+	public:
+		TEST_METHOD(Init_ByPath_StartsThatEngine_InItsOwnFolder)
+		{
+			FakeUciRun fake;
+			{
+				UciConnector conn(fake.Exe());
+				Start(conn, fake);
+				Assert::IsTrue(conn.GetOption("id").find("FakeUci") != string::npos, L"that engine, not Stockfish");
+				Assert::AreEqual(fake.Exe(), conn.EnginePath());
+			}
+			const string log = fake.Log();
+			const string cwd = log.substr(0, log.find('\n'));
+			Assert::IsTrue(cwd.rfind("cwd ", 0) == 0);
+			Assert::IsTrue(cwd.find(fake.FolderName().toStdString()) != string::npos, L"started in the engine's folder");
+		}
+
+		TEST_METHOD(Init_ByPath_Missing_Throws)
+		{
+			UciConnector conn("C:\\no such folder\\lc0.exe");
+			bool threw = false;
+			try { conn.Init(); }
+			catch (const std::runtime_error& e) {
+				threw = string(e.what()).find("lc0.exe") != string::npos;
+			}
+			Assert::IsTrue(threw, L"says which engine isn't there");
+		}
+
+		TEST_METHOD(Options_TypesDefaultsAndRanges)
+		{
+			FakeUciRun fake;
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			const UciOption* elo = conn.Option("UCI_Elo");
+			Assert::IsNotNull(elo);
+			Assert::AreEqual(string("spin"), elo->Type());
+			Assert::IsTrue(elo->HasRange());
+			Assert::AreEqual(1320, elo->Min());
+			Assert::AreEqual(3190, elo->Max());
+			const UciOption* chess960 = conn.Option("UCI_Chess960");
+			Assert::IsNotNull(chess960);
+			Assert::AreEqual(string("check"), chess960->Type());
+			Assert::AreEqual(string("false"), chess960->Default());
+			Assert::IsFalse(chess960->HasRange());
+			Assert::IsNull(conn.Option("Hash"));
+			Assert::IsTrue(conn.HasStrengthLimit());
+			Assert::IsTrue(conn.PlaysChess960());
+		}
+
+		TEST_METHOD(Option_StringAndComboLines)
+		{
+			const UciOption weights("string default <autodiscover>");
+			Assert::AreEqual(string("string"), weights.Type());
+			Assert::AreEqual(string("<autodiscover>"), weights.Default());
+			const UciOption empty("string default ");
+			Assert::AreEqual(string(""), empty.Default());
+			const UciOption backend("combo default blas var blas var eigen");
+			Assert::AreEqual(string("blas"), backend.Default());
+			const UciOption threads("spin default 0 min 0 max 128");
+			Assert::IsTrue(threads.HasRange());
+			Assert::AreEqual(128, threads.Max());
+		}
+
+		TEST_METHOD(WithoutUciElo_NoStrengthLimit)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength UCI_Chess960");
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			Assert::IsFalse(conn.HasStrengthLimit());
+			Assert::IsFalse(conn.PlaysChess960());
+			Assert::IsTrue(conn.HasOption("MultiPV"));
+			bool threw = false;
+			try { conn.SetDifficulty(1500); }
+			catch (const std::exception&) { threw = true; }
+			Assert::IsTrue(threw, L"no Elo can be asked of it");
+		}
+
+		TEST_METHOD(SetDifficulty_ClampsToTheEnginesRange)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_ELO_RANGE", "1500 2800");
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			conn.SetDifficulty(1320);
+			Assert::AreEqual(string("1500"), conn.GetOption("UCI_Elo"), L"below its range: its lowest");
+			conn.SetDifficulty(3190);
+			Assert::AreEqual(string("2800"), conn.GetOption("UCI_Elo"), L"above its range: its highest");
+			conn.SetDifficulty(2000);
+			Assert::AreEqual(string("2000"), conn.GetOption("UCI_Elo"));
+		}
+
+		TEST_METHOD(Banner_BeforeIdName_IdStillRead)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_BANNER", "1");
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			Assert::AreEqual(string("FakeUci (Chess++ tests)"), conn.GetOption("id"));
+			Assert::IsTrue(conn.HasOption("UCI_Elo"));
+		}
+
+		TEST_METHOD(GetCandidateMoves_TimeCap_DepthAndMovetime)
+		{
+			FakeUciRun fake;
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			Assert::AreEqual(size_t(1), conn.GetCandidateMoves({ {}, { "e2e4" } }, 1, 10, chrono::milliseconds(1000)).size());
+			conn.GetCandidateMoves({ {}, { "e2e4" } }, 1, 12);
+			Assert::IsTrue(fake.Received("go depth 10 movetime 1000"), L"stops at the depth or the time");
+			Assert::IsTrue(fake.Received("go depth 12"), L"no cap: the depth alone, as before");
 		}
 	};
 }
