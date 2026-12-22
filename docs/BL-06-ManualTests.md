@@ -19,6 +19,16 @@ file beside `lc0.exe`), a USB stick for scenario 5, and for scenario 11 an offic
 Already checked by the screenshot scenes, no need to look again: the dialog's layout (`engines`,
 `engines-failed`, `engines-find`) and the Settings row (`settings`).
 
+**Live run, 2026-12-23** (Claude, at the owner's request): scenarios 1, 2 and 4–11 were run with the real Lc0
+v0.32.1 (its CPU build) in the UI tests' window (offscreen, Debug build of
+`develop` at #316), six app starts on one data folder. Lc0 was added as an engine; the bundled engine there is
+FakeUci (the tests' stand-in), so the messages say "FakeUci" where the app says "Stockfish". Lc0's folder was
+copied into the run's data folder, and those copies were renamed, "unplugged" (moved away) and replaced between
+the starts; the owner's own folders were only read. Not as by hand: the moves went through the board's drop
+call, not mouse drags; the native file and folder dialogs weren't driven (their paths went to `Engines.add` /
+`Engines.find`, as in the UI tests); the levels' strength was judged by the analysis, not by feel. The run's
+test file and script are in the live harness (outside the repo), not committed.
+
 ## 1. Add Lc0 by its path
 
 1. *Settings → Computer → Change…*. The list has **Stockfish … (bundled)**, "In use".
@@ -30,7 +40,10 @@ Already checked by the screenshot scenes, no need to look again: the dialog's la
    - **Expected**: Lc0 "In use", Stockfish "Checked". Done: the Computer row names Lc0 and its path. *About*
      says "The robot now plays Lc0 … by …, which you added."
 
-Result:
+Result: OK (live run, 2026-12-23): "Checking …\lc0.exe…", then "Lc0 v0.32.1 was added." after 0.8–0.9 s; its
+row "Checked", Chess960, no strength limit. Chosen: Lc0 "In use", the bundled one "Checked"; the Computer row
+"Lc0 v0.32.1" and its path; About "The robot now plays Lc0 v0.32.1 by The LCZero Authors., which you added." (the
+author's own full stop before the comma: BL-57).
 
 ## 2. Lc0 at levels 1, 3 and 5
 
@@ -44,7 +57,11 @@ Result:
    without an Elo.
 4. The log: a `[Robot]` line at each game's start (the engine, its path, the level, "picker" or "full strength").
 
-Result:
+Result: OK (live run, 2026-12-23): the note "The robot plays Lc0 v0.32.1. Games against it aren't rated.", the
+Variant row shown (this Lc0 has `UCI_Chess960`). Five answers a level: level 1 0.7–1.3 s, level 3 0.9–1.6 s, level 5
+1.5–2.2 s. The card "Lc0 v0.32.1 · level N"; the levels help gets the picker's hints (no strength limit). By the
+analysis at Fast, Lc0 at level 1 played at 11 % accuracy with 3 blunders and 2 inaccuracies, at level 5 at 98 %
+with none. Kept: engine Lc0, not rated; PGN `[Black "Lc0 v0.32.1"]`, no `BlackElo`; a `[Robot]` line at each start.
 
 ## 3. An analysis by Lc0 at Fast
 
@@ -63,7 +80,10 @@ Result: OK (2026-12-23): with Lc0 as the default, the analysis worked and looked
 2. Close the app, rename the folder back, start it again.
    - **Expected**: no message; the robot plays Lc0 again.
 
-Result:
+Result: OK (live run, 2026-12-23): the message "Lc0 v0.32.1 wasn't found at …\lc0.exe; the robot plays …" at
+start; *Change…*: Lc0 "Missing", its round button still set, the bundled one "In use"; the setup has no Engine box;
+a robot game plays the bundled engine and is rated. Renamed back: no message, Lc0 in use and playing again
+(answer 1.2 s).
 
 ## 5. A USB stick unplugged
 
@@ -73,7 +93,9 @@ Result:
 3. *Change…* → Lc0's **Remove**. **Expected**: gone from the list, Stockfish chosen; the files on the stick
    untouched.
 
-Result:
+Result: OK (live run, 2026-12-23; the stick: a second copy of the folder, moved away while the app was closed):
+the message, the bundled engine plays, Lc0 "Missing"; Remove: gone from the list, the bundled one the default;
+the moved folder's files the same (names, sizes, times).
 
 ## 6. A changed file
 
@@ -82,7 +104,10 @@ Result:
      and is used; a program that isn't an engine fails ("…didn't pass its check (…); the robot plays
      Stockfish …").
 
-Result:
+Result: OK (live run, 2026-12-23): `lc0.exe` replaced by a Stockfish 19 build: checked again at start, passed and
+used ("Stockfish 19" in use). Then replaced by `whoami.exe`: "Stockfish 19 didn't pass its check (It stopped while
+it started: it may not be a UCI chess engine, or it needs files that aren't beside it.); the robot plays …", also
+as the window's message (the name is the one of its last passed check).
 
 ## 7. The engine chosen at the setup (step 3)
 
@@ -96,14 +121,17 @@ Result:
 3. Finish the game (resign), **Rematch**. **Expected**: Stockfish again.
 4. Leave, *vs Computer* again. **Expected**: the box shows Stockfish (the last one picked).
 
-Result:
+Result: OK (live run, 2026-12-23): the Engine box, 2 engines, "Lc0 v0.32.1 (default)"; the bundled one picked: no
+"aren't rated" note, the Variant row; it plays, the default stays Lc0; Rematch keeps it; the next setup shows it
+(the last picked).
 
 ## 8. Play from here keeps the game's engine (step 3)
 
 1. Open a finished game against Lc0 (*Games* → Open), step back a few moves, **Play from here → vs computer…**.
    - **Expected**: the box shows Lc0. Start: the robot is Lc0.
 
-Result:
+Result: OK (live run, 2026-12-23): after the bundled one was picked last, a finished Lc0 game replayed and stepped
+back: Play from here's box shows "Lc0 v0.32.1 (default)", and Lc0 plays (answer 1.4 s).
 
 ## 9. Continue without the game's engine (step 3)
 
@@ -115,7 +143,9 @@ Result:
 3. Leave; its card in *Games* names both engines; *Export PGN*: the robot's tag names both, without an Elo.
 4. Rename the folder back: a new Continue of another Lc0 game asks nothing.
 
-Result:
+Result: OK (live run, 2026-12-23): Lc0's folder renamed: "Lc0 v0.32.1 isn't there any more. Continue the game against
+…?"; Continue: "Lc0 v0.32.1, then …" on the card, in the kept game and in the PGN's robot tag, no Elo. Folder back:
+another Lc0 game continued without a question.
 
 ## 10. Look in a folder (step 4)
 
@@ -129,7 +159,11 @@ Result:
 4. **Look in a folder…** of `D:\Tools` again. **Expected**: nothing under Found; "No new engine was found in
    D:\Tools; 1 is in the list already."
 
-Result:
+Result: OK (live run, 2026-12-23; with Lc0's copy already listed, `D:\Tools` looked in): "Found 3 engines." —
+Stockfish 19 (`bin\stockfish.exe`), Stockfish 17.1 (`bin\stockfish_17.exe`) and Lc0 v0.32.1 at
+`D:\Tools\lc0-…\lc0.exe`, "Chess960 · no strength limit". Its Add: "Lc0 v0.32.1 was added.", off Found, the default
+unchanged. Again: "Found 2 engines; 1 is in the list already." With two engines listed and three found, the Lc0
+row was below the dialog's list (470 px of 420 shown): it had to be scrolled to (BL-56).
 
 ## 11. Find engines on PATH (step 4)
 
@@ -139,4 +173,6 @@ Result:
 2. Without any known engine on `PATH` or in the engines folders: "No new engine was found in the engines folders
    or on PATH. Look in a folder, or add an engine by its file."
 
-Result:
+Result: OK (live run, 2026-12-23): with a folder holding `stockfish-windows-x86-64-avx2.exe` first on `PATH`:
+"Found 3 engines." — Stockfish 19 at that long name, and the two in `D:\Tools\bin` (on the owner's `PATH`); the
+bundled engine not offered.
