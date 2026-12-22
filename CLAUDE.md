@@ -33,7 +33,8 @@ a folder, Read its `CLAUDE.md`** (Grep and Glob don't load it).
 - Unit tests: Microsoft CppUnitTest (Test Explorer, or `vstest.console.exe`). `ChessTests/`: chess logic, no Qt.
   `ChessQtTests/`: the Qt parts; Qt's `bin` on `PATH`, some tests need Stockfish; not run by GitHub.
 - UI tests (`ChessGuiTests/`): Qt Quick Test, the app's window played with the mouse, offscreen, FakeUci and
-  `FakeLichess` (never lichess.org); GitHub runs them on every push.
+  `FakeLichess` (never lichess.org); GitHub runs them on every push but a text-only one (Markdown, `docs/`,
+  `.tasks/`, `.claude/`: a run of seconds, BL-58).
 
 ```
 vstest.console.exe x64\Debug\ChessTests.dll
