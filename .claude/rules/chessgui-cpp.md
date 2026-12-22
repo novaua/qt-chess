@@ -124,6 +124,11 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 ## The robot
 - `ChessEnginePlayer` wraps `UciConnector` to produce computer moves (`PositionMode`, `MakeRequest`);
   `EngineLevel.h`: levels 1–2 pick among the best moves at full strength (`PickWeakMove`), 3–5 use `UCI_Elo`.
+  An engine without a strength limit (BL-06, Lc0): `EngineLevel(level, false)`, set by `StartEngine()` from
+  `UciConnector::HasStrengthLimit()`: the picker for 1–4, full strength for 2.5 s at 5; without MultiPV the
+  picker's levels play the engine's best move for their time. The picker's search stops at its depth or its
+  `SearchCap()` (1.5–2 s; the robot's clock shortens it). The levels' names, Elo and rating stay Stockfish's
+  (`EngineLevel(level)`).
   `EngineWorker` runs it on its own thread.
 - The robot's path in the app log: `ENGINE_TRACE` (`engineworker.h`, category `chess.engine`: asked, answered,
   held by the gate, played, the board settled), on in Debug builds and in `--screenshot` mode, else
@@ -181,7 +186,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - **The analysis:** `GameAnalysis` (`gameanalysis.h/cpp`): per position the eval from White's view and the best
   move, stored on the record (`GameRecord::analysis`); win chances, judgements at 5 / 10 / 15 points and accuracy
   as lichess.org, worked out when read. `GameAnalyzer` (`gameanalyzer.h/cpp`) runs it on a thread with a
-  full-strength engine of its own (`AnalysisWorker`); kept only if the record's moves are still those analysed
+  full-strength engine of its own (`AnalysisWorker`), each position to the depth or `searchCap(depth)` (BL-06:
+  Fast 1 s, Normal 3 s, Deep 8 s); kept only if the record's moves are still those analysed
   (`GameLibrary::setAnalysis`; `put` drops a stale one).
 - `GamePgn` (`gamepgn.h/cpp`): a game as PGN, the seven standard tags plus the robot's Elo and `TimeControl`.
 

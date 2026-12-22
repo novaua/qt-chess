@@ -351,5 +351,15 @@ namespace GameAnalysisTests
 			_library->put(record);
 			Assert::IsTrue(_library->find(id)->analysis.isEmpty());
 		}
+
+		// BL-06: a position's search also stops after a while, by the depth setting (Fast, Normal, Deep).
+		TEST_METHOD(SearchCap_ByDepth)
+		{
+			Assert::AreEqual(1000ll, (long long)GameAnalyzer::searchCap(10).count());
+			Assert::AreEqual(3000ll, (long long)GameAnalyzer::searchCap(14).count());
+			Assert::AreEqual(8000ll, (long long)GameAnalyzer::searchCap(18).count());
+			Assert::AreEqual(1000ll, (long long)GameAnalyzer::searchCap(GameAnalyzer::MinDepth).count());
+			Assert::AreEqual(8000ll, (long long)GameAnalyzer::searchCap(GameAnalyzer::MaxDepth).count());
+		}
 	};
 }

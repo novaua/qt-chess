@@ -5,6 +5,7 @@
 #include "UciConnector.h"
 #include <QCoreApplication>
 #include <QDebug>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QString>
@@ -13,6 +14,7 @@
 #include <climits>
 #include <cmath>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <fstream>
@@ -36,6 +38,11 @@ const std::string LimitStrengthOption = "UCI_LimitStrength";
 const std::string EloOption = "UCI_Elo";
 const std::string MultiPvOption = "MultiPV";
 const std::string Chess960Option = "UCI_Chess960";
+
+// Stockfish's UCI_Elo range: used when an engine gives none.
+constexpr int DefaultMinElo = 1320, DefaultMaxElo = 3190;
+// "isready" may wait for a network to load (BL-06): longer than a line of a search.
+constexpr int ReadyTimeoutMs = 30000;
 
 const std::regex IdNameRegex("id name (.*)");
 const std::regex InfoPvRegex("\\bmultipv (\\d+)\\b.*\\bscore (cp|mate) (-?\\d+)\\b.*\\bpv (\\S+)");
@@ -64,7 +71,41 @@ static std::string readLineBlocking(QProcess* proc, int timeoutMs = 5000)
 	return QString(proc->readLine()).trimmed().toStdString();
 }
 
-UciConnector::UciConnector() : _initOk(false)
+// "spin default 1320 min 1320 max 3190", "check default false", "string default <autodiscover>",
+// "combo default blas var blas var eigen", "button". A value runs until the next keyword (a string's
+// default can have spaces, or be empty).
+UciOption::UciOption(const std::string& rest)
+{
+	std::istringstream in(rest);
+	in >> _type;
+	std::string word, key, value;
+	bool hasMin = false, hasMax = false;
+	auto store = [&]() {
+		if (key == "default")
+			_default = value;
+		else if (key == "min" || key == "max") {
+			try {
+				(key == "min" ? _min : _max) = std::stoi(value);
+				(key == "min" ? hasMin : hasMax) = true;
+			}
+			catch (const std::exception&) {} // not a number: no range
+		}
+	};
+	while (in >> word) {
+		if (word == "default" || word == "min" || word == "max" || word == "var") {
+			store();
+			key = word;
+			value.clear();
+		}
+		else
+			value += (value.empty() ? "" : " ") + word;
+	}
+	store();
+	_hasRange = hasMin && hasMax;
+}
+
+UciConnector::UciConnector(std::string enginePath)
+	: _initOk(false), _requestedPath(std::move(enginePath))
 {
 	_uciEngine = std::make_unique<QProcess>();
 	_uciEngine->setReadChannel(QProcess::StandardOutput);
@@ -97,17 +138,24 @@ void UciConnector::Init()
 		_uciEngine->waitForFinished(1000);
 	}
 	_opt.clear();
+	_options.clear();
 	_initOk = false;
 	// A new start: a Kill() from now on ends it, also one that comes before the process exists
 	// (BL-16 review: a stop during the engine's start used to wait for the whole handshake).
 	_killed.store(false);
 
 	// A candidate that is found but fails to start (e.g. a corrupt download) falls through to the next one.
-	const std::vector<std::string> candidates = EngineCandidates();
+	const bool requested = !_requestedPath.empty();
+	if (requested && !QFileInfo(QString::fromStdString(_requestedPath)).isFile())
+		throw std::runtime_error("UciConnector: the chess engine isn't there: " + _requestedPath);
+	const std::vector<std::string> candidates = requested ? std::vector<std::string>{ _requestedPath } : EngineCandidates();
 	const bool found = !candidates.empty();
 	bool started = false;
 	for (const std::string& sfPath : candidates) {
-		_uciEngine->start(QString::fromStdString(sfPath), QStringList());
+		// In its own folder: Lc0 finds its network there, other engines their NNUE or config files.
+		const QFileInfo exe(QString::fromStdString(sfPath));
+		_uciEngine->setWorkingDirectory(exe.absolutePath());
+		_uciEngine->start(exe.absoluteFilePath(), QStringList());
 		if (_uciEngine->waitForStarted(5000)) {
 			started = true;
 			_enginePath = sfPath;
@@ -125,7 +173,8 @@ void UciConnector::Init()
 		throw std::runtime_error(
 			"UciConnector: stockfish.exe not found in ./engines/ or on PATH");
 	if (!started)
-		throw std::runtime_error("UciConnector: failed to start stockfish");
+		throw std::runtime_error(requested ? "UciConnector: failed to start the chess engine " + _requestedPath
+		                                   : std::string("UciConnector: failed to start stockfish"));
 
 	sendLine(_uciEngine.get(), UciInitCommand);
 
@@ -145,8 +194,10 @@ void UciConnector::Init()
 		std::cmatch m;
 		if (std::regex_match(line.c_str(), m, IdNameRegex))
 			_opt["id"] = m[1];
-		else if (std::regex_match(line.c_str(), m, OptionNameRegex))
+		else if (std::regex_match(line.c_str(), m, OptionNameRegex)) {
 			_opt[m[1]] = m[2];
+			_options[m[1]] = UciOption(m[2]);
+		}
 	}
 
 	_initOk = CheckReady();
@@ -188,7 +239,7 @@ std::string UciConnector::ProcessCommand(const Command& comm, std::vector<std::s
 	};
 
 	while (_uciEngine->state() == QProcess::Running) {
-		line = readLineBlocking(_uciEngine.get(), 10000);
+		line = readLineBlocking(_uciEngine.get(), comm.TimeoutMs);
 		if (line.empty())
 			break;
 		if (line.rfind("info depth", 0) == 0) {
@@ -208,7 +259,7 @@ std::string UciConnector::ProcessCommand(const Command& comm, std::vector<std::s
 
 	if (line.empty())
 		Trace(_uciEngine->state() == QProcess::Running
-			? "<< (no output within 10 s, engine still running)"
+			? std::format("<< (no output within {} s, engine still running)", comm.TimeoutMs / 1000)
 			: "<< (no output, engine process is not running)");
 
 	Log(std::format("Engine response: '{}' <<<", line));
@@ -260,7 +311,7 @@ bool UciConnector::IsRunning() const
 
 bool UciConnector::CheckReady()
 {
-	Command isReady = { ReadyCommand, ReadyOkCommand };
+	Command isReady = { ReadyCommand, ReadyOkCommand, ReadyTimeoutMs };
 	auto response = ProcessCommand(isReady);
 	return response == ReadyOkCommand;
 }
@@ -355,11 +406,29 @@ void UciConnector::SetOption(const std::string& op, const std::string& value)
 	_opt[op] = value;
 }
 
+const UciOption* UciConnector::Option(const std::string& op) const
+{
+	auto it = _options.find(op);
+	return it == _options.end() ? nullptr : &it->second;
+}
+
+bool UciConnector::HasStrengthLimit() const
+{
+	return HasOption(LimitStrengthOption) && HasOption(EloOption);
+}
+
+bool UciConnector::PlaysChess960() const
+{
+	return HasOption(Chess960Option);
+}
+
 void UciConnector::SetDifficulty(int elo)
 {
 	// Skill Level alone barely affects Stockfish's actual strength; UCI_LimitStrength
 	// + UCI_Elo is the documented way to make the engine genuinely play weaker.
-	elo = std::max(1320, std::min(3190, elo));
+	const UciOption* range = Option(EloOption);
+	const bool hasRange = range && range->HasRange() && range->Min() <= range->Max();
+	elo = std::clamp(elo, hasRange ? range->Min() : DefaultMinElo, hasRange ? range->Max() : DefaultMaxElo);
 	SetOption(LimitStrengthOption, "true");
 	SetOption(EloOption, std::to_string(elo));
 }
@@ -418,11 +487,13 @@ EngineMoveResponse UciConnector::GetEngineMove(const StartPosMoveRequest& req,
 	ProcessCommand({ PositionCommand(req), "" });
 
 	auto moveMs = static_cast<int>(moveTime.count());
-	return ParseBestMove(ProcessCommand({ "go movetime " + std::to_string(moveMs), BestMoveCommand }));
+	// The move comes after its time: a line may be that long coming (an engine that prints no info).
+	return ParseBestMove(ProcessCommand({ "go movetime " + std::to_string(moveMs), BestMoveCommand,
+	                                      DefaultReadTimeoutMs + moveMs }));
 }
 
 std::vector<EngineCandidate> UciConnector::GetCandidateMoves(const StartPosMoveRequest& req,
-	int count, int depth)
+	int count, int depth, std::chrono::milliseconds maxTime)
 {
 	// SetOption() throws for an engine without MultiPV, rather than silently returning a
 	// single (best) candidate.
@@ -432,7 +503,11 @@ std::vector<EngineCandidate> UciConnector::GetCandidateMoves(const StartPosMoveR
 	ProcessCommand({ PositionCommand(req), "" });
 
 	std::vector<std::string> info;
-	auto best = ParseBestMove(ProcessCommand({ "go depth " + std::to_string(depth), BestMoveCommand }, &info));
+	const int capMs = static_cast<int>(std::max<long long>(0, maxTime.count()));
+	std::string go = "go depth " + std::to_string(depth);
+	if (capMs > 0)
+		go += " movetime " + std::to_string(capMs);
+	auto best = ParseBestMove(ProcessCommand({ go, BestMoveCommand, DefaultReadTimeoutMs + capMs }, &info));
 
 	// Each depth reports every MultiPV line again; later lines overwrite earlier ones,
 	// so what is left is the deepest result for each rank.

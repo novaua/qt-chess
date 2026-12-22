@@ -11,10 +11,33 @@
 
 class QProcess;
 
+constexpr int DefaultReadTimeoutMs = 10000;
+
 struct Command
 {
 	std::string Request;
 	std::string Response;
+	int TimeoutMs = DefaultReadTimeoutMs; // the longest wait for one line of the answer
+};
+
+// One "option name … type …" line of the engine's answer to "uci": its type and, as given, its default and range.
+class UciOption
+{
+	std::string _type;    // "check", "spin", "combo", "button", "string"
+	std::string _default; // may be empty
+	int _min = 0, _max = 0;
+	bool _hasRange = false;
+
+public:
+	UciOption() = default;
+	// `rest`: what follows "type " ("spin default 1320 min 1320 max 3190").
+	explicit UciOption(const std::string& rest);
+
+	const std::string& Type() const { return _type; }
+	const std::string& Default() const { return _default; }
+	bool HasRange() const { return _hasRange; } // a spin with both min and max
+	int Min() const { return _min; }
+	int Max() const { return _max; }
 };
 
 struct StartPosMoveRequest
@@ -49,8 +72,10 @@ class UciConnector
 	bool _initOk = false;
 	std::atomic<bool> _killed{ false }; // Kill() ran: the process is gone even if QProcess hasn't noticed
 	std::unique_ptr<QProcess> _uciEngine;
-	std::map<std::string, std::string> _opt;
-	std::string _enginePath;
+	std::map<std::string, std::string> _opt;     // "id", then each option: its type line until it is set, then its value
+	std::map<std::string, UciOption> _options;   // each option as the engine described it
+	std::string _requestedPath; // the engine to run; empty: EngineCandidates()
+	std::string _enginePath;    // the one running
 	std::deque<std::string> _traffic; // last lines sent (">>") and received ("<<"), for DebugState()
 
 	// The engine process's own Win32 handle (PROCESS_TERMINATE), so Kill() can stop it from
@@ -68,10 +93,14 @@ protected:
 	std::string ProcessCommand(const Command& comm, std::vector<std::string>* lines = nullptr);
 
 public:
-	UciConnector();
+	// enginePath: the engine's executable (BL-06); empty: the first of EngineCandidates() that starts.
+	explicit UciConnector(std::string enginePath = {});
 	// stockfish.exe paths Init() tries, in order (empty: no engine installed).
 	static std::vector<std::string> EngineCandidates();
+	// Starts the engine in its own folder (an engine may read its network or NNUE file from there) and reads
+	// its options. Also the restart after it exited.
 	void Init();
+	const std::string& EnginePath() const { return _enginePath; }
 	bool IsInitialized();
 	// False once the engine process has exited or Kill() ran; Init() starts a fresh one.
 	bool IsRunning() const;
@@ -80,16 +109,26 @@ public:
 	std::string GetOption(const std::string& op);
 	void SetOption(const std::string& op, const std::string& value);
 	std::vector<std::string> GetOptions();
+	bool HasOption(const std::string& op) const { return _options.count(op) > 0; }
+	const UciOption* Option(const std::string& op) const; // null when the engine has no such option
+	// UCI_LimitStrength and UCI_Elo: the levels' Elo can be asked of it (Lc0 has neither).
+	bool HasStrengthLimit() const;
+	bool PlaysChess960() const; // UCI_Chess960
 	EngineMoveResponse GetEngineMove(const StartPosMoveRequest& req,
 	                                 std::chrono::milliseconds moveTime);
-	void SetDifficulty(int elo); // target Elo strength (clamped to Stockfish's supported 1320-3190 range)
+	// Target Elo strength, clamped to the engine's UCI_Elo range (1320-3190 when it gives none).
+	// Throws for an engine without a strength limit.
+	void SetDifficulty(int elo);
 	// Chess960 (LI-01A): UCI_Chess960, so the engine reads castling as the king onto its own rook. Only sent
 	// when it changes something; throws for an engine without the option when `on`.
 	void SetChess960(bool on);
 
 	// The engine's 'count' best moves after a full-strength search to 'depth', best first.
+	// maxTime > 0 also stops the search then ("go depth N movetime T"): an engine whose depth is slow,
+	// like Lc0's, still answers in time; Stockfish reaches the depth first.
 	// For a finished game it returns the single "(none)" move, like GetEngineMove().
-	std::vector<EngineCandidate> GetCandidateMoves(const StartPosMoveRequest& req, int count, int depth);
+	std::vector<EngineCandidate> GetCandidateMoves(const StartPosMoveRequest& req, int count, int depth,
+	                                               std::chrono::milliseconds maxTime = {});
 	void Kill();
 
 	// Multi-line, human-readable engine state for bug reports: executable, process state /

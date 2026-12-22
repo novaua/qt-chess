@@ -14,6 +14,8 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
 - **One `QCoreApplication`** for the whole DLL, made by `TEST_MODULE_INITIALIZE` in `UciConnectorTest.cpp`; a
   test spins its own `QEventLoop` to wait for signals.
 - `TestSupport.h`: `ToString(QString)` for CppUnitTest's messages; include it, don't define another.
+- `FakeUciSupport.h` (BL-06): `FakeUciRun`, FakeUci copied into a temporary folder (an engine added by its path),
+  its `FAKEUCI_*` modes set in the environment (taken away again), its log read back (`Received(line)`).
 - One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `BoardPiecesTest.cpp`,
   `MoveListModelTest.cpp`, `ChatModelTest.cpp` (LI-08), `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `FirstMoveTimerTest.cpp` (LI-26), `UserManagerTest.cpp`,
   `GameLibraryTest.cpp` (the games library, BL-19; its signed files, BL-20), `GameSignatureTest.cpp` (BL-20: the

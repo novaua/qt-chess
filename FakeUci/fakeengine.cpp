@@ -272,21 +272,34 @@ void FakeEngine::OnGo(std::ostream& out)
 	out << "bestmove " << move << std::endl;
 }
 
-void FakeEngine::Run(std::istream& in, std::ostream& out)
+void FakeEngine::OnUci(std::ostream& out) const
+{
+	if (_banner)
+		out << "       _\n|   _ | |\n|_ |_ |_| FakeUci\nSearch algorithm: classic\n";
+	out << "id name FakeUci (Chess++ tests)\n"
+	       "id author Chess++\n";
+	if (Has("UCI_LimitStrength"))
+		out << "option name UCI_LimitStrength type check default false\n";
+	if (Has("UCI_Elo"))
+		out << "option name UCI_Elo type spin default " << _eloMin << " min " << _eloMin << " max " << _eloMax << "\n";
+	if (Has("MultiPV"))
+		out << "option name MultiPV type spin default 1 min 1 max 500\n";
+	if (Has("UCI_Chess960"))
+		out << "option name UCI_Chess960 type check default false\n";
+	out << "uciok" << std::endl;
+}
+
+void FakeEngine::Run(std::istream& in, std::ostream& out, std::ostream* log)
 {
 	for (std::string line; std::getline(in, line);) {
 		if (!line.empty() && line.back() == '\r')
 			line.pop_back();
+		if (log)
+			*log << line << std::endl;
 		const std::string command = line.substr(0, line.find(' '));
 		const std::string args = line.size() > command.size() ? line.substr(command.size() + 1) : "";
 		if (command == "uci") {
-			out << "id name FakeUci (Chess++ tests)\n"
-			       "id author Chess++\n"
-			       "option name UCI_LimitStrength type check default false\n"
-			       "option name UCI_Elo type spin default 1320 min 1320 max 3190\n"
-			       "option name MultiPV type spin default 1 min 1 max 500\n"
-			       "option name UCI_Chess960 type check default false\n"
-			       "uciok" << std::endl;
+			OnUci(out);
 		} else if (command == "isready") {
 			out << "readyok" << std::endl;
 		} else if (command == "ucinewgame") {
@@ -302,7 +315,7 @@ void FakeEngine::Run(std::istream& in, std::ostream& out)
 		} else if (command == "setoption") {
 			// "name UCI_Chess960 value true"; the other options change nothing here
 			const auto words = Words(args);
-			if (words.size() >= 4 && words[1] == "UCI_Chess960" && words[2] == "value")
+			if (words.size() >= 4 && words[1] == "UCI_Chess960" && words[2] == "value" && Has("UCI_Chess960"))
 				_chess960 = words[3] == "true";
 		} else if (command == "quit") {
 			return;

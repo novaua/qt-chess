@@ -13,7 +13,13 @@ every time. The engine is `fakeengine.h/.cpp`; `main.cpp` only reads the environ
 - Chess960 as Stockfish plays it: `setoption name UCI_Chess960 value true`, then `position fen` of a Chess960 start
   and its moves; castling as the king onto its own rook.
 - `moves` (not UCI) lists its legal moves.
+- Another engine than Stockfish (BL-06): `FAKEUCI_WITHOUT` (options it doesn't have: `UCI_Elo UCI_LimitStrength
+  MultiPV UCI_Chess960`; not listed, setting them does nothing), `FAKEUCI_ELO_RANGE` (`"1500 2800"`),
+  `FAKEUCI_BANNER=1` (a logo before `id name`, as Lc0's), `FAKEUCI_LOG` (a file: `cwd <its folder>`, then every line
+  it is sent).
 
 Who runs it: the UI tests (`TestSetup`, through `CHESS_ENGINE_PATH`), the robot screenshot scenes
-(`Take-Screenshot.ps1`), the installer's smoke test, and `ChessQtTests/GameAnalysisTest.cpp`. Its tests:
+(`Take-Screenshot.ps1`), the installer's smoke test, and `ChessQtTests`: `GameAnalysisTest.cpp`, and through
+`FakeUciSupport.h` (a copy in a folder of its own, its log read back) `UciConnectorTest.cpp` and
+`ChessEnginePlayerTest.cpp`. Its tests:
 `ChessTests/FakeEngineTests.cpp`.

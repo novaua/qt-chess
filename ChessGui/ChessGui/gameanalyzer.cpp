@@ -42,7 +42,8 @@ void AnalysisWorker::analyse(int request, const Chess::MovesHistory& history, in
 				break;
 			}
 			const auto candidates = _connector->GetCandidateMoves(
-				Chess::ChessEnginePlayer::MakeRequest(history, position, mode, start), 1, depth);
+				Chess::ChessEnginePlayer::MakeRequest(history, position, mode, start), 1, depth,
+				GameAnalyzer::searchCap(depth));
 			const auto& best = candidates.front();
 			const bool whiteToMove = position % 2 == 0;
 			const QString move = best.Move == "(none)" ? QString() : QString::fromStdString(best.Move);
@@ -89,6 +90,12 @@ void GameAnalyzer::setLibrary(GameLibrary* library)
 void GameAnalyzer::setDepth(int depth)
 {
 	_depth = std::clamp(depth, MinDepth, MaxDepth);
+}
+
+std::chrono::milliseconds GameAnalyzer::searchCap(int depth)
+{
+	using std::chrono::milliseconds;
+	return depth <= 10 ? milliseconds(1000) : depth <= 14 ? milliseconds(3000) : milliseconds(8000);
 }
 
 bool GameAnalyzer::start(const QString& gameId)

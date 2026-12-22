@@ -171,6 +171,52 @@ public:
         Assert::IsTrue(text.find("bestmove c7c5") != std::string::npos);
         Assert::AreEqual(text.find("readyok"), text.rfind("readyok")); // one: nothing is read after quit
     }
+
+    // BL-06: an engine without a strength limit, MultiPV or Chess960 (Lc0 has no UCI_Elo).
+    TEST_METHOD(LeftOut_NotListed_AndSettingThemDoesNothing)
+    {
+        FakeEngine engine({}, 0);
+        engine.LeaveOut({ "UCI_Elo", "UCI_LimitStrength", "UCI_Chess960" });
+        std::istringstream in("uci\nsetoption name UCI_Chess960 value true\nposition startpos\nmoves\nquit\n");
+        std::ostringstream out;
+        engine.Run(in, out);
+        const std::string text = out.str();
+        Assert::IsTrue(text.find("UCI_Elo") == std::string::npos);
+        Assert::IsTrue(text.find("UCI_LimitStrength") == std::string::npos);
+        Assert::IsTrue(text.find("UCI_Chess960") == std::string::npos);
+        Assert::IsTrue(text.find("option name MultiPV") != std::string::npos, L"the others stay");
+        Assert::IsTrue(text.find(" e2e4 ") != std::string::npos, L"a standard start: Chess960 wasn't switched on");
+    }
+
+    TEST_METHOD(EloRange_AsGiven)
+    {
+        FakeEngine engine({}, 0);
+        engine.SetEloRange(1500, 2800);
+        std::istringstream in("uci\nquit\n");
+        std::ostringstream out;
+        engine.Run(in, out);
+        Assert::IsTrue(out.str().find("option name UCI_Elo type spin default 1500 min 1500 max 2800") != std::string::npos);
+    }
+
+    TEST_METHOD(Banner_BeforeIdName)
+    {
+        FakeEngine engine({}, 0);
+        engine.SetBanner(true);
+        std::istringstream in("uci\nquit\n");
+        std::ostringstream out;
+        engine.Run(in, out);
+        const std::string text = out.str();
+        Assert::IsTrue(text.find("Search algorithm") < text.find("id name"));
+    }
+
+    TEST_METHOD(Log_EveryLineItIsSent)
+    {
+        FakeEngine engine({}, 0);
+        std::istringstream in("uci\ngo depth 10 movetime 1000\nquit\n");
+        std::ostringstream out, log;
+        engine.Run(in, out, &log);
+        Assert::AreEqual(std::string("uci\ngo depth 10 movetime 1000\nquit\n"), log.str());
+    }
 };
 
 }
