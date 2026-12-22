@@ -19,13 +19,13 @@ void AnalysisWorker::stop()
 }
 
 void AnalysisWorker::analyse(int request, const Chess::MovesHistory& history, int depth, Chess::PositionMode mode,
-                             bool hasFinal, int finalEval, const Chess::StartPosition& start)
+                             bool hasFinal, int finalEval, const Chess::StartPosition& start, const QString& enginePath)
 {
 	if (_stopped.load())
 		return;
 	try {
 		if (!_connector) {
-			_connector = std::make_shared<UciConnector>();
+			_connector = std::make_shared<UciConnector>(enginePath.toStdString());
 			_connectorForKill.store(_connector.get());
 		}
 		_connector->Init(); // at full strength: a new connector never limits it
@@ -145,7 +145,13 @@ bool GameAnalyzer::start(const QString& gameId)
 	const auto start = game->GetStartPosition(); // the record's set-up (Chess960, LI-01A)
 	const int depth = _runDepth;
 	const auto mode = _mode;
-	QMetaObject::invokeMethod(worker, [=] { worker->analyse(request, history, depth, mode, hasFinal, finalEval, start); },
+	const QString enginePath = _enginePath;
+	// BL-06 D: which engine analyses, and how long each position may take.
+	qInfo().noquote() << QStringLiteral("[Analysis] %1: %2 (%3), depth %4 or %5 ms a position, %6 positions")
+		.arg(gameId, _engineName.isEmpty() ? QStringLiteral("the bundled engine") : _engineName,
+		     _enginePath.isEmpty() ? QStringLiteral("bundled") : _enginePath)
+		.arg(depth).arg(searchCap(depth).count()).arg(_total);
+	QMetaObject::invokeMethod(worker, [=] { worker->analyse(request, history, depth, mode, hasFinal, finalEval, start, enginePath); },
 		Qt::QueuedConnection);
 	emit runningChanged();
 	emit progressChanged();

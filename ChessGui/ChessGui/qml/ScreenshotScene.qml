@@ -56,7 +56,13 @@ Item {
             UserManager.login(me)
         }
 
-        if (name === "settings" || name === "about" || name === "restore") window.openSettings()
+        if (name === "settings" || name === "about" || name === "restore" || name.startsWith("engines")) window.openSettings()
+        // BL-06: Settings → Computer → Change…: the engines (the bundled one); engines-failed: an Add that failed.
+        if (name.startsWith("engines")) {
+            pages.currentItem.openEngines()
+            if (name === "engines-failed")
+                Engines.add("C:/Engines/lc0/lc0.exe")   // not there: the dialog says so
+        }
         if (name === "restore")  dialogs.restoreBackup.open()
         if (name === "about")    pages.currentItem.showAbout()
         if (name === "levels")   dialogs.levels.open()

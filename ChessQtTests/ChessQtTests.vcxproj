@@ -136,6 +136,8 @@
     <ClCompile Include="GameLibraryTest.cpp" />
     <ClCompile Include="GameSignatureTest.cpp" />
     <ClCompile Include="GamePgnTest.cpp" />
+    <ClCompile Include="EngineCheckTest.cpp" />
+    <ClCompile Include="EngineListTest.cpp" />
     <ClCompile Include="GameAnalysisTest.cpp" />
     <!-- UserManager and what it needs, from the app (it has no library of its own) -->
     <!-- LI-18: the Lichess plugin's classes the tests use, compiled in (its DLL is in online\) -->
@@ -158,6 +160,8 @@
     <ClCompile Include="..\ChessGui\ChessGui\gamesignature.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameanalysis.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameanalyzer.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginecheck.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
     <!-- The engine player and its thread worker -->
     <ClCompile Include="..\ChessGui\ChessGui\ChessEnginePlayer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
@@ -187,6 +191,8 @@
     <QtMoc Include="..\ChessGui\ChessGui\UserManager.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gamelibrary.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameanalyzer.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginecheck.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

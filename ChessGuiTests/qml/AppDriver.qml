@@ -85,9 +85,13 @@ QtObject {
 
     // ── Finding things ───────────────────────────────────────────────
     // Visual children first (a ListView's rows have no QObject parent to find them by), from the
-    // window's root item, so the popups' layer too; then the window's QObject children.
+    // window's root item, so the popups' layer too; then the window's QObject children. The root is the
+    // top of contentItem's parents (Qt 6.12: its parent is a content control, under the root; BL-06: a
+    // dialog's Repeater rows were missed).
     function find(name) {
-        const root = window.contentItem.parent ?? window.contentItem
+        let root = window.contentItem
+        while (root.parent)
+            root = root.parent
         return test.findChild(root, name) ?? test.findChild(window, name)
     }
     function item(name) {

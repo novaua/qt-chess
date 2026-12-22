@@ -70,6 +70,11 @@ public:
 	Q_INVOKABLE QString clipboardText() const;
 	// The names of the files in a folder (BL-39: the compiled QML in qmlCachePath).
 	Q_INVOKABLE QStringList filesIn(const QString& folder) const;
+	// BL-06: FakeUci copied as another engine, <data>/test-engines/<its name>/<exeName>, with its own modes
+	// (fakeuci.env: "FAKEUCI_NAME=Lc0 v0.32.1 (fake)", "FAKEUCI_WITHOUT=UCI_Elo …"); its native path.
+	Q_INVOKABLE QString copyFakeEngine(const QString& exeName, const QStringList& settings);
+	// A file gone (an engine's exe: a drive unplugged); false while it can't be (a process still has it).
+	Q_INVOKABLE bool removeFile(const QString& path) const;
 
 public slots:
 	void applicationAvailable();

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "chessconnector.h"
+#include "enginelist.h"
 #include "frametrace.h"
 #include "ChessException.h"
 #include "AppConfig.h"
@@ -591,7 +592,7 @@ GamePgn ChessConnector::boardPgn() const
 	if (isOnlineGame())
 		pgn.setOnlineGame(onlineGameUrl());
 	else if (_gameMode == QLatin1String("computer")) {
-		pgn.setRobot(_config.lastLevel, !_config.playerPlaysWhite);
+		pgn.setRobot(_config.lastLevel, !_config.playerPlaysWhite, _robotEngine);
 		if (const auto rec = _library ? _library->find(_recordId) : std::nullopt; rec && rec->rated)
 			pgn.setPlayerElo(rec->ratingBefore, _config.playerPlaysWhite);
 		pgn.setTimeControl(_clockLimitSec, _clockIncSec);
@@ -1615,6 +1616,8 @@ bool ChessConnector::analyseGame(const QString& gameId)
 	if (id.isEmpty())
 		return false;
 	_analyzer->setPositionMode(_config.useFen ? Chess::PositionMode::FenWindow : Chess::PositionMode::StartPos);
+	if (_engines) // BL-06: the engine used now (the default once its check passed, else the bundled one)
+		_analyzer->setEngine(_engines->enginePathForGame(), _engines->name());
 	return _analyzer->start(id);
 }
 
@@ -1962,6 +1965,14 @@ void ChessConnector::startNewGameWithComputer(int level)
 	_startTiming.step("start engine");
 }
 
+void ChessConnector::setRobotEngine(const RobotEngine& engine)
+{
+	if (engine.name() == _robotEngine.name() && engine.author() == _robotEngine.author() && engine.bundled() == _robotEngine.bundled())
+		return;
+	_robotEngine = engine;
+	emit robotEngineChanged();
+}
+
 QVariantList ChessConnector::levels() const
 {
 	static const QVariantList list = [] {
@@ -1975,6 +1986,8 @@ QVariantList ChessConnector::levels() const
 				{ "eloEstimated", !level.UsesEngineElo() },
 				{ "rating",       QStringLiteral("%1%2 Elo").arg(level.UsesEngineElo() ? QString() : QStringLiteral("\u2248")).arg(level.DisplayElo()) },
 				{ "hint",         QString::fromUtf8(level.Hint()) },
+				// BL-06: how an engine without a strength limit (Lc0) plays it.
+				{ "hintWithoutElo", QString::fromUtf8(Chess::EngineLevel(i, false).Hint()) },
 			});
 		}
 		return res;
@@ -2061,7 +2074,12 @@ void ChessConnector::startEngineThread(Chess::EngineLevel level)
 		? Chess::PositionMode::FenWindow
 		: Chess::PositionMode::StartPos;
 	ENGINE_TRACE("start thread: level" << level.Level() << (_config.useFen ? "FenWindow" : "StartPos"));
-	_engineWorker = new EngineWorker(level, mode, _game->GetStartPosition());
+	// BL-06: the engine used now, kept for this game (its record, its PGN, the robot's card).
+	const QString enginePath = _engines ? _engines->enginePathForGame() : QString();
+	setRobotEngine(_engines ? RobotEngine(_engines->name(), _engines->author(), _engines->bundled()) : RobotEngine());
+	qInfo().noquote() << QStringLiteral("[Robot] a game at level %1 against %2 (%3)")
+		.arg(level.Level()).arg(_robotEngine.shownName(), enginePath.isEmpty() ? QStringLiteral("bundled") : enginePath);
+	_engineWorker = new EngineWorker(level, mode, _game->GetStartPosition(), enginePath);
 	_engineThread = new QThread(this);
 	_engineWorker->moveToThread(_engineThread);
 
@@ -2826,6 +2844,7 @@ void ChessConnector::updateRecord()
 	r.opponentName = _opponentName;
 	r.opponentUserId = _opponentUserId;
 	r.level = _wasVsComputer ? _config.lastLevel : 0;
+	r.engine = _wasVsComputer ? _robotEngine : RobotEngine();
 	if (_avatarProvider) {
 		r.playerAvatar = _avatarProvider->playerRawName();
 		r.opponentAvatar = _avatarProvider->opponentRawName();
@@ -3121,6 +3140,7 @@ bool ChessConnector::openGame(const QString& gameId)
 	_player = _game->MakePlayer();
 	_gameDate = rec->startedAt.date();
 	_replayResult = rec->result;
+	setRobotEngine(rec->engine);
 	_recordId = rec->id;
 	_gameOver = false;
 	_reviewIndex = -1;

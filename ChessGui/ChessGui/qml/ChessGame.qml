@@ -201,6 +201,21 @@ ApplicationWindow {
             Online.setCurrent(AppSettings.onlineServer)   // LI-18 step 5b: the Online page's last server
         route()
         Qt.callLater(dataCheckNotices.tellAll)   // BL-20: what the load at start found (the first profile's games, users.json)
+        Qt.callLater(_tellEngineFallback)
+    }
+
+    // BL-06: the default engine can't be used (its file gone, its check failed): said once a run, and kept in
+    // Recent messages; the robot plays the bundled Stockfish meanwhile.
+    property bool _engineFallbackTold: false
+    function _tellEngineFallback() {
+        if (_engineFallbackTold || Engines.fallbackMessage === "")
+            return
+        _engineFallbackTold = true
+        root.notify(Engines.fallbackMessage, "caution", true)
+    }
+    Connections {
+        target: Engines
+        function onEngineChanged() { root._tellEngineFallback() }
     }
 
     // ── --screenshot mode (see main.cpp): ScreenshotScene.qml sets up the scene, then C++ grabs the

@@ -113,10 +113,21 @@ AppDialog {
             Layout.fillWidth: true
         }
 
+        Label {   // BL-06: the default engine isn't the bundled one
+            objectName: "computerEngineNote"
+            visible: !Engines.bundled
+            text: "The robot plays " + Engines.name + ". Games against it aren't rated."
+            font: Theme.caption
+            color: Theme.textSecondary
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
         VariantPicker {
             id: variant
             objectName: "computerVariant"
-            visible: !dialog._fromHere
+            allowed: Engines.playsChess960   // BL-06: an engine without UCI_Chess960 plays standard chess only
+            visible: !dialog._fromHere && allowed
             rateable: true
             Layout.fillWidth: true
             Layout.topMargin: Theme.s2

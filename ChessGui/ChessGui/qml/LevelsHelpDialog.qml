@@ -4,7 +4,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // Explains the five computer levels. Opened from the start menu's "?" button, the ⚙ menu,
-// F1, or by clicking the robot's avatar during a game.
+// F1, or by clicking the robot's avatar during a game. BL-06: as the engine used now plays them (the bundled
+// Stockfish, another with a strength limit, or one without: Lc0); the ratings are the bundled Stockfish's.
 AppDialog {
     id: dialog
 
@@ -26,6 +27,7 @@ AppDialog {
             text: dialog.selectable
                 ? "Pick a level to play against the robot."
                 : "How strong each robot level plays."
+                  + (Engines.bundled ? "" : " The robot plays " + Engines.name + ".")
             color: Theme.textSecondary
             wrapMode: Text.WordWrap
         }
@@ -77,13 +79,14 @@ AppDialog {
                                 Layout.fillWidth: true
                             }
                             Label {
+                                visible: Engines.bundled   // the ratings are the bundled Stockfish's
                                 text: row.modelData.rating
                                 color: Theme.textSecondary
                             }
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: row.modelData.hint
+                            text: Engines.hasStrengthLimit ? row.modelData.hint : row.modelData.hintWithoutElo
                             font: Theme.caption
                             color: Theme.textSecondary
                             wrapMode: Text.WordWrap
@@ -106,10 +109,18 @@ AppDialog {
             Layout.fillWidth: true
             Layout.topMargin: Theme.s1
             textFormat: Text.StyledText
-            text: "<b>Levels 1–2</b> pick at random among the engine's best moves, so the robot "
-                + "makes human-like mistakes. Their ratings (≈) are rough estimates.<br>"
-                + "<b>Levels 3–5</b> use Stockfish's built-in strength limit. Its Elo is measured "
-                + "against other engines, so it plays stronger than a person with the same rating."
+            text: Engines.bundled
+                ? "<b>Levels 1–2</b> pick at random among the engine's best moves, so the robot "
+                  + "makes human-like mistakes. Their ratings (≈) are rough estimates.<br>"
+                  + "<b>Levels 3–5</b> use Stockfish's built-in strength limit. Its Elo is measured "
+                  + "against other engines, so it plays stronger than a person with the same rating."
+                : Engines.hasStrengthLimit
+                ? "<b>Levels 1–2</b> pick at random among " + Engines.name + "'s best moves.<br>"
+                  + "<b>Levels 3–5</b> use its built-in strength limit, set to Stockfish's ratings for them. "
+                  + "Games against it aren't rated: the ratings are the bundled Stockfish's."
+                : "<b>Levels 1–4</b> pick at random among " + Engines.name + "'s best moves, closer to "
+                  + "the best at each level. <b>Level 5</b> plays at its full strength. It has no built-in "
+                  + "strength limit. Games against it aren't rated: the ratings are the bundled Stockfish's."
             font: Theme.caption
             color: Theme.textSecondary
             wrapMode: Text.WordWrap

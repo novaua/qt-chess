@@ -1,0 +1,165 @@
+import QtQuick
+import QtTest
+import ChessPlusPlus
+import ChessGuiTests
+import "qrc:/qml"   // AppSettings
+
+// BL-06 step 2: other UCI engines. Run 1: Settings → Computer → Change… lists the bundled engine (FakeUci
+// here); an engine added by its path (a FakeUci copy that is "Lc0": no UCI_Elo, no Chess960) is checked,
+// chosen, and the robot plays it at level 3 with the picker; its game names it and isn't rated; the setup
+// dialog hides Chess960. Then its file goes. Run 2, the next start: the robot plays the bundled engine, the
+// window says why, and the choice stays until it is removed.
+// ui-test-runs: 2
+TestCase {
+    id: test
+    name: "Engines"
+    when: windowShown
+
+    readonly property string line: "e2e4 e7e5 g1f3 b8c6"
+    readonly property string lc0Name: "Lc0 v0.32.1 (fake)"
+
+    AppDriver { id: app; test: test }
+
+    function initTestCase() { app.start() }
+    function cleanup() { app.afterTest() }
+    function cleanupTestCase() { app.stop() }
+
+    function onlyInRun(run) {
+        if (TestRun.run !== run)
+            skip("run " + run + " only (this is run " + TestRun.run + ")")
+    }
+
+    function openEngines() {
+        app.click("settingsButton")
+        app.waitForPage("settings")
+        app.scrollIntoView("changeEngineButton")
+        app.click("changeEngineButton")
+        const dialog = app.item("enginesDialog")
+        tryVerify(() => dialog.opened, 3000, "the Engines dialog open")
+        return dialog
+    }
+
+    function closeEngines() {
+        const dialog = app.item("enginesDialog")
+        app.clickIn("enginesDialog", "enginesDoneButton")
+        app.waitClosed(dialog)
+        app.click("backButton")
+        app.waitForPage("home")
+    }
+
+    function engineState(id) { return app.item("engineState_" + id).text }
+
+    // ── Run 1 ──
+    function test_1_run1_theBundledEngineIsListed() {
+        onlyInRun(1)
+        app.createFirstProfile("Tester")
+        tryCompare(Engines, "state", "ok", 5000)
+        openEngines()
+        compare(Engines.count, 1)
+        verify(app.find("engine_bundled") !== null)
+        compare(engineState("bundled"), "In use")
+        verify(app.find("engineRemove_bundled").visible === false, "the bundled one can't be removed")
+        closeEngines()
+    }
+
+    function test_2_run1_addAndChooseAnEngine() {
+        onlyInRun(1)
+        const path = TestRun.copyFakeEngine("lc0.exe", ["FAKEUCI_NAME=" + lc0Name,
+                                                         "FAKEUCI_WITHOUT=UCI_Elo UCI_LimitStrength UCI_Chess960"])
+        openEngines()
+        // No UI test drives the native file dialog: the path goes to Engines.add, as its Accept does.
+        verify(Engines.add(path))
+        tryCompare(app.item("enginesMessage"), "text", lc0Name + " was added.", 15000)
+        compare(Engines.count, 2)
+        compare(engineState("lc0-1"), "Checked")
+        verify(Engines.bundled, "added, not chosen")
+        app.clickIn("engine_lc0-1", "engineChoose_lc0-1")
+        tryCompare(Engines, "defaultId", "lc0-1", 2000)
+        compare(engineState("lc0-1"), "In use")
+        compare(engineState("bundled"), "Checked")
+        compare(Engines.bundled, false)
+        compare(Engines.name, lc0Name)
+        compare(Engines.playsChess960, false)
+        compare(Engines.hasStrengthLimit, false)
+
+        // The same file again isn't added twice.
+        verify(!Engines.add(path))
+        tryVerify(() => app.item("enginesMessage").text.indexOf("in the list already") >= 0, 2000)
+
+        const dialog = app.item("enginesDialog")
+        app.clickIn("enginesDialog", "enginesDoneButton")
+        app.waitClosed(dialog)
+        compare(app.item("engineRow").title, lc0Name)
+        verify(app.item("engineRow").description.indexOf("lc0.exe") >= 0, app.item("engineRow").description)
+        app.click("backButton")
+        app.waitForPage("home")
+    }
+
+    // The setup dialog says which engine plays and has no Chess960 for it; the robot plays it at level 3 with
+    // the picker (no UCI_Elo), and the game names it.
+    function test_3_run1_playTheChosenEngine() {
+        onlyInRun(1)
+        TestRun.setEngine(line, 0)
+        app.click("computerCard")
+        const dialog = app.item("computerDialog")
+        tryVerify(() => dialog.opened, 3000)
+        compare(app.item("computerVariant").visible, false, "no Chess960 for an engine without it")
+        verify(app.item("computerEngineNote").visible)
+        verify(app.item("computerEngineNote").text.indexOf(lc0Name) >= 0)
+        compare(ChessConnector.LastLevel, 3)
+        app.clickIn("computerSide", "computerSide_0")
+        app.click("startComputerGameButton")
+        app.waitForPage("game", 10000)
+        app.waitClosed(dialog)
+        app.waitBoardIdle()
+
+        compare(ChessConnector.RobotEngineName, lc0Name)
+        compare(ChessConnector.RobotEngineBundled, false)
+        verify(app.item("opponentCard").detail.indexOf(lc0Name + " · level 3") >= 0, app.item("opponentCard").detail)
+        app.dragPiece("e2", "e4")
+        tryCompare(ChessConnector, "MoveCount", 2, 10000, "e4 and the robot's answer")
+        app.waitBoardIdle()
+        compare(app.pieceAt("e5"), "p", "the picker played the engine's best move (its other lines are far worse)")
+
+        app.leaveToHome()
+        const kept = GameLibrary.unfinishedGames[0]
+        compare(kept.engineName, lc0Name)
+        compare(kept.engineBundled, false)
+    }
+
+    // A drive unplugged: the chosen engine's file is gone when the app starts next.
+    function test_4_run1_theEnginesFileGoes() {
+        onlyInRun(1)
+        const path = Engines.path
+        verify(path.indexOf("lc0.exe") >= 0, path)
+        tryVerify(() => TestRun.removeFile(path), 10000, "the robot's engine process has ended")
+    }
+
+    // ── Run 2: the app started again ──
+    function test_5_run2_theBundledEnginePlaysAndTheWindowSaysWhy() {
+        onlyInRun(2)
+        app.waitForPage("home")
+        tryVerify(() => app.recentMessages().some(t => t.indexOf(lc0Name + " wasn't found at") === 0), 5000,
+                  "the window said it: " + app.recentMessages())
+        compare(Engines.bundled, true)
+        compare(Engines.defaultId, "lc0-1", "the choice stays")
+        tryCompare(Engines, "state", "ok", 5000)
+
+        openEngines()
+        compare(engineState("lc0-1"), "Missing")
+        compare(engineState("bundled"), "In use")
+        app.clickIn("engine_lc0-1", "engineRemove_lc0-1")
+        tryCompare(Engines, "count", 1, 2000)
+        compare(Engines.defaultId, "bundled")
+        closeEngines()
+
+        // The bundled engine plays Chess960 again.
+        app.click("computerCard")
+        const dialog = app.item("computerDialog")
+        tryVerify(() => dialog.opened, 3000)
+        compare(app.item("computerVariant").visible, true)
+        compare(app.item("computerEngineNote").visible, false)
+        dialog.reject()
+        app.waitClosed(dialog)
+    }
+}

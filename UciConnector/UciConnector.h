@@ -74,6 +74,7 @@ class UciConnector
 	std::unique_ptr<QProcess> _uciEngine;
 	std::map<std::string, std::string> _opt;     // "id", then each option: its type line until it is set, then its value
 	std::map<std::string, UciOption> _options;   // each option as the engine described it
+	std::string _author;                         // "id author", may be empty
 	std::string _requestedPath; // the engine to run; empty: EngineCandidates()
 	std::string _enginePath;    // the one running
 	std::deque<std::string> _traffic; // last lines sent (">>") and received ("<<"), for DebugState()
@@ -101,6 +102,8 @@ public:
 	// its options. Also the restart after it exited.
 	void Init();
 	const std::string& EnginePath() const { return _enginePath; }
+	std::string Name() const;                             // "id name" ("Stockfish 17.1"), empty before Init()
+	const std::string& Author() const { return _author; } // "id author"
 	bool IsInitialized();
 	// False once the engine process has exited or Kill() ran; Init() starts a fresh one.
 	bool IsRunning() const;

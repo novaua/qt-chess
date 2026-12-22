@@ -45,6 +45,7 @@ constexpr int DefaultMinElo = 1320, DefaultMaxElo = 3190;
 constexpr int ReadyTimeoutMs = 30000;
 
 const std::regex IdNameRegex("id name (.*)");
+const std::regex IdAuthorRegex("id author (.*)");
 const std::regex InfoPvRegex("\\bmultipv (\\d+)\\b.*\\bscore (cp|mate) (-?\\d+)\\b.*\\bpv (\\S+)");
 const std::regex OptionNameRegex("option name (.*) type (.*)");
 const std::regex BestMoveRegex("bestmove (\\S+) ponder (\\S+)");
@@ -139,6 +140,7 @@ void UciConnector::Init()
 	}
 	_opt.clear();
 	_options.clear();
+	_author.clear();
 	_initOk = false;
 	// A new start: a Kill() from now on ends it, also one that comes before the process exists
 	// (BL-16 review: a stop during the engine's start used to wait for the whole handshake).
@@ -194,6 +196,8 @@ void UciConnector::Init()
 		std::cmatch m;
 		if (std::regex_match(line.c_str(), m, IdNameRegex))
 			_opt["id"] = m[1];
+		else if (std::regex_match(line.c_str(), m, IdAuthorRegex))
+			_author = m[1];
 		else if (std::regex_match(line.c_str(), m, OptionNameRegex)) {
 			_opt[m[1]] = m[2];
 			_options[m[1]] = UciOption(m[2]);
@@ -415,6 +419,12 @@ const UciOption* UciConnector::Option(const std::string& op) const
 bool UciConnector::HasStrengthLimit() const
 {
 	return HasOption(LimitStrengthOption) && HasOption(EloOption);
+}
+
+std::string UciConnector::Name() const
+{
+	auto it = _opt.find("id");
+	return it == _opt.end() ? std::string() : it->second;
 }
 
 bool UciConnector::PlaysChess960() const

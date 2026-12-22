@@ -34,7 +34,10 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 - `TestRun` (`TestSetup` as a QML singleton, module `ChessGuiTests`, with `FakeLichess`): `linkLichess`,
   `addFinishedGames(n)` (fills the games library without playing), `addLichessGame` (a kept Lichess game,
   LI-14), `addDamagedGame`, `addEditedGame`,
-  `editRatingFile`, `setEngine`, `readTextFile`, `clipboardText`, `filesIn`, `qmlCachePath`.
+  `editRatingFile`, `setEngine`, `readTextFile`, `clipboardText`, `filesIn`, `qmlCachePath`; BL-06:
+  `copyFakeEngine(exeName, ["FAKEUCI_NAME=…", …])` (FakeUci copied into the data folder as another engine, with its
+  `fakeuci.env`; the test gives its path to `Engines.add`, no native file dialog) and `removeFile` (its drive
+  unplugged: `tst_engines`, two runs).
 - The tests' compiled QML is in a cache folder of their own (`AppConfig::useOwnQmlCache()`, BL-39), never the
   app's: a run can't rewrite the QML of an app running beside it (`tst_firstRun` test 3).
 - **The robot is FakeUci** (`FakeUci/CLAUDE.md`), no Stockfish: `app.startComputerGame("e2e4 e7e5 …", thinkMs)`

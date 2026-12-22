@@ -26,6 +26,8 @@ class EngineWorker : public QObject
     Chess::EngineLevel _level;
     Chess::PositionMode _mode;
     Chess::StartPosition _start; // the game's set-up (Chess960: the engine is told, LI-01A)
+    std::string _enginePath;     // BL-06: the engine's exe; empty: the bundled one
+    bool _described = false;     // the log's line about the engine, once it has started
 
     // killEngine() runs on the GUI thread while findMove() may be creating the player here: keep
     // the pieces it needs in atomics. _playerForKill is owned by _enginePlayer (stable until the
@@ -37,6 +39,7 @@ public:
     explicit EngineWorker(Chess::EngineLevel level = Chess::EngineLevel{3},
                           Chess::PositionMode mode = Chess::PositionMode::FenWindow,
                           const Chess::StartPosition& start = Chess::StartPosition(),
+                          const QString& enginePath = QString(),
                           QObject* parent = nullptr);
 
     void killEngine();

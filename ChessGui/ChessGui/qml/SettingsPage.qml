@@ -19,12 +19,15 @@ Page {
     signal soundPreviewRequested(string name)  // the volume slider: the window's GameSounds plays it
 
     // The page's own dialog is open: the window's shortcuts wait (ChessGame._dialogOpen).
-    readonly property bool dialogOpen: gamesKeptConfirm.visible
+    readonly property bool dialogOpen: gamesKeptConfirm.visible || enginesDialog.visible
 
     property string _backupMessage
 
     readonly property var _backups: UserManager.backups
     readonly property string _repository: "https://github.com/novaua/qt-chess"
+
+    // Computer → Change… (the "engines" screenshot scenes).
+    function openEngines() { enginesDialog.open() }
 
     // The About card at the top of the view (the "about" screenshot scene).
     function showAbout() {
@@ -232,15 +235,22 @@ Page {
                 title: "Computer"
                 Layout.fillWidth: true
 
-                // BL-06 adds a "Change…" button here once other UCI engines can be chosen.
+                // BL-06: the engine the robot and the analysis use; Change… opens the list.
                 SettingRow {
+                    objectName: "engineRow"
                     title: AppInfo.engineFound ? AppInfo.engineName
                          : AppInfo.engineState === "checking" ? "Looking for the chess engine…"
                          : "Chess engine not found"
-                    description: AppInfo.engineState === "missing"
-                        ? "The robot needs Stockfish. Reinstall Chess++, or put stockfish.exe on the PATH."
+                    description: Engines.fallbackMessage !== "" ? Engines.fallbackMessage
+                        : AppInfo.engineState === "missing"
+                        ? "The robot needs a chess engine. Reinstall Chess++ to get Stockfish back, or add one with Change…"
                           + (AppInfo.enginePath !== "" ? " " + AppInfo.enginePath + " didn't answer." : "")
                         : AppInfo.enginePath
+                    Button {
+                        objectName: "changeEngineButton"
+                        text: "Change…"
+                        onClicked: enginesDialog.open()
+                    }
                 }
                 SettingRow {
                     title: "Computer levels"
@@ -422,9 +432,11 @@ Page {
                           + "<a href=\"https://download.qt.io/official_releases/qt/\">Qt source code</a>."
                 }
                 LinkLabel {
-                    text: "The robot is Stockfish by the Stockfish developers, under the "
+                    text: "The bundled engine is Stockfish by the Stockfish developers, under the "
                           + "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License v3</a>. "
                           + "<a href=\"https://github.com/official-stockfish/Stockfish\">Stockfish source code</a>."
+                          + (Engines.bundled ? "" : " The robot now plays " + Engines.name
+                                                    + (Engines.author !== "" ? " by " + Engines.author : "") + ", which you added.")
                 }
                 LinkLabel {   // BL-43: its LICENSE.txt is installed beside the app (licenses\)
                     text: "The Chessnut pieces are by Alexis Luengas, under the "
@@ -496,6 +508,8 @@ Page {
         gamesKeptConfirm.gone = gone
         gamesKeptConfirm.open()
     }
+
+    EnginesDialog { id: enginesDialog }   // BL-06: Computer → Change…
 
     ConfirmDialog {
         id: gamesKeptConfirm

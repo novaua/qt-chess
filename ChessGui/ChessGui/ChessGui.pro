@@ -33,6 +33,8 @@ SOURCES += main.cpp \
     gamesignature.cpp \
     gameanalysis.cpp \
     gameanalyzer.cpp \
+    enginecheck.cpp \
+    enginelist.cpp \
     applog.cpp \
     ChessEnginePlayer.cpp \
     AppInfo.cpp \
@@ -89,6 +91,8 @@ HEADERS += \
     gamesignature.h \
     gameanalysis.h \
     gameanalyzer.h \
+    enginecheck.h \
+    enginelist.h \
     applog.h \
     ChessEnginePlayer.h \
     AppInfo.h \
@@ -124,6 +128,7 @@ DISTFILES += \
     qml/NewMessagesDot.qml \
     qml/RecentMessagesMenuItem.qml \
     qml/LevelsHelpDialog.qml \
+    qml/EnginesDialog.qml \
     qml/BoardPreview.qml \
     qml/OnlinePage.qml \
     qml/BusyButton.qml \

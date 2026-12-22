@@ -25,9 +25,10 @@ class AnalysisWorker : public QObject
 public:
 	// Positions 0…n of the game with `history`: each searched to `depth` and reported (White's view).
 	// The last one, when the game is over there (mate, stalemate), isn't searched: `finalEval` is its
-	// score then (hasFinal).
+	// score then (hasFinal). enginePath: the engine's exe (BL-06); empty: the bundled one.
 	void analyse(int request, const Chess::MovesHistory& history, int depth, Chess::PositionMode mode,
-	             bool hasFinal, int finalEval, const Chess::StartPosition& start = Chess::StartPosition());
+	             bool hasFinal, int finalEval, const Chess::StartPosition& start = Chess::StartPosition(),
+	             const QString& enginePath = QString());
 	void stop(); // any thread: the search ends (the engine process is terminated), nothing more is reported
 
 signals:
@@ -53,6 +54,8 @@ public:
 
 	void setLibrary(GameLibrary* library);
 	void setPositionMode(Chess::PositionMode mode) { _mode = mode; }
+	// The engine of the next analysis (BL-06): its exe, "" for the bundled one; `name` for the app log.
+	void setEngine(const QString& path, const QString& name) { _enginePath = path; _engineName = name; }
 	int  depth() const { return _depth; }
 	void setDepth(int depth); // MinDepth…MaxDepth; the next analysis uses it
 	// A position's search stops at its depth or after this long (BL-06): an engine whose depth is slow
@@ -88,6 +91,7 @@ private:
 	QPointer<GameLibrary> _library;
 	Chess::PositionMode _mode = Chess::PositionMode::FenWindow;
 	int _depth = DefaultDepth;
+	QString _enginePath, _engineName;
 
 	int _request = 0;
 	QThread* _thread = nullptr;

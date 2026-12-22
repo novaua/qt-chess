@@ -33,6 +33,10 @@ public:
 	void LeaveOut(std::set<std::string> options) { _leftOut = std::move(options); }
 	void SetEloRange(int min, int max) { _eloMin = min; _eloMax = max; }
 	void SetBanner(bool on) { _banner = on; } // lines before "id name", as Lc0's logo
+	// A broken engine, for the engine check's tests (BL-06): "nouciok" never ends its answer to "uci";
+	// "illegal" answers every "go" with e2e5.
+	void SetBreak(const std::string& how) { _break = how; }
+	void SetName(const std::string& name) { if (!name.empty()) _name = name; } // its "id name"
 
 	// Reads commands until "quit" or the end of the input; `log` (when given) gets each line as it comes.
 	void Run(std::istream& in, std::ostream& out, std::ostream* log = nullptr);
@@ -65,6 +69,9 @@ private:
 	std::set<std::string> _leftOut;
 	int _eloMin = 1320, _eloMax = 3190;
 	bool _banner = false;
+	std::string _break;
+	std::string _name = "FakeUci (Chess++ tests)";
+	int _multiPv = 1; // the MultiPV set: the lines after the first are the other legal moves, far worse
 
 	bool Has(const std::string& option) const { return _leftOut.count(option) == 0; }
 	void OnUci(std::ostream& out) const;

@@ -266,9 +266,22 @@ void FakeEngine::OnGo(std::ostream& out)
 		out << "bestmove (none)" << std::endl;
 		return;
 	}
+	if (_break == "illegal") {
+		out << "bestmove e2e5" << std::endl;
+		return;
+	}
 	// One candidate, as GetCandidateMoves (MultiPV) reads it (also for MultiPV > 1: the robot's weak
 	// levels pick among the candidates at random, and the UI tests need its one move).
 	out << "info depth 1 multipv 1 score " << ScoreOf(move) << " pv " << move << std::endl;
+	// MultiPV > 1 (BL-06: the engine check asks for 3 lines): the other legal moves, 200 pawns worse than
+	// any score the first line can have, so the weak levels' picker still plays the first one.
+	int rank = 2;
+	for (const auto& other : LegalMoves()) {
+		if (rank > _multiPv)
+			break;
+		if (other != move)
+			out << "info depth 1 multipv " << rank++ << " score cp -20000 pv " << other << std::endl;
+	}
 	out << "bestmove " << move << std::endl;
 }
 
@@ -276,7 +289,7 @@ void FakeEngine::OnUci(std::ostream& out) const
 {
 	if (_banner)
 		out << "       _\n|   _ | |\n|_ |_ |_| FakeUci\nSearch algorithm: classic\n";
-	out << "id name FakeUci (Chess++ tests)\n"
+	out << "id name " << _name << "\n"
 	       "id author Chess++\n";
 	if (Has("UCI_LimitStrength"))
 		out << "option name UCI_LimitStrength type check default false\n";
@@ -286,6 +299,10 @@ void FakeEngine::OnUci(std::ostream& out) const
 		out << "option name MultiPV type spin default 1 min 1 max 500\n";
 	if (Has("UCI_Chess960"))
 		out << "option name UCI_Chess960 type check default false\n";
+	if (_break == "nouciok") {
+		out << std::flush;
+		return;
+	}
 	out << "uciok" << std::endl;
 }
 
@@ -317,6 +334,8 @@ void FakeEngine::Run(std::istream& in, std::ostream& out, std::ostream* log)
 			const auto words = Words(args);
 			if (words.size() >= 4 && words[1] == "UCI_Chess960" && words[2] == "value" && Has("UCI_Chess960"))
 				_chess960 = words[3] == "true";
+			if (words.size() >= 4 && words[1] == "MultiPV" && words[2] == "value" && Has("MultiPV"))
+				_multiPv = std::max(1, std::atoi(words[3].c_str()));
 		} else if (command == "quit") {
 			return;
 		}

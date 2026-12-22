@@ -38,6 +38,7 @@ public:
 		QFile::copy(QDir(TestDllFolder()).filePath(QStringLiteral("FakeUci.exe")), _exe);
 		_log = _dir.filePath(QStringLiteral("fakeuci.log"));
 		Set("FAKEUCI_LOG", QDir::toNativeSeparators(_log));
+		SetForThisCopy("FAKEUCI_LOG", QDir::toNativeSeparators(_log)); // its own log, beside other copies
 	}
 	~FakeUciRun()
 	{
@@ -56,6 +57,15 @@ public:
 		qputenv(name, value.toUtf8());
 		_set.append(QString::fromUtf8(name));
 	}
+	// A mode of this copy alone, over the environment (fakeuci.env beside it, BL-06): another engine beside it.
+	void SetForThisCopy(const char* name, const QString& value)
+	{
+		QFile file(_dir.filePath(QStringLiteral("fakeuci.env")));
+		if (file.open(QIODevice::Append | QIODevice::Text))
+			file.write(QByteArray(name) + '=' + value.toUtf8() + '\n');
+	}
+	QString Folder() const { return _dir.path(); }
+
 	// The app's engine (CHESS_ENGINE_PATH), for what makes its own UciConnector (ChessEnginePlayer).
 	void UseAsTheEngine() { Set("CHESS_ENGINE_PATH", QString::fromStdString(Exe())); }
 

@@ -82,6 +82,26 @@ namespace GamePgnTests
 			Assert::IsTrue(has(text, "[TimeControl \"300+3\"]"));
 			Assert::IsTrue(has(text, "[Result \"*\"]"), L"unfinished");
 			Assert::IsTrue(has(text, "1. e4 e5 *"), text.toStdWString().c_str());
+			Assert::IsTrue(has(text, "[Black \"Stockfish\"]"), L"BL-06: a game from before it was the bundled Stockfish's");
+		}
+
+		// BL-06 D: the robot's tag is its engine; another engine than the bundled one has no Elo (the levels' is
+		// Stockfish's).
+		TEST_METHOD(RobotGame_TheEngineIsTheRobotsName)
+		{
+			GameRecord r = record("computer", true, { "e2e4", "e7e5" });
+			r.engine = RobotEngine(QStringLiteral("Stockfish 17.1"), QStringLiteral("the Stockfish developers"), true);
+			auto pgn = GamePgn::ofRecord(r, QStringLiteral("Alice"));
+			Assert::IsTrue(has(pgn->text(), "[Black \"Stockfish 17.1\"]"), pgn->text().toStdWString().c_str());
+			Assert::AreEqual(Chess::EngineLevel(4).DisplayElo(), pgn->blackElo());
+
+			r.engine = RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false);
+			pgn = GamePgn::ofRecord(r, QStringLiteral("Alice"));
+			const QString text = pgn->text();
+			Assert::IsTrue(has(text, "[Black \"Lc0 v0.32.1\"]"), text.toStdWString().c_str());
+			Assert::AreEqual(0, pgn->blackElo());
+			Assert::IsFalse(has(text, "BlackElo"));
+			Assert::IsTrue(has(text, "level 4"), L"the Event still names the level");
 		}
 
 		// A rated game (step 5): the player's rating before it.

@@ -36,6 +36,8 @@
 #include "gameanalysis.h"
 #include "gamepgn.h"
 
+class EngineList;
+
 class ChessConnector : public QObject
 {
 	Q_OBJECT
@@ -59,6 +61,10 @@ class ChessConnector : public QObject
 		Q_PROPERTY(int IsOnPlayerMode READ IsOnPlayerMode NOTIFY IsOnPlayerModeChanged)
 		Q_PROPERTY(int LastLevel    READ lastLevel    NOTIFY lastLevelChanged)
 		Q_PROPERTY(QVariantList Levels READ levels CONSTANT)
+		// BL-06: the robot's engine in the game on the board (a replay: the kept game's): "Stockfish 17.1",
+		// "Lc0 v0.32.1"; RobotEngineBundled: the bundled one, whose levels have their Elo.
+		Q_PROPERTY(QString RobotEngineName READ robotEngineName NOTIFY robotEngineChanged)
+		Q_PROPERTY(bool RobotEngineBundled READ robotEngineBundled NOTIFY robotEngineChanged)
 		Q_PROPERTY(int LastMoveFrom READ lastMoveFrom NOTIFY lastMoveChanged)
 		Q_PROPERTY(int LastMoveTo   READ lastMoveTo   NOTIFY lastMoveChanged)
 		// Pieces taken in the position on the board, in value order P N B R Q: "P" white, "p" black.
@@ -190,13 +196,17 @@ public:
 	// ignored (step 5b).
 	void setOnlineHub(OnlineHub* hub);
 	void setGameLibrary(GameLibrary* library); // BL-19: where the local games are kept
+	// BL-06: the engines; a robot game or an analysis takes the engine used now when it starts.
+	void setEngines(EngineList* engines) { _engines = engines; }
+	QString robotEngineName() const { return _robotEngine.shownName(); }
+	bool robotEngineBundled() const { return _robotEngine.bundled(); }
 	void setScreenshotScene(const QVariantMap& scene);
 
 	int MoveCount();
 	int IsWhiteMove();
 	int IsOnPlayerMode();
 	int lastLevel()        const { return _config.lastLevel; }
-	QVariantList levels()  const; // computer levels 1-5: { level, name, elo, eloEstimated, rating, hint }
+	QVariantList levels()  const; // computer levels 1-5: { level, name, elo, eloEstimated, rating, hint, hintWithoutElo }
 	int  lastMoveFrom()   const;
 	int  lastMoveTo()     const;
 	bool engineThinking()    const { return _engineThinking; }
@@ -307,6 +317,7 @@ signals:
 	void gameActionFailed(QString message); // LI-13: Lichess refused or didn't answer a resign, abort, draw, takeback
 	void resignAndLeaveStopped();           // LI-13: resignAndLeave()'s resign failed: the game stays on the board
 	void lastLevelChanged();
+	void robotEngineChanged();
 
 	void checkNotify();
 	void checkMateNotify();
@@ -647,6 +658,9 @@ private:
 	std::optional<std::pair<QString, bool>> _listAfterPromotion; // Lichess's moves that came meanwhile (and moveRefused)
 	bool _gameOver = false;
 	GameLibrary* _library = nullptr;
+	EngineList* _engines = nullptr;    // BL-06
+	RobotEngine _robotEngine;          // the robot's engine in this game (the record's `engine`)
+	void setRobotEngine(const RobotEngine& engine);
 	GameAnalyzer* _analyzer = nullptr; // a child: made in the constructor
 	GameAnalysis _boardAnalysis;       // of the game on the board, for its moves now (refreshBoardAnalysis)
 	QStringList  _analysisMoves;       // the moves it is of

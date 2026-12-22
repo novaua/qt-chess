@@ -16,10 +16,16 @@ every time. The engine is `fakeengine.h/.cpp`; `main.cpp` only reads the environ
 - Another engine than Stockfish (BL-06): `FAKEUCI_WITHOUT` (options it doesn't have: `UCI_Elo UCI_LimitStrength
   MultiPV UCI_Chess960`; not listed, setting them does nothing), `FAKEUCI_ELO_RANGE` (`"1500 2800"`),
   `FAKEUCI_BANNER=1` (a logo before `id name`, as Lc0's), `FAKEUCI_LOG` (a file: `cwd <its folder>`, then every line
-  it is sent).
+  it is sent), `FAKEUCI_NAME` (its `id name`), `FAKEUCI_BREAK` (`nouciok`: never says `uciok`; `illegal`: every move
+  `e2e5`; the engine check's failures).
+- `MultiPV` above 1 (`setoption name MultiPV value N`): its move first, then other legal moves as lines 2..N scored
+  -20000, so the robot's picker still plays the scripted move.
+- `fakeuci.env` beside the exe (`NAME=value` lines) overrides the environment: a copy is another engine with its
+  own modes beside the app's FakeUci (an engine added in the Engines dialog, `TestRun.copyFakeEngine`;
+  `FakeUciRun::SetForThisCopy`).
 
 Who runs it: the UI tests (`TestSetup`, through `CHESS_ENGINE_PATH`), the robot screenshot scenes
 (`Take-Screenshot.ps1`), the installer's smoke test, and `ChessQtTests`: `GameAnalysisTest.cpp`, and through
-`FakeUciSupport.h` (a copy in a folder of its own, its log read back) `UciConnectorTest.cpp` and
-`ChessEnginePlayerTest.cpp`. Its tests:
+`FakeUciSupport.h` (a copy in a folder of its own, its log read back) `UciConnectorTest.cpp`,
+`ChessEnginePlayerTest.cpp`, `EngineCheckTest.cpp` and `EngineListTest.cpp`. Its tests:
 `ChessTests/FakeEngineTests.cpp`.

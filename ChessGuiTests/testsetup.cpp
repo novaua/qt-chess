@@ -13,6 +13,7 @@
 #include <QGuiApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QDebug>
 #include <QSettings>
 #include <QtQml/qqml.h>
@@ -213,4 +214,22 @@ void TestSetup::qmlEngineAvailable(QQmlEngine*)
 	qCritical() << "ChessGuiTests: one test file per process: -input qml\\tst_<name>.qml"
 	               " (scripts\\Run-UiTests.ps1 runs them all that way).";
 	std::exit(3);
+}
+
+QString TestSetup::copyFakeEngine(const QString& exeName, const QStringList& settings)
+{
+	const QString folder = _dataDir + QStringLiteral("/test-engines/") + QFileInfo(exeName).completeBaseName();
+	QDir().mkpath(folder);
+	const QString exe = folder + QLatin1Char('/') + exeName;
+	QFile::remove(exe);
+	QFile::copy(QCoreApplication::applicationDirPath() + QStringLiteral("/FakeUci.exe"), exe);
+	QFile env(folder + QStringLiteral("/fakeuci.env"));
+	if (env.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+		env.write(settings.join(QLatin1Char('\n')).toUtf8() + '\n');
+	return QDir::toNativeSeparators(exe);
+}
+
+bool TestSetup::removeFile(const QString& path) const
+{
+	return QFile::remove(path) || !QFile::exists(path);
 }
