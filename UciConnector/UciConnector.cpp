@@ -46,7 +46,6 @@ constexpr int ReadyTimeoutMs = 30000;
 
 const std::regex IdNameRegex("id name (.*)");
 const std::regex IdAuthorRegex("id author (.*)");
-const std::regex InfoPvRegex("\\bmultipv (\\d+)\\b.*\\bscore (cp|mate) (-?\\d+)\\b.*\\bpv (\\S+)");
 const std::regex OptionNameRegex("option name (.*) type (.*)");
 const std::regex BestMoveRegex("bestmove (\\S+) ponder (\\S+)");
 const std::regex BestMoveRegex1("bestmove (\\S+)");
@@ -103,6 +102,38 @@ UciOption::UciOption(const std::string& rest)
 	}
 	store();
 	_hasRange = hasMin && hasMax;
+}
+
+UciInfoLine::UciInfoLine(const std::string& line)
+{
+	std::istringstream in(line);
+	std::string word;
+	if (!(in >> word) || word != "info")
+		return;
+	bool hasScore = false, bound = false;
+	while (in >> word) {
+		if (word == "string")
+			return; // free text to the end of the line
+		if (word == "multipv") {
+			if (!(in >> _rank) || _rank < 1)
+				return;
+		}
+		else if (word == "score") {
+			std::string kind;
+			int value = 0;
+			if (!(in >> kind >> value) || (kind != "cp" && kind != "mate"))
+				return;
+			_scoreCp = kind == "cp" ? value : value > 0 ? MateScoreCp - value : -MateScoreCp - value;
+			hasScore = true;
+		}
+		else if (word == "lowerbound" || word == "upperbound")
+			bound = true;
+		else if (word == "pv") {
+			in >> _move; // the rest of the line is the line of moves
+			break;
+		}
+	}
+	_isResult = hasScore && !bound && !_move.empty();
 }
 
 UciConnector::UciConnector(std::string enginePath)
@@ -520,18 +551,12 @@ std::vector<EngineCandidate> UciConnector::GetCandidateMoves(const StartPosMoveR
 	auto best = ParseBestMove(ProcessCommand({ go, BestMoveCommand, DefaultReadTimeoutMs + capMs }, &info));
 
 	// Each depth reports every MultiPV line again; later lines overwrite earlier ones,
-	// so what is left is the deepest result for each rank.
+	// so what is left is the deepest result for each rank (Stockfish's order of fields or Lc0's).
 	std::map<int, EngineCandidate> byRank;
-	std::smatch m;
 	for (const auto& line : info) {
-		if (line.find("lowerbound") != std::string::npos || line.find("upperbound") != std::string::npos)
-			continue; // aspiration-window result, not a final score
-		if (!std::regex_search(line, m, InfoPvRegex))
-			continue;
-		int score = std::stoi(m[3].str());
-		if (m[2] == "mate")
-			score = score > 0 ? MateScoreCp - score : -MateScoreCp - score;
-		byRank[std::stoi(m[1].str())] = { m[4].str(), score };
+		const UciInfoLine parsed(line);
+		if (parsed.IsResult() && parsed.Rank() <= count)
+			byRank[parsed.Rank()] = { parsed.Move(), parsed.ScoreCp() };
 	}
 
 	std::vector<EngineCandidate> res;

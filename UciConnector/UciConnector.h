@@ -61,6 +61,27 @@ struct EngineCandidate
 
 constexpr int MateScoreCp = 100000;
 
+// One "info" line of a search, read for its MultiPV rank, score and first move whatever the order of its
+// fields (BL-06): Stockfish says "info depth 10 seldepth 12 multipv 2 score cp 30 … pv d2d4 …", Lc0 says
+// "info depth 3 … score cp 26 … tbhits 0 multipv 2 pv d2d4 …", and leaves "multipv" out with MultiPV 1
+// (rank 1 then). A line is a result only with a score and a pv, and not a bound (lowerbound / upperbound:
+// an aspiration window's, not a final score); "info string …" never is.
+class UciInfoLine
+{
+	bool _isResult = false;
+	int _rank = 1;
+	int _scoreCp = 0;
+	std::string _move;
+
+public:
+	explicit UciInfoLine(const std::string& line);
+
+	bool IsResult() const { return _isResult; }
+	int Rank() const { return _rank; }
+	int ScoreCp() const { return _scoreCp; } // mate in N: ±(MateScoreCp - N), as EngineCandidate
+	const std::string& Move() const { return _move; }
+};
+
 // Picks one of the candidates at random, weighting each by exp(-loss / temperatureCp), where
 // loss is how many centipawns it is worse than the best one. A forced mate counts as only a
 // fixed margin better than the best ordinary move, so a weak player can still miss it.

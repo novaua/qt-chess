@@ -272,7 +272,7 @@ void FakeEngine::OnGo(std::ostream& out)
 	}
 	// One candidate, as GetCandidateMoves (MultiPV) reads it (also for MultiPV > 1: the robot's weak
 	// levels pick among the candidates at random, and the UI tests need its one move).
-	out << "info depth 1 multipv 1 score " << ScoreOf(move) << " pv " << move << std::endl;
+	out << InfoLine(1, ScoreOf(move), move) << std::endl;
 	// MultiPV > 1 (BL-06: the engine check asks for 3 lines): the other legal moves, 200 pawns worse than
 	// any score the first line can have, so the weak levels' picker still plays the first one.
 	int rank = 2;
@@ -280,9 +280,21 @@ void FakeEngine::OnGo(std::ostream& out)
 		if (rank > _multiPv)
 			break;
 		if (other != move)
-			out << "info depth 1 multipv " << rank++ << " score cp -20000 pv " << other << std::endl;
+			out << InfoLine(rank++, "cp -20000", other) << std::endl;
 	}
 	out << "bestmove " << move << std::endl;
+}
+
+// Stockfish: "info depth 1 multipv 2 score cp -20000 pv a2a3"; Lc0 (a real v0.32.1 line):
+// "info depth 3 seldepth 8 time 312 nodes 45 score cp 26 nps 159 tbhits 0 multipv 2 pv d2d4 g8f6".
+std::string FakeEngine::InfoLine(int rank, const std::string& score, const std::string& move) const
+{
+	if (!_lc0Info)
+		return "info depth 1 multipv " + std::to_string(rank) + " score " + score + " pv " + move;
+	std::string line = "info depth 1 seldepth 1 time 1 nodes 1 score " + score + " nps 1000 tbhits 0";
+	if (_multiPv > 1)
+		line += " multipv " + std::to_string(rank);
+	return line + " pv " + move;
 }
 
 void FakeEngine::OnUci(std::ostream& out) const

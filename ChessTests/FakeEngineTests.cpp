@@ -217,6 +217,21 @@ public:
         engine.Run(in, out, &log);
         Assert::AreEqual(std::string("uci\ngo depth 10 movetime 1000\nquit\n"), log.str());
     }
+
+    // BL-06: Lc0's order of an info line's fields ("score" before "multipv"), and no "multipv" with MultiPV 1.
+    TEST_METHOD(Lc0Info_ScoreBeforeMultiPv)
+    {
+        FakeEngine engine({ "e2e4" }, 0);
+        engine.SetLc0Info(true);
+        std::istringstream in("position startpos\ngo movetime 100\nsetoption name MultiPV value 3\ngo movetime 100\nquit\n");
+        std::ostringstream out;
+        engine.Run(in, out);
+        const std::string text = out.str();
+        Assert::IsTrue(text.find("info depth 1 seldepth 1 time 1 nodes 1 score cp 0 nps 1000 tbhits 0 pv e2e4\n") != std::string::npos,
+            L"MultiPV 1: no multipv");
+        Assert::IsTrue(text.find("score cp 0 nps 1000 tbhits 0 multipv 1 pv e2e4\n") != std::string::npos);
+        Assert::IsTrue(text.find("score cp -20000 nps 1000 tbhits 0 multipv 3 pv ") != std::string::npos);
+    }
 };
 
 }

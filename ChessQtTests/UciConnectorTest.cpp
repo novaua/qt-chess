@@ -437,5 +437,73 @@ namespace ConnectorTests
 			Assert::IsTrue(fake.Received("go depth 10 movetime 1000"), L"stops at the depth or the time");
 			Assert::IsTrue(fake.Received("go depth 12"), L"no cap: the depth alone, as before");
 		}
+
+		// BL-06: Lc0 puts "score" before "multipv" (and leaves "multipv" out with MultiPV 1). Read in Stockfish's
+		// order only, its three lines came back as one, the best move scored 0: the check refused Lc0, the weak
+		// levels played its best move and the analysis scored every position 0.
+		TEST_METHOD(GetCandidateMoves_Lc0sOrderOfFields)
+		{
+			FakeUciRun fake;
+			fake.SetForThisCopy("FAKEUCI_INFO", "lc0");
+			fake.SetForThisCopy("FAKEUCI_MOVES", "e2e4 d7d5 e4d5");
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			const auto three = conn.GetCandidateMoves({ {}, { "e2e4", "d7d5" } }, 3, 10, chrono::milliseconds(500));
+			Assert::AreEqual(size_t(3), three.size());
+			Assert::AreEqual(string("e4d5"), three[0].Move);
+			Assert::AreEqual(100, three[0].ScoreCp, L"a pawn taken: its score, not 0");
+			Assert::AreEqual(-20000, three[1].ScoreCp);
+			Assert::AreNotEqual(three[1].Move, three[2].Move);
+			const auto one = conn.GetCandidateMoves({ {}, { "e2e4", "d7d5" } }, 1, 10, chrono::milliseconds(500));
+			Assert::AreEqual(size_t(1), one.size());
+			Assert::AreEqual(string("e4d5"), one[0].Move);
+			Assert::AreEqual(100, one[0].ScoreCp, L"no multipv field with MultiPV 1: rank 1");
+		}
+	};
+}
+
+namespace InfoLineTests
+{
+	// BL-06: an info line read for its rank, score and first move, in any order of its fields.
+	TEST_CLASS(UciInfoLineTest)
+	{
+	public:
+		TEST_METHOD(StockfishsOrder)
+		{
+			const UciInfoLine line("info depth 18 seldepth 25 multipv 2 score cp -31 nodes 812345 nps 1203456 hashfull 301 tbhits 0 time 675 pv d7d5 e4d5 d8d5");
+			Assert::IsTrue(line.IsResult());
+			Assert::AreEqual(2, line.Rank());
+			Assert::AreEqual(-31, line.ScoreCp());
+			Assert::AreEqual(string("d7d5"), line.Move());
+		}
+
+		TEST_METHOD(Lc0sOrder)
+		{
+			const UciInfoLine line("info depth 3 seldepth 8 time 312 nodes 45 score cp 26 nps 159 tbhits 0 multipv 2 pv d2d4 g8f6 c2c4");
+			Assert::IsTrue(line.IsResult());
+			Assert::AreEqual(2, line.Rank());
+			Assert::AreEqual(26, line.ScoreCp());
+			Assert::AreEqual(string("d2d4"), line.Move());
+			const UciInfoLine single("info depth 3 seldepth 8 time 312 nodes 45 score cp 26 nps 159 tbhits 0 pv e2e4 e7e5");
+			Assert::IsTrue(single.IsResult());
+			Assert::AreEqual(1, single.Rank(), L"no multipv: rank 1");
+		}
+
+		TEST_METHOD(MateScores)
+		{
+			Assert::AreEqual(MateScoreCp - 3, UciInfoLine("info depth 9 multipv 1 score mate 3 pv d1h5").ScoreCp());
+			Assert::AreEqual(-MateScoreCp + 2, UciInfoLine("info depth 9 score mate -2 multipv 1 pv g1f3").ScoreCp());
+		}
+
+		TEST_METHOD(NotResults)
+		{
+			Assert::IsFalse(UciInfoLine("info depth 12 seldepth 14 multipv 1 score cp 40 lowerbound nodes 9 pv e2e4").IsResult(), L"a bound");
+			Assert::IsFalse(UciInfoLine("info depth 12 seldepth 14 multipv 1 score cp 40 upperbound pv e2e4").IsResult(), L"a bound");
+			Assert::IsFalse(UciInfoLine("info depth 5 currmove e2e4 currmovenumber 1").IsResult(), L"no score, no pv");
+			Assert::IsFalse(UciInfoLine("info string NNUE evaluation using nn-1111cefa1111.nnue multipv 1 score cp 1 pv e2e4").IsResult());
+			Assert::IsFalse(UciInfoLine("info depth 1 multipv 1 score cp 12").IsResult(), L"no pv");
+			Assert::IsFalse(UciInfoLine("bestmove e2e4 ponder e7e5").IsResult());
+			Assert::IsFalse(UciInfoLine("").IsResult());
+		}
 	};
 }

@@ -37,6 +37,9 @@ public:
 	// "illegal" answers every "go" with e2e5.
 	void SetBreak(const std::string& how) { _break = how; }
 	void SetName(const std::string& name) { if (!name.empty()) _name = name; } // its "id name"
+	// Its "info" lines as Lc0 prints them (BL-06): "score" before "multipv", more fields between, and no
+	// "multipv" at all with MultiPV 1. Else Stockfish's order: "multipv N score … pv …".
+	void SetLc0Info(bool on) { _lc0Info = on; }
 
 	// Reads commands until "quit" or the end of the input; `log` (when given) gets each line as it comes.
 	void Run(std::istream& in, std::ostream& out, std::ostream* log = nullptr);
@@ -72,6 +75,9 @@ private:
 	std::string _break;
 	std::string _name = "FakeUci (Chess++ tests)";
 	int _multiPv = 1; // the MultiPV set: the lines after the first are the other legal moves, far worse
+	bool _lc0Info = false;
+
+	std::string InfoLine(int rank, const std::string& score, const std::string& move) const;
 
 	bool Has(const std::string& option) const { return _leftOut.count(option) == 0; }
 	void OnUci(std::ostream& out) const;

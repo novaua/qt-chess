@@ -119,3 +119,12 @@ Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step
 - Left: the hand tests (scenarios 1–11, by the owner), then close BL-06.
 - Not as planned: no scene of the Found rows (it would need engine files laid out for the scene; the UI test covers
   them).
+- **Fixed in the same PR, found by the owner's Add of a found Lc0 v0.32.1:** "lc0.exe wasn't added: Asked for its 3
+  best moves (MultiPV 3), it gave 1." Cause (step 1's `UciConnector::GetCandidateMoves`): its regex read an `info`
+  line only in Stockfish's order (`multipv N score … pv`); Lc0 prints `score … multipv N pv` (and no `multipv` with
+  MultiPV 1), so no line matched and the best move alone came back, scored 0. With Lc0 the check refused it, the
+  weak levels (1–4) would have played its best move and the analysis scored every position 0. Fix: `UciInfoLine`
+  reads rank, score and first move in any order. FakeUci `FAKEUCI_INFO=lc0`; tests `UciInfoLineTest` (4),
+  `GetCandidateMoves_Lc0sOrderOfFields`, `AnEngineWithLc0sInfoLinesPasses`, `FakeEngineTests::Lc0Info_…`, and
+  `RealEnginesPass` (opt-in, `CHESS_TEST_ENGINES`): Lc0 v0.32.1 and Stockfish 19 pass; the robot's tests with Lc0
+  as the engine 7/7. ChessTests 170/170; ChessQtTests 486/486 (Debug, Stockfish on); UI tests 20 files, 0 failed (Debug).

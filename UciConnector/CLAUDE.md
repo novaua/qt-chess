@@ -7,7 +7,9 @@ on top of it, `ChessEnginePlayer`, and its thread, `EngineWorker`, are in `Chess
   engine exited: Stockfish 18+ quits on an illegal move in `position … moves`), `NewGame()`,
   `GetEngineMove(StartPosMoveRequest, moveTime)` (`Fen` empty → `position startpos`, then `Moves`),
   `GetCandidateMoves(req, count, depth, maxTime)` (MultiPV, full strength to a depth, or `maxTime` first: `go depth N
-  movetime T`; the robot's levels pick one with `PickWeakMove`; the analysis), `SetDifficulty(elo)` (clamped to the
+  movetime T`; the robot's levels pick one with `PickWeakMove`; the analysis; each `info` line read by
+  `UciInfoLine`: rank, score, first move in any order of the fields, Stockfish's or Lc0's, whose "multipv" comes
+  after "score" and is left out with MultiPV 1), `SetDifficulty(elo)` (clamped to the
   engine's `UCI_Elo` range, 1320–3190 when it gives none; throws without one), `PickWeakMove`, `Kill()` (from
   another thread, through the process's own Win32 handle), `DebugState()` (for bug reports, Release too).
 - What the engine can do (BL-06), from its `option` lines: `Option(name)` (`UciOption`: type, default, `Min`/`Max`
