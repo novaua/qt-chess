@@ -13,6 +13,9 @@ AppDialog {
 
     property int  currentLevel: 0      // highlighted row; 0 = none
     property bool selectable:   false  // rows can be clicked to pick a level (start menu)
+    // The engine whose levels are explained (BL-06 step 3): Engines.engineInfo() of the setup's choice or the
+    // game's; the engine used now by default.
+    property var  engine: (Engines.gameEngines, Engines.engineInfo(""))
 
     title: "Computer levels"
     width: 420
@@ -27,7 +30,7 @@ AppDialog {
             text: dialog.selectable
                 ? "Pick a level to play against the robot."
                 : "How strong each robot level plays."
-                  + (Engines.bundled ? "" : " The robot plays " + Engines.name + ".")
+                  + (dialog.engine.bundled ? "" : " The robot plays " + dialog.engine.name + ".")
             color: Theme.textSecondary
             wrapMode: Text.WordWrap
         }
@@ -79,14 +82,14 @@ AppDialog {
                                 Layout.fillWidth: true
                             }
                             Label {
-                                visible: Engines.bundled   // the ratings are the bundled Stockfish's
+                                visible: dialog.engine.bundled   // the ratings are the bundled Stockfish's
                                 text: row.modelData.rating
                                 color: Theme.textSecondary
                             }
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: Engines.hasStrengthLimit ? row.modelData.hint : row.modelData.hintWithoutElo
+                            text: dialog.engine.hasStrengthLimit ? row.modelData.hint : row.modelData.hintWithoutElo
                             font: Theme.caption
                             color: Theme.textSecondary
                             wrapMode: Text.WordWrap
@@ -109,16 +112,16 @@ AppDialog {
             Layout.fillWidth: true
             Layout.topMargin: Theme.s1
             textFormat: Text.StyledText
-            text: Engines.bundled
+            text: dialog.engine.bundled
                 ? "<b>Levels 1–2</b> pick at random among the engine's best moves, so the robot "
                   + "makes human-like mistakes. Their ratings (≈) are rough estimates.<br>"
                   + "<b>Levels 3–5</b> use Stockfish's built-in strength limit. Its Elo is measured "
                   + "against other engines, so it plays stronger than a person with the same rating."
-                : Engines.hasStrengthLimit
-                ? "<b>Levels 1–2</b> pick at random among " + Engines.name + "'s best moves.<br>"
+                : dialog.engine.hasStrengthLimit
+                ? "<b>Levels 1–2</b> pick at random among " + dialog.engine.name + "'s best moves.<br>"
                   + "<b>Levels 3–5</b> use its built-in strength limit, set to Stockfish's ratings for them. "
                   + "Games against it aren't rated: the ratings are the bundled Stockfish's."
-                : "<b>Levels 1–4</b> pick at random among " + Engines.name + "'s best moves, closer to "
+                : "<b>Levels 1–4</b> pick at random among " + dialog.engine.name + "'s best moves, closer to "
                   + "the best at each level. <b>Level 5</b> plays at its full strength. It has no built-in "
                   + "strength limit. Games against it aren't rated: the ratings are the bundled Stockfish's."
             font: Theme.caption

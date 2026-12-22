@@ -201,9 +201,13 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   gets the picker's hints, `hintWithoutElo`), `ApplyMovesDialog` (moves typed in UCI: `ChessConnector.applyMoves`),
   `EnginesDialog` (BL-06, Settings → Computer → Change…, in `SettingsPage`: `Engines`' rows `engine_<id>` with
   `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`; Add engine… is a `FileDialog`, then
-  `Engines.add`). A non-bundled engine: `ComputerGameDialog`'s note `computerEngineNote` ("…aren't rated"), its
-  Variant row only with `Engines.playsChess960`; the robot's card "Lc0 … · level N"; the window tells
-  `Engines.fallbackMessage` once (`ChessGame._tellEngineFallback`).
+  `Engines.add`). `ComputerGameDialog`'s **Engine** box (`computerEngine`, rows `computerEngine_<id>`; BL-06 step
+  3): `Engines.gameEngines`, shown with two or more; the last one picked (`AppSettings.computerEngine`), Play from
+  here's game's (`PlayFromHere.engineId`); the dialog's `engine` (`engineInfo`) drives its note
+  `computerEngineNote` ("…aren't rated", a non-bundled one), its Variant row (`playsChess960`), the level's hint
+  and the levels help's `engine` from the setup. The robot's card "Lc0 … · level N"; the window tells
+  `Engines.fallbackMessage` once (`ChessGame._tellEngineFallback`) and asks before a Continue without the game's
+  engine (`continueWithoutEngineConfirm`, `ChessConnector.continueWithoutEngine`).
 
 ## Tooling
 - `ScreenshotScene` — the `--screenshot` scenes (the `run-chess-app` skill); `SceneInput` plays them with the

@@ -9,7 +9,7 @@
 
 struct GameRecord;
 class OnlineGameInfo;
-class RobotEngine;
+class RobotEngines;
 
 // A game as PGN (BL-19): the tags that say what game it was, then its moves in SAN. The game on the
 // board (ChessConnector::pgn) and a kept game (a Games card's Export PGN) are both written by it, so
@@ -34,7 +34,7 @@ public:
 	void setResult(const QString& result) { _result = result; } // "1-0", "0-1", "1/2-1/2"; "" while unfinished ("*")
 	// vs the robot: the Event names the level, the robot's tag its engine (BL-06); the level's Elo is tagged
 	// for the bundled engine only.
-	void setRobot(int level, bool robotPlaysWhite, const RobotEngine& engine);
+	void setRobot(int level, bool robotPlaysWhite, const RobotEngines& engine);
 	void setTwoPlayers();                            // two players at this computer
 	void setPlayerElo(int elo, bool playerPlaysWhite); // the player's rating before a rated game (after setRobot)
 	void setOnlineGame(const QString& url);          // Site: the game's page on its server

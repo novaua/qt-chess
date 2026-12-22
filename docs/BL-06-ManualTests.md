@@ -1,9 +1,9 @@
-# BL-06 Other chess engines (step 2: choose and check) — Manual Tests
+# BL-06 Other chess engines (steps 2 and 3: choose and check, the engine at the setup) — Manual Tests
 
 | | |
 | :---- | :---- |
 | **Date** | 2026-12-22 |
-| **Build** | `features/bl06ChooseEngine_221226` (Release) |
+| **Build** | `features/bl06ChooseEngine_221226` (Release); scenarios 7–9: `features/bl06EngineAtSetup_221226` |
 | **Plan** | [`BL-06-EnginesPlan.md`](BL-06-EnginesPlan.md) |
 
 The automated tests add copies of FakeUci, the tests' stand-in engine, and play it. Only a real engine shows
@@ -80,5 +80,38 @@ Result:
    - **Expected**: the chosen engine is checked again at start ("Checking…" in *Change…*). Another Lc0 passes
      and is used; a program that isn't an engine fails ("…didn't pass its check (…); the robot plays
      Stockfish …").
+
+Result:
+
+## 7. The engine chosen at the setup (step 3)
+
+1. With Lc0 added and the default (scenario 1), Home → *vs Computer*.
+   - **Expected**: an **Engine** box under "You play", showing "Lc0 … (default)"; its list has Lc0 and
+     Stockfish. With Stockfish alone (no engine added) there is no box.
+2. Pick **Stockfish** in the box. **Expected**: the note "…aren't rated" goes, the Variant row comes back, the
+   level's hint is Stockfish's. Start the game.
+   - **Expected**: the robot's card says Stockfish; *Settings → Computer* still names Lc0 (the default didn't
+     change). The log's `[Robot]` line names Stockfish.
+3. Finish the game (resign), **Rematch**. **Expected**: Stockfish again.
+4. Leave, *vs Computer* again. **Expected**: the box shows Stockfish (the last one picked).
+
+Result:
+
+## 8. Play from here keeps the game's engine (step 3)
+
+1. Open a finished game against Lc0 (*Games* → Open), step back a few moves, **Play from here → vs computer…**.
+   - **Expected**: the box shows Lc0. Start: the robot is Lc0.
+
+Result:
+
+## 9. Continue without the game's engine (step 3)
+
+1. Start a game against Lc0, play a few moves, go Home (the game is kept unfinished). Close the app, rename Lc0's
+   folder, start the app.
+2. *Continue* that game.
+   - **Expected**: "Continue the game?": "Lc0 … isn't there any more. Continue the game against Stockfish …?".
+     *Cancel*: nothing happens. *Continue*: the game goes on, the robot's card says "Lc0 …, then Stockfish …".
+3. Leave; its card in *Games* names both engines; *Export PGN*: the robot's tag names both, without an Elo.
+4. Rename the folder back: a new Continue of another Lc0 game asks nothing.
 
 Result:

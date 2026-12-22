@@ -29,6 +29,7 @@ Settings {
     // side of the last game, which a rematch swaps (#193); -1: not chosen yet, the last game's side.
     property int  computerSide:       -1
     property int  twoPlayerSide:      -1
+    property string computerEngine:   ""    // the engine last picked in the computer-game dialog (an id of Engines; BL-06 step 3)
     property int  clockLimitSec:      0     // the last new game's time control; 0 and 0: no clock
     property int  clockIncSec:        0
     property bool chess960:           false // the last new game's variant: Chess960 (LI-01A), else standard

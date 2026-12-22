@@ -25,6 +25,7 @@ EngineList::EngineList(QObject* parent)
 	_entries.append(bundled);
 	connect(_checker, &EngineCheck::finished, this, &EngineList::onCheckFinished);
 	connect(_adder, &EngineCheck::finished, this, &EngineList::onAddChecked);
+	connect(this, &EngineList::listChanged, this, &EngineList::gameEnginesChanged);
 }
 
 // static
@@ -121,6 +122,64 @@ bool EngineList::hasStrengthLimit() const
 {
 	const Entry& e = _entries[usedIndex()];
 	return e.state == QLatin1String("ok") ? e.check.strengthLimit() : true;
+}
+
+// ── A game's engine (BL-06 step 3) ───────────────────────────────────────────
+
+bool EngineList::usable(const QString& id) const
+{
+	const int row = indexOf(id);
+	return row == 0 || (row > 0 && _entries[row].state == QLatin1String("ok"));
+}
+
+EngineList::GameEngine EngineList::gameEngine(const QString& id) const
+{
+	const int row = usable(id) ? indexOf(id) : usedIndex();
+	const Entry& e = _entries[row];
+	return GameEngine(e.id, row == 0 ? QString() : e.path, entryName(e), e.author, row == 0);
+}
+
+QString EngineList::idOf(const QString& name, const QString& author, bool bundled) const
+{
+	if (bundled)
+		return QString::fromLatin1(BundledId);
+	for (int i = 1; i < count(); ++i) {
+		const Entry& e = _entries[i];
+		if (e.state == QLatin1String("ok") && e.name == name && (author.isEmpty() || e.author == author))
+			return e.id;
+	}
+	return {};
+}
+
+QVariantMap EngineList::engineInfo(const QString& id) const
+{
+	const int row = indexOf(id) >= 0 ? indexOf(id) : usedIndex();
+	const Entry& e = _entries[row];
+	// The bundled engine before it answered is taken for Stockfish, which has both.
+	const bool checked = e.state == QLatin1String("ok");
+	return QVariantMap{
+		{ QStringLiteral("engineId"),         e.id },
+		{ QStringLiteral("name"),             entryName(e) },
+		{ QStringLiteral("bundled"),          row == 0 },
+		{ QStringLiteral("isDefault"),        e.id == _defaultId },
+		{ QStringLiteral("playsChess960"),    checked ? e.check.chess960() : true },
+		{ QStringLiteral("hasStrengthLimit"), checked ? e.check.strengthLimit() : true },
+	};
+}
+
+QVariantList EngineList::gameEngines() const
+{
+	QVariantList list{ engineInfo(usedId()) };
+	for (int i = 0; i < count(); ++i)
+		if (i != usedIndex() && usable(_entries[i].id))
+			list.append(engineInfo(_entries[i].id));
+	return list;
+}
+
+// static
+QString EngineList::entryName(const Entry& e)
+{
+	return e.name.isEmpty() ? QFileInfo(e.path).completeBaseName() : e.name;
 }
 
 QString EngineList::bundledName() const
@@ -393,6 +452,7 @@ void EngineList::rowChanged(int)
 {
 	if (count() > 0)
 		emit dataChanged(index(0), index(count() - 1));
+	emit gameEnginesChanged();
 }
 
 // The app log says which engine the robot uses, and why it isn't the default (BL-06 D): a bug report then
