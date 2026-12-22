@@ -36,7 +36,7 @@ std::optional<GamePgn> GamePgn::ofRecord(const GameRecord& record, const QString
 	if (record.isOnline()) {
 		pgn.setOnlineRecord(record.online, record.chess960());
 	} else if (record.kind == QLatin1String("computer")) {
-		pgn.setRobot(record.level, !record.playerPlaysWhite, record.engine);
+		pgn.setRobot(record.level, !record.playerPlaysWhite, record.engines);
 		if (record.rated)
 			pgn.setPlayerElo(record.ratingBefore, record.playerPlaysWhite);
 	} else
@@ -45,11 +45,12 @@ std::optional<GamePgn> GamePgn::ofRecord(const GameRecord& record, const QString
 	return pgn;
 }
 
-void GamePgn::setRobot(int level, bool robotPlaysWhite, const RobotEngine& engine)
+void GamePgn::setRobot(int level, bool robotPlaysWhite, const RobotEngines& engine)
 {
 	const Chess::EngineLevel robot(level);
 	_event = QStringLiteral("Casual game vs the robot, level %1 (%2)").arg(robot.Level()).arg(QString::fromUtf8(robot.Name()));
-	(robotPlaysWhite ? _white : _black) = engine.shownName(); // BL-06: the engine plays ("Stockfish 17.1")
+	// BL-06: the engine plays ("Stockfish 17.1"; step 3: "Lc0 v0.32.1, then Stockfish 17.1" after a Continue without it)
+	(robotPlaysWhite ? _white : _black) = engine.shownName();
 	// The levels' Elo is the bundled Stockfish's: another engine's game has none.
 	const int elo = engine.bundled() ? robot.DisplayElo() : 0;
 	_whiteElo = robotPlaysWhite ? elo : 0;

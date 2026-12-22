@@ -26,6 +26,7 @@ ApplicationWindow {
         || challengeDialog.visible || createUserDialog.visible || seekDialog.visible
         || applyMovesDialog.visible || leaveFlow.dialogOpen
         || pgnExportDialog.visible || profileFiles.dialogOpen || disconnectAccountConfirm.visible
+        || continueWithoutEngineConfirm.visible
         || recentFlyout.visible
         || (stack.currentItem?.dialogOpen ?? false)
 
@@ -834,6 +835,10 @@ ApplicationWindow {
         id: levelsHelp
         property bool fromSetup: false
         selectable: fromSetup
+        // BL-06 step 3: the setup's engine, or the robot game's on the board (RobotEngineId "": not listed, or
+        // no robot game: the one used now)
+        engine: fromSetup ? computerDialog.engine
+              : (Engines.gameEngines, Engines.engineInfo(_mode === "computer" || _mode === "replay" ? ChessConnector.RobotEngineId : ""))
         currentLevel: fromSetup ? Math.round(computerDialog.level)
                     : _mode === "computer" ? ChessConnector.LastLevel
                     : 0
@@ -892,6 +897,24 @@ ApplicationWindow {
     }
     Binding { target: ChessConnector; property: "AnalysisDepth"; value: AppSettings.analysisDepth } // BL-19 step 6
     Binding { target: ChessConnector; property: "RematchSwapsColours"; value: AppSettings.rematchSwapsColours }
+
+    // BL-06 step 3: Continue of a robot game whose engine isn't there any more (ChessConnector.continueWithoutEngine).
+    ConfirmDialog {
+        id: continueWithoutEngineConfirm
+        objectName: "continueWithoutEngineConfirm"
+        property string gameId
+        title: "Continue the game?"
+        acceptText: "Continue"
+        onAccepted: ChessConnector.continueGame(gameId, true)
+    }
+    Connections {
+        target: ChessConnector
+        function onContinueWithoutEngine(gameId, message) {
+            continueWithoutEngineConfirm.gameId = gameId
+            continueWithoutEngineConfirm.text = message
+            continueWithoutEngineConfirm.open()
+        }
+    }
 
     // Profiles: an online account's disconnect (export, import and delete: ProfileFiles).
     ConfirmDialog {

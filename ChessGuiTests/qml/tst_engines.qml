@@ -9,6 +9,9 @@ import "qrc:/qml"   // AppSettings
 // chosen, and the robot plays it at level 3 with the picker; its game names it and isn't rated; the setup
 // dialog hides Chess960. Then its file goes. Run 2, the next start: the robot plays the bundled engine, the
 // window says why, and the choice stays until it is removed.
+// Step 3: the setup dialog's Engine box (the default first, the last one picked remembered); a game against the
+// bundled engine while Lc0 is the default, and its Rematch keeps it. Run 2: Continue of the Lc0 game, its engine
+// gone, asks first, then the bundled engine goes on and the record names both.
 // ui-test-runs: 2
 TestCase {
     id: test
@@ -127,6 +130,56 @@ TestCase {
         compare(kept.engineBundled, false)
     }
 
+    // BL-06 step 3: the setup's Engine box. Lc0, the default and the last one picked, is offered; the bundled
+    // engine picked plays this game, and its Rematch, while the default stays Lc0.
+    function test_3b_run1_theSetupPicksTheEngine() {
+        onlyInRun(1)
+        TestRun.setEngine(line, 0)
+        app.click("computerCard")
+        const dialog = app.item("computerDialog")
+        tryVerify(() => dialog.opened, 3000)
+        const box = app.item("computerEngine")
+        verify(box.visible, "two engines: a choice")
+        compare(box.count, 2)
+        compare(box.displayText, lc0Name + " (default)")
+        compare(AppSettings.computerEngine, "lc0-1", "the last one picked")
+
+        app.click("computerEngine")
+        tryVerify(() => box.popup.opened, 3000, "the Engine box's list open")   // a click during its enter animation misses
+        app.click("computerEngine_bundled")
+        tryCompare(dialog, "engineId", "bundled", 2000)
+        compare(box.displayText, "FakeUci (Chess++ tests)")
+        compare(app.item("computerEngineNote").visible, false, "the bundled engine's games are rated")
+        compare(app.item("computerVariant").visible, true, "it plays Chess960")
+        app.clickIn("computerSide", "computerSide_0")
+        app.click("startComputerGameButton")
+        app.waitForPage("game", 10000)
+        app.waitClosed(dialog)
+        app.waitBoardIdle()
+        compare(AppSettings.computerEngine, "bundled")
+        compare(Engines.defaultId, "lc0-1", "the default stays")
+        compare(ChessConnector.RobotEngineBundled, true)
+        compare(ChessConnector.RobotEngineName, "FakeUci (Chess++ tests)")
+        app.dragPiece("e2", "e4")
+        tryCompare(ChessConnector, "MoveCount", 2, 10000, "e4 and the robot's answer")
+        app.waitBoardIdle()
+
+        ChessConnector.resignGame()
+        tryVerify(() => ChessConnector.GameResult !== "", 3000, "resigned")
+        ChessConnector.rematch()
+        tryVerify(() => ChessConnector.GameResult === "", 5000, "the rematch: a new game")
+        compare(ChessConnector.RobotEngineBundled, true, "Rematch keeps the game's engine")
+        compare(ChessConnector.RobotEngineName, "FakeUci (Chess++ tests)")
+        app.waitBoardIdle()
+        app.leaveToHome()
+
+        app.click("computerCard")
+        tryVerify(() => dialog.opened, 3000)
+        compare(app.item("computerEngine").displayText, "FakeUci (Chess++ tests)", "the last one picked")
+        dialog.reject()
+        app.waitClosed(dialog)
+    }
+
     // A drive unplugged: the chosen engine's file is gone when the app starts next.
     function test_4_run1_theEnginesFileGoes() {
         onlyInRun(1)
@@ -159,7 +212,39 @@ TestCase {
         tryVerify(() => dialog.opened, 3000)
         compare(app.item("computerVariant").visible, true)
         compare(app.item("computerEngineNote").visible, false)
+        compare(app.item("computerEngine").visible, false, "one engine: no choice")
         dialog.reject()
         app.waitClosed(dialog)
+    }
+
+    // BL-06 step 3: the Lc0 game of run 1 is continued, its engine gone: the window asks, then the bundled
+    // engine goes on, a stretch of its own; the record names both and isn't the bundled engine's alone.
+    function test_6_run2_continueWithoutItsEngine() {
+        onlyInRun(2)
+        const kept = GameLibrary.unfinishedGames.find(g => g.engineName === lc0Name)
+        verify(kept !== undefined, "run 1's Lc0 game kept")
+        verify(!ChessConnector.continueGame(kept.id), "not yet: the window asks")
+        const confirm = app.item("continueWithoutEngineConfirm")
+        tryVerify(() => confirm.opened, 3000)
+        verify(confirm.text.indexOf(lc0Name + " isn't there any more") === 0, confirm.text)
+        verify(confirm.text.indexOf("FakeUci (Chess++ tests)") > 0, confirm.text)
+        compare(app.pageName(), "home", "nothing changed yet")
+
+        TestRun.setEngine(line, 0)
+        app.clickIn("continueWithoutEngineConfirm", "acceptButton")
+        app.waitForPage("game", 10000)
+        app.waitClosed(confirm)
+        app.waitBoardIdle()
+        compare(ChessConnector.MoveCount, 2)
+        compare(ChessConnector.RobotEngineName, lc0Name + ", then FakeUci (Chess++ tests)")
+        compare(ChessConnector.RobotEngineBundled, false)
+        app.dragPiece("g1", "f3")
+        tryCompare(ChessConnector, "MoveCount", 4, 10000, "Nf3 and the bundled engine's answer")
+        app.waitBoardIdle()
+        compare(app.pieceAt("c6"), "n")
+        app.leaveToHome()
+        const after = GameLibrary.games.find(g => g.id === kept.id)
+        compare(after.engineName, lc0Name + ", then FakeUci (Chess++ tests)")
+        compare(after.engineBundled, false)
     }
 }

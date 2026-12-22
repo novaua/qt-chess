@@ -731,24 +731,54 @@ namespace GameLibraryTests
 		{
 			addUser("Alice");
 			GameRecord r = makeRecord("computer", false, { "e2e4", "e7e5" });
-			r.engine = RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false);
+			r.engines = RobotEngines(RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false));
 			const QString id = _library->put(r);
 			_library->flush();
 			makeLibrary();
 			const auto kept = _library->find(id);
 			Assert::IsTrue(kept.has_value());
-			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1"), kept->engine.name());
-			Assert::AreEqual(QStringLiteral("The LCZero Authors."), kept->engine.author());
-			Assert::IsFalse(kept->engine.bundled());
+			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1"), kept->engines.current().name());
+			Assert::AreEqual(QStringLiteral("The LCZero Authors."), kept->engines.current().author());
+			Assert::IsFalse(kept->engines.bundled());
 			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1"), kept->toVariant().value("engineName").toString());
-			Assert::IsFalse(kept->toJson().value("engine").toObject().contains("path"));
+			Assert::IsFalse(kept->toJson().value("engines").toArray().at(0).toObject().contains("path"));
 
 			const GameRecord old = GameRecord::fromJson(makeRecord("computer", false, { "e2e4" }).toJson());
-			Assert::IsTrue(old.engine.isEmpty());
-			Assert::IsTrue(old.engine.bundled());
+			Assert::IsTrue(old.engines.isEmpty());
+			Assert::IsTrue(old.engines.bundled());
 			Assert::AreEqual(QStringLiteral("Stockfish"), old.toVariant().value("engineName").toString());
 			Assert::AreEqual(QString(), GameRecord::fromJson(makeRecord("local", false, { "e2e4" }).toJson())
 				.toVariant().value("engineName").toString(), L"two players: no engine");
+		}
+
+		// BL-06 step 3: a Continue whose engine was gone goes on against the bundled one: the record keeps both
+		// stretches, names both, and isn't rated (one stretch wasn't the bundled engine). A record of step 2
+		// (`engine`, one) reads as one stretch.
+		TEST_METHOD(TheRobotsEngineStretchesAreKept)
+		{
+			addUser("Alice");
+			GameRecord r = makeRecord("computer", true, { "e2e4", "e7e5", "g1f3", "b8c6" });
+			r.engines = RobotEngines(RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false));
+			r.engines.append(RobotEngine(QStringLiteral("Stockfish 17.1"), QStringLiteral("the Stockfish developers"), true), 2);
+			const QString id = _library->put(r);
+			_library->flush();
+			makeLibrary();
+			const auto kept = _library->find(id);
+			Assert::IsTrue(kept.has_value());
+			Assert::AreEqual(2, kept->engines.count());
+			Assert::AreEqual(0, kept->engines.fromPly(0));
+			Assert::AreEqual(2, kept->engines.fromPly(1));
+			Assert::AreEqual(QStringLiteral("Stockfish 17.1"), kept->engines.current().name());
+			Assert::IsFalse(kept->engines.bundled());
+			Assert::IsFalse(kept->rated, L"not rated: a stretch wasn't the bundled engine");
+			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1, then Stockfish 17.1"), kept->toVariant().value("engineName").toString());
+
+			QJsonObject stepTwo = makeRecord("computer", false, { "e2e4" }).toJson();
+			stepTwo["engine"] = RobotEngine(QStringLiteral("Lc0 v0.32.1"), QString(), false).toJson();
+			const GameRecord old = GameRecord::fromJson(stepTwo);
+			Assert::AreEqual(1, old.engines.count());
+			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1"), old.engines.current().name());
+			Assert::IsFalse(old.engines.bundled());
 		}
 
 		TEST_METHOD(AFinishedRobotGameIsRatedOnce)
@@ -808,7 +838,7 @@ namespace GameLibraryTests
 			_library->put(aborted);
 			// BL-06: only against the bundled engine (the levels' Elo is Stockfish's).
 			GameRecord lc0 = makeRecord("computer", true, { "e2e4", "e7e5" });
-			lc0.engine = RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false);
+			lc0.engines = RobotEngines(RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false));
 			Assert::IsFalse(lc0.rateable());
 			_library->put(lc0);
 			Assert::AreEqual(1200, _library->rating());

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QMap>
@@ -120,6 +121,37 @@ private:
 	bool    _bundled = true;
 };
 
+// The robot's engines in one game (BL-06 step 3): one engine, or a stretch each when a Continue found the
+// game's engine gone and the bundled one went on ("Lc0 v0.32.1, then Stockfish 17.1"). In the JSON:
+// `engines: [{ name, author, bundled, fromPly }]`; a record of step 2 has `engine` (one, from ply 0), one from
+// before BL-06 none (the bundled Stockfish).
+class RobotEngines
+{
+public:
+	RobotEngines() = default;
+	explicit RobotEngines(const RobotEngine& first) { append(first, 0); }
+
+	void append(const RobotEngine& engine, int fromPly); // the engine that plays from that ply on
+	int  count() const { return (int)_stretches.size(); }
+	bool isEmpty() const { return _stretches.isEmpty(); }
+	RobotEngine at(int i) const { return _stretches[i].engine; }
+	int  fromPly(int i) const { return _stretches[i].fromPly; }
+	RobotEngine current() const { return isEmpty() ? RobotEngine() : _stretches.last().engine; } // the last
+	bool bundled() const;      // every stretch the bundled engine's (none: it was)
+	QString shownName() const; // "Lc0 v0.32.1", "Lc0 v0.32.1, then Stockfish 17.1"; none: "Stockfish"
+
+	QJsonArray toJson() const;
+	static RobotEngines fromJson(const QJsonObject& record); // its `engines`, else its `engine`
+
+private:
+	struct Stretch
+	{
+		RobotEngine engine;
+		int fromPly = 0;
+	};
+	QList<Stretch> _stretches;
+};
+
 // One game of the active profile, as the games library keeps it (BL-19): who, when, the moves in UCI, the
 // result, the clock as it was left. Every game vs the robot or between two players is kept from its first
 // move, finished or left, so Continue, the Games page, the rating and the analysis all read from here; a
@@ -138,7 +170,7 @@ struct GameRecord
 	QString   opponentName;       // "Robot", a profile's name or "Guest"
 	QString   opponentUserId;     // the opponent's profile in a two-player game; "" = Guest
 	int       level = 0;          // the robot's level (computer only)
-	RobotEngine engine;           // the robot's engine (computer only, BL-06)
+	RobotEngines engines;         // the robot's engine (computer only, BL-06), a stretch each if it changed (step 3)
 	QString   playerAvatar;       // AvatarProvider raw names, as the save info kept them
 	QString   opponentAvatar;
 	int       clockLimitSec = 0;  // the time control; 0 and 0: no clock

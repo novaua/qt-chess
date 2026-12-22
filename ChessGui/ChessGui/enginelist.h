@@ -40,9 +40,31 @@ class EngineList : public QAbstractListModel
 	// The default can't be used: "Lc0 wasn't found at D:\…; the robot plays Stockfish." ("" when it can).
 	Q_PROPERTY(QString fallbackMessage READ fallbackMessage NOTIFY engineChanged)
 	Q_PROPERTY(QString bundledName READ bundledName NOTIFY listChanged) // "Stockfish 17.1", or "Stockfish"
+	// BL-06 step 3: the engines a robot game can be set up with (the computer-game dialog's Engine box): those
+	// whose check passed, the one used now first; each engineInfo().
+	Q_PROPERTY(QVariantList gameEngines READ gameEngines NOTIFY gameEnginesChanged)
 
 public:
 	static constexpr const char* BundledId = "bundled";
+
+	// One engine for a robot game (BL-06 step 3): its id in the list, its path for UciConnector ("" the bundled
+	// one: UciConnector::EngineCandidates), what it said of itself.
+	class GameEngine
+	{
+	public:
+		GameEngine() = default;
+		GameEngine(const QString& id, const QString& path, const QString& name, const QString& author, bool bundled)
+			: _id(id), _path(path), _name(name), _author(author), _bundled(bundled) {}
+		QString id() const { return _id; }
+		QString path() const { return _path; }
+		QString name() const { return _name; }
+		QString author() const { return _author; }
+		bool    bundled() const { return _bundled; }
+	private:
+		QString _id = QString::fromLatin1(BundledId);
+		QString _path, _name, _author;
+		bool    _bundled = true;
+	};
 
 	enum Roles {
 		IdRole = Qt::UserRole + 1,
@@ -87,6 +109,19 @@ public:
 	// bundled one (UciConnector::EngineCandidates, as before BL-06).
 	QString enginePathForGame() const { return bundled() ? QString() : _entries[usedIndex()].path; }
 
+	// BL-06 step 3: the engine a robot game was set up with. usable(id): the bundled one, or one whose check
+	// passed. gameEngine(id): that engine when usable, else the one used now ("" too: the one used now).
+	QVariantList gameEngines() const;
+	QString usedId() const { return _entries[usedIndex()].id; }
+	bool usable(const QString& id) const;
+	GameEngine gameEngine(const QString& id) const;
+	// A kept game's engine (it has no path: matched by its name and author): the bundled one for a bundled
+	// engine, else the first usable one of that name; "" when none is.
+	QString idOf(const QString& name, const QString& author, bool bundled) const;
+	// { engineId, name, bundled, isDefault, playsChess960, hasStrengthLimit } ("" or an id not listed: the
+	// engine used now): the setup dialog, the levels help.
+	Q_INVOKABLE QVariantMap engineInfo(const QString& id) const;
+
 	// Adds an engine by its exe (a path or a file: URL) once its full check passed: addFinished(ok, message).
 	// False (nothing started) for one already in the list, a file that isn't there, or while another is added.
 	Q_INVOKABLE bool add(const QString& pathOrUrl);
@@ -100,6 +135,7 @@ signals:
 	void listChanged();
 	void engineChanged();
 	void addingChanged();
+	void gameEnginesChanged();
 	void addFinished(bool ok, const QString& message); // ok: "Lc0 v0.32.1 was added."; else why not
 
 private:
@@ -112,6 +148,7 @@ private:
 		EngineCheckResult check;
 	};
 
+	static QString entryName(const Entry& e); // its `id name`, else its file's name
 	int usedIndex() const;         // the default when its check passed, else 0 (the bundled one)
 	int indexOf(const QString& id) const;
 	int indexOfPath(const QString& path) const;

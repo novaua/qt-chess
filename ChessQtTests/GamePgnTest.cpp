@@ -90,12 +90,12 @@ namespace GamePgnTests
 		TEST_METHOD(RobotGame_TheEngineIsTheRobotsName)
 		{
 			GameRecord r = record("computer", true, { "e2e4", "e7e5" });
-			r.engine = RobotEngine(QStringLiteral("Stockfish 17.1"), QStringLiteral("the Stockfish developers"), true);
+			r.engines = RobotEngines(RobotEngine(QStringLiteral("Stockfish 17.1"), QStringLiteral("the Stockfish developers"), true));
 			auto pgn = GamePgn::ofRecord(r, QStringLiteral("Alice"));
 			Assert::IsTrue(has(pgn->text(), "[Black \"Stockfish 17.1\"]"), pgn->text().toStdWString().c_str());
 			Assert::AreEqual(Chess::EngineLevel(4).DisplayElo(), pgn->blackElo());
 
-			r.engine = RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false);
+			r.engines = RobotEngines(RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false));
 			pgn = GamePgn::ofRecord(r, QStringLiteral("Alice"));
 			const QString text = pgn->text();
 			Assert::IsTrue(has(text, "[Black \"Lc0 v0.32.1\"]"), text.toStdWString().c_str());

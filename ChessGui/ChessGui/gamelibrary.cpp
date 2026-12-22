@@ -105,12 +105,60 @@ RobotEngine RobotEngine::fromJson(const QJsonObject& o)
 		o.value(QStringLiteral("bundled")).toBool(true));
 }
 
+// ── RobotEngines ─────────────────────────────────────────────────────────────
+
+void RobotEngines::append(const RobotEngine& engine, int fromPly)
+{
+	_stretches.append(Stretch{ engine, std::max(0, fromPly) });
+}
+
+bool RobotEngines::bundled() const
+{
+	return std::all_of(_stretches.begin(), _stretches.end(), [](const Stretch& s) { return s.engine.bundled(); });
+}
+
+QString RobotEngines::shownName() const
+{
+	if (isEmpty())
+		return RobotEngine().shownName();
+	QStringList names;
+	for (const Stretch& s : _stretches)
+		names.append(s.engine.shownName());
+	return names.join(QStringLiteral(", then "));
+}
+
+QJsonArray RobotEngines::toJson() const
+{
+	QJsonArray list;
+	for (const Stretch& s : _stretches) {
+		QJsonObject o = s.engine.toJson();
+		o[QStringLiteral("fromPly")] = s.fromPly;
+		list.append(o);
+	}
+	return list;
+}
+
+// static
+RobotEngines RobotEngines::fromJson(const QJsonObject& record)
+{
+	RobotEngines engines;
+	if (record.contains(QStringLiteral("engines"))) {
+		for (const QJsonValue& value : record.value(QStringLiteral("engines")).toArray()) {
+			const QJsonObject o = value.toObject();
+			engines.append(RobotEngine::fromJson(o), o.value(QStringLiteral("fromPly")).toInt(0));
+		}
+	} else if (record.contains(QStringLiteral("engine"))) { // BL-06 step 2: one engine
+		engines.append(RobotEngine::fromJson(record.value(QStringLiteral("engine")).toObject()), 0);
+	}
+	return engines;
+}
+
 // ── GameRecord ───────────────────────────────────────────────────────────────
 
 bool GameRecord::rateable() const
 {
 	return kind == QLatin1String("computer") && finished && forkOfId.isEmpty() && undoCount == 0 && !chess960()
-		&& engine.bundled() && plyCount() >= 2 && level >= 1 && level <= Chess::EngineLevel::Count
+		&& engines.bundled() && plyCount() >= 2 && level >= 1 && level <= Chess::EngineLevel::Count
 		&& (result == QLatin1String("1-0") || result == QLatin1String("0-1") || result == QLatin1String("1/2-1/2"));
 }
 
@@ -136,8 +184,8 @@ QJsonObject GameRecord::toJson() const
 		o[QStringLiteral("opponentUserId")] = opponentUserId;
 	if (level > 0)
 		o[QStringLiteral("level")]        = level;
-	if (!engine.isEmpty())
-		o[QStringLiteral("engine")]       = engine.toJson();
+	if (!engines.isEmpty())
+		o[QStringLiteral("engines")]      = engines.toJson();
 	o[QStringLiteral("playerAvatar")]     = playerAvatar;
 	o[QStringLiteral("opponentAvatar")]   = opponentAvatar;
 	if (clockLimitSec > 0 || clockIncSec > 0) {
@@ -189,7 +237,7 @@ GameRecord GameRecord::fromJson(const QJsonObject& o)
 	r.opponentName     = o.value(QStringLiteral("opponentName")).toString();
 	r.opponentUserId   = o.value(QStringLiteral("opponentUserId")).toString();
 	r.level            = o.value(QStringLiteral("level")).toInt(0);
-	r.engine           = RobotEngine::fromJson(o.value(QStringLiteral("engine")).toObject());
+	r.engines          = RobotEngines::fromJson(o);
 	r.playerAvatar     = o.value(QStringLiteral("playerAvatar")).toString();
 	r.opponentAvatar   = o.value(QStringLiteral("opponentAvatar")).toString();
 	r.clockLimitSec    = o.value(QStringLiteral("clockLimitSec")).toInt(0);
@@ -284,8 +332,8 @@ QVariantMap GameRecord::toVariant() const
 		{ QStringLiteral("opponentUserId"),   opponentUserId },
 		{ QStringLiteral("level"),            level },
 		// BL-06: the robot's engine, "Stockfish" for a game from before it; "" when not vs the robot.
-		{ QStringLiteral("engineName"),       kind == QLatin1String("computer") ? engine.shownName() : QString() },
-		{ QStringLiteral("engineBundled"),    engine.bundled() },
+		{ QStringLiteral("engineName"),       kind == QLatin1String("computer") ? engines.shownName() : QString() },
+		{ QStringLiteral("engineBundled"),    engines.bundled() },
 		{ QStringLiteral("clockLimitSec"),    clockLimitSec },
 		{ QStringLiteral("clockIncSec"),      clockIncSec },
 		{ QStringLiteral("plyCount"),         plyCount() },

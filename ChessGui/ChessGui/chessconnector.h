@@ -62,9 +62,12 @@ class ChessConnector : public QObject
 		Q_PROPERTY(int LastLevel    READ lastLevel    NOTIFY lastLevelChanged)
 		Q_PROPERTY(QVariantList Levels READ levels CONSTANT)
 		// BL-06: the robot's engine in the game on the board (a replay: the kept game's): "Stockfish 17.1",
-		// "Lc0 v0.32.1"; RobotEngineBundled: the bundled one, whose levels have their Elo.
+		// "Lc0 v0.32.1" (step 3: "Lc0 v0.32.1, then Stockfish 17.1" after a Continue without it);
+		// RobotEngineBundled: the bundled one all along, whose levels have their Elo. RobotEngineId: its id in
+		// `Engines` ("" when it isn't listed any more): the levels help, Play from here's choice.
 		Q_PROPERTY(QString RobotEngineName READ robotEngineName NOTIFY robotEngineChanged)
 		Q_PROPERTY(bool RobotEngineBundled READ robotEngineBundled NOTIFY robotEngineChanged)
+		Q_PROPERTY(QString RobotEngineId READ robotEngineId NOTIFY robotEngineChanged)
 		Q_PROPERTY(int LastMoveFrom READ lastMoveFrom NOTIFY lastMoveChanged)
 		Q_PROPERTY(int LastMoveTo   READ lastMoveTo   NOTIFY lastMoveChanged)
 		// Pieces taken in the position on the board, in value order P N B R Q: "P" white, "p" black.
@@ -198,8 +201,9 @@ public:
 	void setGameLibrary(GameLibrary* library); // BL-19: where the local games are kept
 	// BL-06: the engines; a robot game or an analysis takes the engine used now when it starts.
 	void setEngines(EngineList* engines) { _engines = engines; }
-	QString robotEngineName() const { return _robotEngine.shownName(); }
-	bool robotEngineBundled() const { return _robotEngine.bundled(); }
+	QString robotEngineName() const { return _robotEngines.shownName(); }
+	bool robotEngineBundled() const { return _robotEngines.bundled(); }
+	QString robotEngineId() const { return _robotEngineId; }
 	void setScreenshotScene(const QVariantMap& scene);
 
 	int MoveCount();
@@ -314,6 +318,10 @@ signals:
 	void startingOnlineGameChanged();
 	void gameStartFailed(QString message); // continueOnlineGame(): Lichess didn't give the game
 	void keptGameFailed(QString message);  // continueGame() / openGame(): the kept record can't be played (BL-19)
+	// BL-06 step 3: continueGame() of a robot game whose engine isn't there any more (or failed its check): the
+	// window asks "Lc0 v0.32.1 isn't there any more. Continue against Stockfish 17.1?", and Yes calls
+	// continueGame(gameId, true).
+	void continueWithoutEngine(QString gameId, QString message);
 	void gameActionFailed(QString message); // LI-13: Lichess refused or didn't answer a resign, abort, draw, takeback
 	void resignAndLeaveStopped();           // LI-13: resignAndLeave()'s resign failed: the game stays on the board
 	void lastLevelChanged();
@@ -390,26 +398,32 @@ public slots:
 	// through OnlineClient::gameStarted / gameEnded, handled below.
 	// limitSec, incSec: the time control; 0 and 0: no clock. chess960 (LI-01A): StandardGame, RandomChess960
 	// (one of the 960 at random: the setup dialogs) or a position's number 0-959 (the tests, the scenes).
-	// Rematch keeps the game's start position.
-	Q_INVOKABLE void startComputerGame(int level, int side, int limitSec = 0, int incSec = 0, int chess960 = StandardGame); // side: 0 White, 1 Black, 2 Random
+	// Rematch keeps the game's start position. engineId (BL-06 step 3): the robot's engine, an id of `Engines`
+	// ("", or one that can't be used: the engine used now); Rematch keeps it.
+	Q_INVOKABLE void startComputerGame(int level, int side, int limitSec = 0, int incSec = 0, int chess960 = StandardGame,
+	                                   const QString& engineId = QString()); // side: 0 White, 1 Black, 2 Random
 	Q_INVOKABLE void startLocalGame(bool playerPlaysWhite, const QString& opponentUserId, int limitSec = 0, int incSec = 0,
 	                                int chess960 = StandardGame); // "" = Guest
 	// BL-19: a kept game (GameLibrary). continueGame: an unfinished one goes on, vs the robot at its
 	// level or between two players (the opponent's profile, or Guest when it is gone), with its clock
 	// as it was left. openGame: any kept game as a replay ("replay" mode: ‹ › step through its moves).
-	// False when there is no such game.
-	Q_INVOKABLE bool continueGame(const QString& gameId);
+	// False when there is no such game. A robot game goes on against its own engine (BL-06 step 3); when that
+	// isn't there any more, false and continueWithoutEngine, unless withoutItsEngine: the bundled engine then
+	// goes on, a stretch of its own in the record.
+	Q_INVOKABLE bool continueGame(const QString& gameId, bool withoutItsEngine = false);
 	Q_INVOKABLE bool openGame(const QString& gameId);
 	// BL-19 step 4, Play from here: a new game from the position shown while reviewing a kept game (a
 	// replay, or the local game on the board stepped back once it is over; step 4b). playFromHere() (the
-	// PlayFromHere property): { gameId, ply, move ("12. Nf3"), whiteToMove } for the position shown, or {}
+	// PlayFromHere property): { gameId, ply, move ("12. Nf3"), whiteToMove, engineId (BL-06 step 3: the game's
+	// engine in `Engines`, "" when it isn't listed or it was two players) } for the position shown, or {}
 	// when there is none (not reviewing, a game still going on, a Lichess game, no move yet, the game over
 	// there). The …From starts: that
 	// game's first `ply` moves, then the new game goes on from there (vs the robot or two players, the
 	// dialogs' choices); its record is a fork (forkOfId, forkPly), and those moves can't be taken back.
 	// false: no such game or position.
 	QVariantMap playFromHere() const;
-	Q_INVOKABLE bool startComputerGameFrom(const QString& gameId, int ply, int level, int side, int limitSec = 0, int incSec = 0);
+	Q_INVOKABLE bool startComputerGameFrom(const QString& gameId, int ply, int level, int side, int limitSec = 0, int incSec = 0,
+	                                       const QString& engineId = QString());
 	Q_INVOKABLE bool startLocalGameFrom(const QString& gameId, int ply, bool playerPlaysWhite, const QString& opponentUserId,
 	                                    int limitSec = 0, int incSec = 0);
 	// BL-17: Home's Continue. The only unfinished game starts: the one kept local game, or the one
@@ -659,8 +673,12 @@ private:
 	bool _gameOver = false;
 	GameLibrary* _library = nullptr;
 	EngineList* _engines = nullptr;    // BL-06
-	RobotEngine _robotEngine;          // the robot's engine in this game (the record's `engine`)
-	void setRobotEngine(const RobotEngine& engine);
+	RobotEngines _robotEngines;        // the robot's engines in this game (the record's `engines`)
+	QString _robotEngineId;            // the one playing now, in `Engines` ("": the one used now)
+	void setRobotEngines(const RobotEngines& engines, const QString& id);
+	// A kept robot game's engine in `Engines` ("" when it isn't there any more), and the question then.
+	QString keptEngineId(const GameRecord& rec) const;
+	void askContinueWithoutEngine(const GameRecord& rec);
 	GameAnalyzer* _analyzer = nullptr; // a child: made in the constructor
 	GameAnalysis _boardAnalysis;       // of the game on the board, for its moves now (refreshBoardAnalysis)
 	QStringList  _analysisMoves;       // the moves it is of

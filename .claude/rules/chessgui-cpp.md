@@ -131,8 +131,13 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (`EngineLevel(level)`).
   `EngineWorker` runs it on its own thread, on the default engine's path (`""`: the bundled one), and logs
   `[Robot]` with `ChessEnginePlayer::Describe()` (the engine, the level, `UCI_Elo` / picker / full strength) once.
-  `ChessConnector` takes the engine from `Engines` when the game starts (`RobotEngineName`,
-  `RobotEngineBundled`; a replay or Continue: the record's).
+  The game's engine (BL-06 step 3): `startComputerGame(…, engineId)` / `startComputerGameFrom(…, engineId)`, an
+  id of `Engines` ("", or one that can't be used: the engine used now); Rematch keeps it (`_robotEngineId`);
+  `PlayFromHere.engineId` is the kept game's. `startEngineThread` takes it from `Engines::gameEngine` and keeps the
+  game's `RobotEngines` (`RobotEngineName`, `RobotEngineBundled`, `RobotEngineId`; a replay: the record's).
+  `continueGame(id, withoutItsEngine)`: the record's engine found again by its name (`Engines::idOf`); gone, it
+  emits `continueWithoutEngine(gameId, message)` and returns false (`continueOnlyGame` true: the window asks);
+  `withoutItsEngine`: the bundled engine goes on, a stretch of its own from that ply.
 
 ## The engines (BL-06, plan `docs/BL-06-EnginesPlan.md`)
 - `EngineCheck` (`enginecheck.h/cpp`): `run(path)`, the full check on a thread of its own (`start(path)` →
@@ -149,7 +154,11 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   not a profile's. At start (`start()`) the default is looked at: its file gone → "missing", changed since its
   check → checked again, else a handshake; meanwhile and when it fails the robot plays the bundled engine and
   `fallbackMessage` says why (the window's caution message, once), and the choice stays. `enginePathForGame()`,
-  `bundled`, `playsChess960`, `hasStrengthLimit`; `AppInfo`'s engine state and name forward to it.
+  `bundled`, `playsChess960`, `hasStrengthLimit`; `AppInfo`'s engine state and name forward to it. A game's engine
+  (step 3): `gameEngines` (those whose check passed, the one used now first: `engineInfo(id)` each, `{ engineId,
+  name, bundled, isDefault, playsChess960, hasStrengthLimit }`), `usable(id)`, `gameEngine(id)` (`GameEngine`: id,
+  path, name, author, bundled; not usable: the one used now), `idOf(name, author, bundled)` (a kept game's: the
+  bundled one whatever its version, else the first usable one of that name).
 - The robot's path in the app log: `ENGINE_TRACE` (`engineworker.h`, category `chess.engine`: asked, answered,
   held by the gate, played, the board settled), on in Debug builds and in `--screenshot` mode, else
   `QT_LOGGING_RULES="chess.engine.debug=true"`.
@@ -209,11 +218,13 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   full-strength engine of its own (`AnalysisWorker`), each position to the depth or `searchCap(depth)` (BL-06:
   Fast 1 s, Normal 3 s, Deep 8 s); kept only if the record's moves are still those analysed
   (`GameLibrary::setAnalysis`; `put` drops a stale one).
-- **The robot's engine** (BL-06): `GameRecord::engine` (`RobotEngine`: `id name`, `id author`, `bundled`; never
-  the path), written when the game starts; an old record has none and reads as the bundled "Stockfish". QML:
-  `engineName` (a robot game's, else ""), `engineBundled`; the cards name a non-bundled engine.
+- **The robot's engine** (BL-06): `GameRecord::engines` (`RobotEngines`: a `RobotEngine` each, `id name`, `id
+  author`, `bundled`, never the path, from `fromPly`; JSON `engines`), written when the game starts; more than one
+  only after a Continue without the game's engine (step 3: "Lc0 v0.32.1, then Stockfish 17.1"; rated only when
+  every stretch was the bundled engine's). A record of step 2 has `engine` (one), one from before none (the bundled
+  "Stockfish"). QML: `engineName` (a robot game's, else ""), `engineBundled`; the cards name a non-bundled engine.
 - `GamePgn` (`gamepgn.h/cpp`): a game as PGN, the seven standard tags plus the robot's Elo (only the bundled
-  engine's) and `TimeControl`; the robot's player tag is its engine's name.
+  engine's) and `TimeControl`; the robot's player tag is its engines' names.
 
 ## Profiles and app services
 - `UserManager`: `users.json` (`backups/users-1..3.json`), version 3 (`kUsersVersion`); statistics per opponent
@@ -290,6 +301,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   level) without takeback or fork, never Chess960, only against the bundled engine (BL-06).
 - The robot and the analysis use an added engine only once its check passed; one that is missing or failed is
   never run for a game: the bundled engine plays, the window says so, and the choice stays (BL-06).
+- A robot game keeps its engine (BL-06 step 3): chosen at the setup only, kept by Rematch, never changed during
+  the game; a Continue without it asks first, and the record keeps each engine's stretch.
 - An engine's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only). Removing games never changes the rating.
 - A rated game copied from another profile doesn't move the rating.
 - Unfinished kept games are never removed on their own.

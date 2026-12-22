@@ -74,3 +74,27 @@ Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step
   with develop's taken just before: the same but About's engine line and Settings' Change… button.
 - Left: the hand tests (`docs/BL-06-ManualTests.md`, by the owner); step 3 (the engine at the setup), step 4 (find
   engines).
+
+### 2026-12-22 — step 3: the engine at the setup (branch: features/bl06EngineAtSetup_221226)
+
+- `ComputerGameDialog`'s Engine box (`computerEngine`): `Engines.gameEngines` (those whose check passed, the one
+  used now first, "(default)"), shown with two or more; it remembers the last one picked
+  (`AppSettings.computerEngine`), Play from here offers the kept game's (`PlayFromHere.engineId`). The picked
+  engine drives the dialog's note, its Variant row, the level's hint and the levels help (`LevelsHelpDialog.engine`;
+  in a game: the game's, `ChessConnector.RobotEngineId`).
+- `startComputerGame(…, engineId)` / `startComputerGameFrom(…, engineId)`; Rematch keeps the game's engine;
+  `EngineList::gameEngine(id)` (one that can't be used: the one used now), `usable`, `idOf(name, author, bundled)`.
+- Continue finds the record's engine again by its name; gone, the window asks (`continueWithoutEngine`,
+  `continueWithoutEngineConfirm`: "Lc0 … isn't there any more. Continue the game against Stockfish …?"), then the
+  bundled engine goes on. The record's `engines: [{ name, author, bundled, fromPly }]` (`RobotEngines`; step 2's
+  `engine` read as one): the cards and the PGN's robot tag "Lc0 …, then Stockfish …", rated only when every
+  stretch was the bundled engine's.
+- Tests: `EngineListTest::TheEnginesForAGame`, `GameLibraryTest::TheRobotsEngineStretchesAreKept`; `tst_engines`
+  test 3b (the box, the bundled engine picked while Lc0 is the default, Rematch keeps it, remembered) and test 6
+  (run 2: Continue without Lc0). Hand tests 7–9 in `docs/BL-06-ManualTests.md`.
+- Checked: Debug build clean; ChessTests and ChessQtTests 642/642 (Debug, Stockfish on); UI tests 20 files, 0
+  failed (Debug); scenes `computer`, `computer-960`, `levels`, `game`, `result`, `home`, `continue-list-robot`,
+  `engines` the same as develop's taken just before (offscreen).
+- Left: the hand tests (scenarios 7–9 with 1–6, by the owner); step 4 (find engines).
+- Not as planned: no scene of the Engine box (a scene would need an added engine; the box is hidden with the
+  bundled one alone, so the `computer` scene is unchanged). The analysis still runs the default engine.
