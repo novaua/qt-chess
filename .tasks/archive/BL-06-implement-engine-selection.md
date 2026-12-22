@@ -2,7 +2,7 @@
 id: BL-06
 title: "Implement engine selection"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -140,3 +140,13 @@ Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step
   Scenario 3 was the owner's (OK, 2026-12-22).
 - Filed: BL-56 (the Found rows can be below the dialog's list), BL-57 (About's "The LCZero Authors., which").
 - Left: the owner's word whether BL-06 closes on this run, or after a pass of their own.
+
+### 2026-12-23 — closed (branch: docs/bl06Close_231226)
+
+- Done in four steps: any UCI engine in `UciConnector` (#313), choose and check (#314), the engine at the game's setup
+  (#315), find engines (#316, with the fix for Lc0's MultiPV lines, `UciInfoLine`). The analysis stays on the default
+  engine (the owner, plan's Q8).
+- Hand tests: scenario 3 by the owner (2026-12-22), 1, 2 and 4–11 in the live run with the real Lc0 (#317), all OK;
+  the owner closed it on that run (2026-12-23).
+- Follow-ups open: BL-52 robot vs robot, BL-53 download engines, BL-54 robot characters, BL-55 UCI options per engine,
+  BL-56 (the Found rows out of view), BL-57 (About's "Authors., which").
