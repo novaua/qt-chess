@@ -120,8 +120,8 @@ Worth doing, but it is a new mode, not engine selection:
 - a watch-only board: no input, pause and speed, the result, the PGN;
 - its own setup dialog: the engine and level for each side, the time per move or a clock.
 
-It needs BL-06's engine list. **Proposed:** a new ticket, "Robot vs robot", filed once the owner agrees (Q7).
-BL-06 gives the other cross-engine game, a person against any engine.
+It needs BL-06's engine list: **BL-52** (decided, Q7; the owner's setting, off by default: B below). BL-06 gives
+the other cross-engine game, a person against any engine.
 
 ### 7. Copy engine binaries into our own folder: **no**
 
@@ -143,7 +143,7 @@ Useful (Stockfish's updates, Lc0 with a network), but it is bigger than it looks
 - Lc0's network is a separate download of 40–100+ MB, and which one to pick is a choice;
 - licences (GPL for both), shown before the download.
 
-**Proposed:** a new ticket, "Download engines" (Stockfish's update first, then Lc0), after BL-06 (Q7).
+**BL-53** "Download engines" (Stockfish's update first, then Lc0), after BL-06 (decided, Q7).
 
 ### 9. Check the engine's health at start, asynchronously: **yes**
 
@@ -178,8 +178,7 @@ These parts of the robot and the analysis assume Stockfish. Without these change
   today.
 - **Timeouts:** a line read during a search waits for the move time plus a margin, not a fixed 10 s, because a GPU
   engine's first `go` is slow. The handshake stays 10 s, and `isready` gets 30 s.
-- **Which engine played:** a robot game's record gets `engine` (its `id name`). The PGN says "vs Lc0 v0.32.1,
-  level 3", and the cards and the robot avatar's tooltip name it.
+- **Which engine played:** the record, the cards, the PGN and the app log name it (D below).
 - **The rating:** the levels' Elo is Stockfish's, so **only games against the bundled Stockfish are rated**
   (`GameRecord::rateable`, like Chess960 today). Games against other engines are kept and counted in the
   statistics, not rated (Q1).
@@ -215,6 +214,56 @@ These parts of the robot and the analysis assume Stockfish. Without these change
   3 and 5, and an analysis at Fast; a Stockfish download on `PATH` under its long name; the engine's folder
   renamed while the app is closed; a USB drive unplugged.
 
+## The owner's second input (2026-12-22)
+
+### A. Robot characters, depending on the engine: **BL-54, after BL-06 step 3**
+
+**The owner's choice:** a character is an engine, a level and a style. It has a name, an avatar and a short bio,
+for example a sharp Stockfish tactician or a calm, positional Lc0. The style is made of what the robot can already
+vary, plus one new thing:
+
+- how it picks its move: the picker's candidates and temperature, or the engine's `UCI_Elo`;
+- its time per move;
+- the variety of its openings (new): the first plies picked among the best moves at a higher temperature, so it
+  doesn't play the same game twice;
+- later, its engine's own options (Lc0's `Contempt`, a network): those need BL-55, UCI options per engine.
+
+The built-in characters are in a resource file. Each names the engine family it needs, matched on `id name`
+("Stockfish", "Lc0"), and it is offered only when such an engine is in the list and passed its check. Worth
+trying for Lc0: the **Maia** networks (trained on Lichess games, one per rating from 1100 to 1900, played at one
+node a move) play like people of that rating. A Maia character needs the network file chosen (`WeightsFile`,
+BL-55) and `go nodes 1`. **The rating (Q1):** the five plain levels on the bundled Stockfish stay rated, and every
+character is unrated, because a style changes its strength. Its plan is written when it starts.
+
+### B. Two robots against each other, with different engines, a setting off by default: **BL-52**
+
+Point 6 above, with the owner's switch: Settings → Computer → **Robot vs robot games**, off by default. When it is
+on, the new-game choices offer it, and each side picks its engine (a character, once BL-54 is there) and its level.
+Its games are kept with both engines, and they are never rated.
+
+### C. The engine chosen at the game's setup: **in BL-06 (step 3)**
+
+**The owner's choice:** at the setup only. The computer-game dialog gets an **Engine** box: the engines whose
+check passed, with the Settings choice (now *the default engine*) first; the dialog remembers the last one picked,
+as it does the side. The game keeps its engine: **Rematch** and **Play from here** take the same one. There is no
+change during a game, as there is none for the level.
+
+**Continue** with the game's engine gone: the dialog says "Lc0 isn't there any more; continue against Stockfish?".
+The record then keeps each stretch, `engines: [{ name, fromPly }]` (one entry in every other game). Characters
+(BL-54) later take the box's place: a character brings its engine.
+
+### D. The game's records show the level and the engine: **in BL-06 (step 2)**
+
+The level is recorded today, but the engine isn't:
+- **The kept record:** `engine` (its `id name` and `id author`; not the path, which belongs to this computer),
+  besides `level`. The game cards and the robot avatar's tooltip say "Lc0 v0.32.1 · level 3".
+- **The PGN:** the robot's player tag is the engine's name ("Lc0 v0.32.1"), and the Event says "Casual game vs the
+  robot, level 3 (Club Player)" as today. A game from before BL-06 says "Stockfish" (no old formats before the
+  release).
+- **The app log:** a line when a robot game or an analysis starts: the engine's name, path and version check, the
+  level and how it plays (`UCI_Elo` *n* or picker *k*/*t*), the time caps. Another line when it falls back to
+  Stockfish. These lines turn a bug report into "which engine was it".
+
 ## Steps (one PR each)
 
 1. **Any engine, no UI.** `UciConnector` by path, working folder, option ranges, `HasOption`, the time caps,
@@ -222,25 +271,27 @@ These parts of the robot and the analysis assume Stockfish. Without these change
    their tests. The app still uses only the bundled Stockfish, which plays and analyses as before (the screenshots
    unchanged).
 2. **Choose and check.** `EngineCheck`, `EngineList` and `engines.json`, the singleton `Engines`; Settings'
-   Change… and the Engines dialog (Add engine…, choose, Check again, Remove). The robot and the analysis use the
-   chosen engine. The start check and the fallback. The record's `engine`, the PGN and texts, rating only against
-   Stockfish. UI tests, scenes, hand tests.
-3. **Find engines.** The list of known names, the places, Look in a folder…, its tests.
-4. *(If wanted, Q4)* The engine chosen per game in the computer-game dialog.
+   Change… and the Engines dialog (Add engine…, choose the default, Check again, Remove). The robot and the
+   analysis use the default engine. The start check and the fallback. The record's `engine`, the cards, the PGN,
+   the log lines (D), the texts, rating only against Stockfish. UI tests, scenes, hand tests.
+3. **The engine at the setup** (C): the computer-game dialog's Engine box. Rematch, Play from here and Continue
+   keep it, and the record's `engines` stretches cover a fallback at Continue.
+4. **Find engines.** The list of known names, the places, Look in a folder…, its tests.
 
-Follow-ups, each a ticket of its own once agreed: **Robot vs robot** (point 6), **Download engines** (point 8),
-**UCI options per engine** (point 9).
+Follow-ups, filed: **BL-52** Robot vs robot (point 6, B), **BL-53** Download engines (point 8), **BL-54** Robot
+characters (A), **BL-55** UCI options per engine (point 9, Q6).
 
-## Questions for the owner
+## Decided (the owner, 2026-12-22)
 
-- **Q1** Rate only games against the bundled Stockfish? *(Proposed: yes; other engines' games are kept, not
-  rated.)*
-- **Q2** The chosen engine is missing at start: fall back to Stockfish with a message, or no robot until it is
-  fixed? *(Proposed: fall back, the choice kept.)*
-- **Q3** Levels for an engine without a strength limit: the picker for levels 1–4 and full strength at 5, or full
-  strength only? *(Proposed: the picker; the levels help says so.)*
-- **Q4** The engine chosen for the computer, not per profile; also per game in the computer-game dialog
-  (step 4)? *(Proposed: per computer now; per game later if wanted.)*
-- **Q5** Find engines only when asked, not at every start? *(Proposed: only when asked.)*
-- **Q6** UCI options (Threads, Hash, `WeightsFile`) in BL-06, or later? *(Proposed: later.)*
-- **Q7** File "Robot vs robot" and "Download engines" as tickets now? *(Proposed: yes, after BL-06.)*
+Q1–Q7 as proposed:
+- **Q1** Only games against the bundled Stockfish are rated. Other engines' games are kept, not rated.
+- **Q2** A chosen engine that is missing at start: fall back to Stockfish with a message, and keep the choice.
+- **Q3** An engine without a strength limit: the picker for levels 1–4, full strength at 5. The levels help says so.
+- **Q4** The default engine is for this computer, not per profile. Choosing an engine per game is now in BL-06
+  (C, step 3).
+- **Q5** Find engines only when asked.
+- **Q6** UCI options per engine: later (BL-55).
+- **Q7** Robot vs robot (BL-52) and Download engines (BL-53) filed now.
+
+Then: the engine is chosen at the setup only, never during a game (C); a character is an engine, a level and a
+style (A).
