@@ -52,7 +52,7 @@ Result:
    - **Expected**: done in about 1 s a position; the accuracy and the marks look sensible. The log's
      `[Analysis]` line names Lc0.
 
-Result:
+Result: OK (2026-12-23): with Lc0 as the default, the analysis worked and looked right (the depth wasn't noted).
 
 ## 4. The engine's folder renamed while the app is closed
 

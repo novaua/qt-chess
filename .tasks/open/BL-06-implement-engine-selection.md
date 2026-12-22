@@ -116,7 +116,8 @@ Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step
   and added). `FakeUciRun::Source()`.
 - Checked: Debug build clean; ChessQtTests 479/479 (Debug, Stockfish on); UI tests 20 files, 0 failed (Debug), `tst_engines` two runs; scene `engines-find`
   looked at (offscreen); `engines` gains the Find row.
-- Left: the hand tests (scenarios 1–11, by the owner), then close BL-06.
+- Left: the hand tests (scenarios 1–11, by the owner; 3 OK on 2026-12-23), then close BL-06. The analysis stays on
+  the default engine (the owner, 2026-12-23: plan's Q8).
 - Not as planned: no scene of the Found rows (it would need engine files laid out for the scene; the UI test covers
   them).
 - **Fixed in the same PR, found by the owner's Add of a found Lc0 v0.32.1:** "lc0.exe wasn't added: Asked for its 3
