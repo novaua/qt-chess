@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/engines">
+        <file>known-engines.txt</file>
+    </qresource>
+</RCC>

@@ -26,7 +26,7 @@ BL-55 UCI options per engine.
 
 Plan (four steps), with the owner's points one by one and the decisions of 2026-12-22:
 [`docs/BL-06-EnginesPlan.md`](../../docs/BL-06-EnginesPlan.md).
-Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step 2; not run yet).
+Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (steps 2–4; not run yet).
 
 ## Resolution
 
@@ -98,3 +98,24 @@ Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step
 - Left: the hand tests (scenarios 7–9 with 1–6, by the owner); step 4 (find engines).
 - Not as planned: no scene of the Engine box (a scene would need an added engine; the box is hidden with the
   bundled one alone, so the `computer` scene is unchanged). The analysis still runs the default engine.
+
+### 2026-12-22 — step 4: find engines (branch: features/bl06FindEngines_221226)
+
+- `EngineSearch`: `.exe` files by the known engines' names (`known-engines.txt`, resource `engines.qrc`: the
+  plan's list, `!` patterns leave installers and updaters out), in the usual places (`engines\` beside the app and
+  `<data>\engines\`, one folder down; PATH's folders) or a picked folder two levels down; each file once, at most
+  40, 4000 folders; on a thread, nothing run.
+- `EngineList::find(folder)` / `stopFinding()`, `finding`, `foundEngines`, `findStatus`, `findFinished`: each file
+  found that isn't listed gets the quick look (`uci`), one at a time; those that answered are offered, and `add()`
+  takes one with the full check (origin `found` in `engines.json`). "Found 1 engine; 1 is in the list already; 1
+  didn't answer as a UCI engine." A new find stops the one running.
+- `EnginesDialog`: **Find engines** and **Look in a folder…** (a `FolderDialog`), the status beside them, a
+  **Found** section with Add per engine. Scene `engines-find` (a folder that isn't there). Hand tests 10–11.
+- Tests: `EngineSearchTest` (6: the names, two levels down, PATH and `<data>\engines`, found → looked at → added,
+  nothing found, a new find / stop); `tst_engines` test 2b (Look in a folder: Lc0 listed already, Berserk found
+  and added). `FakeUciRun::Source()`.
+- Checked: Debug build clean; ChessQtTests 479/479 (Debug, Stockfish on); UI tests 20 files, 0 failed (Debug), `tst_engines` two runs; scene `engines-find`
+  looked at (offscreen); `engines` gains the Find row.
+- Left: the hand tests (scenarios 1–11, by the owner), then close BL-06.
+- Not as planned: no scene of the Found rows (it would need engine files laid out for the scene; the UI test covers
+  them).

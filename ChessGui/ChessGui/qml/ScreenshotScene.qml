@@ -57,11 +57,14 @@ Item {
         }
 
         if (name === "settings" || name === "about" || name === "restore" || name.startsWith("engines")) window.openSettings()
-        // BL-06: Settings → Computer → Change…: the engines (the bundled one); engines-failed: an Add that failed.
+        // BL-06: Settings → Computer → Change…: the engines (the bundled one); engines-failed: an Add that failed;
+        // engines-find: Look in a folder… of a folder that isn't there (step 4: the Find row and what it came to).
         if (name.startsWith("engines")) {
             pages.currentItem.openEngines()
             if (name === "engines-failed")
                 Engines.add("C:/Engines/lc0/lc0.exe")   // not there: the dialog says so
+            if (name === "engines-find")
+                Engines.find("C:/Engines")              // not there: nothing found
         }
         if (name === "restore")  dialogs.restoreBackup.open()
         if (name === "about")    pages.currentItem.showAbout()

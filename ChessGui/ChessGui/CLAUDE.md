@@ -9,7 +9,7 @@ that needs `ChessConnector`'s API, Read it or `chessconnector.h`.
 - **The C++ by area:**
   - the game: `chessconnector`, `boardpieces`, `movelistmodel`, `movegate`, `gameclock`, `claimwin`, `firstmovetimer`;
   - the robot: `ChessEnginePlayer`, `EngineLevel.h`, `engineworker`; the engines (BL-06): `enginecheck`,
-    `enginelist`;
+    `enginelist`, `enginesearch` (its names: `known-engines.txt` in `engines.qrc`);
   - kept games: `gamelibrary`, `gamesignature`, `gamepgn`, `gameanalysis`, `gameanalyzer`;
   - profiles and app services: `UserManager`, `AvatarProvider`, `AppInfo`, `AppConfig`, `appservices`;
   - infrastructure: `applog`, `frametrace`, `layoutgate`, `sceneinput`.

@@ -17,6 +17,7 @@ EngineList::EngineList(QObject* parent)
 	: QAbstractListModel(parent)
 	, _checker(new EngineCheck(this))
 	, _adder(new EngineCheck(this))
+	, _search(new EngineSearch(this))
 {
 	Entry bundled;
 	bundled.id = QString::fromLatin1(BundledId);
@@ -25,6 +26,7 @@ EngineList::EngineList(QObject* parent)
 	_entries.append(bundled);
 	connect(_checker, &EngineCheck::finished, this, &EngineList::onCheckFinished);
 	connect(_adder, &EngineCheck::finished, this, &EngineList::onAddChecked);
+	connect(_search, &EngineSearch::finished, this, &EngineList::onSearchFinished);
 	connect(this, &EngineList::listChanged, this, &EngineList::gameEnginesChanged);
 }
 
@@ -243,7 +245,12 @@ void EngineList::onAddChecked(const QString& path, const EngineCheckResult& resu
 	Entry e;
 	e.id = newId(path);
 	e.path = path;
-	e.origin = QStringLiteral("added");
+	const int found = indexOfFound(path);
+	e.origin = found >= 0 ? QStringLiteral("found") : QStringLiteral("added");
+	if (found >= 0) {
+		_found.removeAt(found);
+		emit foundChanged();
+	}
 	e.name = result.name();
 	e.author = result.author();
 	e.state = QStringLiteral("ok");
@@ -328,6 +335,118 @@ void EngineList::probe()
 	const int row = indexOf(_defaultId);
 	if (row > 0 && (_entries[row].state == QLatin1String("missing") || _entries[row].state == QLatin1String("failed")))
 		lookAtDefault();
+}
+
+// ── Find engines (BL-06 step 4) ──────────────────────────────────────────────
+
+void EngineList::find(const QString& folderOrUrl)
+{
+	stopFinding();
+	++_findRequest;
+	QString folder = folderOrUrl.startsWith(QStringLiteral("file:")) ? QUrl(folderOrUrl).toLocalFile() : folderOrUrl;
+	folder = folder.trimmed().isEmpty() ? QString() : QDir::toNativeSeparators(QFileInfo(folder).absoluteFilePath());
+	_findWhere = folder;
+	_found.clear();
+	_toLookAt.clear();
+	_foundListed = _foundSilent = 0;
+	_finding = true;
+	_findStatus = folder.isEmpty() ? QStringLiteral("Looking in the engines folders and on PATH…")
+	                               : QStringLiteral("Looking in %1…").arg(folder);
+	emit foundChanged();
+	const QList<EngineSearch::Place> places = folder.isEmpty() ? EngineSearch::usualPlaces()
+		: QList<EngineSearch::Place>{ EngineSearch::Place(folder, EngineSearch::FolderDepth) };
+	qInfo().noquote() << "Engines: looking for engines" << (folder.isEmpty() ? QStringLiteral("in the usual places") : "in " + folder);
+	_search->start(places);
+}
+
+void EngineList::stopFinding()
+{
+	if (!_finding)
+		return;
+	++_findRequest;
+	_search->stop();
+	_toLookAt.clear();
+	_finding = false;
+	_findStatus.clear();
+	emit foundChanged();
+}
+
+void EngineList::onSearchFinished(const QStringList& paths)
+{
+	for (const QString& path : paths) {
+		if (indexOfPath(path) >= 0)
+			++_foundListed;
+		else
+			_toLookAt.append(path);
+	}
+	qInfo().noquote() << "Engines: found" << paths.size() << "known engine files," << _foundListed << "in the list already";
+	lookAtFoundNext();
+}
+
+// One at a time: a handshake runs the engine for a moment, and a few engines found shouldn't all start at once.
+void EngineList::lookAtFoundNext()
+{
+	if (_toLookAt.isEmpty()) {
+		endFind();
+		return;
+	}
+	const QString path = _toLookAt.takeFirst();
+	_findStatus = QStringLiteral("Checking %1…").arg(QFileInfo(path).fileName());
+	emit foundChanged();
+	const int request = _findRequest;
+	EngineCheck::handshake(this, path, [this, path, request](const EngineCheckResult& result) {
+		if (request != _findRequest)
+			return; // stopped, or another find started
+		if (!result.ok()) {
+			++_foundSilent;
+			qInfo().noquote() << "Engines:" << path << "was found but didn't answer uci:" << result.error();
+		} else if (indexOfPath(path) < 0 && indexOfFound(path) < 0) { // not added meanwhile
+			_found.append(QVariantMap{
+				{ QStringLiteral("path"),      QDir::toNativeSeparators(path) },
+				{ QStringLiteral("name"),      result.name().isEmpty() ? QFileInfo(path).completeBaseName() : result.name() },
+				{ QStringLiteral("author"),    result.author() },
+				{ QStringLiteral("abilities"), result.abilities() },
+			});
+			qInfo().noquote() << "Engines: found" << result.name() << "(" + path + ")";
+		}
+		lookAtFoundNext();
+	});
+}
+
+void EngineList::endFind()
+{
+	const int found = (int)_found.size();
+	const QString where = _findWhere.isEmpty() ? QStringLiteral("in the engines folders or on PATH")
+	                                           : QStringLiteral("in %1").arg(_findWhere);
+	QStringList parts;
+	if (found > 0)
+		parts << (found == 1 ? QStringLiteral("Found 1 engine") : QStringLiteral("Found %1 engines").arg(found));
+	else
+		parts << QStringLiteral("No new engine was found %1").arg(where);
+	if (_foundListed > 0)
+		parts << (_foundListed == 1 ? QStringLiteral("1 is in the list already")
+		                            : QStringLiteral("%1 are in the list already").arg(_foundListed));
+	if (_foundSilent > 0)
+		parts << (_foundSilent == 1 ? QStringLiteral("1 didn't answer as a UCI engine")
+		                            : QStringLiteral("%1 didn't answer as UCI engines").arg(_foundSilent));
+	QString message = parts.join(QStringLiteral("; ")) + QLatin1Char('.');
+	if (found == 0 && _findWhere.isEmpty())
+		message += QStringLiteral(" Look in a folder, or add an engine by its file.");
+	_finding = false;
+	_findStatus = message;
+	emit foundChanged();
+	qInfo().noquote() << "Engines:" << message;
+	emit findFinished(found, message);
+}
+
+int EngineList::indexOfFound(const QString& path) const
+{
+	const QString wanted = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+	for (int i = 0; i < _found.size(); ++i)
+		if (QDir::cleanPath(QFileInfo(_found[i].toMap().value(QStringLiteral("path")).toString()).absoluteFilePath())
+			.compare(wanted, Qt::CaseInsensitive) == 0)
+			return i;
+	return -1;
 }
 
 // ── Looking at the engines ───────────────────────────────────────────────────

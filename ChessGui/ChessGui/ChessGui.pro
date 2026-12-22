@@ -35,6 +35,7 @@ SOURCES += main.cpp \
     gameanalyzer.cpp \
     enginecheck.cpp \
     enginelist.cpp \
+    enginesearch.cpp \
     applog.cpp \
     ChessEnginePlayer.cpp \
     AppInfo.cpp \
@@ -42,7 +43,8 @@ SOURCES += main.cpp \
     AvatarProvider.cpp \
     UserManager.cpp
 
-RESOURCES += qml.qrc
+RESOURCES += qml.qrc \
+    engines.qrc
 
 CONFIG += c++11
 INCLUDEPATH += ../../ChessCore/ ../../UciConnector/
@@ -93,6 +95,7 @@ HEADERS += \
     gameanalyzer.h \
     enginecheck.h \
     enginelist.h \
+    enginesearch.h \
     applog.h \
     ChessEnginePlayer.h \
     AppInfo.h \

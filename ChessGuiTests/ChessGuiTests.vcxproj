@@ -144,6 +144,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\gameanalyzer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginecheck.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
   </ItemGroup>
@@ -167,12 +168,14 @@
     <QtMoc Include="..\ChessGui\ChessGui\gameanalyzer.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginecheck.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginesearch.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
     <ClInclude Include="..\ChessGui\ChessGui\appservices.h" />
     <ClInclude Include="..\ChessQtTests\FakeLichess.h" />
   </ItemGroup>
   <ItemGroup>
     <QtRcc Include="..\ChessGui\ChessGui\qml.qrc" />
+    <QtRcc Include="..\ChessGui\ChessGui\engines.qrc" />
   </ItemGroup>
   <ItemGroup>
     <None Include="qml\AppDriver.qml" />

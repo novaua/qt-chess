@@ -98,6 +98,35 @@ TestCase {
         app.waitForPage("home")
     }
 
+    // Step 4: Look in a folder… finds an engine by its name (a FakeUci copy "berserk.exe" a folder down) and
+    // leaves out the one in the list already; its Add checks it, then it is listed and off the found list.
+    function test_2b_run1_findAnEngineInAFolder() {
+        onlyInRun(1)
+        const berserk = TestRun.copyFakeEngine("berserk.exe", ["FAKEUCI_NAME=Berserk 13 (fake)"])
+        let folder = berserk.substring(0, berserk.lastIndexOf("\\"))   // <data>\test-engines\berserk
+        folder = folder.substring(0, folder.lastIndexOf("\\"))           // <data>\test-engines (lc0 there too)
+        openEngines()
+        verify(app.item("findEnginesButton").enabled)
+        compare(app.find("foundTitle").visible, false)
+        // No UI test drives the native folder dialog: the folder goes to Engines.find, as its Accept does.
+        Engines.find(folder)
+        tryCompare(Engines, "finding", false, 20000)
+        compare(Engines.foundEngines.length, 1, Engines.findStatus)
+        compare(app.item("findStatus").text, "Found 1 engine; 1 is in the list already.")
+        verify(app.find("foundTitle").visible)
+        app.clickIn("found_0", "foundAdd_0")
+        tryCompare(app.item("enginesMessage"), "text", "Berserk 13 (fake) was added.", 15000)
+        compare(Engines.count, 3)
+        compare(engineState("berserk-1"), "Checked")
+        compare(Engines.foundEngines.length, 0)
+        compare(app.find("foundTitle").visible, false)
+        compare(Engines.defaultId, "lc0-1", "adding doesn't choose it")
+        // Off the list again: the next tests have the bundled engine and Lc0 only.
+        app.clickIn("engine_berserk-1", "engineRemove_berserk-1")
+        tryCompare(Engines, "count", 2, 2000)
+        closeEngines()
+    }
+
     // The setup dialog says which engine plays and has no Chess960 for it; the robot plays it at level 3 with
     // the picker (no UCI_Elo), and the game names it.
     function test_3_run1_playTheChosenEngine() {

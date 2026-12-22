@@ -159,6 +159,16 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   name, bundled, isDefault, playsChess960, hasStrengthLimit }`), `usable(id)`, `gameEngine(id)` (`GameEngine`: id,
   path, name, author, bundled; not usable: the one used now), `idOf(name, author, bundled)` (a kept game's: the
   bundled one whatever its version, else the first usable one of that name).
+  Find engines (step 4): `find(folder)` ("" the usual places; a folder or a file: URL), `stopFinding()`;
+  `finding`, `foundEngines` (`{ path, name, author, abilities }`: the files found that answered the quick look and
+  aren't listed), `findStatus` (what it does, then what it came to: "Found 1 engine; 1 is in the list already."),
+  `findFinished`; the files found get their handshake one at a time; `add()` of a found one takes it off
+  `foundEngines` and keeps it with origin `found`. Finding never adds or runs an engine for a game by itself.
+- `EngineSearch` (`enginesearch.h/cpp`): the files that may be engines, by name (`known-engines.txt`, resource
+  `:/engines/known-engines.txt` from `engines.qrc`: `stockfish*`, `lc0*`, …; `!` patterns leave installers
+  out), in `usualPlaces()` (`engines\` beside the app and `<data>\engines\`, one folder down; PATH's folders) or a
+  picked folder, `FolderDepth` 2 down; each file once, links followed for files only; `search()` here, `start()`
+  on a thread. It runs nothing.
 - The robot's path in the app log: `ENGINE_TRACE` (`engineworker.h`, category `chess.engine`: asked, answered,
   held by the gate, played, the board settled), on in Debug builds and in `--screenshot` mode, else
   `QT_LOGGING_RULES="chess.engine.debug=true"`.

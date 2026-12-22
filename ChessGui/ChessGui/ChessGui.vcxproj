@@ -372,6 +372,7 @@
     <ClCompile Include="gameanalyzer.cpp" />
     <ClCompile Include="enginecheck.cpp" />
     <ClCompile Include="enginelist.cpp" />
+    <ClCompile Include="enginesearch.cpp" />
     <ClCompile Include="applog.cpp" />
     <ClCompile Include="engineworker.cpp" />
     <ClCompile Include="main.cpp" />
@@ -403,6 +404,7 @@
     <QtMoc Include="gameanalyzer.h" />
     <QtMoc Include="enginecheck.h" />
     <QtMoc Include="enginelist.h" />
+    <QtMoc Include="enginesearch.h" />
     <ClInclude Include="applog.h" />
     <QtMoc Include="engineworker.h" />
     <ClInclude Include="..\..\ChessCore\stdafx.h" />
@@ -546,6 +548,8 @@
     <None Include="qml\SectionCard.qml" />
     <None Include="qml\ImportConflictDialog.qml" />
     <QtRcc Include="qml.qrc" />
+    <QtRcc Include="engines.qrc" />
+    <None Include="known-engines.txt" />
     <ResourceCompile Include="ChessGui.rc" />
   </ItemGroup>
   <ItemGroup>

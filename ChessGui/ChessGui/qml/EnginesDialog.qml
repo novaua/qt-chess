@@ -8,7 +8,9 @@ import ChessPlusPlus
 // Settings → Computer → Change… (BL-06): the chess engines, `Engines` (EngineList). The bundled Stockfish
 // first, then the engines added by their path; choose the default (only one whose check passed), Add
 // engine… (a file dialog; the full check runs before it is added), Check again, Remove (from the list only:
-// no file is deleted). SettingsPage owns it.
+// no file is deleted). Find engines (step 4): known engines' names in the engines folders and on PATH, or in a
+// folder picked (Look in a folder…); those that answered `uci` are listed under "Found", each with Add.
+// SettingsPage owns it.
 AppDialog {
     id: dialog
     objectName: "enginesDialog"
@@ -46,7 +48,7 @@ AppDialog {
         ScrollView {
             id: scroll
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(list.implicitHeight, 360)
+            Layout.preferredHeight: Math.min(list.implicitHeight, 420)
             contentWidth: availableWidth
             clip: true
 
@@ -174,6 +176,110 @@ AppDialog {
                         }
                     }
                 }
+
+                Label {
+                    objectName: "foundTitle"
+                    visible: Engines.foundEngines.length > 0
+                    text: "Found"
+                    font: Theme.bodyStrong
+                    Layout.topMargin: Theme.s2
+                }
+                Repeater {
+                    model: Engines.foundEngines
+
+                    Rectangle {
+                        id: foundRow
+                        required property var modelData
+                        required property int index
+
+                        objectName: "found_" + index
+                        Layout.fillWidth: true
+                        implicitHeight: foundContent.implicitHeight + 2 * Theme.s2
+                        radius: Theme.radiusCard
+                        color: Theme.cardBg
+                        border.color: Theme.cardStroke
+                        border.width: 1
+
+                        RowLayout {
+                            id: foundContent
+                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
+                                      leftMargin: Theme.s2; rightMargin: Theme.s2 }
+                            spacing: Theme.s2
+
+                            ColumnLayout {
+                                spacing: 2
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Label {
+                                    text: foundRow.modelData.name
+                                    font: Theme.bodyStrong
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                Label {
+                                    text: foundRow.modelData.path
+                                    font: Theme.caption
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideMiddle
+                                    Layout.fillWidth: true
+                                }
+                                Label {
+                                    visible: text !== ""
+                                    text: foundRow.modelData.abilities
+                                          + (foundRow.modelData.author !== "" ? " · by " + foundRow.modelData.author : "")
+                                    font: Theme.caption
+                                    color: Theme.textSecondary
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                            }
+                            Button {
+                                objectName: "foundAdd_" + foundRow.index
+                                text: "Add"
+                                enabled: !Engines.adding
+                                onClicked: Engines.add(foundRow.modelData.path)
+                                ToolTip.visible: hovered
+                                ToolTip.text: "Checks it first: a few moves against itself"
+                                ToolTip.delay: 400
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            spacing: Theme.s2
+            Layout.fillWidth: true
+            Button {
+                objectName: "findEnginesButton"
+                text: "Find engines"
+                enabled: !Engines.finding
+                onClicked: Engines.find("")
+                ToolTip.visible: hovered
+                ToolTip.text: "Known engines in the engines folders and on PATH"
+                ToolTip.delay: 400
+            }
+            Button {
+                objectName: "lookInFolderButton"
+                text: "Look in a folder…"
+                enabled: !Engines.finding
+                onClicked: folderDialog.open()
+            }
+            BusyRing {
+                visible: Engines.finding
+                Layout.preferredWidth: Theme.iconSizeDense
+                Layout.preferredHeight: Theme.iconSizeDense
+            }
+            Label {
+                objectName: "findStatus"
+                visible: text !== ""
+                text: Engines.findStatus
+                font: Theme.caption
+                color: Theme.textSecondary
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
             }
         }
 
@@ -229,5 +335,12 @@ AppDialog {
         nameFilters: ["Programs (*.exe)", "All files (*)"]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
         onAccepted: Engines.add(selectedFile.toString())
+    }
+
+    FolderDialog {
+        id: folderDialog
+        title: "Look for chess engines in a folder"
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+        onAccepted: Engines.find(selectedFolder.toString())
     }
 }

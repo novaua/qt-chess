@@ -6,6 +6,7 @@
 #include <QStringList>
 
 #include "enginecheck.h"
+#include "enginesearch.h"
 
 // The chess engines the robot and the analysis can use (BL-06, docs/BL-06-EnginesPlan.md): QML singleton
 // `Engines`. The bundled Stockfish is always first (`engines\stockfish.exe` beside the app, else one on PATH;
@@ -43,6 +44,12 @@ class EngineList : public QAbstractListModel
 	// BL-06 step 3: the engines a robot game can be set up with (the computer-game dialog's Engine box): those
 	// whose check passed, the one used now first; each engineInfo().
 	Q_PROPERTY(QVariantList gameEngines READ gameEngines NOTIFY gameEnginesChanged)
+	// BL-06 step 4: Find engines. `finding` while it looks and gives each file found its quick look;
+	// `foundEngines` the ones that answered and aren't in the list, { path, name, author, abilities };
+	// `findStatus` what it does now ("Looking in D:\Tools…", "Checking lc0.exe…") or what it came to.
+	Q_PROPERTY(bool finding READ finding NOTIFY foundChanged)
+	Q_PROPERTY(QVariantList foundEngines READ foundEngines NOTIFY foundChanged)
+	Q_PROPERTY(QString findStatus READ findStatus NOTIFY foundChanged)
 
 public:
 	static constexpr const char* BundledId = "bundled";
@@ -131,12 +138,24 @@ public:
 	// Looks again while the engine used now is missing (Settings, a game page's moves panel: AppInfo).
 	Q_INVOKABLE void probe();
 
+	// BL-06 step 4: looks for known engines (EngineSearch): "" the usual places, else that folder (a path or a
+	// file: URL), two levels down. Each file found that isn't in the list gets the quick look (`uci`); those that
+	// answer are `foundEngines`, which add() takes with the full check (then off the found list). A new find
+	// stops the one running. findFinished(found, message) when done.
+	Q_INVOKABLE void find(const QString& folderOrUrl = QString());
+	Q_INVOKABLE void stopFinding();
+	bool finding() const { return _finding; }
+	QVariantList foundEngines() const { return _found; }
+	QString findStatus() const { return _findStatus; }
+
 signals:
 	void listChanged();
 	void engineChanged();
 	void addingChanged();
 	void gameEnginesChanged();
 	void addFinished(bool ok, const QString& message); // ok: "Lc0 v0.32.1 was added."; else why not
+	void foundChanged();
+	void findFinished(int found, const QString& message); // found: the engines listed in foundEngines
 
 private:
 	struct Entry
@@ -165,6 +184,10 @@ private:
 	void onAddChecked(const QString& path, const EngineCheckResult& result);
 	QString newId(const QString& path) const;
 	void logUsed() const;
+	void onSearchFinished(const QStringList& paths);
+	void lookAtFoundNext();
+	void endFind();
+	int indexOfFound(const QString& path) const;
 
 	QList<Entry> _entries;          // [0]: the bundled engine
 	QString _defaultId = QString::fromLatin1(BundledId);
@@ -177,4 +200,12 @@ private:
 	EngineCheck* _adder;            // add()
 	mutable int _lastUsed = -1;     // what logUsed() said last
 	mutable QString _lastFallback;
+	EngineSearch* _search;          // find()
+	bool _finding = false;
+	int _findRequest = 0;           // a handshake of a find stopped or replaced is ignored
+	QString _findWhere;             // "" the usual places, else the folder (native separators)
+	QStringList _toLookAt;          // files found, not looked at yet
+	int _foundListed = 0, _foundSilent = 0; // in the list already; no answer to `uci`
+	QVariantList _found;
+	QString _findStatus;
 };

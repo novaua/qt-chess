@@ -162,6 +162,8 @@
     <ClCompile Include="..\ChessGui\ChessGui\gameanalyzer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginecheck.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
+    <ClCompile Include="EngineSearchTest.cpp" />
     <!-- The engine player and its thread worker -->
     <ClCompile Include="..\ChessGui\ChessGui\ChessEnginePlayer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
@@ -193,6 +195,11 @@
     <QtMoc Include="..\ChessGui\ChessGui\gameanalyzer.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginecheck.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginesearch.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The known engines' names (EngineSearch) -->
+    <QtRcc Include="..\ChessGui\ChessGui\engines.qrc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
