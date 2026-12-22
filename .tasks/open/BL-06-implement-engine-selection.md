@@ -129,3 +129,14 @@ Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step
   `GetCandidateMoves_Lc0sOrderOfFields`, `AnEngineWithLc0sInfoLinesPasses`, `FakeEngineTests::Lc0Info_…`, and
   `RealEnginesPass` (opt-in, `CHESS_TEST_ENGINES`): Lc0 v0.32.1 and Stockfish 19 pass; the robot's tests with Lc0
   as the engine 7/7. ChessTests 170/170; ChessQtTests 486/486 (Debug, Stockfish on); UI tests 20 files, 0 failed (Debug).
+
+### 2026-12-23 — hand tests: a live run with the real Lc0 (branch: docs/bl06LiveRun_231226)
+
+- At the owner's request, scenarios 1, 2 and 4–11 of `docs/BL-06-ManualTests.md` run with Lc0 v0.32.1 (CPU) in the
+  UI tests' window: six app starts on one data folder, Lc0's folder copied and its copies renamed, unplugged and
+  replaced between the starts (a test file and script of the live harness, not committed). All OK; the results in
+  the doc, with what wasn't as by hand (FakeUci as the bundled engine, the board's drop call for moves, no native
+  dialogs, strength judged by the analysis: Lc0 at level 1 11 % accuracy with 3 blunders, at level 5 98 %).
+  Scenario 3 was the owner's (OK, 2026-12-22).
+- Filed: BL-56 (the Found rows can be below the dialog's list), BL-57 (About's "The LCZero Authors., which").
+- Left: the owner's word whether BL-06 closes on this run, or after a pass of their own.
