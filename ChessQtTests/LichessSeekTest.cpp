@@ -254,8 +254,8 @@ namespace LichessTests
 		}
 
 		// Not the seek's: a challenge's game (source friend), another speed, a game going on before the
-		// seek (resent when the event stream reconnects), a casual or Chess960 one (the seek is rated
-		// Standard), one with a move of ours already. And leaving a game (stopStream) keeps the seek.
+		// seek (resent when the event stream reconnects), a Chess960 one (the seek is Standard), one with a
+		// move of ours already. And leaving a game (stopStream) keeps the seek.
 		TEST_METHOD(OtherGamesStart_NotTaken)
 		{
 			FakeSeekLichess lichess;
@@ -270,7 +270,6 @@ namespace LichessTests
 			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("frnd0001", "friend"));
 			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("clas0001", "lobby", "classical"));
 			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("old00001", "lobby"));
-			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("casu0001", "lobby", "rapid", false));
 			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("c9600001", "lobby", "rapid", true, "chess960"));
 			// Going on, but not in Your games (it hadn't loaded, or failed): a move of ours tells.
 			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("movd0001", "lobby", "rapid", true, "standard", true));
@@ -286,8 +285,8 @@ namespace LichessTests
 			Assert::AreEqual(QString("seek0004"), watch.started.join(","));
 		}
 
-		// The fallback takes only a game the seek could have made: not a friend's game, not a casual
-		// one; and it asks Your games quietly, without the visible list's loading state or contents.
+		// The fallback takes only a game the seek could have made: not a friend's game, not a rated one
+		// (the seek is casual); and it asks Your games quietly, without the visible list's loading state or contents.
 		TEST_METHOD(Fallback_OnlyTheSeeksKindOfGame_Quietly)
 		{
 			FakeSeekLichess lichess;
@@ -297,9 +296,9 @@ namespace LichessTests
 			int listChanges = 0;
 			QObject::connect(&client, &LichessClient::ongoingGamesChanged, [&]() { ++listChanges; });
 
-			seek(client, lichess);
+			seek(client, lichess, false);
 			lichess.playing = "{\"nowPlaying\":[" + FakeSeekLichess::playingGame("frnd0002", "rapid", "friend") + ","
-				+ FakeSeekLichess::playingGame("casu0002", "rapid", "lobby", false) + "]}";
+				+ FakeSeekLichess::playingGame("rate0002", "rapid", "lobby", true) + "]}";
 			lichess.endSeek();
 			waitUntil([&] { return !watch.failed.isEmpty(); });
 
@@ -526,6 +525,61 @@ namespace LichessTests
 			waitUntil([&] { return watch.started.size() == 2; });
 			Assert::AreEqual(QString("seek0002"), watch.started.last());
 			Assert::IsTrue(client.canSeekAgain(), L"the second one too");
+		}
+
+		// LI-35: a casual seek's game is never rated (no server makes it so): a rated one isn't taken.
+		TEST_METHOD(CasualSeek_RatedGame_NotTaken)
+		{
+			FakeSeekLichess lichess;
+			LichessClient client;
+			setUp(client, lichess);
+			Watch watch(client);
+
+			seek(client, lichess, false);
+			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("rate0003", "lobby", "rapid", true));
+			waitUntil([] { return false; }, 300);
+			Assert::IsTrue(watch.started.isEmpty());
+			Assert::IsTrue(client.seeking());
+
+			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("casu0003", "lobby", "rapid", false));
+			waitUntil([&] { return !watch.started.isEmpty(); });
+			Assert::AreEqual(QString("casu0003"), watch.started.join(","));
+		}
+
+		// LI-35: Viger Chess makes a rated game casual after 10 rated games between the same two players in
+		// 24 hours (gameFull: "rated":false, "casualReason":"pairLimit"). The rated seek takes it, from the
+		// gameStart as from Your games; seekAgain() is rated, as the player asked.
+		TEST_METHOD(RatedSeek_GameMadeCasual_TakenAndSeekAgainRated)
+		{
+			FakeSeekLichess lichess;
+			lichess.gameFullFields = R"("rated":false,"casualReason":"pairLimit","clock":{"initial":600000,"increment":0},)";
+			LichessClient client;
+			setUp(client, lichess);
+			Watch watch(client);
+
+			seek(client, lichess);
+			const QString firstBody = lichess.bodies.value(int(lichess.requests.lastIndexOf(FakeSeekLichess::Seek)));
+			FakeLichess::line(lichess.events, FakeSeekLichess::gameStart("pair0001", "lobby", "rapid", false));
+			lichess.endSeek();
+			waitUntil([&] { return !watch.started.isEmpty(); });
+			Assert::AreEqual(QString("pair0001"), watch.started.join(","));
+			Assert::IsFalse(client.seeking());
+			waitUntil([&] { return client.canSeekAgain(); });
+			Assert::IsTrue(client.canSeekAgain(), L"a seek's game");
+			Assert::IsFalse(client.currentGameFull().value("rated").toBool(), L"the game is casual");
+
+			client.seekAgain();
+			waitUntil([&] { return lichess.count(FakeSeekLichess::Seek) == 2 && lichess.seekSocket != nullptr; });
+			Assert::AreEqual(firstBody, lichess.bodies.value(int(lichess.requests.lastIndexOf(FakeSeekLichess::Seek))),
+			                 L"rated again");
+			Assert::AreEqual(QString("true"), seekBody(lichess).queryItemValue("rated"));
+
+			// The gameStart missed: Your games has it, casual.
+			lichess.playing = "{\"nowPlaying\":[" + FakeSeekLichess::playingGame("pair0002", "rapid", "lobby", false) + "]}";
+			lichess.endSeek();
+			waitUntil([&] { return watch.started.size() == 2; });
+			Assert::AreEqual(QString("pair0002"), watch.started.last());
+			Assert::IsTrue(watch.failed.isEmpty());
 		}
 
 		// A game that isn't a seek's (a rejoin here): no seek to repeat; seekAgain() says so, nothing sent.

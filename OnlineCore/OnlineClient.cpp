@@ -1119,7 +1119,7 @@ bool OnlineClient::seekMatches(const QString& gameId, const QString& source, con
         return false;
     if (variant != _seek.value(QStringLiteral("variant")).toString())
         return false;
-    return !rated.isValid() || rated.toBool() == _seek.value(QStringLiteral("rated")).toBool();
+    return !rated.isValid() || !rated.toBool() || _seek.value(QStringLiteral("rated")).toBool();
 }
 
 bool OnlineClient::challengeWaiting() const
@@ -1733,7 +1733,9 @@ void OnlineClient::seekAgain()
         emit seekFailed(QStringLiteral("There is no quick pairing game to repeat"));
         return;
     }
-    startSeek(_lastGame.clockLimitSec, _lastGame.clockIncrementSec, 0, _lastGame.rated, _lastGame.variant);
+    // A game the server made casual (casualReason, LI-35) was asked for rated: the seek again is rated too.
+    startSeek(_lastGame.clockLimitSec, _lastGame.clockIncrementSec, 0, _lastGame.rated || !_lastGame.casualReason.isEmpty(),
+              _lastGame.variant);
 }
 
 void OnlineClient::challengePlayer(const QString& username, int limitSec, int incrementSec, int days, const QString& color,
@@ -2009,6 +2011,8 @@ RematchInfo OnlineClient::parseRematchInfo(const QJsonObject& gameFull, const QS
     }
 
     info.rated   = gameFull.value(QStringLiteral("rated")).toBool();
+    if (!info.rated)
+        info.casualReason = gameFull.value(QStringLiteral("casualReason")).toString();
     info.variant = variantOf(gameFull);
     if (info.variant == QLatin1String("chess960"))
         info.startFen = startFenOf(gameFull); // the owner's choice: a Chess960 rematch keeps the position (LI-01A)
