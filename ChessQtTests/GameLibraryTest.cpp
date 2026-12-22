@@ -725,6 +725,32 @@ namespace GameLibraryTests
 
 		// A finished game vs the robot is rated when it is kept, once; its change is on its record and the
 		// rating in the file.
+		// BL-06 D: the robot's engine is kept with the game (its name and author, not its path), read back,
+		// and a record without one (before BL-06) is the bundled Stockfish's.
+		TEST_METHOD(TheRobotsEngineIsKept)
+		{
+			addUser("Alice");
+			GameRecord r = makeRecord("computer", false, { "e2e4", "e7e5" });
+			r.engine = RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false);
+			const QString id = _library->put(r);
+			_library->flush();
+			makeLibrary();
+			const auto kept = _library->find(id);
+			Assert::IsTrue(kept.has_value());
+			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1"), kept->engine.name());
+			Assert::AreEqual(QStringLiteral("The LCZero Authors."), kept->engine.author());
+			Assert::IsFalse(kept->engine.bundled());
+			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1"), kept->toVariant().value("engineName").toString());
+			Assert::IsFalse(kept->toJson().value("engine").toObject().contains("path"));
+
+			const GameRecord old = GameRecord::fromJson(makeRecord("computer", false, { "e2e4" }).toJson());
+			Assert::IsTrue(old.engine.isEmpty());
+			Assert::IsTrue(old.engine.bundled());
+			Assert::AreEqual(QStringLiteral("Stockfish"), old.toVariant().value("engineName").toString());
+			Assert::AreEqual(QString(), GameRecord::fromJson(makeRecord("local", false, { "e2e4" }).toJson())
+				.toVariant().value("engineName").toString(), L"two players: no engine");
+		}
+
 		TEST_METHOD(AFinishedRobotGameIsRatedOnce)
 		{
 			const QString user = addUser("Alice");
@@ -780,6 +806,11 @@ namespace GameLibraryTests
 			GameRecord aborted = makeRecord("computer", true, { "e2e4" });
 			aborted.result = QStringLiteral("0-1"); // the player resigned after 1. e4
 			_library->put(aborted);
+			// BL-06: only against the bundled engine (the levels' Elo is Stockfish's).
+			GameRecord lc0 = makeRecord("computer", true, { "e2e4", "e7e5" });
+			lc0.engine = RobotEngine(QStringLiteral("Lc0 v0.32.1"), QStringLiteral("The LCZero Authors."), false);
+			Assert::IsFalse(lc0.rateable());
+			_library->put(lc0);
 			Assert::AreEqual(1200, _library->rating());
 			Assert::AreEqual(0, _library->ratedGames());
 			for (const auto& r : _library->records())

@@ -129,7 +129,27 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   picker's levels play the engine's best move for their time. The picker's search stops at its depth or its
   `SearchCap()` (1.5–2 s; the robot's clock shortens it). The levels' names, Elo and rating stay Stockfish's
   (`EngineLevel(level)`).
-  `EngineWorker` runs it on its own thread.
+  `EngineWorker` runs it on its own thread, on the default engine's path (`""`: the bundled one), and logs
+  `[Robot]` with `ChessEnginePlayer::Describe()` (the engine, the level, `UCI_Elo` / picker / full strength) once.
+  `ChessConnector` takes the engine from `Engines` when the game starts (`RobotEngineName`,
+  `RobotEngineBundled`; a replay or Continue: the record's).
+
+## The engines (BL-06, plan `docs/BL-06-EnginesPlan.md`)
+- `EngineCheck` (`enginecheck.h/cpp`): `run(path)`, the full check on a thread of its own (`start(path)` →
+  `finished`; `stop()`): the engine starts in its folder, says `uciok` and `readyok`, plays 6 legal plies at 200 ms,
+  gives 3 MultiPV lines when it has the option, and a move from a Chess960 start when it has `UCI_Chess960`; the
+  step that failed and why. `handshake(…)`: the quick look at start, `uci` only, 5 s from the process's start.
+  `EngineCheckResult`: what it can do (name, author, Chess960, MultiPV, strength limit and Elo range, times),
+  `abilities()` for the dialog, the file's size and time (`sameFile`), kept in `engines.json`.
+- `EngineList` (`enginelist.h/cpp`, QML singleton `Engines`, a list model): row 0 the bundled engine
+  (`UciConnector::EngineCandidates()`, a handshake each; `CHESS_ENGINE_PATH` stands in for it, added engines
+  still listed), then the engines added by their path (`add`, the full check first: never one that fails or is
+  listed already; `remove`: from the list only), `choose(id)` (only one whose check passed), `check(id)`.
+  `<data>/engines.json` (version 1: `chosen`, each engine's path, name, author and last check); this computer's,
+  not a profile's. At start (`start()`) the default is looked at: its file gone → "missing", changed since its
+  check → checked again, else a handshake; meanwhile and when it fails the robot plays the bundled engine and
+  `fallbackMessage` says why (the window's caution message, once), and the choice stays. `enginePathForGame()`,
+  `bundled`, `playsChess960`, `hasStrengthLimit`; `AppInfo`'s engine state and name forward to it.
 - The robot's path in the app log: `ENGINE_TRACE` (`engineworker.h`, category `chess.engine`: asked, answered,
   held by the gate, played, the board settled), on in Debug builds and in `--screenshot` mode, else
   `QT_LOGGING_RULES="chess.engine.debug=true"`.
@@ -189,7 +209,11 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   full-strength engine of its own (`AnalysisWorker`), each position to the depth or `searchCap(depth)` (BL-06:
   Fast 1 s, Normal 3 s, Deep 8 s); kept only if the record's moves are still those analysed
   (`GameLibrary::setAnalysis`; `put` drops a stale one).
-- `GamePgn` (`gamepgn.h/cpp`): a game as PGN, the seven standard tags plus the robot's Elo and `TimeControl`.
+- **The robot's engine** (BL-06): `GameRecord::engine` (`RobotEngine`: `id name`, `id author`, `bundled`; never
+  the path), written when the game starts; an old record has none and reads as the bundled "Stockfish". QML:
+  `engineName` (a robot game's, else ""), `engineBundled`; the cards name a non-bundled engine.
+- `GamePgn` (`gamepgn.h/cpp`): a game as PGN, the seven standard tags plus the robot's Elo (only the bundled
+  engine's) and `TimeControl`; the robot's player tag is its engine's name.
 
 ## Profiles and app services
 - `UserManager`: `users.json` (`backups/users-1..3.json`), version 3 (`kUsersVersion`); statistics per opponent
@@ -223,9 +247,10 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
     Another account linked on the current server, or its account unlinked, drops the waiting challenge
     (`pendingChallengeId`). An import never takes a token, even one written into the file.
 - `AvatarProvider`: the avatars (`avatarNames()`), the opponent's flair.
-- `AppInfo`: version, data and log folders, the engine's name. The engine is looked for at start
-  (`AppServices::start()`) and again while it is missing (Settings, each game page's moves panel: a first start
-  slower than the probe's 5 s isn't final; the 5 s count from the process's start, BL-49); `engineFound` only once one answered (the Analyse buttons need it).
+- `AppInfo`: version, data and log folders, the engine's name and state, from `EngineList` (BL-06). The engine is
+  looked for at start (`AppServices::start()` → `EngineList::start()`) and again while it is missing (`probeEngine()`:
+  Settings, each game page's moves panel: a first start slower than the look's 5 s isn't final; the 5 s count from
+  the process's start, BL-49); `engineFound` only once one answered (the Analyse buttons need it).
   `copyToClipboard(text, message)`: `copied(message)` becomes the window's short message.
 - `AppConfig`: the data paths; `writeFileAtomically` (QSaveFile) for every file the app writes;
   `useOwnQmlCache()` (BL-39): the executable's compiled QML in a cache folder of its own,
@@ -262,7 +287,10 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - Exports never carry an online token; it never reaches QML, and goes only to its server's client, at the address
   it was linked at (`accountToken`).
 - Only `GameRecord::rateable()` games are rated: a finished robot game (a result, two plies or more, a valid
-  level) without takeback or fork, never Chess960. Removing games never changes the rating.
+  level) without takeback or fork, never Chess960, only against the bundled engine (BL-06).
+- The robot and the analysis use an added engine only once its check passed; one that is missing or failed is
+  never run for a game: the bundled engine plays, the window says so, and the choice stays (BL-06).
+- An engine's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only). Removing games never changes the rating.
 - A rated game copied from another profile doesn't move the rating.
 - Unfinished kept games are never removed on their own.
 - Only finished online games have a record (`kind: "online"`, id `<server>-<id>`; LI-14, the owner's decision):

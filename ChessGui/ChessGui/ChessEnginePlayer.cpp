@@ -4,10 +4,11 @@
 
 using namespace Chess;
 
-ChessEnginePlayer::ChessEnginePlayer(EngineLevel level, PositionMode mode, bool startNow, const StartPosition& start)
+ChessEnginePlayer::ChessEnginePlayer(EngineLevel level, PositionMode mode, bool startNow, const StartPosition& start,
+                                     const std::string& enginePath)
 	: _level(level), _mode(mode), _start(start)
 {
-	_connector = std::make_shared<UciConnector>();
+	_connector = std::make_shared<UciConnector>(enginePath);
 	if (startNow)
 		StartEngine();
 }
@@ -109,6 +110,31 @@ std::string ChessEnginePlayer::FindMove(const MovesHistory& history, std::chrono
 	return PickWeakMove(candidates, _level.TemperatureCp(), _rng);
 }
 
+std::string ChessEnginePlayer::Describe() const
+{
+	static const char* modeNames[] = { "StartPos", "PureFen", "FenWindow" };
+	const std::string name = _connector->Name();
+	std::string out = "engine: " + (name.empty() ? std::string("(not started)") : name)
+		+ " (" + (_connector->EnginePath().empty() ? std::string("-") : _connector->EnginePath()) + ")"
+		+ ", mode: " + modeNames[static_cast<int>(_mode)]
+		+ (_start.IsChess960() ? ", Chess960 #" + std::to_string(_start.Number()) : std::string())
+		+ ", level " + std::to_string(_level.Level());
+	if (!_level.EngineHasElo())
+		out += " (the engine has no UCI_Elo)";
+	if (_level.UsesEngineElo())
+		out += ", UCI_Elo " + std::to_string(_level.Elo())
+			+ ", movetime " + std::to_string(_level.MoveTime().count()) + " ms";
+	else if (_level.UsesPicker())
+		out += std::string(", weak picker") + (_connector->HasOption("MultiPV") ? "" : " (no MultiPV: its best move)")
+			+ ": " + std::to_string(_level.CandidateCount()) + " candidates"
+			+ ", depth " + std::to_string(_level.SearchDepth())
+			+ " or " + std::to_string(_level.SearchCap().count()) + " ms"
+			+ ", temperature " + std::to_string(_level.TemperatureCp()) + " cp";
+	else
+		out += ", full strength, movetime " + std::to_string(_level.MoveTime().count()) + " ms";
+	return out;
+}
+
 void ChessEnginePlayer::KillEngine()
 {
 	_connector->Kill(); // thread-safe: terminates the process, never touches QProcess
@@ -116,24 +142,9 @@ void ChessEnginePlayer::KillEngine()
 
 std::string ChessEnginePlayer::DebugDump(const MovesHistory& history)
 {
-	static const char* modeNames[] = { "StartPos", "PureFen", "FenWindow" };
 	auto game = Replay(history, history.size(), _start);
 
-	std::string out = std::string("mode: ") + modeNames[static_cast<int>(_mode)]
-		+ (_start.IsChess960() ? ", Chess960 #" + std::to_string(_start.Number()) : std::string())
-		+ ", level " + std::to_string(_level.Level());
-	if (!_level.EngineHasElo())
-		out += " (the engine has no UCI_Elo)";
-	if (_level.UsesEngineElo())
-		out += ", Elo " + std::to_string(_level.Elo())
-			+ ", movetime " + std::to_string(_level.MoveTime().count()) + " ms\n";
-	else if (_level.UsesPicker())
-		out += ", weak picker: " + std::to_string(_level.CandidateCount()) + " candidates"
-			+ ", depth " + std::to_string(_level.SearchDepth())
-			+ " or " + std::to_string(_level.SearchCap().count()) + " ms"
-			+ ", temperature " + std::to_string(_level.TemperatureCp()) + " cp\n";
-	else
-		out += ", full strength, movetime " + std::to_string(_level.MoveTime().count()) + " ms\n";
+	std::string out = Describe() + "\n";
 	out += std::string("side to move: ") + (game->IsWhiteMove() ? "white" : "black")
 		+ ", plies played: " + std::to_string(history.size()) + "\n";
 	out += "fen: " + game->MakeFen() + "\n";

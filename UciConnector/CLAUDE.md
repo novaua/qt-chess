@@ -12,7 +12,7 @@ on top of it, `ChessEnginePlayer`, and its thread, `EngineWorker`, are in `Chess
   another thread, through the process's own Win32 handle), `DebugState()` (for bug reports, Release too).
 - What the engine can do (BL-06), from its `option` lines: `Option(name)` (`UciOption`: type, default, `Min`/`Max`
   of a spin), `HasOption`, `HasStrengthLimit()` (`UCI_LimitStrength` and `UCI_Elo`: Lc0 has neither),
-  `PlaysChess960()`. `GetOption` stays the option's type line until it is set, then its value.
+  `PlaysChess960()`; `Name()` and `Author()` (its `id name`, `id author`). `GetOption` stays the option's type line until it is set, then its value.
 - Waits: the handshake 10 s, `isready` 30 s (a network loads), a line of a search 10 s plus its time.
 - `SetChess960(on)` (LI-01A): `UCI_Chess960`, sent only when it changes something; it throws for an engine
   without the option when `on`.

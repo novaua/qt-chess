@@ -1,7 +1,7 @@
 # ChessGui/ChessGui/qml/
 
 The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `Online`, `GameLibrary`,
-`AvatarProvider`, `AppInfo`, singletons in module `ChessPlusPlus`; their API is in
+`AvatarProvider`, `AppInfo`, `Engines` (BL-06), singletons in module `ChessPlusPlus`; their API is in
 `.claude/rules/chessgui-cpp.md` and the headers.
 
 ## Rules
@@ -197,8 +197,13 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   clock or days per move; Seek off below Rapid), `LeaveOnlineDialog` (in `LeaveFlow`: Leave / Resign / Stay when
   leaving or closing during a running Lichess game).
 - Profiles: `CreateUserDialog`, `ImportConflictDialog` (in `ProfileFiles`), `RestoreBackupDialog`.
-- Others: `LevelsHelpDialog` (the five computer levels: F1, the robot's avatar), `ApplyMovesDialog` (moves typed
-  in UCI: `ChessConnector.applyMoves`).
+- Others: `LevelsHelpDialog` (the five computer levels: F1, the robot's avatar; an engine without a strength limit
+  gets the picker's hints, `hintWithoutElo`), `ApplyMovesDialog` (moves typed in UCI: `ChessConnector.applyMoves`),
+  `EnginesDialog` (BL-06, Settings → Computer → Change…, in `SettingsPage`: `Engines`' rows `engine_<id>` with
+  `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`; Add engine… is a `FileDialog`, then
+  `Engines.add`). A non-bundled engine: `ComputerGameDialog`'s note `computerEngineNote` ("…aren't rated"), its
+  Variant row only with `Engines.playsChess960`; the robot's card "Lc0 … · level N"; the window tells
+  `Engines.fallbackMessage` once (`ChessGame._tellEngineFallback`).
 
 ## Tooling
 - `ScreenshotScene` — the `--screenshot` scenes (the `run-chess-app` skill); `SceneInput` plays them with the

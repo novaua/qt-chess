@@ -8,19 +8,21 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
 `movegate`, …): a test of another ChessGui file adds that `.cpp` to `ChessQtTests.vcxproj`.
 
 - **Running:** Qt's `bin` on `PATH`. `UciConnectorTest.cpp` and `ChessEnginePlayerTest.cpp` need Stockfish (one
-  test of `GameAnalysisTest.cpp` too; the rest of it runs FakeUci, built with the tests). `LichessNetworkTests`
+  test of `GameAnalysisTest.cpp` and of `EngineCheckTest.cpp` too; the rest of it runs FakeUci, built with the tests). `LichessNetworkTests`
   (in `LichessClientTest.cpp`) calls the real lichess.org with a fake token. GitHub doesn't run this DLL
   (`tests.yml` runs ChessTests and the UI tests only): run it locally before a PR that touches what it tests.
 - **One `QCoreApplication`** for the whole DLL, made by `TEST_MODULE_INITIALIZE` in `UciConnectorTest.cpp`; a
   test spins its own `QEventLoop` to wait for signals.
 - `TestSupport.h`: `ToString(QString)` for CppUnitTest's messages; include it, don't define another.
 - `FakeUciSupport.h` (BL-06): `FakeUciRun`, FakeUci copied into a temporary folder (an engine added by its path),
-  its `FAKEUCI_*` modes set in the environment (taken away again), its log read back (`Received(line)`).
+  its `FAKEUCI_*` modes set in the environment (taken away again) or for that copy alone (`SetForThisCopy`: its
+  `fakeuci.env`), its log read back (`Received(line)`).
 - One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `BoardPiecesTest.cpp`,
   `MoveListModelTest.cpp`, `ChatModelTest.cpp` (LI-08), `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `FirstMoveTimerTest.cpp` (LI-26), `UserManagerTest.cpp`,
   `GameLibraryTest.cpp` (the games library, BL-19; its signed files, BL-20), `GameSignatureTest.cpp` (BL-20: the
   signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `GameAnalysisTest.cpp`
-  (the engine's analysis of a kept game), `UciConnectorTest.cpp` (the UCI protocol), `ChessEnginePlayerTest.cpp`
+  (the engine's analysis of a kept game), `EngineCheckTest.cpp` and `EngineListTest.cpp` (BL-06: an engine's check
+  and quick look; the engines' list, `engines.json`, the start's fallback), `UciConnectorTest.cpp` (the UCI protocol), `ChessEnginePlayerTest.cpp`
   (also `EngineWorker`), `OnlineHubTest.cpp` (LI-18: the plugins taken or skipped, their order, the current one, an
   address; LI-21: every server's challenges and games), `RookrelayTest.cpp` (LI-18 step 5b: rookrelay's server, its sign-in against `FakeLichess`, a guest's
   account), and the Lichess ones below.

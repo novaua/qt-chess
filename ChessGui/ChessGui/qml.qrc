@@ -55,6 +55,7 @@
         <file>qml/SeekIndicator.qml</file>
         <file>qml/SeekDialog.qml</file>
         <file>qml/LevelsHelpDialog.qml</file>
+        <file>qml/EnginesDialog.qml</file>
         <file>qml/PlayerCard.qml</file>
         <file>qml/CapturedStrip.qml</file>
         <file>qml/MoveList.qml</file>

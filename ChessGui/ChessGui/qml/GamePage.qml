@@ -472,9 +472,12 @@ Page {
         flair: isPlayer ? ChessConnector.PlayerFlair : ""   // the opponent's flair is their avatar
         name:      isPlayer ? ChessConnector.PlayerName : ChessConnector.OpponentName
         title:     isPlayer ? ChessConnector.PlayerTitle : ChessConnector.OpponentTitle   // LI-07: Lichess's
-        detail:    isRobot ? "Level " + level.level + " · " + level.rating
+        // BL-06: another engine than the bundled one is named; the levels' ratings are the bundled one's.
+        detail:    isRobot ? (ChessConnector.RobotEngineBundled ? "Level " + level.level + " · " + level.rating
+                                                                : ChessConnector.RobotEngineName + " · level " + level.level)
                  : isPlayer ? ChessConnector.PlayerDetail : ChessConnector.OpponentDetail
-        avatarTip: isRobot ? "Robot · Level " + level.level + " — " + level.name + "\n" + level.rating
+        avatarTip: isRobot ? "Robot · Level " + level.level + " — " + level.name + "\n"
+                             + (ChessConnector.RobotEngineBundled ? level.rating : ChessConnector.RobotEngineName)
                              + "\nClick for level info"
                            : ""
         pieces:    white ? ChessConnector.CapturedByLight : ChessConnector.CapturedByDark

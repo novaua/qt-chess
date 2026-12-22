@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "AppInfo.h"
 #include "AppConfig.h"
-#include "UciConnector.h"
+#include "enginelist.h"
 
 #include <QDate>
 #include <QDebug>
@@ -73,81 +73,35 @@ QUrl AppInfo::logFolder()
     return QUrl::fromLocalFile(logFolderPath());
 }
 
-void AppInfo::probeEngine()
+void AppInfo::setEngines(EngineList* engines)
 {
-    if (_engineState == QStringLiteral("ok") || _probing)
-        return;
-    _probing = true;
-    _candidates.clear();
-    for (const std::string& path : UciConnector::EngineCandidates())
-        _candidates.append(QString::fromStdString(path));
-    probeNext();
+    if (_engines)
+        disconnect(_engines, nullptr, this, nullptr);
+    _engines = engines;
+    if (_engines)
+        connect(_engines, &EngineList::engineChanged, this, &AppInfo::engineChanged);
+    emit engineChanged();
 }
 
-// Like UciConnector::Init(): a candidate that doesn't start or answer gives way to the next one.
-void AppInfo::probeNext()
+QString AppInfo::engineState() const
 {
-    if (_candidates.isEmpty()) {
-        if (_engineState != QStringLiteral("missing"))   // once, not for each look again
-            qWarning() << "AppInfo: no UCI engine answered" << _enginePath;
-        setEngine({});
-        return;
-    }
-    const QString path = _candidates.takeFirst();
-    _enginePath = QDir::toNativeSeparators(path);
+    return _engines ? _engines->state() : QStringLiteral("missing");
+}
 
-    auto* probe = new QProcess(this);
-    auto buffer = std::make_shared<QByteArray>();
-    auto name = std::make_shared<QString>();
-    auto done = std::make_shared<bool>(false);
-    // Once per run: an answer is the engine, anything else tries the next candidate. The process is
-    // left to quit on its own ("quit" was sent) or killed if it never answered.
-    auto finish = [this, probe, done](const QString& engineName) {
-        if (*done)
-            return;
-        *done = true;
-        connect(probe, &QProcess::finished, probe, &QObject::deleteLater);
-        if (probe->state() == QProcess::NotRunning)
-            probe->deleteLater();
-        else if (engineName.isEmpty())
-            probe->kill();
-        else
-            QTimer::singleShot(2000, probe, [probe]() { probe->kill(); });
-        if (engineName.isEmpty())
-            probeNext();
-        else
-            setEngine(engineName);
-    };
+QString AppInfo::engineName() const
+{
+    return _engines && _engines->found() ? _engines->name() : QString();
+}
 
-    connect(probe, &QProcess::readyReadStandardOutput, probe, [probe, buffer, name, finish]() {
-        buffer->append(probe->readAllStandardOutput());
-        qsizetype end;
-        while ((end = buffer->indexOf('\n')) >= 0) {
-            const QString line = QString::fromUtf8(buffer->left(end)).trimmed();
-            buffer->remove(0, end + 1);
-            if (line.startsWith(QStringLiteral("id name ")))
-                *name = line.mid(8);
-            else if (line == QStringLiteral("uciok")) {
-                probe->write("quit\n");
-                finish(name->isEmpty() ? QStringLiteral("UCI engine") : *name);
-                return;
-            }
-        }
-    });
-    connect(probe, &QProcess::errorOccurred, probe, [finish](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart)
-            finish({});
-    });
-    connect(probe, &QProcess::finished, probe, [finish]() { finish({}); });
-    // Stockfish answers in milliseconds once it runs; don't wait forever on something that isn't a UCI
-    // engine. Counted from its start (BL-49): the time Windows takes to start it (a busy machine, an
-    // antivirus scanning a new exe) isn't the engine's.
-    connect(probe, &QProcess::started, probe, [probe, finish]() {
-        QTimer::singleShot(5000, probe, [finish]() { finish({}); });
-    });
+QString AppInfo::enginePath() const
+{
+    return _engines ? _engines->path() : QString();
+}
 
-    probe->start(path, {});
-    probe->write("uci\n");
+void AppInfo::probeEngine()
+{
+    if (_engines)
+        _engines->probe();
 }
 
 void AppInfo::copyToClipboard(const QString& text, const QString& message)
@@ -155,15 +109,4 @@ void AppInfo::copyToClipboard(const QString& text, const QString& message)
     QClipboard* clipboard = QGuiApplication::clipboard();
     clipboard->setText(text);
     emit copied(message, clipboard->text() == text);
-}
-
-void AppInfo::setEngine(const QString& name)
-{
-    _probing = false;
-    const QString state = name.isEmpty() ? QStringLiteral("missing") : QStringLiteral("ok");
-    if (state == _engineState && name == _engineName)
-        return;
-    _engineName = name;
-    _engineState = state;
-    emit engineChanged();
 }

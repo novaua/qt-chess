@@ -5,8 +5,8 @@
 // Continue card, the Continue list and the Games page. `game` is a GameRecord as QML sees it
 // (GameRecord::toVariant).
 
-// Who the player played: "Robot · Level 3 · Club Player", "GM Magnus (2850)" on Lichess, or the other
-// player's name.
+// Who the player played: "Robot · Level 3 · Club Player" (BL-06: "Lc0 v0.32.1 · Level 3 · Club Player" for
+// another engine than the bundled one), "GM Magnus (2850)" on Lichess, or the other player's name.
 function title(game, levels) {
     if (game.kind === "online")
         return (game.opponentTitle ? game.opponentTitle + " " : "") + game.opponentName
@@ -14,7 +14,8 @@ function title(game, levels) {
     if (game.kind !== "computer")
         return game.opponentName === "" ? "Guest" : game.opponentName
     const level = levels ? levels.find(l => l.level === game.level) : undefined
-    return "Robot · Level " + game.level + (level ? " · " + level.name : "")
+    return (game.engineBundled === false ? game.engineName : "Robot") + " · Level " + game.level
+           + (level ? " · " + level.name : "")
 }
 
 // The move number a position after `ply` moves goes on with: after 23 plies, Black's 12th move.

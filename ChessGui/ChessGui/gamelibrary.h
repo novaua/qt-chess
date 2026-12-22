@@ -95,6 +95,31 @@ private:
 	OnlinePlayer _black;
 };
 
+// The robot's engine in a game vs the robot (BL-06 D): its `id name` and `id author`, and whether it was the
+// bundled one (only those games are rated: the levels' Elo is Stockfish's). Not its path, which belongs to this
+// computer. A record from before BL-06 has none: it was the bundled Stockfish.
+class RobotEngine
+{
+public:
+	RobotEngine() = default;
+	RobotEngine(const QString& name, const QString& author, bool bundled)
+		: _name(name), _author(author), _bundled(bundled) {}
+
+	QString name() const { return _name; }
+	QString author() const { return _author; }
+	bool    bundled() const { return _bundled; }
+	bool    isEmpty() const { return _name.isEmpty(); }
+	QString shownName() const { return _name.isEmpty() ? QStringLiteral("Stockfish") : _name; } // "Lc0 v0.32.1"
+
+	QJsonObject toJson() const;
+	static RobotEngine fromJson(const QJsonObject& o); // empty (the bundled one) when there is none
+
+private:
+	QString _name;
+	QString _author;
+	bool    _bundled = true;
+};
+
 // One game of the active profile, as the games library keeps it (BL-19): who, when, the moves in UCI, the
 // result, the clock as it was left. Every game vs the robot or between two players is kept from its first
 // move, finished or left, so Continue, the Games page, the rating and the analysis all read from here; a
@@ -113,6 +138,7 @@ struct GameRecord
 	QString   opponentName;       // "Robot", a profile's name or "Guest"
 	QString   opponentUserId;     // the opponent's profile in a two-player game; "" = Guest
 	int       level = 0;          // the robot's level (computer only)
+	RobotEngine engine;           // the robot's engine (computer only, BL-06)
 	QString   playerAvatar;       // AvatarProvider raw names, as the save info kept them
 	QString   opponentAvatar;
 	int       clockLimitSec = 0;  // the time control; 0 and 0: no clock
@@ -154,7 +180,7 @@ struct GameRecord
 	QString lastMove() const { return moves.isEmpty() ? QString() : moves.last(); }
 	// Its result can be rated (step 5): vs the robot, finished, no takeback, not begun from another game,
 	// and both sides moved (as lichess.org: a game resigned or left before that is aborted, not rated).
-	// Never a Chess960 game (the owner's choice, LI-01A).
+	// Never a Chess960 game (the owner's choice, LI-01A), and only against the bundled engine (BL-06).
 	bool rateable() const;
 	double playerScore() const; // 1 the player won, 0.5 a draw, 0 lost
 	// The moves and the position after them (fen), played from its start position; false (and nothing

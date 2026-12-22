@@ -2,10 +2,14 @@
 
 #include "fakeengine.h"
 
+#define NOMINMAX
+#include <windows.h>
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -20,8 +24,31 @@
 //   FAKEUCI_ELO_RANGE="1500 2800"                 its UCI_Elo range (else Stockfish's 1320-3190)
 //   FAKEUCI_BANNER=1                              a logo before "id name", as Lc0's
 //   FAKEUCI_LOG=C:\...\fakeuci.log                appends "cwd <its working folder>", then every line it is sent
+//   FAKEUCI_BREAK=nouciok | illegal               no "uciok"; every move e2e5 (the engine check's tests)
+//   FAKEUCI_NAME="Lc0 v0.32.1 (fake)"             its "id name"
+// A file fakeuci.env beside the exe (NAME=value lines) sets these for that copy alone, over the
+// environment: a UI test adds a copy that is another engine than the app's FakeUci.
+static std::map<std::string, std::string> FileSettings()
+{
+	std::map<std::string, std::string> settings;
+	wchar_t exe[MAX_PATH] = {};
+	GetModuleFileNameW(nullptr, exe, MAX_PATH);
+	std::ifstream file(std::filesystem::path(exe).parent_path() / "fakeuci.env");
+	for (std::string line; std::getline(file, line);) {
+		if (!line.empty() && line.back() == '\r')
+			line.pop_back();
+		const size_t eq = line.find('=');
+		if (eq != std::string::npos)
+			settings[line.substr(0, eq)] = line.substr(eq + 1);
+	}
+	return settings;
+}
+
 static std::string Env(const char* name)
 {
+	static const std::map<std::string, std::string> file = FileSettings();
+	if (auto it = file.find(name); it != file.end())
+		return it->second;
 	char* value = nullptr;
 	size_t size = 0;
 	std::string text;
@@ -52,6 +79,8 @@ int main()
 	if (range >> eloMin >> eloMax)
 		engine.SetEloRange(eloMin, eloMax);
 	engine.SetBanner(Env("FAKEUCI_BANNER") == "1");
+	engine.SetBreak(Env("FAKEUCI_BREAK"));
+	engine.SetName(Env("FAKEUCI_NAME"));
 
 	std::ofstream log;
 	const std::string logPath = Env("FAKEUCI_LOG");

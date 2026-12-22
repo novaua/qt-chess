@@ -142,6 +142,8 @@
     <ClCompile Include="..\ChessGui\ChessGui\gamesignature.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameanalysis.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameanalyzer.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginecheck.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
   </ItemGroup>
@@ -163,6 +165,8 @@
     <QtMoc Include="..\ChessGui\ChessGui\gameclock.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gamelibrary.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameanalyzer.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginecheck.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
     <ClInclude Include="..\ChessGui\ChessGui\appservices.h" />
     <ClInclude Include="..\ChessQtTests\FakeLichess.h" />
@@ -174,6 +178,7 @@
     <None Include="qml\AppDriver.qml" />
     <None Include="qml\tst_firstRun.qml" />
     <None Include="qml\tst_twoPlayers.qml" />
+    <None Include="qml\tst_engines.qml" />
     <None Include="qml\tst_robot.qml" />
     <None Include="qml\tst_board.qml" />
     <None Include="qml\tst_promotion.qml" />

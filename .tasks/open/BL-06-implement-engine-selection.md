@@ -26,6 +26,7 @@ BL-55 UCI options per engine.
 
 Plan (four steps), with the owner's points one by one and the decisions of 2026-12-22:
 [`docs/BL-06-EnginesPlan.md`](../../docs/BL-06-EnginesPlan.md).
+Hand tests: [`docs/BL-06-ManualTests.md`](../../docs/BL-06-ManualTests.md) (step 2; not run yet).
 
 ## Resolution
 
@@ -45,3 +46,31 @@ Plan (four steps), with the owner's points one by one and the decisions of 2026-
   (`CHESS_ENGINE_PATH`): 7/7. The app still runs only the bundled Stockfish, as before.
 - Left for step 2: the chosen engine (`EngineCheck`, `EngineList`, Settings), Chess960 offered only with an engine
   that has it (`PlaysChess960`), the records and texts.
+
+### 2026-12-22 — step 2: choose and check (branch: features/bl06ChooseEngine_221226)
+
+- `EngineCheck`: the full check on a thread (start in its folder, `uciok`, `readyok`, 6 legal plies at 200 ms, 3
+  MultiPV lines, a Chess960 move where it has the options; the step that failed and why) and the quick handshake
+  at start. `UciConnector::Name()` / `Author()`.
+- `EngineList`, QML `Engines`: the bundled engine and the added ones, `<data>/engines.json` (this computer's), the
+  default chosen only after its check passed; at start the default is looked at (gone: missing; changed: checked
+  again; else a handshake), and when it can't play the bundled engine does, the window says why once, and the
+  choice stays. `AppInfo`'s engine forwards to it.
+- Settings → Computer → Change… → `EnginesDialog` (Add engine…, choose, Check again, Remove); the robot and the
+  analysis run the default engine; `[Robot]` / `[Analysis]` / `Engines:` log lines.
+- The record's `engine` (`RobotEngine`: name, author, bundled; no path), the cards and the robot's card ("Lc0 … ·
+  level 3"), the PGN's robot tag (the engine's name; its Elo only for the bundled one); rated only against the
+  bundled engine; the setup dialog's note, Chess960 only with an engine that has it; the levels help and About.
+- FakeUci: `FAKEUCI_NAME`, `FAKEUCI_BREAK` (`nouciok`, `illegal`), MultiPV lines, `fakeuci.env` beside a copy.
+  `TestRun.copyFakeEngine`, `removeFile`; `AppDriver.find` now starts at the window's top item (a dialog's
+  Repeater rows were missed).
+- Not as planned: with `CHESS_ENGINE_PATH` set, that engine stands in for the bundled row and added engines are
+  still listed (the UI tests add FakeUci copies). An added engine that isn't the default and whose file changed is
+  marked failed ("check it again") rather than run at start. No "checking" scene (a moment that can't be held);
+  the scenes are `engines` and `engines-failed` (an Add that failed).
+- Checked: Debug build clean; ChessTests 169/169; ChessQtTests 470/470 (Debug, Stockfish on), then
+  `EngineCheckTests` 12/12 with the Stockfish test added; UI tests 20 files, 0 failed (Debug), `tst_engines` two
+  runs; scenes `settings`, `about`, `levels`, `computer`, `game`, `continue-list-robot`, `result`, `home` compared
+  with develop's taken just before: the same but About's engine line and Settings' Change… button.
+- Left: the hand tests (`docs/BL-06-ManualTests.md`, by the owner); step 3 (the engine at the setup), step 4 (find
+  engines).

@@ -1,0 +1,143 @@
+#pragma once
+
+#include <QAbstractListModel>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include "enginecheck.h"
+
+// The chess engines the robot and the analysis can use (BL-06, docs/BL-06-EnginesPlan.md): QML singleton
+// `Engines`. The bundled Stockfish is always first (`engines\stockfish.exe` beside the app, else one on PATH;
+// CHESS_ENGINE_PATH stands in for it in the tests) and can't be removed; the engines the player added by
+// their path follow. One of them is the default, for this computer (not per profile).
+//
+// The robot and the analysis use the default once its check passed, else the bundled one (`state`, `name`,
+// `path`… describe the engine used now). At start the default is looked at: its file gone, or failing its
+// quick look, it is "missing" or "failed" and the robot plays the bundled one (`fallbackMessage`); the choice
+// stays, so a drive plugged back in works again. A file changed since its check is checked again.
+//
+// Kept in <data>/engines.json, written with AppConfig::writeFileAtomically:
+//   { "version": 1, "chosen": "lc0-1", "engines": [ { "id", "path", "origin": "added", "name", "author",
+//     "check": EngineCheckResult::toJson } ] }
+// The bundled engine isn't stored. No file is ever copied or deleted.
+class EngineList : public QAbstractListModel
+{
+	Q_OBJECT
+	Q_PROPERTY(int count READ count NOTIFY listChanged)
+	Q_PROPERTY(QString defaultId READ defaultId NOTIFY listChanged)   // BundledId unless an added engine was chosen
+	Q_PROPERTY(bool adding READ adding NOTIFY addingChanged)          // add() is checking an engine
+	Q_PROPERTY(QString addingPath READ addingPath NOTIFY addingChanged)
+	// The engine used now: "checking" (looked for at start), "ok", "missing" (none answered).
+	Q_PROPERTY(QString state READ state NOTIFY engineChanged)
+	Q_PROPERTY(bool found READ found NOTIFY engineChanged)
+	Q_PROPERTY(QString name READ name NOTIFY engineChanged)           // "Stockfish 17.1", "Lc0 v0.32.1"
+	Q_PROPERTY(QString author READ author NOTIFY engineChanged)
+	Q_PROPERTY(QString path READ path NOTIFY engineChanged)           // native separators
+	Q_PROPERTY(bool bundled READ bundled NOTIFY engineChanged)
+	Q_PROPERTY(bool playsChess960 READ playsChess960 NOTIFY engineChanged)
+	Q_PROPERTY(bool hasStrengthLimit READ hasStrengthLimit NOTIFY engineChanged) // UCI_Elo: levels 3–5 use it
+	// The default can't be used: "Lc0 wasn't found at D:\…; the robot plays Stockfish." ("" when it can).
+	Q_PROPERTY(QString fallbackMessage READ fallbackMessage NOTIFY engineChanged)
+	Q_PROPERTY(QString bundledName READ bundledName NOTIFY listChanged) // "Stockfish 17.1", or "Stockfish"
+
+public:
+	static constexpr const char* BundledId = "bundled";
+
+	enum Roles {
+		IdRole = Qt::UserRole + 1,
+		NameRole,      // "Lc0 v0.32.1" (the file's name until it answered)
+		AuthorRole,
+		PathRole,      // native separators
+		BundledRole,
+		StateRole,     // "ok", "checking", "failed", "missing"
+		ErrorRole,     // why it failed or is missing
+		AbilitiesRole, // EngineCheckResult::abilities()
+		IsDefaultRole,
+		InUseRole,     // the robot and the analysis use it now
+	};
+
+	explicit EngineList(QObject* parent = nullptr);
+
+	// Reads engines.json, looks for the bundled engine and at the default (once the event loop runs).
+	void start();
+	// <data>/engines.json (AppConfig::appDataDir at the call).
+	static QString filePath();
+
+	int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+	QVariant data(const QModelIndex& index, int role) const override;
+	QHash<int, QByteArray> roleNames() const override;
+
+	int count() const { return (int)_entries.size(); }
+	QString defaultId() const { return _defaultId; }
+	bool adding() const { return !_addingPath.isEmpty(); }
+	QString addingPath() const { return _addingPath; }
+	QString state() const;
+	bool found() const { return state() == QLatin1String("ok"); }
+	QString name() const;
+	QString author() const;
+	QString path() const;
+	bool bundled() const { return usedIndex() == 0; }
+	bool playsChess960() const;
+	bool hasStrengthLimit() const;
+	QString fallbackMessage() const;
+	QString bundledName() const;
+
+	// The engine for a robot game or an analysis that starts now: its path for UciConnector, "" for the
+	// bundled one (UciConnector::EngineCandidates, as before BL-06).
+	QString enginePathForGame() const { return bundled() ? QString() : _entries[usedIndex()].path; }
+
+	// Adds an engine by its exe (a path or a file: URL) once its full check passed: addFinished(ok, message).
+	// False (nothing started) for one already in the list, a file that isn't there, or while another is added.
+	Q_INVOKABLE bool add(const QString& pathOrUrl);
+	Q_INVOKABLE void remove(const QString& id);       // from the list only; the bundled one stays
+	Q_INVOKABLE bool choose(const QString& id);       // the default; only one whose check passed
+	Q_INVOKABLE void check(const QString& id);        // Check again (the bundled one: its quick look)
+	// Looks again while the engine used now is missing (Settings, a game page's moves panel: AppInfo).
+	Q_INVOKABLE void probe();
+
+signals:
+	void listChanged();
+	void engineChanged();
+	void addingChanged();
+	void addFinished(bool ok, const QString& message); // ok: "Lc0 v0.32.1 was added."; else why not
+
+private:
+	struct Entry
+	{
+		QString id, path, origin; // origin "bundled" or "added"
+		QString name, author;
+		QString state = QStringLiteral("checking");
+		QString error;
+		EngineCheckResult check;
+	};
+
+	int usedIndex() const;         // the default when its check passed, else 0 (the bundled one)
+	int indexOf(const QString& id) const;
+	int indexOfPath(const QString& path) const;
+	void load();
+	void save() const;
+	void probeBundled();
+	void probeBundledNext();
+	void lookAtDefault();          // at start, and when probe() looks again
+	void quickLook(const QString& id);
+	void runChecks();              // the queue of full checks, one at a time
+	void setState(int row, const QString& state, const QString& error = QString());
+	void rowChanged(int row);
+	void onCheckFinished(const QString& path, const EngineCheckResult& result);
+	void onAddChecked(const QString& path, const EngineCheckResult& result);
+	QString newId(const QString& path) const;
+	void logUsed() const;
+
+	QList<Entry> _entries;          // [0]: the bundled engine
+	QString _defaultId = QString::fromLatin1(BundledId);
+	QString _addingPath;
+	QStringList _bundledCandidates; // not tried yet
+	bool _probingBundled = false;
+	QStringList _toCheck;           // ids waiting for their full check
+	QString _checkingId;
+	EngineCheck* _checker;          // Check again, a changed file
+	EngineCheck* _adder;            // add()
+	mutable int _lastUsed = -1;     // what logUsed() said last
+	mutable QString _lastFallback;
+};

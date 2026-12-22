@@ -7,6 +7,7 @@
 #include "OnlineHub.h"
 #include "UserManager.h"
 #include "chessconnector.h"
+#include "enginelist.h"
 #include "gamelibrary.h"
 #include "layoutgate.h"
 
@@ -21,7 +22,10 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	, _onlineHub(new OnlineHub(owner))
 	, _appInfo(new AppInfo(owner))
 	, _gameLibrary(new GameLibrary(owner))
+	, _engines(new EngineList(owner))
 {
+	_appInfo->setEngines(_engines);   // BL-06: the engine the robot uses now
+	_connector->setEngines(_engines); // a robot game or an analysis takes it when it starts
 	_connector->setAvatarProvider(_avatarProvider);
 	_connector->setUserManager(_userManager);
 	_connector->setGameLibrary(_gameLibrary);
@@ -56,9 +60,9 @@ QString AppServices::defaultPluginDir()
 
 void AppServices::start()
 {
-	// The engine looked for once the event loop runs (BL-25): the Analyse buttons are enabled only for
-	// one that answered, from the first game page on (it used to wait for the Settings page).
-	QTimer::singleShot(0, _appInfo, &AppInfo::probeEngine);
+	// engines.json read now; the engines looked for once the event loop runs (BL-25): the Analyse buttons
+	// are enabled only for one that answered, from the first game page on.
+	_engines->start();
 
 	QObject::connect(_userManager, &UserManager::activeUserChanged, &_guard, [this]() {
 		_avatarProvider->setPlayerFromUser(_userManager->activeUserAvatar());
@@ -105,6 +109,7 @@ void AppServices::registerQmlTypes() const
 	qmlRegisterUncreatableType<OnlineServer>("ChessPlusPlus", 1, 0, "OnlineServer", QStringLiteral("a client's server"));
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "AppInfo", _appInfo);
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "GameLibrary", _gameLibrary); // BL-19
+	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Engines", _engines);         // BL-06
 	qmlRegisterType<LayoutGate>("ChessPlusPlus", 1, 0, "LayoutGate"); // BL-11
 }
 

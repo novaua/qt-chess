@@ -8,8 +8,8 @@ Q_LOGGING_CATEGORY(chessEngine, "chess.engine", QtInfoMsg)  // off unless a rule
 #endif
 
 EngineWorker::EngineWorker(Chess::EngineLevel level, Chess::PositionMode mode, const Chess::StartPosition& start,
-                           QObject* parent)
-    : QObject(parent), _level(level), _mode(mode), _start(start)
+                           const QString& enginePath, QObject* parent)
+    : QObject(parent), _level(level), _mode(mode), _start(start), _enginePath(enginePath.toStdString())
 {}
 
 // Called from the GUI thread to stop a request: a blocking findMove() returns because the engine
@@ -33,13 +33,17 @@ void EngineWorker::findMove(int request, const Chess::MovesHistory& history, int
         if (!_enginePlayer) {
             // Not started here: FindMove starts the engine once killEngine() can reach it and the
             // cancel check is set, so a stop during the start ends it (BL-16 review).
-            _enginePlayer = std::make_shared<Chess::ChessEnginePlayer>(_level, _mode, false, _start);
+            _enginePlayer = std::make_shared<Chess::ChessEnginePlayer>(_level, _mode, false, _start, _enginePath);
             _enginePlayer->SetCancelCheck([this] { return _abandoned.load(); });
             _playerForKill.store(_enginePlayer.get());
         }
         if (_abandoned.load())
             return; // stopped before the engine started
         const auto move = QString::fromStdString(_enginePlayer->FindMove(history, std::chrono::milliseconds(maxMoveMs)));
+        if (!_described) { // BL-06 D: which engine, and how it plays this level, once it has started
+            _described = true;
+            qInfo().noquote() << "[Robot]" << QString::fromStdString(_enginePlayer->Describe());
+        }
         ENGINE_TRACE("worker: request" << request << "answers" << move);
         emit moveFound(request, move);
     } catch (const std::exception& e) {

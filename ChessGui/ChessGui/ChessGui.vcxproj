@@ -370,6 +370,8 @@
     <ClCompile Include="gamesignature.cpp" />
     <ClCompile Include="gameanalysis.cpp" />
     <ClCompile Include="gameanalyzer.cpp" />
+    <ClCompile Include="enginecheck.cpp" />
+    <ClCompile Include="enginelist.cpp" />
     <ClCompile Include="applog.cpp" />
     <ClCompile Include="engineworker.cpp" />
     <ClCompile Include="main.cpp" />
@@ -399,6 +401,8 @@
     <QtMoc Include="gameclock.h" />
     <QtMoc Include="gamelibrary.h" />
     <QtMoc Include="gameanalyzer.h" />
+    <QtMoc Include="enginecheck.h" />
+    <QtMoc Include="enginelist.h" />
     <ClInclude Include="applog.h" />
     <QtMoc Include="engineworker.h" />
     <ClInclude Include="..\..\ChessCore\stdafx.h" />
@@ -472,6 +476,7 @@
     <Image Include="pics\app-icon.png" />
     <None Include="qml\AppDialog.qml" />
     <None Include="qml\ApplyMovesDialog.qml" />
+    <None Include="qml\EnginesDialog.qml" />
     <None Include="qml\ChessBoard.qml" />
     <None Include="qml\ChessBoxes.qml" />
     <None Include="qml\MoveList.qml" />
