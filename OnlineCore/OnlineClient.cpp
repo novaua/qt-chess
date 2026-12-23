@@ -1405,6 +1405,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         updateClock(state, ended);
         if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
             updateFirstMoveExpiration(state);
+        if (!ended)
+            updateOfferLimits(state);
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
             fetchRatingChange(status); // before gameEnded: its receiver stops the stream (the game's id)
@@ -1440,6 +1442,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         updateClock(obj, ended);
         if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
             updateFirstMoveExpiration(obj);
+        if (!ended)
+            updateOfferLimits(obj);
         if (ended) {
             _gameStream->close(); // the rest isn't read, and its end isn't a lost connection
             const QString winner = obj.value(QStringLiteral("winner")).toString();
@@ -1503,6 +1507,14 @@ void OnlineClient::updateFirstMoveExpiration(const QJsonObject& state)
     const qint64 left = expiration.value(QStringLiteral("millisToMove")).toInteger()
                       - expiration.value(QStringLiteral("idleMillis")).toInteger();
     emit firstMoveExpiration(qMax<qint64>(0, left), int(_lastMovesList.size()));
+}
+
+// LI-33: Viger Chess's own fields, there only while they limit the side.
+void OnlineClient::updateOfferLimits(const QJsonObject& state)
+{
+    const QJsonValue drawFrom = state.value(_playingAsWhite ? QStringLiteral("wdrawFrom") : QStringLiteral("bdrawFrom"));
+    const QJsonValue takeback = state.value(_playingAsWhite ? QStringLiteral("wtakebackUsed") : QStringLiteral("btakebackUsed"));
+    emit offerLimits(drawFrom.toInt(-1), takeback.toBool());
 }
 
 // The moves of a gameState: new ones are the opponent's, or the echo of ours (_sentMoves). A list

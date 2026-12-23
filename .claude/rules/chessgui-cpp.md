@@ -93,6 +93,10 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   move in time"; one before it says "Game aborted". `movableSquares()` (LI-28): the side to move's squares whose
   piece has a move the player can play now (empty when the player can't move): the pieces that wiggle when the
   player's first move doesn't come.
+- **Draw and takeback limits:** `CanOfferDraw`: from ply 2, then 20 plies after our last offer (unknown after a
+  rejoin), and not before the server's own limit; `TakebackUsed`: the server would refuse another request before our
+  next move (`requestTakeback` sends nothing then). The server's come with `OnlineClient::offerLimits` (LI-33: Viger
+  Chess only) and are cleared by `beginGame`.
 - **The online game's server** (LI-18 step 5): `GameServer` (the `OnlineServer` of the game on the board, or of
   the kept game replayed while its plugin is loaded; else null), from which QML takes its name and traits;
   `setOnlineHub` (step 5b): every client's signals are connected, heard only from the hub's current one

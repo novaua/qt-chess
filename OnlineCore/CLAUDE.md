@@ -98,6 +98,9 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - **The first move (LI-26):** while a side's first move is awaited a state has `expiration` (`millisToMove`, of
   which `idleMillis` are gone; Lichess 30 s, rookrelay may give more): `firstMoveExpiration(msLeft, plies)`, -1 once a
   state has none; not sent with the end (an abort's reason needs the last one).
+- **Draw and takeback limits (LI-33; Viger Chess's, Lichess tells neither):** each state of a game going on, gameFull's
+  too, gives `offerLimits(drawFromPly, takebackUsed)` for our side: `wdrawFrom` / `bdrawFrom` (the half-moves played
+  before it may offer a draw; -1 none) and `wtakebackUsed` / `btakebackUsed` (this move's one request is made).
 - **A server's own lines (LI-18 step 5, the connection doc's C4; Lichess sends neither):** `clockPaused` in a
   state stops the clock until a state without it (`updateClock`); `{"type":"opponentLeft","forfeitAt":…}` →
   `opponentLeft(forfeitAtMs)`, 0 for `null` (taken back).

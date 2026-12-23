@@ -1392,8 +1392,21 @@ bool ChessConnector::canOfferDraw() const
 {
 	// Lichess's rule (its own button is disabled the same way): not before both sides moved,
 	// and not again until 20 plies after our previous offer. Lichess ignores such an offer.
+	// _drawOfferPly is unknown after a rejoin; Viger Chess tells its limit itself (LI-33).
 	const int ply = _game->GetMoveCount();
-	return isOnlineGame() && ply >= 2 && (_drawOfferPly < 0 || _drawOfferPly < ply - 20);
+	return isOnlineGame() && ply >= 2 && (_drawOfferPly < 0 || _drawOfferPly < ply - 20) && ply >= _drawFromPly;
+}
+
+void ChessConnector::setOfferLimits(int drawFromPly, bool takebackUsed)
+{
+	if (_drawFromPly != drawFromPly) {
+		_drawFromPly = drawFromPly;
+		emit canOfferDrawChanged();
+	}
+	if (_takebackUsed != takebackUsed) {
+		_takebackUsed = takebackUsed;
+		emit takebackUsedChanged();
+	}
 }
 
 void ChessConnector::offerDraw()
@@ -1420,6 +1433,8 @@ void ChessConnector::respondDraw(bool accept)
 
 void ChessConnector::requestTakeback()
 {
+	if (_takebackUsed) // the server would refuse it (Ctrl+Z; the button is disabled)
+		return;
 	if (!_onlineGameId.isEmpty() && _onlineClient)
 		_onlineClient->requestTakeback(_onlineGameId, true);
 	else if (!_clock->timeUp()) // a flag ends the game for good: the side out of time has nothing to go on with
@@ -1790,6 +1805,10 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 			emit firstMoveSecondsChanged(); // another ply, maybe the same seconds
 		}
 	});
+	connect(client, &OnlineClient::offerLimits, this, [this, client](int drawFromPly, bool takebackUsed) {
+		if (client == _onlineClient && isOnlineGame() && !_gameOver) // LI-33
+			setOfferLimits(drawFromPly, takebackUsed);
+	});
 	connect(client, &OnlineClient::clockUpdated, this,
 		[this, client](qint64 whiteMs, qint64 blackMs, bool whiteToMove, bool running) {
 			if (client == _onlineClient && isOnlineGame()) // the server's times are for its game only, never a local game's clock
@@ -1831,6 +1850,7 @@ void ChessConnector::beginGame(bool online)
 	_forkPly = 0;
 	_replayResult.clear();
 	_keptOnlineGame = {};
+	setOfferLimits(-1, false); // an online game's own come with its state, after the start
 	if (_lastGameOnline == online) return;
 	_lastGameOnline = online;
 	emit canRematchChanged();
