@@ -1,6 +1,6 @@
 # BL-54 Robot characters: the plan
 
-Status: **for the owner's approval** (2026-12-23). Ticket: `.tasks/open/BL-54-robot-characters.md`. Comes from
+Status: **approved by the owner** (2026-12-23), Q1-Q5 as proposed. Ticket: `.tasks/open/BL-54-robot-characters.md`. Comes from
 `docs/BL-06-EnginesPlan.md` (A).
 
 ## Goal
@@ -134,7 +134,7 @@ downloads the file, and the app ships none.
 - **Hand tests** (`docs/BL-54-ManualTests.md`): each character with the real engines: does it feel like its bio, do two
   games open differently, is its strength in the right order.
 
-## Questions for the owner
+## Decided (the owner, 2026-12-23): Q1-Q5 as proposed
 
 - **Q1 The cast.** The five Stockfish characters above: names, avatars, how many? *Proposed: as in the table, tuned
   after step 2.*

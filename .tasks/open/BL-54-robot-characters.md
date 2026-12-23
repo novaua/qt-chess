@@ -22,4 +22,4 @@ with a name, an avatar and a short bio (a sharp Stockfish tactician, a calm posi
   not of BL-55.
 - Rating: the five plain levels on the bundled Stockfish stay rated; every character is unrated.
 
-**Plan:** `docs/BL-54-CharactersPlan.md` (three steps; waits for the owner's approval). Context: `docs/BL-06-EnginesPlan.md` (A).
+**Plan:** `docs/BL-54-CharactersPlan.md` (three steps; approved 2026-12-23). Context: `docs/BL-06-EnginesPlan.md` (A).
