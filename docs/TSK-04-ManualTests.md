@@ -36,6 +36,11 @@ What is left, in one sitting and in this order; the numbered scenarios below hav
 - [ ] **Window N**: another browser, **not signed in** (a second private window of the same browser shares B's sign-in).
 - [ ] Every game: **Casual**, Real time **10+0**, one move each before anyone resigns.
 
+**The owner's run of 2026-12-23** (Unlimited games): 1.2 and 1.3 OK. Found: LI-37 (the app didn't open the game when B accepted an Unlimited
+challenge or rematch), fixed. To look at again, with LI-37's build:
+- [ ] 0.1 The app challenges B, **Unlimited**. **Expected**: "Waiting for <B> to accept…"; B accepts: the game opens by itself.
+- [ ] 0.2 After it, the app: **Rematch**. **Expected**: the same wait; B accepts: the rematch opens by itself, colours swapped.
+
 **Part 1. B clicks Rematch on the website** (scenario 2; the one that matters)
 - [ ] 1.1 The app: Play online → Challenge a friend, B's name under "Lichess username", Casual, 10+0, **Challenge <B>**. Window B: accept it.
   One move each. **B resigns** in the browser. The app shows the result card.
@@ -71,8 +76,10 @@ What is left, in one sitting and in this order; the numbered scenarios below hav
 
 | Step | Result (OK, or what happened, with the time) |
 | :-- | :-- |
-| 1.2 the offer shows | |
-| 1.3 Accept | |
+| 0.1 an Unlimited challenge opens (LI-37) | |
+| 0.2 its rematch opens (LI-37) | |
+| 1.2 the offer shows | OK, 2026-12-23 16:11 (Unlimited; from the app's log) |
+| 1.3 Accept | OK, 2026-12-23 16:11 (Unlimited: no clocks) |
 | 1.4 Decline | |
 | 1.5 Rematch answers the offer | |
 | 2.2 the new link | |

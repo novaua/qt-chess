@@ -48,6 +48,12 @@ public:
 	// "crazyhouse"); startFen: a Chess960 game's start (its game's initialFen; LI-01A stage 2).
 	Q_INVOKABLE void challenge(const QString& id, const QString& challenger, int rating, const QString& challengerColor,
 	                           const QString& variant = QStringLiteral("standard"), const QString& startFen = {});
+	// LI-37: the player's own challenge without a clock (POST /api/challenge/<name>, no clock.limit) is taken; one with a
+	// clock is answered 404. The named player accepts it (its game starts: gameStart) or declines it
+	// (challengeDeclined). sentChallenge: the one waiting, "" none (answered or canceled).
+	Q_INVOKABLE QString sentChallenge() const { return _sentId; }
+	Q_INVOKABLE void acceptSent();
+	Q_INVOKABLE void declineSent();
 	// An unfinished game of the player's, already under way: in /api/account/playing, and its stream
 	// starts with these moves (UCI, "e2e4 e7e5"). fen: its position, for the Continue card's picture.
 	// variant, startFen: as for challenge().
@@ -164,6 +170,8 @@ private:
 	LichessTests::FakeLichess _server;
 	QHash<QString, QJsonObject> _challenges; // pending, by id: the event stream's "challenge" lines
 	QStringList _challengeOrder;
+	QString _sentId, _sentTo, _sentColor; // the player's own challenge waiting (LI-37)
+	int _sentCount = 0;
 	QHash<QString, Game> _games;
 	struct Player
 	{

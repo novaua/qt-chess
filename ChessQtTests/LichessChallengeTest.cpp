@@ -1,5 +1,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QUrlQuery>
 #include <CppUnitTest.h>
 #include "LichessClient.h"
@@ -552,6 +553,45 @@ namespace LichessTests
 				+ R"(,"state":{"moves":"","status":"resign","winner":"white"}})");
 		}
 
+		// LI-37: a server that takes a challenge to a player without a clock: answered at once, its game there once
+		// accepted. log: what the client said.
+		struct NoClockChallenge
+		{
+			FakeLichess lichess;
+			LichessClient client;
+			QPointer<QTcpSocket> events;
+			bool accepted = false;
+			QStringList log;
+
+			NoClockChallenge()
+			{
+				lichess.onRequest = [this](QTcpSocket* socket, const QString& method, const QString& path) {
+					if (path == "/api/stream/event") {
+						FakeLichess::startStream(socket);
+						events = socket;
+					} else if (method == "POST" && path == "/api/challenge/friend") {
+						FakeLichess::json(socket, R"({"id":"sent0001","status":"created"})");
+					} else if (path == "/api/board/game/stream/sent0001" && accepted) {
+						FakeLichess::startStream(socket);
+						FakeLichess::line(socket, R"({"type":"gameFull","id":"sent0001","white":{"id":"me"},"black":{"id":"friend"},"state":{"moves":"","status":"started"}})");
+					} else if (path.startsWith("/api/account/playing")) {
+						FakeLichess::json(socket, R"({"nowPlaying":[]})");
+					} else {
+						FakeLichess::answer(socket, 404, "Not Found");
+					}
+				};
+				client.setUsername("me");
+				client.setBaseUrl(lichess.url());
+				client.setToken("token");
+				QObject::connect(&client, &LichessClient::directChallengeSent, [this](QString id) { log << "sent " + id; });
+				QObject::connect(&client, &LichessClient::directChallengeLeft, [this](QString name) { log << "left " + name; });
+				QObject::connect(&client, &LichessClient::challengeDeclined, [this](QString name) { log << "declined " + name; });
+				QObject::connect(&client, &LichessClient::challengeCanceled, [this] { log << "canceled"; });
+				QObject::connect(&client, &LichessClient::networkError, [this](QString message) { log << "error " + message; });
+				QObject::connect(&client, &LichessClient::gameStarted, [this](QString id) { log << "started " + id; });
+			}
+		};
+
 	public:
 		TEST_METHOD(ChallengePlayer_Chess960_VariantNoFen)
 		{
@@ -565,6 +605,73 @@ namespace LichessTests
 			Assert::AreEqual(QString("chess960"), body.queryItemValue("variant"));
 			Assert::IsFalse(body.hasQueryItem("fen"), L"a new challenge: Lichess picks the position");
 			Assert::AreEqual(QString("false"), body.queryItemValue("rated"));
+		}
+
+		// LI-37: a challenge without a clock (Unlimited, days per move) is waited for as one with a clock: its game
+		// opens on its gameStart.
+		TEST_METHOD(ChallengePlayer_NoClock_GameStartsWhenAccepted)
+		{
+			for (const int days : { 0, 3 }) {
+				NoClockChallenge t;
+				t.client.challengePlayer("friend", 0, 0, days, "white");
+				waitUntil([&] { return !t.log.isEmpty() && t.events; });
+				areEqual({ "sent sent0001" }, t.log);
+				Assert::IsTrue(t.client.directChallengeStays());
+				Assert::IsFalse(bodyOf(t.lichess, "POST /api/challenge/friend").hasQueryItem("keepAliveStream"));
+
+				t.accepted = true;
+				FakeLichess::line(t.events, R"({"type":"gameStart","game":{"gameId":"sent0001"}})");
+				waitUntil([&] { return t.log.size() > 1; });
+				areEqual({ "sent sent0001", "started sent0001" }, t.log);
+			}
+		}
+
+		TEST_METHOD(Rematch_NoClock_GameStartsWhenAccepted)
+		{
+			NoClockChallenge t;
+			t.client.handleGameStreamLine(R"({"type":"gameFull","id":"g1","white":{"id":"me","name":"Me"},"black":{"id":"friend","name":"Friend"},
+				"state":{"moves":"","status":"resign","winner":"white"}})");
+			t.log.clear();
+			t.client.createRematch();
+			waitUntil([&] { return !t.log.isEmpty() && t.events; });
+			t.accepted = true;
+			FakeLichess::line(t.events, R"({"type":"gameStart","game":{"gameId":"sent0001"}})");
+			waitUntil([&] { return t.log.size() > 1; });
+			areEqual({ "sent sent0001", "started sent0001" }, t.log);
+		}
+
+		// Only the event stream says it was declined; another challenge's event is not ours.
+		TEST_METHOD(ChallengePlayer_NoClock_DeclinedOrCanceled)
+		{
+			for (const QString type : { "challengeDeclined", "challengeCanceled" }) {
+				NoClockChallenge t;
+				t.client.challengePlayer("friend", 0, 0, 0, "white");
+				waitUntil([&] { return !t.log.isEmpty() && t.events; });
+				t.client.handleEventStreamLine(simpleEvent(type.toLatin1(), "other001"));
+				Assert::AreEqual(1, (int)t.log.size());
+				t.client.handleEventStreamLine(simpleEvent(type.toLatin1(), "sent0001"));
+				t.client.handleEventStreamLine(simpleEvent(type.toLatin1(), "sent0001"));
+				areEqual({ "sent sent0001", type == "challengeDeclined" ? "declined friend" : "canceled" }, t.log);
+			}
+		}
+
+		// "Don't wait": not withdrawn; accepted later, its game is only listed.
+		TEST_METHOD(LeaveDirectChallenge_NotWithdrawn_GameOnlyListed)
+		{
+			NoClockChallenge t;
+			t.client.challengePlayer("friend", 0, 0, 0, "white");
+			waitUntil([&] { return !t.log.isEmpty() && t.events; });
+			t.client.leaveDirectChallenge();
+			t.client.leaveDirectChallenge();
+			areEqual({ "sent sent0001", "left friend" }, t.log);
+
+			const int before = t.lichess.count("GET /api/account/playing?nb=50");
+			t.accepted = true;
+			FakeLichess::line(t.events, R"({"type":"gameStart","game":{"gameId":"sent0001"}})");
+			waitUntil([&] { return t.lichess.count("GET /api/account/playing?nb=50") > before; });
+			Assert::AreEqual(before + 1, t.lichess.count("GET /api/account/playing?nb=50"), L"Your games");
+			areEqual({ "sent sent0001", "left friend" }, t.log);
+			Assert::AreEqual(0, t.lichess.count("POST /api/challenge/sent0001/cancel"));
 		}
 
 		TEST_METHOD(ChallengePlayer_DefaultIsStandard)

@@ -194,7 +194,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 
 ## Dialogs
 - Setup: `ComputerGameDialog`, `TwoPlayerDialog` (both with the Variant row), `ChallengeDialog` (a Lichess
-  challenge waiting for the friend or a named player), `SeekDialog` (Quick pairing's Custom tile: the player's own
+  challenge waiting for the friend or a named player; "Don't wait" for one without a clock, LI-37), `SeekDialog` (Quick pairing's Custom tile: the player's own
   clock or days per move; Seek off below Rapid), `LeaveOnlineDialog` (in `LeaveFlow`: Leave / Resign / Stay when
   leaving or closing during a running Lichess game).
 - Profiles: `CreateUserDialog`, `ImportConflictDialog` (in `ProfileFiles`), `RestoreBackupDialog`.

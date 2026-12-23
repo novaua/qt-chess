@@ -8,6 +8,7 @@
 #include <QImage>
 #include <QTcpSocket>
 #include <QUrlQuery>
+#include <utility>
 
 using LichessTests::FakeLichess;
 
@@ -287,6 +288,19 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 		emit streamsChanged();
 		return;
 	}
+	// LI-37: /api/challenge/<name>
+	if (!get && parts.size() == 3 && parts[1] == QLatin1String("challenge") && parts[2] != QLatin1String("open")
+	    && !_server.bodies.last().contains(QLatin1String("clock.limit"))) {
+		_sentId = QStringLiteral("sent%1").arg(++_sentCount, 4, 10, QLatin1Char('0'));
+		_sentTo = parts[2];
+		_sentColor = QUrlQuery(_server.bodies.last()).queryItemValue(QStringLiteral("color"));
+		return FakeLichess::json(socket, compact(QJsonObject{ { "id", _sentId }, { "status", "created" } }));
+	}
+	if (!get && parts.size() == 4 && parts[1] == QLatin1String("challenge") && parts[3] == QLatin1String("cancel")) {
+		if (parts[2] == _sentId)
+			_sentId.clear();
+		return ok(socket);
+	}
 	// /api/challenge/<id>/accept, /api/challenge/<id>/decline
 	if (!get && parts.size() == 4 && parts[1] == QLatin1String("challenge")) {
 		if (parts[3] == QLatin1String("accept"))
@@ -370,6 +384,27 @@ void FakeLichessServer::accept(QTcpSocket* socket, const QString& challengeId)
 	_games.insert(challengeId, game);
 	ok(socket);
 	sendEvent(QJsonObject{ { "type", "gameStart" }, { "game", QJsonObject{ { "gameId", challengeId } } } });
+}
+
+void FakeLichessServer::acceptSent()
+{
+	if (_sentId.isEmpty())
+		return;
+	Game game;
+	game.id = std::exchange(_sentId, QString());
+	const bool playerBlack = _sentColor == QLatin1String("black");
+	game.whiteName = playerBlack ? _sentTo : username();
+	game.blackName = playerBlack ? username() : _sentTo;
+	game.noClock = true;
+	_games.insert(game.id, game);
+	sendEvent(QJsonObject{ { "type", "gameStart" }, { "game", QJsonObject{ { "gameId", game.id } } } });
+}
+
+void FakeLichessServer::declineSent()
+{
+	if (!_sentId.isEmpty())
+		sendEvent(QJsonObject{ { "type", "challengeDeclined" },
+		                       { "challenge", QJsonObject{ { "id", std::exchange(_sentId, QString()) } } } });
 }
 
 void FakeLichessServer::openGameStream(QTcpSocket* socket, const QString& gameId)

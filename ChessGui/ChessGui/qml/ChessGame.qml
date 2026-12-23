@@ -875,6 +875,7 @@ ApplicationWindow {
         challengeUrl: lichessChallenges.pendingUrl
         opponentName: lichessChallenges.opponentName
         isRematch:    lichessChallenges.rematch
+        canLeave:     lichessChallenges.canLeave
     }
 
     CreateUserDialog {

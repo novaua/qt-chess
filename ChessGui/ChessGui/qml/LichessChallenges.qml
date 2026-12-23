@@ -28,6 +28,7 @@ Item {
     property string pendingUrl:   ""
     property string opponentName: ""      // set for a challenge to a named player, which isn't saved
     property bool   rematch:      false   // the pending challenge is a rematch of the game on screen
+    property bool   canLeave:     false   // LI-37: it stays on the server without us (no clock): "Don't wait"
 
     function clearPending() {
         if (center.opponentName === "")   // else a saved link isn't this challenge's
@@ -36,6 +37,7 @@ Item {
         center.pendingUrl   = ""
         center.opponentName = ""
         center.rematch      = false
+        center.canLeave     = false
         center.dialogClose(false)
     }
     // The Online page opens: a challenge still waiting for the friend (saved) opens over it.
@@ -112,17 +114,21 @@ Item {
         }
 
         // Not saved with savePendingChallenge: the challenge lives only while the app keeps
-        // its request open, so it can't be resumed after a restart.
+        // its request open, so it can't be resumed after a restart. One without a clock stays on the server: its
+        // game is then under Your games.
         function onDirectChallengeSent(challengeId, opponentName) {
             center.pendingId    = challengeId
             center.pendingUrl   = ""
             center.opponentName = opponentName
             center.rematch      = ChessConnector.InGame
+            center.canLeave     = Online.current.directChallengeStays()
             center.dialogRequested()
         }
 
         function onDirectChallengeLeft(opponentName) {
-            center.message((ChessConnector.InGame ? "Rematch" : "Challenge") + " sent to " + opponentName
+            const what = center.rematch ? "Rematch" : "Challenge"
+            center.clearPending()
+            center.message(what + " sent to " + opponentName
                            + ". Once accepted, the game is under Your games on the Online page.", "success", false)
         }
 
