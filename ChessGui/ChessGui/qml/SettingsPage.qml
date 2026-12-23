@@ -432,11 +432,14 @@ Page {
                           + "<a href=\"https://download.qt.io/official_releases/qt/\">Qt source code</a>."
                 }
                 LinkLabel {
+                    objectName: "aboutEngines"
                     text: "The bundled engine is Stockfish by the Stockfish developers, under the "
                           + "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License v3</a>. "
                           + "<a href=\"https://github.com/official-stockfish/Stockfish\">Stockfish source code</a>."
                           + (Engines.bundled ? "" : " The robot now plays " + Engines.name
-                                                    + (Engines.author !== "" ? " by " + Engines.author : "") + ", which you added.")
+                                                    + (_author !== "" ? " by " + _author : "") + ", which you added.")
+                    // The sentence goes on after it: no author's own full stop ("The LCZero Authors.") before the comma.
+                    readonly property string _author: Engines.author.trim().replace(/\.+$/, "")
                 }
                 LinkLabel {   // BL-43: its LICENSE.txt is installed beside the app (licenses\)
                     text: "The Chessnut pieces are by Alexis Luengas, under the "

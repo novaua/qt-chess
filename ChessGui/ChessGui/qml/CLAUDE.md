@@ -202,7 +202,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `EnginesDialog` (BL-06, Settings → Computer → Change…, in `SettingsPage`: `Engines`' rows `engine_<id>` with
   `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`; Add engine… is a `FileDialog`, then
   `Engines.add`; step 4: `findEnginesButton` → `Engines.find("")`, `lookInFolderButton` → a `FolderDialog`, then
-  `Engines.find(folder)`, `findStatus`, the found rows `found_<n>` with `foundAdd_<n>` → `Engines.add`). `ComputerGameDialog`'s **Engine** box (`computerEngine`, rows `computerEngine_<id>`; BL-06 step
+  `Engines.find(folder)`, `findStatus`, the found rows `found_<n>` with `foundAdd_<n>` → `Engines.add`; a find that
+  found any scrolls the list, `enginesScroll`, to its `foundTitle`: BL-56). About's engine line (`aboutEngines`)
+  drops the author's own trailing full stop, as its sentence goes on (BL-57). `ComputerGameDialog`'s **Engine** box (`computerEngine`, rows `computerEngine_<id>`; BL-06 step
   3): `Engines.gameEngines`, shown with two or more; the last one picked (`AppSettings.computerEngine`), Play from
   here's game's (`PlayFromHere.engineId`); the dialog's `engine` (`engineInfo`) drives its note
   `computerEngineNote` ("…aren't rated", a non-bundled one), its Variant row (`playsChess960`), the level's hint
