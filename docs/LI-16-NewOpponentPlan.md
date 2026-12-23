@@ -1,6 +1,6 @@
 # LI-16 — After a Lichess game: New opponent: plan
 
-The ticket: [LI-16](../.tasks/open/LI-16-after-a-lichess-game-rematch-new-opponent-analyse.md). When a Lichess game
+The ticket: [LI-16](../.tasks/archive/LI-16-after-a-lichess-game-rematch-new-opponent-analyse.md). When a Lichess game
 ends, lichess.org offers Rematch, New opponent and Analyse. Chess++ has Rematch, New game, Review moves and, since
 LI-14, Analyse. This plan adds **New opponent**: a game from Quick pairing (LI-09) seeks again at once with the
 same clock, variant and Rated / Casual. Line numbers are from `develop` at ebf4652.

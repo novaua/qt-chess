@@ -72,6 +72,9 @@ Result:
 
 ## Left to do by hand
 
+**Nothing: LI-16 is closed (2026-12-23).** What was left was checked another way, see "Cancel on Lichess's side" at the
+end. The steps by hand, kept for a later look at the Lobby tab itself:
+
 Only one thing from the live run: **scenario 2, step 3** (B's Lobby tab no longer lists the seek after Cancel). With
 a second account B in a browser: A plays a Quick pairing game (Casual, e.g. **13+7** from Custom, so a stranger doesn't
 take the seek), it ends, A clicks **New opponent**, B sees the seek in the Lobby tab (name, 13+7, Casual), A cancels
@@ -95,3 +98,17 @@ took the app's 10+0 seek before B did, twice.
 
 Also seen: a seek sent right after others gets Lichess's **429**: "Quick pairing: Lichess asks to wait a minute before
 seeking again" on the page (see `LI-09-ManualTests.md`, the live run).
+
+## Cancel on Lichess's side, 2026-12-23 (scenario 2, step 3)
+
+A script on the real lichess.org, the two test accounts, no app: it drops the seek's connection, as the app's Cancel does.
+Casual 13+7, with a narrow rating range to keep strangers out. If Lichess still had A's seek, B's same seek would pair with it.
+
+| Step | Result |
+| :-- | :-- |
+| A seeks, 4 s later the connection is closed | Lichess had accepted the seek (HTTP 200) and held it open |
+| 3 s later B sends the same seek and waits 10 s | **Not paired**: A's seek is gone |
+| A seeks again while B's still waits (the control) | Paired in about 0.2 s (`source` `lobby`): the two seeks do match |
+
+**OK.** The control game was played one move each and resigned; no game left open. Not looked at: the row in the Lobby tab.
+Lichess's public lobby feed shows an anonymous viewer only anonymous players' seeks, so it can't be used for this.

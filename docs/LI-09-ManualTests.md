@@ -111,8 +111,8 @@ app linked to **A**; Casual, and the Lobby tab for B's side.
 - [ ] **1.** A pool tile of lichess.org meets the app's rated seek (whole scenario below).
 - [ ] **2.** The app's seek is listed in B's **Lobby** (name, rating, clock, Casual); B joins it from the list (the live
   run used B's own seek, which is another path); the `gameStart` line says `lobby`.
-- [ ] **3.** After Cancel (tile, icon), the seek is gone from B's Lobby list; closing the app with a seek waiting
-  removes it too (steps 2, 4 and 5 below).
+- [ ] **3.** Closing the app with a seek waiting takes the seek off Lichess too (step 5 below). After Cancel it is gone:
+  checked on 2026-12-23 by pairing, not in the Lobby list (`LI-16-ManualTests.md`, "Cancel on Lichess's side").
 - [ ] **4.** A seek taken while the app is on **Games** opens the game without a click (the live run did Home).
 - [ ] **5.** A **rated** seek shows as Rated in B's Lobby (whole scenario below; cancel it, don't play it).
 - [ ] **8.** A correspondence seek is joined by B from the **Correspondence** tab; the game shows under Your games and
@@ -183,7 +183,8 @@ Live run 2026-12-21: OK with B's own matching seek (the game opened at once, clo
    - **Expected**: the seek is gone from B's lobby list.
 
 Result: **Partly OK** (2026-11-22): Cancel after 30 s and more stopped the search in the app.
-Live run 2026-12-21: OK in the app: Cancel from the icon; Back → the message once and Home's icon. **To do by hand:** the seek gone from B's Lobby list after each cancel (steps 2 and 4), and after closing the app (step 5).
+Live run 2026-12-21: OK in the app: Cancel from the icon; Back → the message once and Home's icon. **To do by hand:** the seek gone after closing the app (step 5).
+2026-12-23: OK, a cancelled seek no longer pairs (a script, `LI-16-ManualTests.md`); the Lobby list itself not looked at.
 
 ## 4. Paired while on another page
 
