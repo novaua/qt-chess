@@ -120,11 +120,12 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   badge `chatBadge`) and, above it while `ChessConnector.ChatOpen`, `ChatPopup` (`chatPopup`); the page's `dialogOpen`
   is true then, so Esc closes the chat, not the game (the window's `C` shortcut → `openChat()`); the page closes the
   chat when it is left or the chat goes (`ChatOpen = false`). In a narrow window where the open panel lies over board squares (`chatCoversBoard`), a click elsewhere closes it (`chatDismiss`, BL-46) instead of being swallowed; clear of the squares, the board stays playable. The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
-  (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`.
+  (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`. More has **Open opponent's profile**
+  (`opponentProfileMenuItem`, LI-32) during and after an online game, and in its replay, while `ChessConnector.OpponentProfileUrl` isn't "".
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
   the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; its "Nudge before my first move" switch, LI-28). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
-  ratings, its public page from `server.profileUrl`, Disconnect… → the window's `disconnectAccountConfirm`), its
+  ratings, its public page from `server.profileUrl`, `openProfile-<id>`, not a guest's: LI-32, Disconnect… → the window's `disconnectAccountConfirm`), its
   sign-in expired (Reconnect), or what its traits offer (step 5b): Link in the browser, a token
   (`server.tokenHint`; behind Advanced where the browser is offered), Play as a guest (`guest-<id>`), and the
   server's address where it is the player's (`address-<id>`, a warning for plain HTTP). Welcome: one button per

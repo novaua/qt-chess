@@ -808,6 +808,15 @@ QString ChessConnector::onlineGameHost() const
 	return OnlineGameInfo::hostOf(onlineGameUrl());
 }
 
+// A kept game may be from another address than the one its server is at now: the name there is someone else's.
+QString ChessConnector::opponentProfileUrl() const
+{
+	const OnlineServer* server = gameServer();
+	if (!server || !_lichessOpponent.hasProfile() || onlineGameHost() != server->webHost())
+		return {};
+	return server->profileUrl(_lichessOpponent.name());
+}
+
 OnlineServer* ChessConnector::gameServer() const
 {
 	if (!_onlineClient)

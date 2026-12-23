@@ -25,7 +25,8 @@ ColumnLayout {
         return { server: server.id, linked: false, connected: false, needsReconnect: false, username: "", ratings: {} }
     }
     readonly property bool _linking: UserManager.linkingServer === server.id
-    readonly property string _profileUrl: account.username !== "" ? server.profileUrl(account.username) : ""
+    // A guest has no page (LI-32).
+    readonly property string _profileUrl: account.username !== "" && account.kind !== "guest" ? server.profileUrl(account.username) : ""
     property string _linkError
     property bool   _showToken: false
     readonly property var  _traits: server.traits
@@ -144,6 +145,7 @@ ColumnLayout {
         visible: row.account.linked
         spacing: Theme.s2
         Button {
+            objectName: "openProfile-" + row.server.id
             visible: row._profileUrl !== ""
             text: "Open profile on " + row.server.webHost
             icon.source: Theme.icon("link")

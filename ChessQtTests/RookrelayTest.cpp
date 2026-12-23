@@ -71,6 +71,10 @@ namespace ChessQtTests
 			Assert::AreEqual(QString("http://10.0.0.5:3000/Ab3dE6gH"), server.gameUrl("Ab3dE6gH"));
 			Assert::AreEqual(QString("http://10.0.0.5:3000/Ab3dE6gH/black"), server.gameUrl("Ab3dE6gH", "black"));
 
+			// LI-32: an account's page, its name escaped (here Cyrillic Zhe, and a space).
+			Assert::AreEqual(QString("http://10.0.0.5:3000/@/AnnPlays"), server.profileUrl("AnnPlays"));
+			Assert::AreEqual(QString("http://10.0.0.5:3000/@/%D0%96%20x"), server.profileUrl(QStringLiteral(u"\u0416 x")));
+
 			Assert::AreEqual(QString("Ab3dE6gH"), server.gameIdFromUrl("http://localhost:4321/Ab3dE6gH/black"));
 			Assert::AreEqual(QString("black"), server.colorFromUrl("http://localhost:4321/Ab3dE6gH/black"));
 			Assert::AreEqual(QString("Ab3dE6gH"), server.gameIdFromUrl(" http://10.0.0.5:3000/Ab3dE6gH "));

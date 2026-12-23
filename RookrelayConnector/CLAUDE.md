@@ -12,7 +12,8 @@ Board API with the same paths and JSON). Here only what rookrelay does its own w
   for one by `createServer(address)`, `OnlineServer::normalAddress`; the default `http://127.0.0.1:3000`, a server
   on this PC), the same for the API, the flairs and the game pages; its links `<address>/<id>[/white|/black]`
   (`gameIdFromUrl` / `colorFromUrl` take that shape on any host: the server writes its links with its own web
-  address, which may not be the one it is called by); `traits()`: a token (`<address>/me`) or a guest, no
+  address, which may not be the one it is called by); `profileUrl`: `<address>/@/<name, escaped>` (LI-32; an
+  account's: a guest has no page, which the caller checks); `traits()`: a token (`<address>/me`) or a guest, no
   browser sign-in, the address the player's, every clock of `clocks()` (Bullet and Blitz too), standard chess
   only, no correspondence, guests casual only, game pages without analysis, no rematch offers, chat (LI-30: the players' only, no lines of its own; with a guest in the game the nine
   phrases only, `ChessConnector::chatPhrasesOnly`); `canPlay`: any

@@ -6,7 +6,7 @@
 // paths and JSON (docs/rookrelay/chesspp-connection.md); what differs is here: its address is the account's
 // (the player gives it), plain HTTP; a guest or a personal token, no browser sign-in; its links
 // <address>/<id>[/white|/black]; every clock of its list, Bullet and Blitz too; standard chess only, no
-// correspondence; game pages without analysis or profiles; a rematch comes as a new challenge; chat (LI-30), with
+// correspondence; game pages without analysis; a rematch comes as a new challenge; chat (LI-30), with
 // a guest in the game the nine phrases only (ChessConnector::chatPhrasesOnly).
 class ROOKRELAYCONNECTOR_EXPORT RookrelayServer : public OnlineServer
 {
@@ -28,6 +28,9 @@ public:
 	QString webUrl() const override { return _address; }
 	QString tokenHint() const override { return QStringLiteral("Personal API token (from %1/me)").arg(webHost()); }
 
+	// LI-32: <address>/@/<name>, an account's (a guest has none: the caller asks only for an account); the name
+	// escaped, it may have letters outside ASCII.
+	QString profileUrl(const QString& username) const override;
 	QString gameUrl(const QString& gameId, const QString& color = {}) const override;
 	// <any http(s) host>/<id>, …/<id>/white, …/<id>/black (the server writes its links with its own web
 	// address, which may not be the one it is called by); a bare 8-character id.

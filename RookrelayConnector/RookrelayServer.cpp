@@ -3,11 +3,17 @@
 #include "RookrelayAuth.h"
 
 #include <QRegularExpression>
+#include <QUrl>
 
 RookrelayServer::RookrelayServer(const QString& address, QObject* parent)
 	: OnlineServer(parent)
 	, _address(normalAddress(address).isEmpty() ? defaultAddress() : normalAddress(address))
 {
+}
+
+QString RookrelayServer::profileUrl(const QString& username) const
+{
+	return webUrl() + QStringLiteral("/@/") + QString::fromLatin1(QUrl::toPercentEncoding(username));
 }
 
 QString RookrelayServer::gameUrl(const QString& gameId, const QString& color) const
