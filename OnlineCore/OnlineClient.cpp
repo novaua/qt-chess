@@ -1782,12 +1782,10 @@ void OnlineClient::challengePlayer(const QString& username, int limitSec, int in
     challengeUser(game, color);
 }
 
-// static
-bool OnlineClient::isUsername(const QString& text)
+bool OnlineClient::isUsername(const QString& text) const
 {
-    static const QRegularExpression username(QRegularExpression::anchoredPattern(QStringLiteral("[a-zA-Z0-9_-]{2,30}")));
     // /api/challenge/open and /api/challenge/ai are other calls.
-    return username.match(text).hasMatch() && text != QLatin1String("open") && text != QLatin1String("ai");
+    return _server->isUsername(text) && text != QLatin1String("open") && text != QLatin1String("ai");
 }
 
 void OnlineClient::challengeUser(const RematchInfo& game, const QString& color)
@@ -1810,7 +1808,9 @@ void OnlineClient::challengeUser(const RematchInfo& game, const QString& color)
         cancelSeek(); // LI-09: as createOpenChallengeSec
     }
 
-    QNetworkRequest req = makeRequest(QStringLiteral("/api/challenge/") + game.opponentId);
+    // Escaped: a name may have letters outside ASCII (LI-34).
+    QNetworkRequest req = makeRequest(QStringLiteral("/api/challenge/")
+                                      + QString::fromLatin1(QUrl::toPercentEncoding(game.opponentId)));
     req.setRawHeader("Accept", "application/x-ndjson");
     _directChallengeAccepted = false;
     _directChallengeDone     = false;

@@ -178,7 +178,7 @@ public:
 	Q_INVOKABLE bool directChallengeStays() const { return !_directKeepAlive; }
 	// Stop waiting for it without withdrawing it (directChallengeLeft): its game, once accepted, is in ongoingGames.
 	Q_INVOKABLE void leaveDirectChallenge();
-	Q_INVOKABLE static bool isUsername(const QString& text); // could be one: 2 to 30 letters, digits, - or _
+	Q_INVOKABLE bool isUsername(const QString& text) const; // could be one on this server (OnlineServer::isUsername)
 	// Lichess drops a challenge with a clock after 20 s unless a request keeps it alive. The others stay there for
 	// two weeks. We wait for either (LI-37); a wait for one that stays can be left (leaveDirectChallenge).
 	static bool needsKeepAlive(const RematchInfo& game) { return game.clockLimitSec > 0 || game.clockIncrementSec > 0; }

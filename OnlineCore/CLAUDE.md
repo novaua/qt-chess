@@ -24,7 +24,8 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `seekRateLimitMessage`, `createAuth`; for the Profile page's account `profileUrl(username)` ("" none) and
   `tokenHint` (LI-18 step 4); `traits()` (step 5, `CoreVersion` 3), and `playsVariant` from them; `apiUrl` for QML
   and `normalAddress(text)` (what the player typed → `http(s)://host[:port]`, else ""; step 5b, `CoreVersion` 4); `chatSystemUser()` (LI-08, `CoreVersion` 5: the name its own chat lines come
-  under, "" none).
+  under, "" none); `isUsername(text)` (LI-34, `CoreVersion` 6: could be a player's name there; by default Lichess's
+  2 to 30 letters, digits, - or _; `OnlineClient::isUsername` also refuses `open` and `ai`, other calls' words).
 - `OnlineTraits` — what a server allows, a `Q_GADGET` (QML: `client.server.traits.x`): `browserSignIn`,
   `tokenSignIn` / `tokenPageUrl`, `guestSignIn`, `serverAddress`, `fastSpeeds` (Bullet and Blitz anywhere),
   `clocks` (the only ones it takes; empty: any), `variants` / `chess960`, `correspondence`, `guestsRated`,
@@ -145,6 +146,6 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   false, and a game of one that starts anyway is refused by `ChessConnector::onLichessGameStarted`.
 - `OnlineCore` includes no server's header and references no plugin: what is Lichess's goes into its plugin
   (LI-18; `scripts\Check-OnlineIsolation.ps1`).
-- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (5 since LI-08) and the plugins'.
+- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (6 since LI-34) and the plugins'.
 - Tests never play against lichess.org: `FakeLichess` on 127.0.0.1 (`setBaseUrl`). The one exception,
   `LichessNetworkTests`, only checks a fake token there.

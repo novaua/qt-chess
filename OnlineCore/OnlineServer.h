@@ -2,6 +2,7 @@
 #include "onlinecore_global.h"
 #include "OnlineTraits.h"
 #include <QObject>
+#include <QRegularExpression>
 #include <QString>
 #include <QUrl>
 
@@ -40,6 +41,13 @@ public:
 
 	// A player's public page; "" when the server has none (LI-18 step 4: the Profile page's account).
 	Q_INVOKABLE virtual QString profileUrl(const QString& username) const { Q_UNUSED(username); return {}; }
+	// LI-34: could be a player's name here, before it is asked for: Lichess's 2 to 30 letters, digits, - or _. Never
+	// true for a text with a space, '/', '?', '#' or '.'.
+	virtual bool isUsername(const QString& text) const
+	{
+		static const QRegularExpression name(QRegularExpression::anchoredPattern(QStringLiteral("[a-zA-Z0-9_-]{2,30}")));
+		return name.match(text).hasMatch();
+	}
 	// What to paste to link with a token ("Personal API token (scopes …)").
 	virtual QString tokenHint() const { return QStringLiteral("Personal API token"); }
 

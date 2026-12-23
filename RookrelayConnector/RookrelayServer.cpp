@@ -16,6 +16,13 @@ QString RookrelayServer::profileUrl(const QString& username) const
 	return webUrl() + QStringLiteral("/@/") + QString::fromLatin1(QUrl::toPercentEncoding(username));
 }
 
+bool RookrelayServer::isUsername(const QString& text) const
+{
+	static const QRegularExpression name(
+		QRegularExpression::anchoredPattern(QStringLiteral("[\\p{L}\\p{M}0-9_-]{2,30}")));
+	return name.match(text).hasMatch();
+}
+
 QString RookrelayServer::gameUrl(const QString& gameId, const QString& color) const
 {
 	const QString game = webUrl() + QLatin1Char('/') + gameId;
