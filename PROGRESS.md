@@ -1,7 +1,7 @@
 # Active Handover
 
-- **Last completed:** LI-34 (features/namesInOtherAlphabets_231226): a Viger Chess name in another alphabet can be challenged. Before: LI-36, LI-09 closed (#326), LI-37 (#325), LI-32 (#323).
-- **Current focus:** None. Waiting on the owner: LI-37 (0.1, 0.2) and the rest of TSK-04 in `docs/TSK-04-ManualTests.md`; LI-30's look (website, sound, colours); LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
+- **Last completed:** BL-28 step 2 (bugs/robotSceneHang_231226): a screenshot scene that hangs logs the GUI thread's stack. Before: LI-34 (#327), LI-36, LI-09 closed (#326), LI-37 (#325).
+- **Current focus:** None. BL-28 waits for its next occurrence on GitHub (read `[Watchdog]` in `robot.png.log`). Waiting on the owner: LI-37 (0.1, 0.2) and the rest of TSK-04 in `docs/TSK-04-ManualTests.md`; LI-30's look (website, sound, colours); LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
 - **Next up:** LI-33 (draw and takeback limits); BL-52..55 (BL-06's follow-ups). When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - Live runs (`C:\Users\vital\chesspp-live-harness`, README there; tokens in `lichess-test-tokens.txt` / `rookrelay-test-tokens.txt`, never printed or committed): a temporary `TestSetup` hook and a script playing B, reverted after each run. Lichess limits seeks to ~6 a minute per address (both accounts share it; then 429 for ~50 s); real players take a public seek in seconds, so use a rare clock (13+7); a probe seek can be taken by a stranger: don't probe. A correspondence seek is joined, not paired: don't send one.

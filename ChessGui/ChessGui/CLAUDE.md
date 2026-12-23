@@ -12,7 +12,7 @@ that needs `ChessConnector`'s API, Read it or `chessconnector.h`.
     `enginelist`, `enginesearch` (its names: `known-engines.txt` in `engines.qrc`);
   - kept games: `gamelibrary`, `gamesignature`, `gamepgn`, `gameanalysis`, `gameanalyzer`;
   - profiles and app services: `UserManager`, `AvatarProvider`, `AppInfo`, `AppConfig`, `appservices`;
-  - infrastructure: `applog`, `frametrace`, `layoutgate`, `sceneinput`.
+  - infrastructure: `applog`, `guiwatchdog`, `frametrace`, `layoutgate`, `sceneinput`.
 - **Assets:** `pics/` (the Classic pieces in `white/` and `black/`, PNGs whose letter case is FEN's reversed:
   `black/N.png` the black knight; the other piece sets' SVGs in `pieces/<set>/`, FEN-named `wN.svg` / `bN.svg`:
   `chessnut/` is Alexis Luengas's set (Apache 2.0, its `LICENSE.txt` beside it, installed in `licenses\`, credited

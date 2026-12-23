@@ -17,7 +17,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
 - `FakeUciSupport.h` (BL-06): `FakeUciRun`, FakeUci copied into a temporary folder (an engine added by its path),
   its `FAKEUCI_*` modes set in the environment (taken away again) or for that copy alone (`SetForThisCopy`: its
   `fakeuci.env`), its log read back (`Received(line)`).
-- One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `BoardPiecesTest.cpp`,
+- One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `GuiWatchdogTest.cpp`, `BoardPiecesTest.cpp`,
   `MoveListModelTest.cpp`, `ChatModelTest.cpp` (LI-08), `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `FirstMoveTimerTest.cpp` (LI-26), `UserManagerTest.cpp`,
   `GameLibraryTest.cpp` (the games library, BL-19; its signed files, BL-20), `GameSignatureTest.cpp` (BL-20: the
   signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `GameAnalysisTest.cpp`

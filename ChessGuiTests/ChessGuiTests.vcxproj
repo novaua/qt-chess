@@ -146,6 +146,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\guiwatchdog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
   </ItemGroup>
   <ItemGroup>
