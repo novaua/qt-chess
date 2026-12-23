@@ -96,8 +96,9 @@ public:
 
 	// The quick look (at start, BL-25/BL-49): `uci` → `uciok` within 5 s of the process's start, no move.
 	// `done` gets ok with the name, the author and what its options say it can do, or a failure; it is
-	// called once, on `context`'s thread, unless `context` is gone. The process quits on its own ("quit"
-	// is sent), or is killed.
+	// called once, on `context`'s thread, unless `context` is gone or being destroyed (never from inside its
+	// destructor: the process, its child, goes with it). The process quits on its own ("quit" is sent), or
+	// is killed.
 	static void handshake(QObject* context, const QString& path, std::function<void(const EngineCheckResult&)> done);
 
 	void start(const QString& path);

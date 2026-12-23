@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QPointer>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QTimer>
@@ -266,12 +267,18 @@ void EngineCheck::handshake(QObject* context, const QString& path, std::function
 	result->_fileSize = file.size();
 	result->_fileModified = file.lastModified().toUTC();
 	auto finished = std::make_shared<bool>(false);
+	// The process is the context's child: when the context is deleted, ~QProcess reads what is left in the
+	// pipe and emits readyRead, from inside the context's destructor (BL-59). A QPointer is null from the
+	// start of ~QObject, so nothing is read or called then.
+	const QPointer<QObject> owner(context);
 	// Once: an answer is the engine, anything else a failure. The process is left to quit on its own
 	// ("quit" was sent) or killed if it never answered.
-	auto finish = [probe, result, finished, done](bool ok) {
+	auto finish = [probe, result, finished, done, owner](bool ok) {
 		if (*finished)
 			return;
 		*finished = true;
+		if (!owner)
+			return; // being destroyed with its context
 		QObject::connect(probe, &QProcess::finished, probe, &QObject::deleteLater);
 		if (probe->state() == QProcess::NotRunning)
 			probe->deleteLater();
@@ -290,7 +297,9 @@ void EngineCheck::handshake(QObject* context, const QString& path, std::function
 		done(*result);
 	};
 
-	QObject::connect(probe, &QProcess::readyReadStandardOutput, probe, [probe, buffer, result, finish]() {
+	QObject::connect(probe, &QProcess::readyReadStandardOutput, probe, [probe, buffer, result, finish, owner]() {
+		if (!owner)
+			return;
 		static const QRegularExpression optionLine(QStringLiteral("^option name (.*) type (.*)$"));
 		buffer->append(probe->readAllStandardOutput());
 		qsizetype end;

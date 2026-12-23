@@ -256,5 +256,22 @@ namespace EngineCheckTests
 			fake.SetForThisCopy("FAKEUCI_BREAK", "nouciok");
 			Assert::IsFalse(handshake(QString::fromStdString(fake.Exe())).ok(), L"no uciok within 5 s");
 		}
+
+		// BL-59: the context deleted while the engine's answer waits unread in the pipe (the app closed during
+		// the start's probe): ~QProcess reads it and emits readyRead, but `done` is never called then.
+		TEST_METHOD(TheHandshakeIsSilentOnceItsContextGoes)
+		{
+			FakeUciRun fake;
+			auto* context = new QObject;
+			bool called = false;
+			EngineCheck::handshake(context, QString::fromStdString(fake.Exe()), [&](const EngineCheckResult&) { called = true; });
+			std::this_thread::sleep_for(std::chrono::milliseconds(800)); // no event loop: uciok waits in the pipe
+			delete context;
+			Assert::IsFalse(called, L"done not called while its context is destroyed");
+			QEventLoop loop;
+			QTimer::singleShot(300, &loop, &QEventLoop::quit);
+			loop.exec();
+			Assert::IsFalse(called, L"nor later");
+		}
 	};
 }

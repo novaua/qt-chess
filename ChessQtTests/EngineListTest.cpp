@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <chrono>
+#include <thread>
 #include <CppUnitTest.h>
 #include "AppConfig.h"
 #include "enginelist.h"
@@ -95,6 +97,18 @@ namespace EngineListTests
 			Assert::IsTrue(list->hasStrengthLimit());
 			Assert::AreEqual(QString(), list->fallbackMessage());
 			Assert::IsFalse(QFile::exists(EngineList::filePath()), L"nothing to keep");
+		}
+
+		// BL-59: the app closed during the start's probe of the bundled engine. Its answer waits unread in the
+		// pipe; deleting the list must not run the probe's answer on the list half destroyed (it crashed).
+		TEST_METHOD(DeletedDuringTheStartProbe)
+		{
+			auto list = std::make_unique<EngineList>();
+			list->start();
+			Assert::AreEqual(QStringLiteral("checking"), roleOf(*list, 0, EngineList::StateRole));
+			std::this_thread::sleep_for(std::chrono::milliseconds(800)); // no event loop: uciok waits in the pipe
+			list.reset();
+			QCoreApplication::processEvents(QEventLoop::AllEvents, 300);
 		}
 
 		TEST_METHOD(AnEngineIsAddedChosenAndKept)

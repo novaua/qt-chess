@@ -144,11 +144,10 @@ TestCase {
         Engines.find(folder)
         tryCompare(Engines, "finding", false, 20000)
         compare(Engines.foundEngines.length, 3, Engines.findStatus)
-        verify(flick.contentHeight > flick.height,
-               "the list overflows its view: " + flick.contentHeight + " in " + flick.height)
+        // The new rows are placed over the next frames (late on a slow PC), and the scroll follows them.
+        tryVerify(() => flick.contentHeight > flick.height, 3000, "the list overflows its view")
         const title = app.item("foundTitle")
         const top = () => title.mapToItem(app.item("enginesScroll"), 0, 0).y
-        // The new rows are placed over the next frames, and the scroll follows them.
         tryVerify(() => flick.contentY > 0 && top() >= 0 && top() + title.height <= flick.height, 3000,
                   "scrolled to Found: contentY " + flick.contentY + ", its title at " + top())
         closeEngines()
