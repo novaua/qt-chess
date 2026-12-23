@@ -8,10 +8,15 @@ priority: low
 
 # BL-55 UCI options per engine
 
-Let the user set an engine's own UCI options in the Engines dialog (BL-06): `Threads`, `Hash`, `SyzygyPath`, and
-Lc0's `WeightsFile` and `Backend`. They are kept per engine in `engines.json` and sent after `uci` each time the
-engine starts. BL-06 runs every engine with its defaults (decided, Q6).
+For advanced users: let the player set an engine's own UCI options (`Threads`, `Hash`, `SyzygyPath`, Lc0's `Backend`, …).
+Someone who only plays the robot needs none of them.
 
-Needed for BL-54's characters that use an engine's own options (a Maia network for Lc0, `Contempt`).
+Cut down on 2026-12-23 (the owner):
+- **One "Advanced" text box** per engine in the Engines dialog, collapsed: a `Name = value` per line, checked against the
+  options the engine reports. No row for each option (Lc0 0.32.1 has 66, most of them for its search's developers).
+- Options the app sets itself are refused there: `UCI_Chess960`, `MultiPV`, `UCI_LimitStrength`, `UCI_Elo`, `Ponder`, and
+  what changes the output (`UCI_ShowWDL`, `ScoreType`, `VerboseMoveStats`).
+- Kept per engine in `engines.json`, sent after `uci` at each start. A change runs the engine's check again.
+- The bundled Stockfish with options of its own: its games aren't rated (they change its strength).
 
-Needs BL-06 step 2. Context: `docs/BL-06-EnginesPlan.md` (point 9).
+The network file (`WeightsFile`) is BL-54's now. Context: `docs/BL-06-EnginesPlan.md` (point 9).
