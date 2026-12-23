@@ -30,5 +30,9 @@ the challenge for about 20 s more (21 s measured with a script, about the same w
 - Left on the server as before: a challenge without a clock (LI-37: its game is then under Your games) and an open link.
   A challenge whose id Lichess hasn't sent yet (the app closed within the first moments) isn't cancelled.
 - **Tests:** `LichessChallengeTest`: `Quit_WithdrawsTheWaitingChallenge` (a real `aboutToQuit`; the cancel answered, or
-  never), `Quit_LeavesTheOthersOnLichess`. Not run on lichess.org; the call in `AppServices` has no test of its own.
+  never), `Quit_LeavesTheOthersOnLichess`. The call in `AppServices` has no test of its own.
+- **Live run on lichess.org, 2026-12-23** (two test accounts; the real `ChessGui.exe`, a temporary hook sending a casual
+  10+0 challenge and closing the window): B's event stream got `challengeCanceled` before the app had exited, and the
+  challenge was off Lichess at the exit (before the fix: about 20 s later, B not told). Lichess answered the cancel within
+  0.1 s.
 - Viger Chess gets the same cancel; how long it keeps a challenge after a dropped connection is still not checked.

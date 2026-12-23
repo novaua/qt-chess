@@ -39,3 +39,12 @@ Checked: the `robot` scene 40 times in a row locally (Release): all passed, no r
 `Screenshot: robot: running, thinking 1, request 3, auto-play 1; gate: holding 0, board settled 0, idle 0; 4 plies, no result, review 0` and `Screenshot: the scene waited for the robot's answer (EngineThinking); page game, open a second false, settled false, …`. UI tests (Release): 13 files, 0 failed; ChessQtTests ChessEnginePlayer: 7 passed.
 
 Left: wait for a next occurrence and read its log (keep the job's `installer-test-results` artifact), then fix the step it names.
+
+### 2026-12-23 — it happened again, on PR #326 (run 51386062552); the log names the step
+- The engine did answer: `worker: request 3 answers d1h5` 20 ms after it was asked, `board settled` at 17:13:25.344, then
+  `answer d1h5 playing` in the same millisecond, and `answer d1h5 played` only at 17:14:20.967: **55.6 s inside
+  `ChessConnector::playRobotMove`**, between its two traces, on the GUI thread. The scene's timeout then came at once.
+- Between the two: `_game->DoMove` (Qh5#, mate) and everything its signals run, and `engineThinkingChanged`'s handlers.
+- Not known which of them. A guess to check first: the sounds. The runner's log has eight `QSoundEffect: playback of this
+  format is not supported on the selected audio device`, but passing runs weren't compared for that line.
+- Next: traces (or a watchdog that logs the GUI thread's stack) inside that stretch. PR #326 changes nothing on this path.
