@@ -100,6 +100,9 @@ HEADERS += \
     applog.h \
     guiwatchdog.h \
     ChessEnginePlayer.h \
+    EngineLevel.h \
+    MoveTaste.h \
+    PlayStyle.h \
     AppInfo.h \
     appservices.h \
     AvatarProvider.h \

@@ -57,6 +57,7 @@ struct EngineCandidate
 {
 	std::string Move;
 	int ScoreCp = 0; // mate in N is reported as ±(MateScoreCp - N)
+	int BonusCp = 0; // PickWeakMove: how much the player likes this kind of move (BL-54); no part of the score
 };
 
 constexpr int MateScoreCp = 100000;
@@ -85,6 +86,7 @@ public:
 // Picks one of the candidates at random, weighting each by exp(-loss / temperatureCp), where
 // loss is how many centipawns it is worse than the best one. A forced mate counts as only a
 // fixed margin better than the best ordinary move, so a weak player can still miss it.
+// A move's BonusCp is added to an ordinary score only: it never competes with a mate, given or suffered.
 std::string PickWeakMove(const std::vector<EngineCandidate>& candidates, int temperatureCp,
                          std::mt19937& rng);
 
@@ -138,6 +140,7 @@ public:
 	// UCI_LimitStrength and UCI_Elo: the levels' Elo can be asked of it (Lc0 has neither).
 	bool HasStrengthLimit() const;
 	bool PlaysChess960() const; // UCI_Chess960
+	// The engine's own move after moveTime; MultiPV goes back to 1 first when GetCandidateMoves() raised it.
 	EngineMoveResponse GetEngineMove(const StartPosMoveRequest& req,
 	                                 std::chrono::milliseconds moveTime);
 	// Target Elo strength, clamped to the engine's UCI_Elo range (1320-3190 when it gives none).

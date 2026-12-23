@@ -3,6 +3,7 @@
 #include <atomic>
 #include "ChessEnginePlayer.h"
 #include "EngineLevel.h"
+#include "PlayStyle.h"
 
 #include <QDebug>
 #include <QLoggingCategory>
@@ -23,7 +24,7 @@ class EngineWorker : public QObject
 {
     Q_OBJECT
     Chess::ChessEnginePlayerAptr _enginePlayer;
-    Chess::EngineLevel _level;
+    Chess::PlayStyle _style;
     Chess::PositionMode _mode;
     Chess::StartPosition _start; // the game's set-up (Chess960: the engine is told, LI-01A)
     std::string _enginePath;     // BL-06: the engine's exe; empty: the bundled one
@@ -36,7 +37,7 @@ class EngineWorker : public QObject
     std::atomic<Chess::ChessEnginePlayer*> _playerForKill{nullptr};
 
 public:
-    explicit EngineWorker(Chess::EngineLevel level = Chess::EngineLevel{3},
+    explicit EngineWorker(const Chess::PlayStyle& style = Chess::EngineLevel{3}.Style(),
                           Chess::PositionMode mode = Chess::PositionMode::FenWindow,
                           const Chess::StartPosition& start = Chess::StartPosition(),
                           const QString& enginePath = QString(),

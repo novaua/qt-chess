@@ -391,6 +391,8 @@
     <QtMoc Include="AvatarProvider.h" />
     <QtMoc Include="UserManager.h" />
     <ClInclude Include="EngineLevel.h" />
+    <ClInclude Include="MoveTaste.h" />
+    <ClInclude Include="PlayStyle.h" />
     <QtMoc Include="chessconnector.h" />
     <QtMoc Include="boardpieces.h" />
     <QtMoc Include="movelistmodel.h" />

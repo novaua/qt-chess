@@ -525,6 +525,11 @@ static EngineMoveResponse ParseBestMove(const std::string& resp)
 EngineMoveResponse UciConnector::GetEngineMove(const StartPosMoveRequest& req,
 	std::chrono::milliseconds moveTime)
 {
+	// Left at more lines by GetCandidateMoves(), the time would be shared among them.
+	const std::string lines = GetOption(MultiPvOption); // "spin default 1 …" until it is set
+	if (!lines.empty() && std::isdigit(static_cast<unsigned char>(lines.front())) && lines != "1")
+		SetOption(MultiPvOption, "1");
+
 	ProcessCommand({ PositionCommand(req), "" });
 
 	auto moveMs = static_cast<int>(moveTime.count());
@@ -590,9 +595,10 @@ std::string PickWeakMove(const std::vector<EngineCandidate>& candidates, int tem
 	if (bestCp == INT_MIN)
 		bestCp = worstCp = 0; // every candidate is a mate
 
-	auto effective = [&](int cp) {
+	auto effective = [&](const EngineCandidate& c) {
+		const int cp = c.ScoreCp;
 		if (!isMate(cp))
-			return cp;
+			return cp + c.BonusCp;
 		int moves = MateScoreCp - std::abs(cp);
 		return cp > 0 ? bestCp + MateMarginCp - PerMoveCp * moves
 		              : worstCp - MateMarginCp + PerMoveCp * moves;
@@ -600,11 +606,11 @@ std::string PickWeakMove(const std::vector<EngineCandidate>& candidates, int tem
 
 	int top = INT_MIN;
 	for (const auto& c : candidates)
-		top = std::max(top, effective(c.ScoreCp));
+		top = std::max(top, effective(c));
 
 	std::vector<double> weights;
 	for (const auto& c : candidates)
-		weights.push_back(std::exp(-double(top - effective(c.ScoreCp)) / std::max(1, temperatureCp)));
+		weights.push_back(std::exp(-double(top - effective(c)) / std::max(1, temperatureCp)));
 
 	std::discrete_distribution<size_t> pick(weights.begin(), weights.end());
 	return candidates[pick(rng)].Move;

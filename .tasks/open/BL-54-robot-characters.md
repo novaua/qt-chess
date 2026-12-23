@@ -2,7 +2,7 @@
 id: BL-54
 title: "Robot characters"
 type: task
-status: open
+status: in_progress
 priority: low
 ---
 
@@ -23,3 +23,16 @@ with a name, an avatar and a short bio (a sharp Stockfish tactician, a calm posi
 - Rating: the five plain levels on the bundled Stockfish stay rated; every character is unrated.
 
 **Plan:** `docs/BL-54-CharactersPlan.md` (three steps; approved 2026-12-23). Context: `docs/BL-06-EnginesPlan.md` (A).
+
+## Resolution
+
+### 2026-12-23 — step 1, the playing style, no UI (branch: features/robotStyle_231226)
+
+- Done: `PlayStyle` (strength, time, `OpeningVariety`, `MoveTaste`), taken by `ChessEnginePlayer` and `EngineWorker`;
+  `EngineLevel::Style()` gives each level's, with the same numbers as before, no opening and no taste. In the opening
+  the move is picked among the engine's best at full strength, also for a `UCI_Elo` style; after it MultiPV goes back
+  to 1, or the engine would share its time among the lines. The taste's bonus is never above the temperature or
+  100 cp, and doesn't touch mates. "Pawn advance": a pawn reaching its side's fourth rank or further.
+- Checked: ChessQtTests (509 in Debug; then `Opening_Stockfish_GamesDiffer` was added, and the engine classes ran in
+  Release, 37), ChessTests (170), all 20 UI test files in Release. No screenshots: nothing visible changed.
+- Left: step 2 (characters on Stockfish), step 3 (Maia: the network's policy as a fourth strength).

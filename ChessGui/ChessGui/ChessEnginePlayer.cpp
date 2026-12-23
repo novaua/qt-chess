@@ -4,9 +4,9 @@
 
 using namespace Chess;
 
-ChessEnginePlayer::ChessEnginePlayer(EngineLevel level, PositionMode mode, bool startNow, const StartPosition& start,
+ChessEnginePlayer::ChessEnginePlayer(const PlayStyle& style, PositionMode mode, bool startNow, const StartPosition& start,
                                      const std::string& enginePath)
-	: _level(level), _mode(mode), _start(start)
+	: _style(style), _playing(style), _mode(mode), _start(start)
 {
 	_connector = std::make_shared<UciConnector>(enginePath);
 	if (startNow)
@@ -22,14 +22,14 @@ void ChessEnginePlayer::StartEngine()
 		throw std::logic_error("engine request cancelled");
 	if (_start.IsChess960())
 		_connector->SetChess960(true);
-	// The level as this engine can play it (BL-06): one without UCI_Elo (Lc0) gets the picker, or its full
-	// strength at the top level.
-	_level = EngineLevel(_level.Level(), _connector->HasStrengthLimit());
-	if (_level.UsesEngineElo())
-		_connector->SetDifficulty(_level.Elo());
+	// The style as this engine can play it (BL-06): a level on one without UCI_Elo (Lc0) gets the picker, or
+	// its full strength at the top level.
+	_playing = _style.For(_connector->HasStrengthLimit());
+	if (_playing.UsesEngineElo())
+		_connector->SetDifficulty(_playing.Elo());
 }
 
-// The level's own time, shortened by the robot's clock (0: no cap).
+// The style's own time, shortened by the robot's clock (0: no cap).
 static std::chrono::milliseconds Capped(std::chrono::milliseconds own, std::chrono::milliseconds clockCap)
 {
 	return clockCap.count() > 0 ? std::min(own, clockCap) : own;
@@ -85,6 +85,19 @@ StartPosMoveRequest ChessEnginePlayer::MakeRequest(const MovesHistory& history, 
 	return req;
 }
 
+void ChessEnginePlayer::AddTaste(std::vector<EngineCandidate>& candidates, const MoveTaste& taste, int temperatureCp,
+                                 const MovesHistory& history, const StartPosition& start)
+{
+	if (taste.IsNone() || candidates.size() < 2) // one move (or "(none)"): nothing to choose
+		return;
+	auto game = Replay(history, history.size(), start);
+	for (auto& candidate : candidates) {
+		game->DoMove(Move::Parse(candidate.Move));
+		candidate.BonusCp = taste.BonusCp(game->GetGameRecord().back(), game->IsInCheck(), temperatureCp);
+		game->UndoMove();
+	}
+}
+
 std::string ChessEnginePlayer::FindMove(const MovesHistory& history, std::chrono::milliseconds maxMoveTime)
 {
 	int n = static_cast<int>(history.size());
@@ -101,13 +114,19 @@ std::string ChessEnginePlayer::FindMove(const MovesHistory& history, std::chrono
 
 	const StartPosMoveRequest req = MakeRequest(history, history.size(), _mode, _start);
 
-	const auto thinkTime = Capped(_level.ThinkTime(), maxMoveTime);
+	const auto thinkTime = Capped(_playing.ThinkTime(), maxMoveTime);
+	const OpeningVariety& opening = _playing.Opening();
+	const bool inOpening = opening.Covers(history.size());
 	// The picker needs the engine's best moves (MultiPV); without it the engine plays its own best for the time.
-	if (!_level.UsesPicker() || !_connector->HasOption("MultiPV"))
+	if ((!inOpening && !_playing.UsesPicker()) || !_connector->HasOption("MultiPV"))
 		return _connector->GetEngineMove(req, thinkTime).BestMove;
 
-	auto candidates = _connector->GetCandidateMoves(req, _level.CandidateCount(), _level.SearchDepth(), thinkTime);
-	return PickWeakMove(candidates, _level.TemperatureCp(), _rng);
+	const int count = inOpening ? opening.CandidateCount() : _playing.CandidateCount();
+	const int depth = inOpening ? opening.SearchDepth() : _playing.SearchDepth();
+	const int temperatureCp = inOpening ? opening.TemperatureCp() : _playing.TemperatureCp();
+	auto candidates = _connector->GetCandidateMoves(req, count, depth, thinkTime);
+	AddTaste(candidates, _playing.Taste(), temperatureCp, history, _start);
+	return PickWeakMove(candidates, temperatureCp, _rng);
 }
 
 std::string ChessEnginePlayer::Describe() const
@@ -118,20 +137,27 @@ std::string ChessEnginePlayer::Describe() const
 		+ " (" + (_connector->EnginePath().empty() ? std::string("-") : _connector->EnginePath()) + ")"
 		+ ", mode: " + modeNames[static_cast<int>(_mode)]
 		+ (_start.IsChess960() ? ", Chess960 #" + std::to_string(_start.Number()) : std::string())
-		+ ", level " + std::to_string(_level.Level());
-	if (!_level.EngineHasElo())
+		+ ", " + (_playing.Name().empty() ? std::string("a style without a name") : _playing.Name());
+	if (!name.empty() && !_connector->HasStrengthLimit())
 		out += " (the engine has no UCI_Elo)";
-	if (_level.UsesEngineElo())
-		out += ", UCI_Elo " + std::to_string(_level.Elo())
-			+ ", movetime " + std::to_string(_level.MoveTime().count()) + " ms";
-	else if (_level.UsesPicker())
+	if (_playing.UsesEngineElo())
+		out += ", UCI_Elo " + std::to_string(_playing.Elo())
+			+ ", movetime " + std::to_string(_playing.ThinkTime().count()) + " ms";
+	else if (_playing.UsesPicker())
 		out += std::string(", weak picker") + (_connector->HasOption("MultiPV") ? "" : " (no MultiPV: its best move)")
-			+ ": " + std::to_string(_level.CandidateCount()) + " candidates"
-			+ ", depth " + std::to_string(_level.SearchDepth())
-			+ " or " + std::to_string(_level.SearchCap().count()) + " ms"
-			+ ", temperature " + std::to_string(_level.TemperatureCp()) + " cp";
+			+ ": " + std::to_string(_playing.CandidateCount()) + " candidates"
+			+ ", depth " + std::to_string(_playing.SearchDepth())
+			+ " or " + std::to_string(_playing.ThinkTime().count()) + " ms"
+			+ ", temperature " + std::to_string(_playing.TemperatureCp()) + " cp";
 	else
-		out += ", full strength, movetime " + std::to_string(_level.MoveTime().count()) + " ms";
+		out += ", full strength, movetime " + std::to_string(_playing.ThinkTime().count()) + " ms";
+	const OpeningVariety& opening = _playing.Opening();
+	if (opening.Plies() > 0)
+		out += ", opening: " + std::to_string(opening.Plies()) + " plies among "
+			+ std::to_string(opening.CandidateCount()) + " candidates, depth " + std::to_string(opening.SearchDepth())
+			+ ", temperature " + std::to_string(opening.TemperatureCp()) + " cp";
+	if (!_playing.Taste().IsNone())
+		out += ", with a taste";
 	return out;
 }
 
