@@ -19,7 +19,8 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   listed under the failure: Read it.
 - `-Visible` puts windows on the owner's screen and, after a failure, waits until they close the window: for the
   owner, not for an agent's runs.
-- GitHub runs them on every push (`tests.yml`, Debug, ~95 s); a failed run uploads `test-results\ui` as the
+- GitHub runs them on every push (`tests.yml`, Debug, ~95 s), but not for a text-only change (its `changes` job:
+  Markdown, `docs/`, `.tasks/`, `.claude/` only, BL-58); a failed run uploads `test-results\ui` as the
   artifact `ui-test-results` (logs and pictures): `gh run download <run id> -n ui-test-results`.
 
 ## How a run is set up
