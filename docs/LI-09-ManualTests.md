@@ -63,7 +63,7 @@ the scenarios with B (1–9) are only partly covered; scenario 10 is the closest
   lichess.org's.
 - **Not run yet:** 1 (a pool tile on lichess.org meets the seek), 3's lobby side, 4 (paired on another
   page), 5 (rated, B's view), 6 (Chess960), 7 (Custom clock), 8 (correspondence), 9 (Lichess refuses).
-  LI-09 stays open until they are.
+  (Most ran live later, below; the owner closed LI-09 on 2026-12-23 without the rest.)
 - **The end of a game** (a later Rapid game, 2026-11-22): the result card offers **Rematch**, **New game**
   (back to the Online page) and **Review moves**, but no **Analyse**, and the game isn't kept here (Lichess
   games have no record, BL-19), so it can't be found or analysed afterwards. lichess.org offers Rematch,

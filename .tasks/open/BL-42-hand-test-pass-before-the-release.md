@@ -20,7 +20,7 @@ session needs. A failure gets its own bug ticket (listed in BL-41); a ticket who
 
 **Session 2, one Lichess account (lichess.org, against real players or the Lichess AI):**
 - [ ] LI-18 steps 2–4: link and unlink the Lichess account on the Profile page, sign in again, play a game.
-- [ ] LI-09: [`docs/LI-09-ManualTests.md`](../../docs/LI-09-ManualTests.md) scenarios 1 and 3–9 (2–3 partly done).
+- [ ] LI-09: [`docs/LI-09-ManualTests.md`](../../docs/LI-09-ManualTests.md) scenarios 1, 2 and 5 (the Lobby rows), 8; the ticket is closed, the rest passed.
 - [ ] LI-16: [`docs/LI-16-ManualTests.md`](../../docs/LI-16-ManualTests.md).
 - [ ] LI-02: [`docs/LI-02-ManualTests.md`](../../docs/LI-02-ManualTests.md).
 - [ ] LI-05: premove on Lichess.

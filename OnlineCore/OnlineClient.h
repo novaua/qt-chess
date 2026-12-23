@@ -349,6 +349,11 @@ public:
 	void claimVictory(const QString& gameId); // allowed once opponentGone's countdown ends
 	Q_INVOKABLE void stopStream();
 	Q_INVOKABLE void cancelChallenge(const QString& challengeId); // challengeCanceled at once
+	// LI-36: the app is closing (AppServices, aboutToQuit): a direct challenge with a clock still waiting is
+	// cancelled, and this returns once the server has answered or after waitMs. Without the cancel Lichess keeps it
+	// for about 20 s after the connection drops, and a game accepted then would start with nobody at the board.
+	// One that stays on the server (directChallengeStays) and an open link are left there. No signal.
+	void withdrawChallengeOnQuit(int waitMs = 2000);
 
 	Q_INVOKABLE QString gameIdFromUrl(const QString& urlOrId) const; // the server's link, or a bare id
 

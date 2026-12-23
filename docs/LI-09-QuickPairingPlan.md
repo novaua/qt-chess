@@ -5,7 +5,7 @@
 | **Date** | 2026-11-20 |
 | **Status** | Plan; the owner's decisions of 2026-11-20 in §3 |
 | **Branch** | `docs/li09QuickPairingPlan_201126` (plan); each step on its own branch from `develop` |
-| **Task** | [`LI-09`](../.tasks/open/LI-09-quick-pairing.md) |
+| **Task** | [`LI-09`](../.tasks/archive/LI-09-quick-pairing.md) |
 
 ## 1. Problem
 

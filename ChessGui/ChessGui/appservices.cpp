@@ -94,6 +94,8 @@ void AppServices::start()
 		});
 		// LI-20: the server has computed a rated game's rating changes: the profile's ratings now are current.
 		QObject::connect(client, &OnlineClient::gameRatingChanged, client, [client]() { client->refreshAccount(); });
+		// LI-36: the window is gone by now, so the wait for the server's answer isn't seen.
+		QObject::connect(qApp, &QCoreApplication::aboutToQuit, client, [client]() { client->withdrawChallengeOnQuit(); });
 	}
 }
 

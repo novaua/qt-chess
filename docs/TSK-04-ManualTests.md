@@ -134,7 +134,7 @@ Result:
 Result: live run 2026-12-23 (B a script, the app closed by its window and started again on the same profile):
 - **Direct (1–2): OK, but not at once.** Started again: Home, no dialog, nothing restored. The challenge was still on
   Lichess when the app was back and went about 20 s after the close; B's event stream got **no** `challengeCanceled`.
-  Until then B could accept a game nobody is at: filed as LI-36.
+  Until then B could accept a game nobody is at: LI-36, fixed since (the app cancels it as it closes; live run OK, 2026-12-23).
 - **Open link (3–4): OK**, with an ordinary open challenge (a rematch gets a link only against an opponent without an
   account), accepted by B, not by an anonymous window. It is restored when the **Online page** opens, not on Home (as
   the code means it): the dialog with the same challenge, and the link still starts the game.
