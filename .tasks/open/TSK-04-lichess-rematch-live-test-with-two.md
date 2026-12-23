@@ -27,3 +27,4 @@ priority: medium
   app closes (LI-36).
 - Left, need a person in a browser: 1 (an opponent without an account), 2 (B clicks Rematch on lichess.org), 4 (optional,
   a real tab closed). A scripted browser can't do them: lichess.org shows it a bot check, which we don't go around.
+- The owner's closing checklist: `docs/TSK-04-ManualTests.md`, "To close TSK-04".
