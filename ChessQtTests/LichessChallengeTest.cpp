@@ -1,3 +1,5 @@
+#include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
@@ -672,6 +674,64 @@ namespace LichessTests
 			Assert::AreEqual(before + 1, t.lichess.count("GET /api/account/playing?nb=50"), L"Your games");
 			areEqual({ "sent sent0001", "left friend" }, t.log);
 			Assert::AreEqual(0, t.lichess.count("POST /api/challenge/sent0001/cancel"));
+		}
+
+		// LI-36: the app closes while a challenge with a clock waits: cancelled on Lichess, from aboutToQuit as in
+		// the app (its event loop has ended by then). answered: the server answers the cancel, or never does.
+		TEST_METHOD(Quit_WithdrawsTheWaitingChallenge)
+		{
+			for (const bool answered : { true, false }) {
+				FakeLichess lichess;
+				LichessClient client;
+				setUp(client, lichess);
+				lichess.onRequest = [answered](QTcpSocket* socket, const QString&, const QString& path) {
+					if (path == "/api/challenge/friend") {
+						FakeLichess::startStream(socket);
+						FakeLichess::line(socket, R"({"id":"sent0001","status":"created"})");
+					} else if (path == "/api/stream/event") {
+						FakeLichess::startStream(socket);
+					} else if (!path.endsWith("/cancel")) {
+						FakeLichess::answer(socket, 404, "Not Found");
+					} else if (answered) {
+						FakeLichess::json(socket, R"({"ok":true})");
+					}
+				};
+				bool sent = false;
+				QObject::connect(&client, &LichessClient::directChallengeSent, [&] { sent = true; });
+				client.challengePlayer("friend", 600, 5, 0, "white");
+				waitUntil([&] { return sent; });
+				Assert::IsTrue(sent);
+
+				qint64 tookMs = -1;
+				QObject::connect(qApp, &QCoreApplication::aboutToQuit, &client, [&] {
+					QElapsedTimer timer;
+					timer.start();
+					client.withdrawChallengeOnQuit(answered ? 5000 : 300);
+					tookMs = timer.elapsed();
+				});
+				QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+				QCoreApplication::exec();
+
+				Assert::AreEqual(1, lichess.count("POST /api/challenge/sent0001/cancel"));
+				Assert::IsTrue(0 <= tookMs && tookMs < 4000, L"until the answer, or the time given");
+				client.withdrawChallengeOnQuit();
+				Assert::AreEqual(1, lichess.count("POST /api/challenge/sent0001/cancel"), L"nothing waits any more");
+			}
+		}
+
+		// One without a clock stays on Lichess (LI-37), and so does an open link (resumed at the next start).
+		TEST_METHOD(Quit_LeavesTheOthersOnLichess)
+		{
+			NoClockChallenge t;
+			t.client.challengePlayer("friend", 0, 0, 3, "white");
+			waitUntil([&] { return !t.log.isEmpty(); });
+			t.client.withdrawChallengeOnQuit();
+			t.client.stopStream();
+			t.client.resumeOpenChallenge("open0001", "https://lichess.org/open0001");
+			t.client.withdrawChallengeOnQuit();
+			waitUntil([] { return false; }, 200);
+			for (const QString& request : t.lichess.requests)
+				Assert::IsFalse(request.endsWith("/cancel"));
 		}
 
 		TEST_METHOD(ChallengePlayer_DefaultIsStandard)

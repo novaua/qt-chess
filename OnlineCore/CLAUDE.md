@@ -70,7 +70,9 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `challengeDeclined` or `challengeCanceled`). With a clock it lives only while its `keepAliveStream` request is open,
   which also ends it (`done`); without one (Unlimited, days per move) it stays on the server
   (`directChallengeStays()`), the event stream tells its end, and `leaveDirectChallenge()` stops waiting without
-  withdrawing it (`directChallengeLeft`: its game is then only listed in `ongoingGames`).
+  withdrawing it (`directChallengeLeft`: its game is then only listed in `ongoingGames`). LI-36: the app closing
+  cancels one with a clock (`withdrawChallengeOnQuit`, from `AppServices` on `aboutToQuit`, up to 2 s): Lichess keeps it
+  for about 20 s after a dropped connection.
 - **Players (LI-07, LI-11):** `gamePlayer(white)`: the game's `OnlinePlayer` from `gameFull` (id, name, title,
   rating, provisional; the AI is "Stockfish level N"; gameFull has no flair), set before `gameStarted`;
   `toJson()` writes it back in that shape, with the flair (a kept Lichess game's players, LI-14);

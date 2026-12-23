@@ -2,7 +2,7 @@
 id: LI-09
 title: "Quick pairing"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -118,3 +118,7 @@ Plan: [`docs/LI-09-QuickPairingPlan.md`](../../docs/LI-09-QuickPairingPlan.md) (
 ### 2026-12-23 — live run: the app closed, the Games page, a game elsewhere (branch: docs/liveRunsLi09Tsk04_231226)
 - `docs/LI-09-ManualTests.md` 3 (step 5), 4 and 9: OK. 9: Lichess refuses the seek, "Quick pairing: You are already playing …".
 - Left, need B signed in on lichess.org in a browser: 1 (a pool tile), the Lobby rows of 2 and 5, 8 (a correspondence seek joined).
+
+### 2026-12-23 — closed by the owner (branch: bugs/withdrawChallengeOnClose_231226)
+- Closed with these hand tests not run (they need B signed in on lichess.org in a browser): 1 (a pool tile), the Lobby
+  rows of 2 and 5, 8 (a correspondence seek joined). They stay in `docs/LI-09-ManualTests.md` and in BL-42's list.

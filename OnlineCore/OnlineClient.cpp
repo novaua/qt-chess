@@ -2,12 +2,14 @@
 #include "OnlineClient.h"
 
 #include <QDateTime>
+#include <QEventLoop>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QTimer>
 #include <QUrlQuery>
 #include <QRegularExpression>
 #include <algorithm>
@@ -587,6 +589,26 @@ void OnlineClient::cancelChallenge(const QString& challengeId)
         QByteArray());
     connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     emit challengeCanceled();
+}
+
+void OnlineClient::withdrawChallengeOnQuit(int waitMs)
+{
+    // The request is open only while a challenge with a clock waits; once accepted, the game is on.
+    if (_offline || !_directChallengeReply || !_directKeepAlive || _directChallengeId.isEmpty() || _directChallengeDone)
+        return;
+    const QString challengeId = _directChallengeId;
+    stopStream();
+    auto* reply = _nam.post(
+        makeRequest(QStringLiteral("/api/challenge/") + challengeId + QStringLiteral("/cancel")),
+        QByteArray());
+    // The app's event loop has ended: this one sends the request.
+    QEventLoop loop;
+    connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer::singleShot(waitMs, &loop, &QEventLoop::quit);
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    qDebug() << "OnlineClient: closing, challenge" << challengeId << "withdrawn:" << reply->isFinished()
+             << "| error:" << reply->error();
+    delete reply;
 }
 
 // The accept URL; for an open challenge "?color=" takes that side (only white or black are valid).
@@ -1993,7 +2015,7 @@ void OnlineClient::stopDirectChallenge()
     if (_directChallengeReply) {
         auto* reply = _directChallengeReply;
         _directChallengeReply = nullptr; // before abort(): its finished() handler must ignore it
-        reply->abort();                  // closing the stream cancels the challenge on Lichess
+        reply->abort();                  // closing the stream ends the challenge on Lichess, about 20 s later (LI-36)
     }
     _directChallengeId.clear();
 }
