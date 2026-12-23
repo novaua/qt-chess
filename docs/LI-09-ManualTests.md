@@ -111,15 +111,15 @@ app linked to **A**; Casual, and the Lobby tab for B's side.
 - [ ] **1.** A pool tile of lichess.org meets the app's rated seek (whole scenario below).
 - [ ] **2.** The app's seek is listed in B's **Lobby** (name, rating, clock, Casual); B joins it from the list (the live
   run used B's own seek, which is another path); the `gameStart` line says `lobby`.
-- [ ] **3.** Closing the app with a seek waiting takes the seek off Lichess too (step 5 below). After Cancel it is gone:
+- [x] **3.** Closing the app with a seek waiting takes the seek off Lichess too (step 5 below): OK, live run 2026-12-23. After Cancel it is gone:
   checked on 2026-12-23 by pairing, not in the Lobby list (`LI-16-ManualTests.md`, "Cancel on Lichess's side").
-- [ ] **4.** A seek taken while the app is on **Games** opens the game without a click (the live run did Home).
+- [x] **4.** A seek taken while the app is on **Games** opens the game without a click: OK, live run 2026-12-23.
 - [ ] **5.** A **rated** seek shows as Rated in B's Lobby (whole scenario below; cancel it, don't play it).
 - [ ] **8.** A correspondence seek is joined by B from the **Correspondence** tab; the game shows under Your games and
   Home's Continue, and plays (steps 2 and 4 below). Cancel an unjoined one on lichess.org: it **can't be
   cancelled from the app and a stranger may join it**, so join it at once.
-- [ ] **9.** A seek while A is in a real-time game on lichess.org: what does Lichess answer, and what does the page
-  say (whole scenario below).
+- [x] **9.** A seek while A is in a real-time game elsewhere: Lichess refuses it and the page says why: OK, live run
+  2026-12-23.
 
 Optional: **7** the Blitz refusal (5+3: Seek off, with the reason) was checked only by the UI tests.
 
@@ -185,6 +185,7 @@ Live run 2026-12-21: OK with B's own matching seek (the game opened at once, clo
 Result: **Partly OK** (2026-11-22): Cancel after 30 s and more stopped the search in the app.
 Live run 2026-12-21: OK in the app: Cancel from the icon; Back → the message once and Home's icon. **To do by hand:** the seek gone after closing the app (step 5).
 2026-12-23: OK, a cancelled seek no longer pairs (a script, `LI-16-ManualTests.md`); the Lobby list itself not looked at.
+2026-12-23, step 5: OK. The app closed with a 13+7 seek waiting; started again it isn't seeking, and B's same seek, open for 10 s, wasn't paired.
 
 ## 4. Paired while on another page
 
@@ -194,7 +195,8 @@ Live run 2026-12-21: OK in the app: Cancel from the icon; Back → the message o
 3. B resigns.
 
 Result: Not run yet.
-Live run 2026-12-21: OK from **Home** (the game opened without a click). **To do by hand:** from the **Games** page, with B joining from the Lobby list.
+Live run 2026-12-21: OK from **Home** (the game opened without a click). From the **Games** page: see below.
+Live run 2026-12-23: **OK** from **Games**: the game opened without a click (B's matching seek, not the Lobby list), `source` `lobby`.
 
 ## 5. A rated seek (not played)
 
@@ -268,7 +270,8 @@ Live run 2026-12-21: only step 1's message was seen ("Your seek is on Lichess. �
 3. Finish the browser game (resign).
 
 Result: Not run yet.
-Live run 2026-12-21: not run. What was seen: Lichess's **rate limit** (429) reaches the page as "Quick pairing: Lichess asks to wait a minute before seeking again". The app itself refuses a seek while its own game runs, so this scenario needs the game on lichess.org's website (B challenges A in the browser). **To do by hand.**
+Live run 2026-12-21: not run. What was seen: Lichess's **rate limit** (429) reaches the page as "Quick pairing: Lichess asks to wait a minute before seeking again". The app itself refuses a seek while its own game runs, so this scenario needs A's game in another client.
+Live run 2026-12-23: **OK.** A's game ran outside the app (a script accepted it with A's token): the app stayed on Home and listed it as ongoing. The app's 13+7 seek was refused at once, nothing waited, and the page said "Quick pairing: You are already playing <B>".
 
 ## 10. A real opponent (optional, any time)
 

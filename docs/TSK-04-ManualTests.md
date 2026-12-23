@@ -14,7 +14,7 @@ not show: it needs a **browser** (an opponent without an account, or someone cli
 or the app closed on purpose.
 
 Write the result in the last line of each scenario: **OK**, or what happened instead, with the time so the app log
-can be found (*Settings → About → Open log folder*).
+can be found (*Settings → Advanced → Log files → Open*).
 
 **You need:**
 - **A**, linked to the app's profile;
@@ -24,6 +24,60 @@ can be found (*Settings → About → Open log folder*).
 **Keep the games casual.** Lichess allows about 6 seeks a minute from one address; challenges aren't seeks, so a
 rematch isn't limited by that. Play a move each (a game nobody moved in is aborted, and the aborts of a test account
 count against it).
+
+## To close TSK-04: the recheck (about 10 minutes)
+
+What is left, in one sitting and in this order; the numbered scenarios below have the background. Everything else is done.
+
+**Set up**
+- [ ] The app: a Release build of `develop`, its profile linked to **A**. Settings → Gameplay: "Rematch swaps colours" needs
+  no change (online rematches always swap).
+- [ ] **Window B**: a private browser window signed in to lichess.org as **B**.
+- [ ] **Window N**: another browser, **not signed in** (a second private window of the same browser shares B's sign-in).
+- [ ] Every game: **Casual**, Real time **10+0**, one move each before anyone resigns.
+
+**Part 1. B clicks Rematch on the website** (scenario 2; the one that matters)
+- [ ] 1.1 The app: Play online → Challenge a friend, B's name under "Lichess username", Casual, 10+0, **Challenge <B>**. Window B: accept it.
+  One move each. **B resigns** in the browser. The app shows the result card.
+- [ ] 1.2 Window B: click **Rematch**. Touch nothing in the app for 30 s.
+  - **Expected**: the command bar says "<B> offers a rematch" ("Rematch?" in a narrow window) with **Accept** and
+    **Decline**.
+  - **Nothing shows**: write that down with the time, skip to Part 2.
+- [ ] 1.3 The app: **Accept**. **Expected**: a new game starts in both windows, colours swapped, 10:00 each.
+- [ ] 1.4 One move each, B resigns, B clicks **Rematch**; the app: **Decline**. **Expected**: the offer goes, the result card
+  stays, window B no longer waits for a rematch.
+- [ ] 1.5 B clicks **Rematch** again (if the button is gone: a new game as in 1.1, then Rematch). The app: this time click
+  **Rematch on the result card**, not Accept. **Expected**: the game starts at once; no "Waiting for <B> to accept…".
+  B resigns after a move each.
+
+**Part 2. An opponent without an account** (scenario 1)
+- [ ] 2.1 The app: Challenge a friend with **no username**, Casual, 10+0; copy the link. Window N: open it and join. One move
+  each; N resigns.
+- [ ] 2.2 The app: the result card → **Rematch**. **Expected**: the **Rematch** dialog with "Your opponent played anonymously, so
+  send them this new link to play again:", a **new** link, Copy and a QR code.
+- [ ] 2.3 Window N: open the new link and join. **Expected**: the game starts in the app, colours swapped, 10:00 each.
+  One move each, N resigns.
+
+**Part 3. Optional: a real tab closed** (scenario 4)
+- [ ] 3.1 A game against B, a move each, **B to move**: close window B's tab. **Expected**: within a minute "Your opponent left
+  the game. You can claim victory in N s."; at 0, **Claim victory** ends the game as a win.
+
+**When it closes**
+- Parts 1 and 2 as expected: close TSK-04.
+- 1.2 showed nothing: that is an answer too (the plan's §6 risk, first point). File a ticket for it (the app can't show a
+  rematch offered on the website), then close TSK-04. 1.3 to 1.5 don't count then.
+- Anything else that differs: a bug ticket with the time and the app log (*Settings → Advanced → Log files → Open*); TSK-04 stays
+  open until it is fixed and that step is run again.
+
+| Step | Result (OK, or what happened, with the time) |
+| :-- | :-- |
+| 1.2 the offer shows | |
+| 1.3 Accept | |
+| 1.4 Decline | |
+| 1.5 Rematch answers the offer | |
+| 2.2 the new link | |
+| 2.3 the rematch by link | |
+| 3.1 the tab closed (optional) | |
 
 ## 1. Rematch against an opponent without an account (plan row 4)
 
@@ -70,15 +124,20 @@ Result:
    - **Expected**: the challenge is **restored like an open challenge** (the dialog with its link on Home); opening the
      link in the no-login window still starts the game.
 
-Result:
+Result: live run 2026-12-23 (B a script, the app closed by its window and started again on the same profile):
+- **Direct (1–2): OK, but not at once.** Started again: Home, no dialog, nothing restored. The challenge was still on
+  Lichess when the app was back and went about 20 s after the close; B's event stream got **no** `challengeCanceled`.
+  Until then B could accept a game nobody is at: filed as LI-36.
+- **Open link (3–4): OK**, with an ordinary open challenge (a rematch gets a link only against an opponent without an
+  account), accepted by B, not by an anonymous window. It is restored when the **Online page** opens, not on Home (as
+  the code means it): the dialog with the same challenge, and the link still starts the game.
 
 ## 4. A real browser leaves a game (opponent gone, optional)
 
 The live run closed the script's game stream; a real tab closing is the website's own way. Casual 10+0 against B,
 each side moved, **B to move**: close B's tab.
 - **Expected**: within a minute the bar "Your opponent left the game. You can claim victory in N s." (the count
-  starts near 112 s); at 0 **Claim victory** is offered. **Known** (BL-48): the click may be refused with "You cannot
-  claim victory in this game" the first time; click again a few seconds later and the game ends as a win.
+  starts near 112 s); at 0 **Claim victory** is offered. BL-48 is fixed: the first click should be taken; one that is refused is a bug.
 - **Also**: B's tab reopened before the end → the bar goes; and with **A to move** the bar says "Make your move, then
   you can claim victory".
 
