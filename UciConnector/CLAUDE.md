@@ -5,12 +5,13 @@ on top of it, `ChessEnginePlayer`, and its thread, `EngineWorker`, are in `Chess
 
 - API: `UciConnector(path)` (BL-06: that engine; none: `EngineCandidates()`), `Init()` (also the restart after the
   engine exited: Stockfish 18+ quits on an illegal move in `position … moves`), `NewGame()`,
-  `GetEngineMove(StartPosMoveRequest, moveTime)` (`Fen` empty → `position startpos`, then `Moves`),
+  `GetEngineMove(StartPosMoveRequest, moveTime)` (one line: it puts MultiPV back to 1; `Fen` empty → `position startpos`, then `Moves`),
   `GetCandidateMoves(req, count, depth, maxTime)` (MultiPV, full strength to a depth, or `maxTime` first: `go depth N
   movetime T`; the robot's levels pick one with `PickWeakMove`; the analysis; each `info` line read by
   `UciInfoLine`: rank, score, first move in any order of the fields, Stockfish's or Lc0's, whose "multipv" comes
   after "score" and is left out with MultiPV 1), `SetDifficulty(elo)` (clamped to the
-  engine's `UCI_Elo` range, 1320–3190 when it gives none; throws without one), `PickWeakMove`, `Kill()` (from
+  engine's `UCI_Elo` range, 1320–3190 when it gives none; throws without one), `PickWeakMove` (a candidate's `BonusCp`, the player's taste, counts on top of an ordinary
+  score, never a mate's; BL-54), `Kill()` (from
   another thread, through the process's own Win32 handle), `DebugState()` (for bug reports, Release too).
 - What the engine can do (BL-06), from its `option` lines: `Option(name)` (`UciOption`: type, default, `Min`/`Max`
   of a spin), `HasOption`, `HasStrengthLimit()` (`UCI_LimitStrength` and `UCI_Elo`: Lc0 has neither),

@@ -181,6 +181,12 @@
     <ClInclude Include="EngineLevel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="MoveTaste.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="PlayStyle.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="AppConfig.h">
       <Filter>Header Files</Filter>
     </ClInclude>

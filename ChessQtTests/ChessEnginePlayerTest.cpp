@@ -4,6 +4,7 @@
 #include <QElapsedTimer>
 #include <QThread>
 #include <atomic>
+#include <set>
 #include "Game.h"
 #include "ChessEnginePlayer.h"
 #include "engineworker.h"
@@ -37,7 +38,7 @@ namespace EnginePlayerTests
 	{
 		static string FindMove(PositionMode mode, const vector<string>& moves)
 		{
-			ChessEnginePlayer player(EngineLevel{ 5 }, mode);
+			ChessEnginePlayer player(EngineLevel{ 5 }.Style(), mode);
 			auto move = player.FindMove(Play(moves));
 			player.KillEngine();
 			return move;
@@ -62,7 +63,7 @@ namespace EnginePlayerTests
 		// The robot's clock (LI-02): level 5 thinks 2.5 s, its clock may allow much less.
 		TEST_METHOD(FindMove_StaysWithinTheClock_Test)
 		{
-			ChessEnginePlayer player(EngineLevel{ 5 }, PositionMode::StartPos);
+			ChessEnginePlayer player(EngineLevel{ 5 }.Style(), PositionMode::StartPos);
 			player.FindMove(Play(MateInOne), chrono::milliseconds(100)); // the engine's start isn't the search
 			QElapsedTimer timer;
 			timer.start();
@@ -103,7 +104,7 @@ namespace EnginePlayerTests
 			for (const auto& m : { "e2e4", "e7e5" })
 				game.DoMove(Move::Parse(m));
 			for (int level : { 1, 5 }) {
-				ChessEnginePlayer player(EngineLevel{ level }, PositionMode::FenWindow, true, start);
+				ChessEnginePlayer player(EngineLevel{ level }.Style(), PositionMode::FenWindow, true, start);
 				const auto move = Move::Parse(player.FindMove(game.GetGameRecord(), chrono::milliseconds(300)));
 				player.KillEngine();
 				const auto legal = game.GetAllowedMoves(move.From);
@@ -114,7 +115,7 @@ namespace EnginePlayerTests
 
 		TEST_METHOD(DebugDump_ShowsThePositionOfTheMoves_Test)
 		{
-			ChessEnginePlayer player(EngineLevel{ 5 }, PositionMode::FenWindow);
+			ChessEnginePlayer player(EngineLevel{ 5 }.Style(), PositionMode::FenWindow);
 			auto dump = player.DebugDump(Play(MateInOne));
 			player.KillEngine();
 			Assert::IsTrue(dump.find("side to move: white, plies played: 4") != string::npos, L"side and plies");
@@ -127,7 +128,7 @@ namespace EnginePlayerTests
 	public:
 		TEST_METHOD(FindMove_AnswersWithTheRequestNumber_Test)
 		{
-			EngineWorker worker(EngineLevel{ 5 });
+			EngineWorker worker(EngineLevel{ 5 }.Style());
 			int request = -1;
 			QString move;
 			QObject::connect(&worker, &EngineWorker::moveFound, [&](int r, QString m) { request = r; move = m; });
@@ -141,7 +142,7 @@ namespace EnginePlayerTests
 		{
 			// b7xa8 waits for the piece: the engine must not get "b7a8".
 			auto history = Play({ "a2a4", "b7b5", "a4b5", "a7a6", "b5a6", "c8b7", "a6b7", "b8c6", "b7a8" });
-			EngineWorker worker(EngineLevel{ 5 });
+			EngineWorker worker(EngineLevel{ 5 }.Style());
 			int found = 0, request = -1;
 			QString details;
 			QObject::connect(&worker, &EngineWorker::moveFound, [&](int, QString) { ++found; });
@@ -157,7 +158,7 @@ namespace EnginePlayerTests
 		// (the GUI thread's stop) must end a blocking search and let the thread exit (BL-15).
 		TEST_METHOD(Kill_StopsAThinkingWorker_FromAnotherThread_Test)
 		{
-			auto* worker = new EngineWorker(EngineLevel{ 5 }); // movetime 2500 ms
+			auto* worker = new EngineWorker(EngineLevel{ 5 }.Style()); // movetime 2500 ms
 			auto* thread = new QThread();
 			worker->moveToThread(thread);
 			QObject::connect(thread, &QThread::finished, worker, &QObject::deleteLater);
@@ -189,7 +190,7 @@ namespace EnginePlayerTests
 		// handshake, and the stopped request gives no answer.
 		TEST_METHOD(Kill_DuringTheEngineStart_EndsIt_Test)
 		{
-			auto* worker = new EngineWorker(EngineLevel{ 5 });
+			auto* worker = new EngineWorker(EngineLevel{ 5 }.Style());
 			auto* thread = new QThread();
 			worker->moveToThread(thread);
 			QObject::connect(thread, &QThread::finished, worker, &QObject::deleteLater);
@@ -227,37 +228,63 @@ namespace EnginePlayerTests
 		{
 			Assert::IsTrue(fake.IsReady(), L"FakeUci.exe is built next to the tests");
 			fake.UseAsTheEngine();
-			ChessEnginePlayer player(EngineLevel{ level }, PositionMode::StartPos);
+			ChessEnginePlayer player(EngineLevel{ level }.Style(), PositionMode::StartPos);
 			auto move = player.FindMove(Play({ "e2e4" }), clock);
 			player.KillEngine();
 			return move;
 		}
 
 	public:
+		// The levels' numbers (BL-54): a change here changes how the levels, and so the rating, play.
+		static void AssertPicker(const PlayStyle& style, int candidates, int depth, int temperatureCp, long long capMs)
+		{
+			const wstring name(style.Name().begin(), style.Name().end());
+			Assert::IsTrue(style.UsesPicker() && !style.UsesEngineElo(), name.c_str());
+			Assert::AreEqual(candidates, style.CandidateCount(), name.c_str());
+			Assert::AreEqual(depth, style.SearchDepth(), name.c_str());
+			Assert::AreEqual(temperatureCp, style.TemperatureCp(), name.c_str());
+			Assert::AreEqual(capMs, (long long)style.ThinkTime().count(), name.c_str());
+		}
+		static void AssertElo(const PlayStyle& style, int elo, long long moveMs)
+		{
+			const wstring name(style.Name().begin(), style.Name().end());
+			Assert::IsTrue(style.UsesEngineElo() && !style.UsesPicker(), name.c_str());
+			Assert::AreEqual(elo, style.Elo(), name.c_str());
+			Assert::AreEqual(moveMs, (long long)style.ThinkTime().count(), name.c_str());
+		}
+
+		TEST_METHOD(EngineLevel_Stockfish_Numbers)
+		{
+			AssertPicker(EngineLevel(1).Style().For(true), 12, 6, 250, 1500);
+			AssertPicker(EngineLevel(2).Style().For(true), 8, 8, 100, 1500);
+			AssertElo(EngineLevel(3).Style().For(true), 1320, 500);
+			AssertElo(EngineLevel(4).Style().For(true), 2000, 1500);
+			AssertElo(EngineLevel(5).Style().For(true), 3190, 2500);
+			Assert::AreEqual(1320, EngineLevel(3).DisplayElo());
+		}
+
 		TEST_METHOD(EngineLevel_WithoutElo_PickerThenFullStrength)
 		{
-			for (int level = 1; level <= 4; ++level) {
-				const EngineLevel withoutElo(level, false);
-				Assert::IsTrue(withoutElo.UsesPicker(), (L"level " + to_wstring(level)).c_str());
-				Assert::IsFalse(withoutElo.UsesEngineElo());
-				Assert::IsTrue(withoutElo.SearchCap().count() > 0);
-			}
-			const EngineLevel top(5, false);
-			Assert::IsFalse(top.UsesPicker());
-			Assert::IsFalse(top.UsesEngineElo());
-			Assert::AreEqual(2500ll, (long long)top.MoveTime().count());
+			AssertPicker(EngineLevel(1).Style().For(false), 12, 6, 250, 1500);
+			AssertPicker(EngineLevel(2).Style().For(false), 8, 8, 100, 1500);
+			AssertPicker(EngineLevel(3).Style().For(false), 6, 10, 50, 1500);
+			AssertPicker(EngineLevel(4).Style().For(false), 4, 12, 20, 2000);
+			const PlayStyle top = EngineLevel(5).Style().For(false);
+			Assert::IsTrue(!top.UsesPicker() && !top.UsesEngineElo());
+			Assert::AreEqual(2500ll, (long long)top.ThinkTime().count());
+			Assert::AreEqual(string("level 5"), top.Name());
 			Assert::AreEqual(0, EngineLevel(3, false).DisplayElo(), L"no Elo is known for it");
 			Assert::AreEqual(string(EngineLevel(3).Name()), string(EngineLevel(3, false).Name()), L"the same names");
 		}
 
-		TEST_METHOD(EngineLevel_Stockfish_AsBefore)
+		TEST_METHOD(EngineLevel_NoOpeningAndNoTaste)
 		{
-			Assert::IsTrue(EngineLevel(1).UsesPicker() && EngineLevel(2).UsesPicker());
-			for (int level = 3; level <= 5; ++level)
-				Assert::IsTrue(EngineLevel(level).UsesEngineElo() && !EngineLevel(level).UsesPicker());
-			Assert::AreEqual(1320, EngineLevel(3).DisplayElo());
-			Assert::AreEqual(1500ll, (long long)EngineLevel(1).ThinkTime().count(), L"the picker's cap");
-			Assert::AreEqual(500ll, (long long)EngineLevel(3).ThinkTime().count(), L"its move time");
+			for (int level = 1; level <= EngineLevel::Count; ++level)
+				for (bool hasElo : { true, false }) {
+					const PlayStyle style = EngineLevel(level).Style().For(hasElo);
+					Assert::IsFalse(style.Opening().Covers(0));
+					Assert::IsTrue(style.Taste().IsNone());
+				}
 		}
 
 		TEST_METHOD(Level3_WithoutUciElo_PicksAmongItsBestMoves)
@@ -310,11 +337,152 @@ namespace EnginePlayerTests
 			FakeUciRun fake;
 			fake.Set("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength");
 			fake.UseAsTheEngine();
-			ChessEnginePlayer player(EngineLevel{ 5 }, PositionMode::StartPos);
+			ChessEnginePlayer player(EngineLevel{ 5 }.Style(), PositionMode::StartPos);
 			player.FindMove(Play({ "e2e4" }));
 			const auto dump = player.DebugDump(Play({ "e2e4" }));
 			player.KillEngine();
 			Assert::IsTrue(dump.find("level 5 (the engine has no UCI_Elo), full strength, movetime 2500 ms") != string::npos);
+		}
+	};
+
+	// BL-54: a style's openings and taste.
+	TEST_CLASS(PlayStyleTests)
+	{
+		static PlayStyle Varied() // UCI_Elo 2000, the first 4 plies picked among 5 moves
+		{
+			return PlayStyle::EngineElo(2000, chrono::milliseconds(700)).Named("Test").WithOpening({ 4, 5, 12, 40 });
+		}
+		static MoveTaste Attacker() { return MoveTaste().Captures(40).Checks(50).PawnAdvances(30); }
+		static MoveTaste Calm() { return MoveTaste().QuietMoves(30).Castling(60); }
+
+		static int Bonus(const MoveTaste& taste, const vector<string>& before, const string& move, int temperatureCp = 100)
+		{
+			vector<EngineCandidate> candidates = { { move, 0 }, { move, 0 } };
+			ChessEnginePlayer::AddTaste(candidates, taste, temperatureCp, Play(before));
+			return candidates[0].BonusCp;
+		}
+		// How many of 1000 picks (a fixed seed) are `move`.
+		static int Picks(const vector<EngineCandidate>& candidates, int temperatureCp, const string& move)
+		{
+			mt19937 rng(42);
+			int picked = 0;
+			for (int i = 0; i < 1000; ++i)
+				picked += PickWeakMove(candidates, temperatureCp, rng) == move;
+			return picked;
+		}
+
+	public:
+		TEST_METHOD(Opening_PicksAmongGoodMoves_ThenTheEnginesOwnMove)
+		{
+			FakeUciRun fake;
+			Assert::IsTrue(fake.IsReady(), L"FakeUci.exe is built next to the tests");
+			fake.UseAsTheEngine();
+			ChessEnginePlayer player(Varied(), PositionMode::StartPos);
+			player.FindMove(Play({ "e2e4", "e7e5", "g1f3" })); // ply 4, the opening's last
+			Assert::IsTrue(fake.Received("setoption name UCI_Elo value 2000"));
+			Assert::IsTrue(fake.Received("setoption name MultiPV value 5"));
+			Assert::IsTrue(fake.Received("go depth 12 movetime 700"));
+			Assert::IsFalse(fake.Received("go movetime 700"));
+
+			player.FindMove(Play({ "e2e4", "e7e5", "g1f3", "b8c6" }));
+			player.KillEngine();
+			Assert::IsTrue(fake.Received("setoption name MultiPV value 1"), L"the whole time for one line again");
+			Assert::IsTrue(fake.Received("go movetime 700"));
+		}
+
+		// The real engine, its strength limited: its first moves differ, and all are sound ones.
+		TEST_METHOD(Opening_Stockfish_GamesDiffer)
+		{
+			ChessEnginePlayer player(Varied(), PositionMode::StartPos);
+			const vector<string> sound = { "e2e4", "d2d4", "g1f3", "c2c4", "e2e3", "c2c3", "g2g3", "b1c3", "a2a3", "d2d3", "b2b3", "h2h3" };
+			set<string> played;
+			for (int i = 0; i < 20; ++i)
+				played.insert(player.FindMove({}));
+			player.KillEngine();
+			Assert::IsTrue(played.size() > 1, L"always the same first move");
+			for (const auto& move : played)
+				Assert::IsTrue(find(sound.begin(), sound.end(), move) != sound.end(), wstring(move.begin(), move.end()).c_str());
+		}
+
+		TEST_METHOD(Opening_WithoutMultiPV_TheEnginesOwnMove)
+		{
+			FakeUciRun fake;
+			fake.Set("FAKEUCI_WITHOUT", "MultiPV");
+			fake.UseAsTheEngine();
+			ChessEnginePlayer player(Varied(), PositionMode::StartPos);
+			Assert::IsFalse(player.FindMove(Play({})).empty());
+			player.KillEngine();
+			Assert::IsTrue(fake.Received("go movetime 700"));
+		}
+
+		TEST_METHOD(WithoutElo_NoReplacement_FullStrengthWithItsOpening)
+		{
+			const PlayStyle style = Varied().For(false);
+			Assert::IsTrue(!style.UsesEngineElo() && !style.UsesPicker());
+			Assert::AreEqual(700ll, (long long)style.ThinkTime().count());
+			Assert::IsTrue(style.Opening().Covers(3) && !style.Opening().Covers(4));
+		}
+
+		TEST_METHOD(Taste_OnlyThePickers)
+		{
+			Assert::IsTrue(Varied().WithTaste(Attacker()).Taste().IsNone());
+			Assert::IsFalse(PlayStyle::Picker(8, 8, 100, chrono::milliseconds(1500)).WithTaste(Attacker()).Taste().IsNone());
+		}
+
+		TEST_METHOD(Taste_KnowsTheKindsOfMoves)
+		{
+			Assert::AreEqual(40, Bonus(Attacker(), { "e2e4", "d7d5" }, "e4d5"), L"a capture");
+			Assert::AreEqual(40, Bonus(Attacker(), { "e2e4", "a7a6", "e4e5", "d7d5" }, "e5d6"), L"en passant");
+			Assert::AreEqual(50, Bonus(Attacker(), { "e2e4", "d7d5" }, "f1b5"), L"a check");
+			Assert::AreEqual(90, Bonus(Attacker(), { "e2e4", "e7e5", "d1h5", "b8c6" }, "h5f7"), L"both");
+			Assert::AreEqual(30, Bonus(Attacker(), { "e2e4" }, "e7e5"), L"a pawn advance, Black's too");
+			Assert::AreEqual(0, Bonus(Attacker(), {}, "e2e3"), L"a small pawn move");
+			Assert::AreEqual(0, Bonus(Attacker(), {}, "g1f3"));
+			Assert::AreEqual(30, Bonus(Calm(), {}, "g1f3"), L"a quiet move");
+			Assert::AreEqual(0, Bonus(Calm(), {}, "e2e4"));
+			Assert::AreEqual(60, Bonus(Calm(), { "e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5" }, "e1g1"), L"castling");
+			Assert::AreEqual(20, Bonus(Attacker(), { "e2e4", "d7d5" }, "e4d5", 20), L"never above the temperature");
+			Assert::AreEqual(MoveTaste::MaxBonusCp, Bonus(MoveTaste().Captures(900), { "e2e4", "d7d5" }, "e4d5", 250));
+		}
+
+		TEST_METHOD(Taste_Chess960Castling)
+		{
+			const auto start = StartPosition::Chess960(3); // f1 king, g1 rook
+			Game game;
+			game.Restart(true, start);
+			for (const auto& m : { "e2e4", "e7e5" })
+				game.DoMove(Move::Parse(m));
+			vector<EngineCandidate> candidates = { { "f1g1", 0 }, { "a2a3", 0 } };
+			ChessEnginePlayer::AddTaste(candidates, Calm(), 100, game.GetGameRecord(), start);
+			Assert::AreEqual(60, candidates[0].BonusCp, L"the king onto its rook is castling, not a capture");
+			Assert::AreEqual(30, candidates[1].BonusCp);
+		}
+
+		TEST_METHOD(Taste_ChangesTheChoiceBetweenNearEqualMoves)
+		{
+			const auto history = Play({ "e2e4", "d7d5" });
+			vector<EngineCandidate> candidates = { { "b1c3", 30 }, { "e4d5", 20 } };
+			Assert::IsTrue(Picks(candidates, 100, "e4d5") < 500);
+			ChessEnginePlayer::AddTaste(candidates, Attacker(), 100, history);
+			Assert::IsTrue(Picks(candidates, 100, "e4d5") > 500);
+		}
+
+		TEST_METHOD(Taste_NeverPrefersAMoveThatLosesAPiece)
+		{
+			const auto history = Play({ "e2e4", "e7e5", "f1c4", "b8c6" });
+			const auto greedy = MoveTaste().Captures(900).Checks(900);
+			for (int temperatureCp : { 20, 100, 250 }) {
+				vector<EngineCandidate> plain = { { "g1f3", 30 }, { "c4f7", -270 } }, liked = plain;
+				ChessEnginePlayer::AddTaste(liked, greedy, temperatureCp, history);
+				const int before = Picks(plain, temperatureCp, "c4f7"), after = Picks(liked, temperatureCp, "c4f7");
+				Assert::IsTrue(after >= before && after < 400, to_wstring(after).c_str());
+			}
+		}
+
+		TEST_METHOD(Taste_LeavesMatesAlone)
+		{
+			vector<EngineCandidate> candidates = { { "mate", MateScoreCp - 1 }, { "liked", 100, MoveTaste::MaxBonusCp } };
+			Assert::AreEqual(1000, Picks(candidates, 20, "mate"));
 		}
 	};
 }

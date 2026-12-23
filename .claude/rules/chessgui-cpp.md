@@ -130,10 +130,15 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 ## The robot
 - `ChessEnginePlayer` wraps `UciConnector` to produce computer moves (`PositionMode`, `MakeRequest`);
   `EngineLevel.h`: levels 1–2 pick among the best moves at full strength (`PickWeakMove`), 3–5 use `UCI_Elo`.
-  An engine without a strength limit (BL-06, Lc0): `EngineLevel(level, false)`, set by `StartEngine()` from
-  `UciConnector::HasStrengthLimit()`: the picker for 1–4, full strength for 2.5 s at 5; without MultiPV the
+  Both it and `EngineWorker` take a `PlayStyle` (BL-54, `PlayStyle.h`, no Qt): the strength (`EngineElo`, `Picker`,
+  `FullStrength`), the time, `OpeningVariety` (the game's first plies picked among several good moves, with any
+  strength) and `MoveTaste` (`MoveTaste.h`: a bonus for kinds of moves, the picker's only, never above the
+  temperature or 100 cp; `AddTaste` asks `ChessCore` what each move is). A level's is `EngineLevel::Style()`, with
+  no opening and no taste; its numbers are pinned by `OtherEngineLevelTests`, as the rating rests on them.
+  An engine without a strength limit (BL-06, Lc0): `EngineLevel(level, false)`'s style, chosen in `StartEngine()` by
+  `PlayStyle::For(UciConnector::HasStrengthLimit())`: the picker for 1–4, full strength for 2.5 s at 5; without MultiPV the
   picker's levels play the engine's best move for their time. The picker's search stops at its depth or its
-  `SearchCap()` (1.5–2 s; the robot's clock shortens it). The levels' names, Elo and rating stay Stockfish's
+  `ThinkTime()` (1.5–2 s; the robot's clock shortens it). The levels' names, Elo and rating stay Stockfish's
   (`EngineLevel(level)`).
   `EngineWorker` runs it on its own thread, on the default engine's path (`""`: the bundled one), and logs
   `[Robot]` with `ChessEnginePlayer::Describe()` (the engine, the level, `UCI_Elo` / picker / full strength) once.

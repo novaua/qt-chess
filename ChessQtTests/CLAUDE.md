@@ -26,7 +26,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
   only in the command that runs it, else skipped; the engines' list, `engines.json`, the start's fallback), `EngineSearchTest.cpp` (step 4: the
   known names, a folder two levels down, PATH, found engines looked at and added; FakeUci copies laid out with
   `FakeUciRun::Source()`), `UciConnectorTest.cpp` (the UCI protocol; `UciInfoLineTest`: info lines in Stockfish's and Lc0's order), `ChessEnginePlayerTest.cpp`
-  (also `EngineWorker`), `OnlineHubTest.cpp` (LI-18: the plugins taken or skipped, their order, the current one, an
+  (also `EngineWorker`; the levels' numbers; `PlayStyleTests`: BL-54's openings and taste), `OnlineHubTest.cpp` (LI-18: the plugins taken or skipped, their order, the current one, an
   address; LI-21: every server's challenges and games), `RookrelayTest.cpp` (LI-18 step 5b: rookrelay's server, its sign-in against `FakeLichess`, a guest's
   account), and the Lichess ones below.
 - **Lichess without Lichess:** `LichessClientTest.cpp`'s `LichessReconnectTests`, `LichessStreamTest.cpp`,

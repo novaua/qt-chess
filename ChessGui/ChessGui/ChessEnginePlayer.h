@@ -3,6 +3,7 @@
 #include "Game.h"
 #include "UciConnector.h"
 #include "EngineLevel.h"
+#include "PlayStyle.h"
 
 namespace Chess {
 
@@ -14,7 +15,8 @@ namespace Chess {
 	class ChessEnginePlayer
 	{
 		UciConnectorAPtr _connector;
-		EngineLevel _level;
+		PlayStyle _style;   // as asked
+		PlayStyle _playing; // as this engine can play it (PlayStyle::For), known once it has started
 		PositionMode _mode;
 		StartPosition _start; // the game's set-up: a Chess960 one sets UCI_Chess960 (LI-01A)
 		std::mt19937 _rng{ std::random_device{}() };
@@ -27,12 +29,12 @@ namespace Chess {
 		// KillEngine() and the cancel check can end its start too (BL-16 review: the start in the
 		// constructor couldn't be stopped). enginePath: the engine's exe (BL-06); empty: the bundled one
 		// (UciConnector::EngineCandidates()).
-		ChessEnginePlayer(EngineLevel level = EngineLevel{3},
+		ChessEnginePlayer(const PlayStyle& style = EngineLevel{3}.Style(),
 		                  PositionMode mode = PositionMode::FenWindow, bool startNow = true,
 		                  const StartPosition& start = StartPosition(), const std::string& enginePath = {});
 
 		// The engine's move in UCI notation (e.g. "e7e8q") for the game with these moves
-		// from the start position. maxMoveTime: the robot's clock caps the level's thinking time (0: no cap).
+		// from the start position. maxMoveTime: the robot's clock caps the style's thinking time (0: no cap).
 		std::string FindMove(const MovesHistory& history, std::chrono::milliseconds maxMoveTime = {});
 		// What the engine is told for the position after the first `plies` moves of `history`, in `mode`
 		// (FenWindow: a FEN every FenWindowSize plies and the moves since). The analysis asks the same way.
@@ -40,6 +42,10 @@ namespace Chess {
 		// engine then knows the castling rooks from the start, never from a FEN's castling field.
 		static StartPosMoveRequest MakeRequest(const MovesHistory& history, size_t plies, PositionMode mode,
 		                                       const StartPosition& start = StartPosition());
+		// Gives each candidate for the position after `history` its bonus from the taste (BL-54). The chess rules
+		// say what a move is (a capture, a check, castling), so it is asked here, not in UciConnector.
+		static void AddTaste(std::vector<EngineCandidate>& candidates, const MoveTaste& taste, int temperatureCp,
+		                     const MovesHistory& history, const StartPosition& start = StartPosition());
 		// Stops the engine process; thread-safe.
 		void KillEngine();
 		// A request that is no longer wanted (the game was left): FindMove checks this before and after
@@ -48,7 +54,7 @@ namespace Chess {
 
 		// Position, move list and engine state as text, to log when a move request fails.
 		std::string DebugDump(const MovesHistory& history);
-		// One line: the engine, the level and how it plays it ("UCI_Elo 1320, movetime 500 ms", "weak picker:
+		// One line: the engine, the style and how it plays it ("UCI_Elo 1320, movetime 500 ms", "weak picker:
 		// …"); the app log's line when the engine has started (BL-06 D).
 		std::string Describe() const;
 	};

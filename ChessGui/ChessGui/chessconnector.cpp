@@ -2141,7 +2141,7 @@ void ChessConnector::startEngineThread(Chess::EngineLevel level)
 	setRobotEngines(engines, engine.id());
 	qInfo().noquote() << QStringLiteral("[Robot] a game at level %1 against %2 (%3)")
 		.arg(level.Level()).arg(robot.shownName(), enginePath.isEmpty() ? QStringLiteral("bundled") : enginePath);
-	_engineWorker = new EngineWorker(level, mode, _game->GetStartPosition(), enginePath);
+	_engineWorker = new EngineWorker(level.Style(), mode, _game->GetStartPosition(), enginePath);
 	_engineThread = new QThread(this);
 	_engineWorker->moveToThread(_engineThread);
 

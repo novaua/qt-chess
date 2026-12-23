@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <chrono>
 #include <iterator>
+#include <string>
+#include "PlayStyle.h"
 
 namespace Chess {
 
@@ -19,35 +21,32 @@ namespace Chess {
 			: _level(std::clamp(level, 1, Count)), _engineHasElo(engineHasElo) {}
 
 		int Level() const { return _level; }
-		bool EngineHasElo() const { return _engineHasElo; }
 
 		// Stockfish's weakest UCI_Elo (1320) is calibrated against engines, not people: it
 		// never hangs a piece and beats beginners easily. Levels 1-2 therefore don't limit the
 		// engine; it lists its best moves at full strength and PickWeakMove() chooses among
-		// them at random, so bigger mistakes come up regularly. Levels 3-5 use UCI_Elo.
+		// them at random, so bigger mistakes come up regularly. Levels 3-5 use UCI_Elo; on an engine
+		// without it the style plays as EngineLevel(level, false) (PlayStyle::For). No level has a varied
+		// opening or a taste (BL-54): those are the characters'.
+		PlayStyle Style() const
+		{
+			const LevelProfile& p = Profile();
+			const std::string name = "level " + std::to_string(_level);
+			if (p.elo > 0)
+				return PlayStyle::EngineElo(p.elo, std::chrono::milliseconds(p.moveTimeMs)).Named(name)
+					.WithoutElo(EngineLevel(_level, false).Style());
+			if (p.candidates > 0)
+				return PlayStyle::Picker(p.candidates, p.depth, p.temperatureCp, std::chrono::milliseconds(p.searchCapMs)).Named(name);
+			return PlayStyle::FullStrength(std::chrono::milliseconds(p.moveTimeMs)).Named(name);
+		}
+
 		bool UsesEngineElo() const { return Profile().elo > 0; }
-		bool UsesPicker() const { return Profile().candidates > 0; }
-		// Neither: the engine at full strength for MoveTime().
-
-		int Elo() const { return Profile().elo; }
-		std::chrono::milliseconds MoveTime() const { return std::chrono::milliseconds(Profile().moveTimeMs); }
-
-		// Weak-move picker settings, used only when UsesPicker().
-		int CandidateCount() const { return Profile().candidates; }
-		int SearchDepth() const { return Profile().depth; }
-		int TemperatureCp() const { return Profile().temperatureCp; }
-		// The picker's search stops at its depth or after this long, whichever comes first: an engine whose
-		// depth is slow (Lc0) still moves in time.
-		std::chrono::milliseconds SearchCap() const { return std::chrono::milliseconds(Profile().searchCapMs); }
-		// How long a move may take: MoveTime(), or the picker's SearchCap() (also its time when the engine
-		// can't list its best moves: it then plays its own best move for that long).
-		std::chrono::milliseconds ThinkTime() const { return UsesPicker() ? SearchCap() : MoveTime(); }
 
 		// Shown in the level picker, the help screen and the robot avatar's tooltip.
 		// Levels 1-2 have no engine Elo, so their rating is a rough human estimate; an engine without
 		// UCI_Elo has none for levels 3-5 (0).
 		const char* Name() const { return Profile().name; }
-		int DisplayElo() const { return UsesEngineElo() ? Profile().elo : Profile().estimatedElo; }
+		int DisplayElo() const { return Profile().elo > 0 ? Profile().elo : Profile().estimatedElo; }
 		const char* Hint() const { return Profile().hint; }
 
 	private:
