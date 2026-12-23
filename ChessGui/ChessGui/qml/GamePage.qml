@@ -402,6 +402,15 @@ Page {
                         icon.source: Theme.icon("analyse")
                         onTriggered: Qt.openUrlExternally(ChessConnector.OnlineGameUrl + "/analysis")
                     }
+                    // LI-32: during the game too: blocking and reporting a player are on their page.
+                    MenuItem {
+                        objectName: "opponentProfileMenuItem"
+                        visible: ChessConnector.OpponentProfileUrl !== ""
+                        height: visible ? implicitHeight : 0
+                        text: "Open opponent's profile"
+                        icon.source: Theme.icon("link")
+                        onTriggered: Qt.openUrlExternally(ChessConnector.OpponentProfileUrl)
+                    }
                     MenuSeparator {}
                     MenuItem {
                         text: "Computer levels"

@@ -52,6 +52,8 @@ TestCase {
         compare(rookrelayAccount().username, "Player")
         compare(rookrelayAccount().kind, "guest")
         compare(rookrelayAccount().address, FakeRookrelay.url)
+        tryVerify(() => app.item("disconnect-rookrelay").visible, 3000, "the linked account's buttons")
+        verify(!app.item("openProfile-rookrelay").visible, "a guest has no page (LI-32)")
         tryCompare(Online.client("rookrelay").server, "apiUrl", FakeRookrelay.url, 3000, "its client at that address")
         waitRequest("GET /api/account")
         tryCompare(FakeRookrelay, "eventStreamOpen", true, 3000, "its event stream")
@@ -143,6 +145,8 @@ TestCase {
         tryVerify(() => gameItem.menu.opened, 3000, "More")
         verify(gameItem.visible, "Open on its host")
         verify(!analysisItem.visible, "no analysis page on rookrelay")
+        verify(app.item("opponentProfileMenuItem").visible, "the opponent has an account: their page (LI-32)")
+        compare(ChessConnector.OpponentProfileUrl, FakeRookrelay.url + "/@/Friend")
         gameItem.menu.close()
         tryVerify(() => !gameItem.menu.visible, 3000)
         verify(!FakeLichess.requests.some(r => r.indexOf("rrgame01") >= 0), "nothing of it went to Lichess")
@@ -170,6 +174,33 @@ TestCase {
         app.waitForPage("home", 5000)
         app.waitClosed(dialog)
         compare(FakeRookrelay.status("rrgame02"), "aborted")
+    }
+
+    // LI-32: against a guest there is no "Open opponent's profile". The kept game against an account, replayed,
+    // has it.
+    function test_4a2_opponentProfile() {
+        FakeRookrelay.setProfile("Friend", false)
+        FakeRookrelay.challenge("rrgame03", "Friend", 1500, "white")
+        tryVerify(() => app.item("challengeBar").visible, 3000, "the challenge bar")
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        FakeRookrelay.setProfile("Friend", true)
+        compare(ChessConnector.GameServer.id, "rookrelay")
+        compare(ChessConnector.OpponentProfileUrl, "", "a guest has no page")
+        app.click("moreButton")
+        const profileItem = app.item("opponentProfileMenuItem")
+        tryVerify(() => profileItem.menu.opened, 3000, "More")
+        verify(!profileItem.visible, "no profile item")
+        profileItem.menu.close()
+        tryVerify(() => !profileItem.menu.visible, 3000)
+        FakeRookrelay.endGame("rrgame03", "resign", "black")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        app.leaveToHome()
+
+        verify(ChessConnector.openGame("rookrelay-rrgame01"), "the kept game")
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.OpponentProfileUrl, FakeRookrelay.url + "/@/Friend", "kept with the game")
+        app.leaveToHome()
     }
 
     // LI-23: an unfinished game without a clock (an Unlimited challenge): rookrelay lists it as "correspondence",

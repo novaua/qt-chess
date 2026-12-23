@@ -125,6 +125,9 @@ class ChessConnector : public QObject
 		// LI-14: the online game on the board, played or a kept one replayed: its page; "" otherwise.
 		Q_PROPERTY(QString OnlineGameUrl READ onlineGameUrl  NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString OnlineGameHost READ onlineGameHost NOTIFY gameInfoChanged) // its host: "Open on lichess.org"
+		// LI-32: that game's opponent's public page, when the server says they have one (gameFull's "profile":
+		// Viger Chess's accounts, not its guests; Lichess never says it) and its plugin is loaded; else "".
+		Q_PROPERTY(QString OpponentProfileUrl READ opponentProfileUrl NOTIFY gameInfoChanged)
 		// LI-18 step 5: the server of that game (its name, its traits), while its plugin is loaded; else null.
 		Q_PROPERTY(OnlineServer* GameServer READ gameServer NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString ResultText READ resultText NOTIFY gameResultChanged) // e.g. "Bob wins by checkmate"
@@ -253,6 +256,7 @@ public:
 	QVariantMap playerRatingChange() const;
 	QString onlineGameUrl() const;
 	QString onlineGameHost() const;
+	QString opponentProfileUrl() const;
 	OnlineServer* gameServer() const;
 	// The cards show the Lichess players (LI-07): a Lichess game, or a kept one replayed (LI-14).
 	bool    lichessPlayersShown() const { return isOnlineGame() || !_keptOnlineGame.isEmpty(); }

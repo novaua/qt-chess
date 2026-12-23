@@ -99,6 +99,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (`_onlineClient`, which QML's calls through `ChessConnector` go to); a game that starts on another makes it
   current, unless a game is going on (then it is left on its server);
   `OnlineGameHost` (`OnlineGameInfo::hostOf(OnlineGameUrl)`, with the port): "Open on lichess.org".
+  `OpponentProfileUrl` (LI-32): that game's opponent's page, "" for one without (`OnlinePlayer::hasProfile`) or a kept
+  game of another address than its server has now.
 - **Analysis:** `analyseGame(id)` / `cancelAnalysis()`, `Analysing`, `AnalysisDone` / `AnalysisTotal`,
   `AnalysisDepth` (Settings → Computer). The board's game: `CanAnalyse` (a kept game that is over, a finished
   Lichess game once kept (LI-14), or a replay: never one going on), `AnalysingThisGame`, `Analysis` (per side accuracy and `?!` `?` `??` counts),
