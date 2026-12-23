@@ -840,7 +840,7 @@ ApplicationWindow {
         engine: fromSetup ? computerDialog.engine
               : (Engines.gameEngines, Engines.engineInfo(_mode === "computer" || _mode === "replay" ? ChessConnector.RobotEngineId : ""))
         currentLevel: fromSetup ? Math.round(computerDialog.level)
-                    : _mode === "computer" ? ChessConnector.LastLevel
+                    : _mode === "computer" && ChessConnector.Character.characterId === undefined ? ChessConnector.LastLevel
                     : 0
         onLevelPicked: function(level) {
             computerDialog.level = level

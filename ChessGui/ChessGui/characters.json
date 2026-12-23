@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "id": "pip",
+      "name": "Pip",
+      "avatar": "mouse",
+      "strength": "Beginner",
+      "bio": "Just learned how the pieces move. Leaves things lying around.",
+      "engine": "Stockfish",
+      "level": 1,
+      "style": {
+        "picker": { "candidates": 12, "depth": 6, "temperatureCp": 250, "searchCapMs": 1500 }
+      }
+    },
+    {
+      "id": "ember",
+      "name": "Ember",
+      "avatar": "dragon",
+      "strength": "Casual",
+      "bio": "Attacks first and counts later.",
+      "engine": "Stockfish",
+      "level": 2,
+      "style": {
+        "picker": { "candidates": 10, "depth": 8, "temperatureCp": 100, "searchCapMs": 1500 },
+        "taste": { "captures": 70, "checks": 80, "pawnAdvances": 50 }
+      }
+    },
+    {
+      "id": "bruno",
+      "name": "Bruno",
+      "avatar": "bear",
+      "strength": "Casual",
+      "bio": "In no hurry. Waits for your mistake.",
+      "engine": "Stockfish",
+      "level": 2,
+      "style": {
+        "picker": { "candidates": 10, "depth": 8, "temperatureCp": 100, "searchCapMs": 1500 },
+        "taste": { "quietMoves": 50, "castling": 100 }
+      }
+    },
+    {
+      "id": "foxy",
+      "name": "Foxy",
+      "avatar": "fox",
+      "strength": "Club player",
+      "bio": "Never the same game twice.",
+      "engine": "Stockfish",
+      "level": 3,
+      "style": {
+        "picker": { "candidates": 6, "depth": 8, "temperatureCp": 60, "searchCapMs": 400 },
+        "opening": { "plies": 12, "candidates": 8, "depth": 8, "temperatureCp": 60 }
+      }
+    },
+    {
+      "id": "merlin",
+      "name": "Merlin",
+      "avatar": "wizard",
+      "strength": "Strong",
+      "bio": "Has seen it all before.",
+      "engine": "Stockfish",
+      "level": 4,
+      "style": {
+        "elo": { "value": 2000, "moveTimeMs": 1500 },
+        "opening": { "plies": 10, "candidates": 5, "depth": 12, "temperatureCp": 30 }
+      }
+    }
+  ]
+}

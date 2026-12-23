@@ -36,7 +36,10 @@ std::optional<GamePgn> GamePgn::ofRecord(const GameRecord& record, const QString
 	if (record.isOnline()) {
 		pgn.setOnlineRecord(record.online, record.chess960());
 	} else if (record.kind == QLatin1String("computer")) {
-		pgn.setRobot(record.level, !record.playerPlaysWhite, record.engines);
+		if (record.character.isNone())
+			pgn.setRobot(record.level, !record.playerPlaysWhite, record.engines);
+		else
+			pgn.setCharacter(record.character, !record.playerPlaysWhite, record.engines);
 		if (record.rated)
 			pgn.setPlayerElo(record.ratingBefore, record.playerPlaysWhite);
 	} else
@@ -55,6 +58,13 @@ void GamePgn::setRobot(int level, bool robotPlaysWhite, const RobotEngines& engi
 	const int elo = engine.bundled() ? robot.DisplayElo() : 0;
 	_whiteElo = robotPlaysWhite ? elo : 0;
 	_blackElo = robotPlaysWhite ? 0 : elo;
+}
+
+void GamePgn::setCharacter(const GameCharacter& character, bool robotPlaysWhite, const RobotEngines& engine)
+{
+	_event = QStringLiteral("Casual game vs %1").arg(character.name());
+	(robotPlaysWhite ? _white : _black) = QStringLiteral("%1 (%2)").arg(character.name(), engine.shownName());
+	_whiteElo = _blackElo = 0; // nobody has measured it
 }
 
 void GamePgn::setPlayerElo(int elo, bool playerPlaysWhite)

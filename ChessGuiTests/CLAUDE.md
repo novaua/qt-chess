@@ -34,7 +34,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   load `online\LichessOnline.dll` and `RookrelayOnline.dll` as the app does (Lichess current); `Run-UiTests.ps1` runs `Check-OnlineIsolation.ps1` first.
 - `TestRun` (`TestSetup` as a QML singleton, module `ChessGuiTests`, with `FakeLichess`): `linkLichess`,
   `addFinishedGames(n)` (fills the games library without playing), `addLichessGame` (a kept Lichess game,
-  LI-14), `addDamagedGame`, `addEditedGame`,
+  LI-14), `addDamagedGame`, `addEditedGame`, `addGoneCharacterGame` (BL-54: a kept game whose character isn't there any more),
   `editRatingFile`, `setEngine`, `readTextFile`, `clipboardText`, `filesIn`, `qmlCachePath`; BL-06:
   `copyFakeEngine(exeName, ["FAKEUCI_NAME=…", …])` (FakeUci copied into the data folder as another engine, with its
   `fakeuci.env`; the test gives its path to `Engines.add`, no native file dialog) and `removeFile` (its drive

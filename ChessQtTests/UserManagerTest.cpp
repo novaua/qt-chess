@@ -95,7 +95,8 @@ namespace UserManagerTests
 
 	// A finished game kept by a profile (a signed file of its own).
 	static void keepGame(const QString& userId, const QString& id, const QString& kind, const QString& result,
-		const QString& opponentUserId = {}, const QString& opponentName = {}, bool resultRecorded = true)
+		const QString& opponentUserId = {}, const QString& opponentName = {}, bool resultRecorded = true,
+		const GameCharacter& character = {})
 	{
 		GameRecord r;
 		r.id = id;
@@ -108,6 +109,7 @@ namespace UserManagerTests
 		r.opponentUserId = opponentUserId;
 		r.opponentName = !opponentName.isEmpty() ? opponentName : kind == QLatin1String("computer") ? QString("Robot") : QString("Guest");
 		r.resultRecorded = resultRecorded;
+		r.character = character;
 		r.moves = { "e2e4", "e7e5" };
 		if (kind == QLatin1String("online")) { // a Lichess game: id "lichess-<its id>"
 			const QString gameId = id.section('-', 1);
@@ -265,6 +267,7 @@ namespace UserManagerTests
 			keepGame(alice, "bob-loss", "local", "0-1", bob, "Bob");
 			keepGame(alice, "not-counted", "computer", "1-0", {}, {}, false);
 			keepGame(alice, "lichess-abcd1234", "online", "0-1", {}, "Magnus"); // LI-14: lost on Lichess, kept here
+			keepGame(alice, "ember-win", "computer", "1-0", {}, "Ember", true, GameCharacter("ember", "Ember")); // BL-54
 			addAWinByHand(alice);
 			addAWinByHand(bob);
 			QDir(QFileInfo(UserManager::backupFilePath(1)).absolutePath()).removeRecursively();
@@ -274,7 +277,9 @@ namespace UserManagerTests
 			Assert::AreEqual(2, (int)restored.size());
 			Assert::IsTrue(restored[0].toMap()["rebuilt"].toBool());
 			const auto stats = um.statsOf(alice);
-			Assert::AreEqual(4, (int)stats.size(), L"robot, Guest, Bob, Lichess; no edit");
+			Assert::AreEqual(5, (int)stats.size(), L"robot, Ember, Guest, Bob, Lichess; no edit");
+			Assert::AreEqual(1, stats.value(UserManager::characterKey("ember")).wins);
+			Assert::AreEqual(QString("Ember"), stats.value(UserManager::characterKey("ember")).opponentName);
 			Assert::AreEqual(1, stats.value("lichess").losses, L"the kept Lichess game, not the win without a record");
 			Assert::AreEqual(0, stats.value("lichess").wins);
 			Assert::AreEqual(QString("Lichess"), stats.value("lichess").opponentName);

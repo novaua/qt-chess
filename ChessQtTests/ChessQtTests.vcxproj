@@ -124,6 +124,7 @@
     <ClCompile Include="GameClockTest.cpp" />
     <ClCompile Include="AppLogTest.cpp" />
     <ClCompile Include="GuiWatchdogTest.cpp" />
+    <ClCompile Include="CharacterListTest.cpp" />
     <ClCompile Include="ChessEnginePlayerTest.cpp" />
     <ClCompile Include="LichessClientTest.cpp" />
     <ClCompile Include="LichessStreamTest.cpp" />
@@ -162,8 +163,10 @@
     <ClCompile Include="..\ChessGui\ChessGui\gameanalysis.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameanalyzer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginecheck.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\characterlist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="EngineSearchTest.cpp" />
     <!-- The engine player and its thread worker -->
     <ClCompile Include="..\ChessGui\ChessGui\ChessEnginePlayer.cpp" />
@@ -196,6 +199,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\gamelibrary.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameanalyzer.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginecheck.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\characterlist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginesearch.h" />
   </ItemGroup>

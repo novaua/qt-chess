@@ -6,15 +6,19 @@
 // (GameRecord::toVariant).
 
 // Who the player played: "Robot · Level 3 · Club Player" (BL-06: "Lc0 v0.32.1 · Level 3 · Club Player" for
-// another engine than the bundled one), "GM Magnus (2850)" on Lichess, or the other player's name.
+// another engine than the bundled one), "Ember" (BL-54, a character; "Ember, then Robot · Level 2 · Novice"
+// once a level went on without it), "GM Magnus (2850)" on Lichess, or the other player's name.
 function title(game, levels) {
     if (game.kind === "online")
         return (game.opponentTitle ? game.opponentTitle + " " : "") + game.opponentName
                + (game.opponentRating ? " (" + game.opponentRating + ")" : "")
     if (game.kind !== "computer")
         return game.opponentName === "" ? "Guest" : game.opponentName
+    if (game.characterPlays)
+        return game.characterName
     const level = levels ? levels.find(l => l.level === game.level) : undefined
-    return (game.engineBundled === false ? game.engineName : "Robot") + " · Level " + game.level
+    return (game.characterName ? game.characterName + ", then " : "")
+           + (game.engineBundled === false && !game.characterName ? game.engineName : "Robot") + " · Level " + game.level
            + (level ? " · " + level.name : "")
 }
 
@@ -105,7 +109,7 @@ function turnWord(game) {
     if (game.finished)
         return ""
     if (game.kind === "computer")
-        return game.playerToMove ? "Your turn" : "Robot's turn"
+        return game.playerToMove ? "Your turn" : (game.characterPlays ? game.characterName : "Robot") + "'s turn"
     return (game.playerToMove === game.playerPlaysWhite ? "White" : "Black") + " to move"
 }
 

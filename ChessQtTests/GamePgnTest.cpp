@@ -104,6 +104,20 @@ namespace GamePgnTests
 			Assert::IsTrue(has(text, "level 4"), L"the Event still names the level");
 		}
 
+		// BL-54: a character by its name and its engine, without an Elo.
+		TEST_METHOD(CharacterGame_ItsNameAndEngine)
+		{
+			GameRecord r = record("computer", true, { "e2e4", "e7e5" });
+			r.level = 0;
+			r.character = GameCharacter(QStringLiteral("ember"), QStringLiteral("Ember"));
+			r.engines = RobotEngines(RobotEngine(QStringLiteral("Stockfish 17.1"), QStringLiteral("the Stockfish developers"), true));
+			const auto pgn = GamePgn::ofRecord(r, QStringLiteral("Alice"));
+			const QString text = pgn->text();
+			Assert::AreEqual(QStringLiteral("Casual game vs Ember"), pgn->event());
+			Assert::IsTrue(has(text, "[Black \"Ember (Stockfish 17.1)\"]"), text.toStdWString().c_str());
+			Assert::IsFalse(has(text, "BlackElo"));
+		}
+
 		// A rated game (step 5): the player's rating before it.
 		TEST_METHOD(RatedRobotGame_PlayerElo)
 		{

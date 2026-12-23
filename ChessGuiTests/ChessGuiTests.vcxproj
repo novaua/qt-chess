@@ -143,8 +143,10 @@
     <ClCompile Include="..\ChessGui\ChessGui\gameanalysis.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameanalyzer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginecheck.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\characterlist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\guiwatchdog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
@@ -168,6 +170,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\gamelibrary.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameanalyzer.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginecheck.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\characterlist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginesearch.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
@@ -182,6 +185,7 @@
     <None Include="qml\AppDriver.qml" />
     <None Include="qml\tst_firstRun.qml" />
     <None Include="qml\tst_twoPlayers.qml" />
+    <None Include="qml\tst_characters.qml" />
     <None Include="qml\tst_engines.qml" />
     <None Include="qml\tst_robot.qml" />
     <None Include="qml\tst_board.qml" />

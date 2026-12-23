@@ -34,8 +34,10 @@ SOURCES += main.cpp \
     gameanalysis.cpp \
     gameanalyzer.cpp \
     enginecheck.cpp \
+    characterlist.cpp \
     enginelist.cpp \
     enginesearch.cpp \
+    robotcharacter.cpp \
     applog.cpp \
     guiwatchdog.cpp \
     ChessEnginePlayer.cpp \
@@ -95,8 +97,10 @@ HEADERS += \
     gameanalysis.h \
     gameanalyzer.h \
     enginecheck.h \
+    characterlist.h \
     enginelist.h \
     enginesearch.h \
+    robotcharacter.h \
     applog.h \
     guiwatchdog.h \
     ChessEnginePlayer.h \
@@ -117,6 +121,7 @@ DISTFILES += \
     qml/ChessBoxes.qml \
     qml/ChessFigures.qml \
     qml/ChessGame.qml \
+    qml/CharacterPicker.qml \
     qml/ChoiceRow.qml \
     qml/TimeControlPicker.qml \
     qml/VariantPicker.qml \
