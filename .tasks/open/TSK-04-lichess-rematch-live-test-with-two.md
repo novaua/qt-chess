@@ -21,3 +21,9 @@ priority: medium
 - `opponentGone` arrives 13–18 s after the opponent's stream closes; Claim victory works but the first claim, at the
   app's 0, was refused and the next one 5 s later accepted: filed BL-48.
 - Left: what needs a browser or the app closed on purpose is written as hand tests, `docs/TSK-04-ManualTests.md` (an opponent without an account, B's Rematch click on lichess.org, restart with a rematch pending, a real tab closing). TSK-04 closes once the owner has run them or decides not to.
+
+### 2026-12-23 — live run: the app closed with a rematch waiting (branch: docs/liveRunsLi09Tsk04_231226)
+- `docs/TSK-04-ManualTests.md` 3: OK, direct and open link. Found: a direct rematch stays on Lichess about 20 s after the
+  app closes (LI-36).
+- Left, need a person in a browser: 1 (an opponent without an account), 2 (B clicks Rematch on lichess.org), 4 (optional,
+  a real tab closed). A scripted browser can't do them: lichess.org shows it a bot check, which we don't go around.

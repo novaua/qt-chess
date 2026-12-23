@@ -1,8 +1,8 @@
 # Active Handover
 
-- **Last completed:** LI-32 (features/profileLinks_231226): profile links on Viger Chess, the opponent's in More. Before: LI-16 (#322), BL-59 (#321), BL-56, BL-57 (#320).
-- **Current focus:** None. Waiting on the owner: LI-30's look (website, sound, colours), then close; close TSK-04, LI-09? LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
-- **Next up:** LI-33 (draw and takeback limits on Viger Chess), LI-34; BL-52..55 (BL-06's follow-ups). When the release comes: BL-42, BL-41's list.
+- **Last completed:** live runs for LI-09 (3, 4, 9) and TSK-04 (3), all OK (docs/liveRunsLi09Tsk04_231226); LI-36 filed. Before: LI-32 (#323), LI-16 (#322), BL-59 (#321).
+- **Current focus:** None. Waiting on the owner: LI-30's look (website, sound, colours), then close; close TSK-04, LI-09 (what is left needs a person in a browser)? LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
+- **Next up:** LI-34 (names in another alphabet), LI-33 (draw and takeback limits), LI-36; BL-52..55 (BL-06's follow-ups). When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
   - Live runs (`C:\Users\vital\chesspp-live-harness`, README there; tokens in `lichess-test-tokens.txt` / `rookrelay-test-tokens.txt`, never printed or committed): a temporary `TestSetup` hook and a script playing B, reverted after each run. Lichess limits seeks to ~6 a minute per address (both accounts share it; then 429 for ~50 s); real players take a public seek in seconds, so use a rare clock (13+7); a probe seek can be taken by a stranger: don't probe. A correspondence seek is joined, not paired: don't send one.
   - A live probe that leaves games unplayed (aborted) gets the test account a seek ban ("Too many aborts", ~10 min). A rookrelay event stream repeats every game already running: ignore those.

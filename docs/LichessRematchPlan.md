@@ -162,7 +162,7 @@ Debug build of `develop` 44605bb with a temporary hook; Casual 10+0 games):
 | 3 | **OK.** Cancel rematch while waiting: B's event stream gets `challengeCanceled`. |
 | 4 | Not run (needs a browser without a login): [`TSK-04-ManualTests.md`](TSK-04-ManualTests.md) 1. |
 | 5 | Not run live (local, the UI tests). |
-| 6 | Not run (restart with a pending challenge): [`TSK-04-ManualTests.md`](TSK-04-ManualTests.md) 3. |
+| 6 | **OK** (2026-12-23): the open link is restored on the Online page; a direct rematch isn't, and leaves Lichess about 20 s after the close, not at once (LI-36): [`TSK-04-ManualTests.md`](TSK-04-ManualTests.md) 3. |
 | 7 | **OK.** Esc while the rematch dialog is open closes it and withdraws the challenge (B: `challengeCanceled`); Home with one pending withdraws it too (UI test 19). |
 | `opponentGone` | **OK, with a note.** B closed its game stream with B to move: `opponentGone` reached the app in 13–18 s, `claimWinInSeconds` ~112 counting down in 5 s steps; the bar says "Your opponent left the game. You can claim victory in N s." At 0 the app enables **Claim victory**; the first claim at once was refused ("Claim victory failed: You cannot claim victory in this game"), the second 5 s later ended the game ("B left the game"). Filed: BL-48. |
 
