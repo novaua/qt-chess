@@ -717,6 +717,61 @@ TestCase {
         compare(challenges.pendingId, "", "nothing pending")
     }
 
+    // LI-37: an Unlimited challenge to a named player is waited for: the game opens by itself once accepted, and so
+    // does its rematch, colours swapped. Declined: said. Don't wait: the challenge stays, its game only listed.
+    function test_16b_unlimitedChallengeAndRematch() {
+        const dialog = app.item("challengeDialog")
+        const sent = () => FakeLichess.sentChallenge()
+        const lastStreamed = () => FakeLichess.requests.filter(r => r.indexOf("GET /api/board/game/stream/sent") === 0).pop().split("/").pop()
+        const challengeOlga = () => {
+            app.scrollIntoView("challengeButton")
+            app.click("challengeButton")
+            tryVerify(() => dialog.opened, 3000, "the challenge dialog")
+            verify(sent() !== "")
+        }
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        app.scrollIntoView("challengeTimeType")
+        app.clickIn("online", "challengeTimeType_0")
+        app.item("challengeOpponent").text = "Olga"
+
+        challengeOlga()
+        verify(app.item("challengeDontWait").visible, "no clock: the wait can be left")
+        FakeLichess.declineSent()
+        app.waitClosed(dialog)
+        verify(app.recentMessages().indexOf("Olga declined the challenge") >= 0, app.recentMessages().join(" | "))
+
+        challengeOlga()
+        app.click("challengeDontWait")
+        app.waitClosed(dialog)
+        verify(sent() !== "", "not withdrawn")
+        const left = sent()
+        FakeLichess.acceptSent()
+        tryVerify(() => Online.current.ongoingGames.some(g => g.gameId === left), 5000, "under Your games")
+        verify(!ChessConnector.InGame, "not opened by itself")
+        FakeLichess.endGame(left, "aborted", "")
+
+        challengeOlga()
+        FakeLichess.acceptSent()
+        app.waitForPage("game", 10000)
+        const first = ChessConnector.PlayerPlaysWhite
+        app.waitClosed(dialog)
+        FakeLichess.endGame(lastStreamed(), "resign", "white")
+        tryVerify(() => app.find("resultCard")?.visible, 5000, "the result card")
+
+        app.click("rematchButton")
+        tryVerify(() => dialog.opened, 3000, "waiting for the rematch")
+        verify(dialog.isRematch)
+        verify(sent() !== "")
+        FakeLichess.acceptSent()
+        app.waitClosed(dialog)
+        tryVerify(() => ChessConnector.GameResult === "", 5000, "the rematch opened")
+        compare(ChessConnector.PlayerPlaysWhite, !first, "colours swapped")
+        FakeLichess.endGame(lastStreamed(), "resign", "white")   // over: Home doesn't ask
+        tryVerify(() => ChessConnector.GameResult !== "", 5000, "the rematch over")
+        app.leaveToHome()
+    }
+
     // LI-14: an aborted game isn't kept (Lichess doesn't count it either), nor analysed.
     function test_17_abortedGameNotKept() {
         FakeLichess.challenge("game0017", "Quitter", 1500, "white")

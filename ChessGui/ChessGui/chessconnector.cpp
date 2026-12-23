@@ -1709,6 +1709,11 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 		_startTiming.cancel();
 		_rematchChallengeId.clear();
 	});
+	connect(client, &OnlineClient::directChallengeLeft, this, [this, client] {
+		if (client != _onlineClient) return;
+		_startTiming.cancel();
+		_rematchChallengeId.clear(); // LI-37: left on its server: leaving the game doesn't withdraw it
+	});
 	// BL-36: a challenge made with a game on the board is its rematch (the Online page is reached from
 	// Home only); leaving the game withdraws it (endGame()).
 	connect(client, &OnlineClient::challengeCreated, this, [this, client](const QString& gameId) {

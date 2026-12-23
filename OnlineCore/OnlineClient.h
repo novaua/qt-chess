@@ -174,9 +174,13 @@ public:
 	// rematch, which sends its position, is casual.
 	Q_INVOKABLE void challengePlayer(const QString& username, int limitSec, int incrementSec, int days, const QString& color,
 	                                 const QString& variant = QStringLiteral("standard"), bool rated = false);
+	// LI-37: the last challenge to a named player stays on the server without us (no clock).
+	Q_INVOKABLE bool directChallengeStays() const { return !_directKeepAlive; }
+	// Stop waiting for it without withdrawing it (directChallengeLeft): its game, once accepted, is in ongoingGames.
+	Q_INVOKABLE void leaveDirectChallenge();
 	Q_INVOKABLE static bool isUsername(const QString& text); // could be one: 2 to 30 letters, digits, - or _
-	// Lichess drops a challenge with a clock after 20 s unless a request keeps it alive. The others
-	// stay there for two weeks: no need to wait for them.
+	// Lichess drops a challenge with a clock after 20 s unless a request keeps it alive. The others stay there for
+	// two weeks. We wait for either (LI-37); a wait for one that stays can be left (leaveDirectChallenge).
 	static bool needsKeepAlive(const RematchInfo& game) { return game.clockLimitSec > 0 || game.clockIncrementSec > 0; }
 	// color: accept an open challenge as that side ("" = whatever Lichess gives). A challenge to the
 	// player (incomingChallenges) stays listed until its game starts; if Lichess refuses it,
@@ -409,7 +413,7 @@ signals:
 	void rejoinFailed(QString gameId, QString message); // rejoinGame()'s stream ended before its game started
 	void challengeCanceled();
 	void directChallengeSent(QString challengeId, QString opponentName); // we wait for the answer
-	void directChallengeLeft(QString opponentName); // it stays on Lichess: the game is in ongoingGames once accepted
+	void directChallengeLeft(QString opponentName); // leaveDirectChallenge(): it stays on Lichess, the game is in ongoingGames once accepted
 	void challengeDeclined(QString opponentName);
 	void canRematchChanged();
 	void rematchOffered();
@@ -452,6 +456,7 @@ private:
 	void challengeUser(const RematchInfo& game, const QString& color);
 	void handleDirectChallengeLine(const QByteArray& line);
 	void stopDirectChallenge();
+	void directChallengeRefused(bool declined); // declined, or canceled by the server: the wait is over
 	void stopWaitingForDirectChallenge(); // stop probing for the game; keeps the reply
 	void gameStreamEnded(QNetworkReply::NetworkError error, const QString& errorString, bool authExpired); // before gameFull
 	void setRejoiningGameId(const QString& gameId);
@@ -530,7 +535,7 @@ private:
 	int            _moveTimeoutMs        = 10000;
 	QNetworkReply* _directChallengeReply = nullptr; // keepAliveStream: open while the challenge waits
 	QString        _directOpponentName;             // who it was sent to
-	bool           _directKeepAlive      = true;    // needsKeepAlive(): we wait while the request is open
+	bool           _directKeepAlive      = true;    // needsKeepAlive(): the challenge lives while the request is open
 	QString        _directChallengeId;
 	bool           _directChallengeAccepted = false;
 	bool           _directChallengeDone     = false; // a {"done":...} line arrived

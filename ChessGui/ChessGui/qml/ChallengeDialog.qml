@@ -3,7 +3,8 @@ import ChessPlusPlus
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Waiting for the opponent to accept a Lichess challenge. Cancel (or Esc) withdraws it.
+// Waiting for the opponent to accept a Lichess challenge. Cancel (or Esc) withdraws it; "Don't wait" leaves one
+// without a clock on the server.
 AppDialog {
     id: dialog
 
@@ -11,6 +12,7 @@ AppDialog {
     property string challengeUrl: ""
     property string opponentName: ""    // set: challenge sent to this user directly, no link to share
     property bool   isRematch:    false
+    property bool   canLeave:     false // it stays on the server without us: "Don't wait" (LI-37)
 
     readonly property bool _direct: opponentName !== ""
     readonly property string _serverName: Online.current?.server.name ?? ""   // "Lichess"
@@ -30,6 +32,15 @@ AppDialog {
             textFormat: Text.StyledText
             text: (dialog.isRematch ? "Rematch challenge" : "Challenge") + " sent to <b>" + dialog.opponentName + "</b> on " + dialog._serverName + ". "
                 + "They can accept it from their " + dialog._serverName + " notifications."
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
+        Label {
+            objectName: "challengeLeaveHint"
+            visible: dialog.canLeave
+            text: "The game opens here as soon as they accept. If you don't want to wait, it will be under Your games on the Online page."
+            color: Theme.textSecondary
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
@@ -101,6 +112,13 @@ AppDialog {
     }
 
     footer: DialogButtonBox {
+        Button {
+            objectName: "challengeDontWait"
+            visible: dialog.canLeave
+            text: "Don't wait"
+            DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+            onClicked: Online.current?.leaveDirectChallenge()
+        }
         Button {
             text: dialog.isRematch ? "Cancel rematch" : "Cancel challenge"
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole

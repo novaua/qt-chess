@@ -747,7 +747,11 @@ void OnlineClient::handleEventStreamLine(const QByteArray& line)
     } else if (type == QLatin1String("challengeCanceled") || type == QLatin1String("challengeDeclined")) {
         if (type == QLatin1String("challengeCanceled"))
             handleRematchOffer(type, challenge);
-        removeIncomingChallenge(challenge.value(QStringLiteral("id")).toString());
+        const QString id = challenge.value(QStringLiteral("id")).toString();
+        removeIncomingChallenge(id);
+        // LI-37: ours without a clock has no open request to end with "done": only this says it is over.
+        if (!_directKeepAlive && !id.isEmpty() && id == _directChallengeId)
+            directChallengeRefused(type == QLatin1String("challengeDeclined"));
     }
 }
 
@@ -1860,11 +1864,7 @@ void OnlineClient::handleDirectChallengeLine(const QByteArray& line)
         }
         // Declined, or canceled on the server side (e.g. expired). Our own cancel goes
         // through cancelChallenge(), which stops this stream before the server answers.
-        stopWaitingForDirectChallenge();
-        if (done == QLatin1String("declined"))
-            emit challengeDeclined(_directOpponentName);
-        else
-            emit challengeCanceled();
+        directChallengeRefused(done == QLatin1String("declined"));
         return;
     }
 
@@ -1877,14 +1877,31 @@ void OnlineClient::handleDirectChallengeLine(const QByteArray& line)
 
     // The game id is the challenge id. We are the challenger, so there is nothing to accept.
     _directChallengeId = id;
-    if (!_directKeepAlive) {
-        _directChallengeDone = true;
-        emit directChallengeLeft(_directOpponentName);
-        return;
-    }
+    if (!_directKeepAlive)
+        _directChallengeDone = true; // this request ends now, the challenge doesn't
     _currentGameId     = id;
     emit directChallengeSent(id, _directOpponentName);
     waitForGameStart(id, false);
+}
+
+void OnlineClient::directChallengeRefused(bool declined)
+{
+    stopWaitingForDirectChallenge();
+    if (declined)
+        emit challengeDeclined(_directOpponentName);
+    else
+        emit challengeCanceled();
+}
+
+void OnlineClient::leaveDirectChallenge()
+{
+    if (_directKeepAlive || _directChallengeId.isEmpty())
+        return; // one with a clock lives only while we wait
+    if (_currentGameId == _directChallengeId)
+        _currentGameId.clear(); // its gameStart is "elsewhere" from now on: Your games
+    stopWaitingForDirectChallenge();
+    stopProbe();
+    emit directChallengeLeft(_directOpponentName);
 }
 
 void OnlineClient::stopWaitingForDirectChallenge()

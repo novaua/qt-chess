@@ -66,6 +66,11 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   only with a clock or days and without a `fen` (an Unlimited game, and a Chess960 rematch, are casual). A
   rematch is rated as its game was (`RematchInfo::rated`). Whether a guest may is the server's (`guestsRated`;
   QML hides the choice).
+- **A challenge or rematch to a named player (LI-37):** always waited for (`directChallengeSent`, then `gameStarted`,
+  `challengeDeclined` or `challengeCanceled`). With a clock it lives only while its `keepAliveStream` request is open,
+  which also ends it (`done`); without one (Unlimited, days per move) it stays on the server
+  (`directChallengeStays()`), the event stream tells its end, and `leaveDirectChallenge()` stops waiting without
+  withdrawing it (`directChallengeLeft`: its game is then only listed in `ongoingGames`).
 - **Players (LI-07, LI-11):** `gamePlayer(white)`: the game's `OnlinePlayer` from `gameFull` (id, name, title,
   rating, provisional; the AI is "Stockfish level N"; gameFull has no flair), set before `gameStarted`;
   `toJson()` writes it back in that shape, with the flair (a kept Lichess game's players, LI-14);
