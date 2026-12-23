@@ -45,3 +45,5 @@ EngineList::rowChanged ← EngineList::setState ← EngineList::probeBundledNext
 - Tests: `EngineCheckTest::TheHandshakeIsSilentOnceItsContextGoes` (the context deleted while `uciok` waits
   unread in the pipe; it failed before the fix: `done` was called), `EngineListTest::DeletedDuringTheStartProbe`
   (the list deleted during its start probe). EngineCheck, EngineList and EngineSearch tests: 29 of 29 passed.
+- CI: `tst_engines` test 2c (BL-56) failed now and then on GitHub: it read the list's height once, before the
+  found rows were laid out, and its open dialog then failed tests 3 and 3b. It waits for the overflow now.
