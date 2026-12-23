@@ -9,7 +9,8 @@ import ChessPlusPlus
 // first, then the engines added by their path; choose the default (only one whose check passed), Add
 // engine… (a file dialog; the full check runs before it is added), Check again, Remove (from the list only:
 // no file is deleted). Find engines (step 4): known engines' names in the engines folders and on PATH, or in a
-// folder picked (Look in a folder…); those that answered `uci` are listed under "Found", each with Add.
+// folder picked (Look in a folder…); those that answered `uci` are listed under "Found", each with Add; a find
+// that found any scrolls the list to them.
 // SettingsPage owns it.
 AppDialog {
     id: dialog
@@ -29,6 +30,29 @@ AppDialog {
             dialog._message = message
             dialog._messageFailed = !ok
         }
+        function onFindFinished(found, message) {
+            if (found > 0) {
+                dialog._showingFound = true
+                foundSettle.restart()
+            }
+        }
+    }
+
+    // The Found rows come after the engines and may lie below the list's view (BL-56): a find that found any
+    // scrolls to their title, or as far as the list goes. A binding for a moment, not one assignment: the rows
+    // just made are placed over the next polishes, and the target follows them; the player's own scroll ends it.
+    property bool _showingFound: false
+    Timer { id: foundSettle; interval: 1000; onTriggered: dialog._showingFound = false }
+    Binding {
+        target: scroll.contentItem
+        property: "contentY"
+        when: dialog._showingFound
+        value: Math.max(0, Math.min(foundTitle.y - Theme.s2, scroll.contentItem.contentHeight - scroll.contentItem.height))
+        restoreMode: Binding.RestoreNone
+    }
+    Connections {
+        target: scroll.contentItem
+        function onMovementStarted() { dialog._showingFound = false }
     }
 
     ColumnLayout {
@@ -47,6 +71,7 @@ AppDialog {
 
         ScrollView {
             id: scroll
+            objectName: "enginesScroll"
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(list.implicitHeight, 420)
             contentWidth: availableWidth
@@ -178,6 +203,7 @@ AppDialog {
                 }
 
                 Label {
+                    id: foundTitle
                     objectName: "foundTitle"
                     visible: Engines.foundEngines.length > 0
                     text: "Found"

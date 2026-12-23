@@ -12,6 +12,7 @@ import "qrc:/qml"   // AppSettings
 // Step 3: the setup dialog's Engine box (the default first, the last one picked remembered); a game against the
 // bundled engine while Lc0 is the default, and its Rematch keeps it. Run 2: Continue of the Lc0 game, its engine
 // gone, asks first, then the bundled engine goes on and the record names both.
+// Step 4: Find engines; three found scroll the list to them (BL-56).
 // ui-test-runs: 2
 TestCase {
     id: test
@@ -67,7 +68,7 @@ TestCase {
 
     function test_2_run1_addAndChooseAnEngine() {
         onlyInRun(1)
-        const path = TestRun.copyFakeEngine("lc0.exe", ["FAKEUCI_NAME=" + lc0Name,
+        const path = TestRun.copyFakeEngine("lc0.exe", ["FAKEUCI_NAME=" + lc0Name, "FAKEUCI_AUTHOR=The LCZero Authors.",
                                                          "FAKEUCI_WITHOUT=UCI_Elo UCI_LimitStrength UCI_Chess960"])
         openEngines()
         // No UI test drives the native file dialog: the path goes to Engines.add, as its Accept does.
@@ -94,6 +95,9 @@ TestCase {
         app.waitClosed(dialog)
         compare(app.item("engineRow").title, lc0Name)
         verify(app.item("engineRow").description.indexOf("lc0.exe") >= 0, app.item("engineRow").description)
+        // BL-57: About's sentence goes on after the author: not "The LCZero Authors., which".
+        const about = app.item("aboutEngines").text
+        verify(about.indexOf(" The robot now plays " + lc0Name + " by The LCZero Authors, which you added.") > 0, about)
         app.click("backButton")
         app.waitForPage("home")
     }
@@ -124,6 +128,29 @@ TestCase {
         // Off the list again: the next tests have the bundled engine and Lc0 only.
         app.clickIn("engine_berserk-1", "engineRemove_berserk-1")
         tryCompare(Engines, "count", 2, 2000)
+        closeEngines()
+    }
+
+    // BL-56: three found under two engines are more than the list's view holds; the find scrolls it to them.
+    function test_2c_run1_aFindScrollsToTheFound() {
+        onlyInRun(1)
+        const ethereal = TestRun.copyFakeEngine("ethereal.exe", ["FAKEUCI_NAME=Ethereal 14 (fake)"])
+        TestRun.copyFakeEngine("igel.exe", ["FAKEUCI_NAME=Igel 3 (fake)"])
+        let folder = ethereal.substring(0, ethereal.lastIndexOf("\\"))
+        folder = folder.substring(0, folder.lastIndexOf("\\"))   // berserk (removed from the list) there too
+        openEngines()
+        const flick = app.item("enginesScroll").contentItem
+        compare(flick.contentY, 0)
+        Engines.find(folder)
+        tryCompare(Engines, "finding", false, 20000)
+        compare(Engines.foundEngines.length, 3, Engines.findStatus)
+        verify(flick.contentHeight > flick.height,
+               "the list overflows its view: " + flick.contentHeight + " in " + flick.height)
+        const title = app.item("foundTitle")
+        const top = () => title.mapToItem(app.item("enginesScroll"), 0, 0).y
+        // The new rows are placed over the next frames, and the scroll follows them.
+        tryVerify(() => flick.contentY > 0 && top() >= 0 && top() + title.height <= flick.height, 3000,
+                  "scrolled to Found: contentY " + flick.contentY + ", its title at " + top())
         closeEngines()
     }
 

@@ -26,6 +26,7 @@
 //   FAKEUCI_LOG=C:\...\fakeuci.log                appends "cwd <its working folder>", then every line it is sent
 //   FAKEUCI_BREAK=nouciok | illegal               no "uciok"; every move e2e5 (the engine check's tests)
 //   FAKEUCI_NAME="Lc0 v0.32.1 (fake)"             its "id name"
+//   FAKEUCI_AUTHOR="The LCZero Authors."          its "id author" (else Chess++)
 //   FAKEUCI_INFO=lc0                              its "info" lines in Lc0's order ("score … multipv N pv …")
 // A file fakeuci.env beside the exe (NAME=value lines) sets these for that copy alone, over the
 // environment: a UI test adds a copy that is another engine than the app's FakeUci.
@@ -82,6 +83,7 @@ int main()
 	engine.SetBanner(Env("FAKEUCI_BANNER") == "1");
 	engine.SetBreak(Env("FAKEUCI_BREAK"));
 	engine.SetName(Env("FAKEUCI_NAME"));
+	engine.SetAuthor(Env("FAKEUCI_AUTHOR"));
 	engine.SetLc0Info(Env("FAKEUCI_INFO") == "lc0");
 
 	std::ofstream log;

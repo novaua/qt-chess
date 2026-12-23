@@ -302,7 +302,7 @@ void FakeEngine::OnUci(std::ostream& out) const
 	if (_banner)
 		out << "       _\n|   _ | |\n|_ |_ |_| FakeUci\nSearch algorithm: classic\n";
 	out << "id name " << _name << "\n"
-	       "id author Chess++\n";
+	       "id author " << _author << "\n";
 	if (Has("UCI_LimitStrength"))
 		out << "option name UCI_LimitStrength type check default false\n";
 	if (Has("UCI_Elo"))

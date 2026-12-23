@@ -37,6 +37,7 @@ public:
 	// "illegal" answers every "go" with e2e5.
 	void SetBreak(const std::string& how) { _break = how; }
 	void SetName(const std::string& name) { if (!name.empty()) _name = name; } // its "id name"
+	void SetAuthor(const std::string& author) { if (!author.empty()) _author = author; } // its "id author"
 	// Its "info" lines as Lc0 prints them (BL-06): "score" before "multipv", more fields between, and no
 	// "multipv" at all with MultiPV 1. Else Stockfish's order: "multipv N score … pv …".
 	void SetLc0Info(bool on) { _lc0Info = on; }
@@ -74,6 +75,7 @@ private:
 	bool _banner = false;
 	std::string _break;
 	std::string _name = "FakeUci (Chess++ tests)";
+	std::string _author = "Chess++";
 	int _multiPv = 1; // the MultiPV set: the lines after the first are the other legal moves, far worse
 	bool _lc0Info = false;
 
