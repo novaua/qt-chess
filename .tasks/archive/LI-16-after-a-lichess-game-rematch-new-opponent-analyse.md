@@ -2,7 +2,7 @@
 id: LI-16
 title: "After a Lichess game: Rematch, New opponent, Analyse"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -53,3 +53,9 @@ Related: LI-09 (Quick pairing), LI-14 (Analyse), LI-15.
   side not seen. A seek's game is known as one (`source` `lobby`), New opponent seeks again, the paired game replaces
   the finished one on the page, from Home too.
 - Left: scenario 2's lobby side, by hand (`docs/LI-16-ManualTests.md`, "Left to do by hand"); then the owner's say whether LI-16 is closed.
+
+### 2026-12-23 — scenario 2's Lichess side checked, closed (branch: docs/li16Close_231226)
+- On the real lichess.org, by a script with the two test accounts: a cancelled seek no longer pairs, so it is gone from
+  Lichess (`docs/LI-16-ManualTests.md`, "Cancel on Lichess's side, 2026-12-23"). The app wasn't part of it: its half (Cancel
+  closes the request) was seen in the run of 2026-12-21. The Lobby tab's row itself wasn't looked at.
+- All five scenarios OK on that basis; the owner said to close LI-16. Docs only: no code changed, no tests run.
