@@ -399,6 +399,10 @@ signals:
 	// `expiration`); -1: no first move is awaited (both have moved). Not sent with the end: the last one stays. plies: the game's moves
 	// then (0: White's first move awaited, 1: Black's).
 	void firstMoveExpiration(qint64 msLeft, int plies);
+	// LI-33: what the server would refuse us now, with every state of a game going on: a draw offer before the game
+	// has drawFromPly half-moves (-1: no limit told), a second takeback request for the same move of ours. Viger
+	// Chess's; Lichess tells neither (always -1, false).
+	void offerLimits(int drawFromPly, bool takebackUsed);
 	void gameEnded(QString status, QString winner);
 	// LI-20: a rated game's rating changes, once the server has computed them (after gameEnded; never for a
 	// casual or aborted game, nor when the server doesn't tell them). The ratings before are gameFull's.
@@ -477,6 +481,7 @@ private:
 	void applyStreamMoves(const QStringList& moves); // a gameState's moves against ours
 	void startClock(const QJsonObject& gameFull);
 	void updateClock(const QJsonObject& state, bool gameOver); // a gameFull's state, or a gameState
+	void updateOfferLimits(const QJsonObject& state); // LI-33: our side's
 	void updateFirstMoveExpiration(const QJsonObject& state); // LI-26: the same states, not the one that ends it
 	void replaceMoveList(const QStringList& moves, bool moveRefused = false);
 

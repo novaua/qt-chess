@@ -323,6 +323,7 @@ Page {
             // vs Robot this also takes back the last moves of a finished game, which resumes it.
             visible: page.mode === "computer" || (page.mode === "online" && !page.gameOver)
             enabled: !ChessConnector.Clock.timeUp // a flag ends the game for good
+                     && !ChessConnector.TakebackUsed // Viger Chess: one request per own move (LI-33)
             objectName: "undoButton"
             icon.source: Theme.icon("undo")
             tip: page.mode === "online" ? "Propose takeback (Ctrl+Z)" : "Undo move (Ctrl+Z)"
@@ -335,6 +336,7 @@ Page {
         IconButton {
             visible: page.mode === "online" && !page.gameOver
             enabled: ChessConnector.CanOfferDraw // Lichess allows one offer per 10 moves
+            objectName: "drawButton"
             icon.source: Theme.icon("draw"); tip: "Offer draw"
             onClicked: ChessConnector.offerDraw()
         }

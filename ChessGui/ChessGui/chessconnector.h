@@ -132,7 +132,8 @@ class ChessConnector : public QObject
 		Q_PROPERTY(OnlineServer* GameServer READ gameServer NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString ResultText READ resultText NOTIFY gameResultChanged) // e.g. "Bob wins by checkmate"
 		Q_PROPERTY(QString PendingOffer READ pendingOffer NOTIFY pendingOfferChanged) // Lichess opponent offers: "", "draw", "takeback", "rematch"
-		Q_PROPERTY(bool CanOfferDraw    READ canOfferDraw    NOTIFY canOfferDrawChanged) // Lichess: from ply 2, then 20 plies after our last offer
+		Q_PROPERTY(bool CanOfferDraw    READ canOfferDraw    NOTIFY canOfferDrawChanged) // Lichess: from ply 2, then 20 plies after our last offer; not before the server's own limit (LI-33)
+		Q_PROPERTY(bool TakebackUsed    READ takebackUsed    NOTIFY takebackUsedChanged) // LI-33: the server would refuse another request before our next move
 		Q_PROPERTY(bool OpponentGone    READ opponentGone    NOTIFY opponentGoneChanged)
 		Q_PROPERTY(bool Reconnecting    READ reconnecting    NOTIFY reconnectingChanged) // LI-06: the Lichess game's connection is lost
 		// BL-10: a challenge can be accepted now: not during a running real-time Lichess game (the
@@ -263,6 +264,7 @@ public:
 	QString resultText() const { return _resultText; }
 	QString pendingOffer() const { return _pendingOffer; }
 	bool    canOfferDraw() const;
+	bool    takebackUsed() const { return _takebackUsed; }
 	bool    opponentGone()    const { return _claimWin->gone(); }
 	bool    reconnecting()    const { return _reconnecting; }
 	bool    canAcceptChallenge() const { return !(isOnlineGame() && _gameResult.isEmpty() && _onlineRealTime); }
@@ -351,6 +353,7 @@ signals:
 	void gameInfoChanged();
 	void pendingOfferChanged();
 	void canOfferDrawChanged();
+	void takebackUsedChanged();
 	void opponentGoneChanged();
 	void claimWinSecondsChanged();
 	void firstMoveSecondsChanged();
@@ -596,6 +599,7 @@ private:
 	void onGateRelease(const QString& uciMove, MoveGate::Source source);
 	void onOnlineOpponentMoves(const QString& uciMoves); // one move, or the whole game on a resync
 	void connectOnlineClient(OnlineClient* client); // its signals, heard while it is _onlineClient
+	void setOfferLimits(int drawFromPly, bool takebackUsed); // LI-33
 	void onOnlineMoveListReplaced(const QString& uciMoves, bool moveRefused); // a takeback, a refused move, a disagreement
 	void playOnlineMoves(const QStringList& uciMoves); // the gate released them: play them
 	// On the game, then history and counters; how many were played. announce: a check (or mate) by the
@@ -726,6 +730,8 @@ private:
 	QJsonObject _onlineGameFull; // LI-14: the Lichess game's gameFull (rated, speed, clock, created) for its record
 	QString _pendingOffer;
 	int  _drawOfferPly = -1; // ply of our last Lichess draw offer; -1 = none in this game
+	int  _drawFromPly = -1;  // LI-33: the server takes our next offer from this ply; -1 = it told no limit
+	bool _takebackUsed = false;
 	ClaimWin* _claimWin = nullptr; // the opponent left: the countdown and when the win can be claimed
 	FirstMoveTimer* _firstMove = nullptr; // LI-26: the time left for the first move
 	bool _reconnecting = false;

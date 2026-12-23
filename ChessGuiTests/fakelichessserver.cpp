@@ -153,6 +153,16 @@ void FakeLichessServer::offerTakeback(const QString& gameId)
 	sendState(*game);
 }
 
+void FakeLichessServer::setOfferLimits(const QString& gameId, int drawFrom, bool takebackUsed)
+{
+	auto game = _games.find(gameId);
+	if (game == _games.end())
+		return;
+	game->drawFrom = drawFrom;
+	game->takebackUsed = takebackUsed;
+	sendState(*game);
+}
+
 void FakeLichessServer::sendGameLine(const QString& gameId, const QString& json)
 {
 	auto game = _games.find(gameId);
@@ -463,12 +473,14 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 		game->waitingSince = QDateTime::currentMSecsSinceEpoch();
 		game->wdraw = game->bdraw = false;
 		game->wtakeback = game->btakeback = false;
+		game->takebackUsed = false;
 	} else if (what == QLatin1String("draw")) {
 		const bool offered = white ? game->bdraw : game->wdraw;
 		if (arg == QLatin1String("yes") && offered) {
 			game->status = QStringLiteral("draw");
 		} else if (arg == QLatin1String("yes")) {
 			(white ? game->wdraw : game->bdraw) = true; // the player's own offer
+			game->drawFrom = int(game->moves.size()) + 20;
 		} else {
 			game->wdraw = game->bdraw = false;
 		}
@@ -497,6 +509,8 @@ void FakeLichessServer::boardAction(QTcpSocket* socket, const QString& gameId, c
 		}
 		if (asked)
 			game->wtakeback = game->btakeback = false;
+		else if (arg == QLatin1String("yes"))
+			game->takebackUsed = true;
 	} else {
 		return FakeLichess::answer(socket, 404, "Not Found");
 	}
@@ -647,6 +661,13 @@ QJsonObject FakeLichessServer::gameState(const Game& game) const
 	};
 	if (!game.winner.isEmpty())
 		state.insert("winner", game.winner);
+	if (_rookrelay) { // LI-33: Viger Chess's, there only while they limit the player
+		const bool white = playerColor(game) == QLatin1String("white");
+		if (game.moves.size() < game.drawFrom)
+			state.insert(white ? "wdrawFrom" : "bdrawFrom", game.drawFrom);
+		if (game.takebackUsed)
+			state.insert(white ? "wtakebackUsed" : "btakebackUsed", true);
+	}
 	const int firstMoveMs = _firstMoveMs.value(game.id);
 	if (firstMoveMs > 0 && game.moves.size() < 2 && game.status == QLatin1String("started"))
 		state.insert("expiration", QJsonObject{

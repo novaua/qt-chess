@@ -1578,6 +1578,27 @@ namespace LichessTests
 			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5","status":"aborted"})");
 			LichessStaticTests::areEqual({ "29935 @0", "45000 @1", "0 @1", "-1 @2" }, events);
 		}
+
+		// LI-33: Viger Chess's draw and takeback limits, our side's only, from gameFull (a rejoin) and each state;
+		// a state without them (Lichess's always): none. Not with the state that ends the game.
+		TEST_METHOD(OfferLimits_OurSidesFromTheStates)
+		{
+			LichessClient client;
+			client.setUsername("me");
+			QStringList events;
+			QObject::connect(&client, &OnlineClient::gameStarted, [&] { events << "started"; });
+			QObject::connect(&client, &OnlineClient::offerLimits, [&](int drawFromPly, bool takebackUsed) {
+				events << QString("%1 %2").arg(drawFromPly).arg(takebackUsed ? "used" : "free");
+			});
+			client.setCurrentGameId("g1");
+			client.handleGameStreamLine(R"({"type":"gameFull","id":"g1","white":{"id":"friend"},"black":{"id":"me"},
+				"state":{"moves":"e2e4 e7e5","status":"started","bdrawFrom":22,"btakebackUsed":true}})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5 g1f3","status":"started",
+				"wdrawFrom":23,"wtakebackUsed":true,"bdrawFrom":22})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5 g1f3","status":"started"})");
+			client.handleGameStreamLine(R"({"type":"gameState","moves":"e2e4 e7e5 g1f3","status":"resign","winner":"black","bdrawFrom":22})");
+			LichessStaticTests::areEqual({ "started", "22 used", "22 free", "-1 free" }, events);
+		}
 	};
 
 	// LI-12: a request Lichess never answers (a silently dead connection, a stalled server) ends after

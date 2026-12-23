@@ -258,6 +258,46 @@ TestCase {
         app.leaveToHome()
     }
 
+    // LI-33: a game rejoined after a draw offer and a takeback request: Viger Chess tells both limits, so the
+    // buttons are off instead of asking and being refused. Our next move brings the takeback back, the ply the
+    // draw; a request of ours turns the takeback off again, and Ctrl+Z's call sends no second one.
+    function test_4b2_drawAndTakebackLimits() {
+        FakeRookrelay.addOngoingGame("rrlimit1", "Friend", "white", "e2e4 e7e5",
+                                     "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
+        FakeRookrelay.setOfferLimits("rrlimit1", 4, true)
+        verify(ChessConnector.continueOnlineGame("rrlimit1", "rookrelay"))
+        app.waitForPage("game", 10000)
+        const undo = app.item("undoButton"), draw = app.item("drawButton")
+        const asked = () => FakeRookrelay.requests.filter(r => r === "POST /api/board/game/rrlimit1/takeback/yes").length
+        tryVerify(() => ChessConnector.TakebackUsed, 3000, "told with the rejoined game")
+        verify(!undo.enabled, "no second takeback request")
+        verify(!draw.enabled, "no draw offer before ply 4")
+        ChessConnector.requestTakeback()
+        app.waitBoardIdle()
+        app.clickMove("g1", "f3")
+        tryVerify(() => undo.enabled, 3000, "a new move of ours: a new request")
+        compare(asked(), 0, "the one that would be refused wasn't sent")
+        verify(!draw.enabled, "ply 3")
+        FakeRookrelay.play("rrlimit1", "b8c6")
+        tryVerify(() => draw.enabled, 3000, "ply 4")
+        app.waitBoardIdle()
+        app.click("undoButton")
+        tryVerify(() => !undo.enabled, 3000, "used for this move")
+        ChessConnector.requestTakeback()
+        app.click("drawButton")
+        waitRequest("POST /api/board/game/rrlimit1/draw/yes")
+        tryVerify(() => !draw.enabled, 3000, "20 half-moves until the next offer")
+        compare(asked(), 1, "one request")
+        FakeRookrelay.endGame("rrlimit1", "resign", "black")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        app.leaveToHome()
+
+        verify(ChessConnector.TakebackUsed, "as the finished game left it")
+        app.startTwoPlayerGame()
+        verify(!ChessConnector.TakebackUsed, "nothing of it in the next game")
+        app.leaveToHome()
+    }
+
     // LI-21: signed in to both servers while the Online page is on rookrelay: Home's challenge bar, its Play
     // online card and the Continue list show Lichess's too (said, and sounded), and Continue and Accept play
     // there: Lichess becomes the current server.

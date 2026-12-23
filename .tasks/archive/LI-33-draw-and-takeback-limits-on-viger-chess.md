@@ -2,7 +2,7 @@
 id: LI-33
 title: "Draw and takeback limits on Viger Chess (optional)"
 type: task
-status: open
+status: done
 priority: low
 ---
 
@@ -17,3 +17,13 @@ The update doc's U7 (`docs/rookrelay/chesspp-update-211226.md`). Without it the 
 - **Takeback:** one request per own move; `wtakebackUsed` / `btakebackUsed` (`true`) say a second would be refused.
 
 Both fields are Viger Chess's only; Lichess sends neither, so its behaviour stays.
+
+## Resolution
+
+### 2026-12-23 — done (branch: features/drawTakebackLimits_231226)
+- `OnlineClient::offerLimits(drawFromPly, takebackUsed)`: our side's `wdrawFrom` / `bdrawFrom` and `wtakebackUsed` /
+  `btakebackUsed`, from gameFull (a rejoin) and every state of a game going on.
+- `ChessConnector.CanOfferDraw` also waits for the server's ply; the new `TakebackUsed` disables the takeback button, and
+  Ctrl+Z sends nothing then. On Lichess, which sends neither field, nothing changes.
+- Tests: 499 Qt tests (new: `OfferLimits_OurSidesFromTheStates`), 170 ChessCore tests and every UI test file pass (new:
+  `tst_rookrelay` `test_4b2_drawAndTakebackLimits`). Against the fake server only, not the real Viger Chess one.
