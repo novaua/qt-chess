@@ -8,6 +8,7 @@
 #include "appservices.h"
 #include "applog.h"
 #include "frametrace.h"
+#include "guiwatchdog.h"
 #include "sceneinput.h"
 #include "AppInfo.h"
 #include "AppConfig.h"
@@ -38,6 +39,7 @@
 #include <QTimer>
 #include <QDir>
 #include <memory>
+#include <optional>
 #include <windows.h>
 
 void customLogMessageHandler(QtMsgType type, const QMessageLogContext&, const QString& msg)
@@ -742,6 +744,11 @@ int main(int argc, char* argv[])
 			}, Qt::QueuedConnection);
 	if (!engine.rootObjects().isEmpty())
 		FrameTrace::watch(qobject_cast<QQuickWindow*>(engine.rootObjects().first()));
+
+	// A scene that hangs says where (BL-28): well under the scene's 30 s.
+	std::optional<GuiWatchdog> watchdog;
+	if (screenshotMode)
+		watchdog.emplace(std::chrono::seconds(3));
 
 	return app.exec();
 }

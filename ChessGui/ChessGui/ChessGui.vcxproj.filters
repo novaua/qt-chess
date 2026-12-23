@@ -98,6 +98,9 @@
     <ClCompile Include="applog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="guiwatchdog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="engineworker.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -161,6 +164,9 @@
       <Filter>Header Files</Filter>
     </QtMoc>
     <ClInclude Include="applog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="guiwatchdog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <QtMoc Include="engineworker.h">

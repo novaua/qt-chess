@@ -374,6 +374,7 @@
     <ClCompile Include="enginelist.cpp" />
     <ClCompile Include="enginesearch.cpp" />
     <ClCompile Include="applog.cpp" />
+    <ClCompile Include="guiwatchdog.cpp" />
     <ClCompile Include="engineworker.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="..\..\ChessCore\stdafx.cpp" />
@@ -406,6 +407,7 @@
     <QtMoc Include="enginelist.h" />
     <QtMoc Include="enginesearch.h" />
     <ClInclude Include="applog.h" />
+    <ClInclude Include="guiwatchdog.h" />
     <QtMoc Include="engineworker.h" />
     <ClInclude Include="..\..\ChessCore\stdafx.h" />
     <ClInclude Include="..\..\ChessCore\targetver.h" />

@@ -37,6 +37,7 @@ SOURCES += main.cpp \
     enginelist.cpp \
     enginesearch.cpp \
     applog.cpp \
+    guiwatchdog.cpp \
     ChessEnginePlayer.cpp \
     AppInfo.cpp \
     appservices.cpp \
@@ -97,6 +98,7 @@ HEADERS += \
     enginelist.h \
     enginesearch.h \
     applog.h \
+    guiwatchdog.h \
     ChessEnginePlayer.h \
     AppInfo.h \
     appservices.h \

@@ -48,3 +48,23 @@ Left: wait for a next occurrence and read its log (keep the job's `installer-tes
 - Not known which of them. A guess to check first: the sounds. The runner's log has eight `QSoundEffect: playback of this
   format is not supported on the selected audio device`, but passing runs weren't compared for that line.
 - Next: traces (or a watchdog that logs the GUI thread's stack) inside that stretch. PR #326 changes nothing on this path.
+
+### 2026-12-23 — step 2: a hang in a scene logs its stack (branch: bugs/robotSceneHang_231226)
+Cause still not proven; the suspect is now a disk flush. Read from the code and the failed run's artifact:
+- The sounds are out: a mate's sounds are only queued inside `playRobotMove` (`GameSounds.playWhenSeen`), and all five scenes
+  of that run, the four that passed too, log the same eight `QSoundEffect` lines.
+- The blocking call found in the stretch is `recordResult` → `UserManager::save()` → `AppConfig::writeFileAtomically`:
+  `users.json` through `QSaveFile`, flushed to the disk, on the GUI thread, inside `DoMove`'s mate event. (The game's own file
+  is written on a later pass, after the `played` trace.) A runner's disk or its antivirus holding the flush would fit; not shown.
+
+Done, so the next occurrence names the call:
+- `GuiWatchdog` (screenshot mode): the GUI thread silent for 3 s is logged with its stack, again at each doubling, and when it
+  answers again. Info lines, so a scene that recovers still passes.
+- `AppConfig::writeFileAtomically` logs `[Timing] slow write of …` from 100 ms on, the write and the flush apart (also of use to BL-30).
+
+Checked: a temporary 7 s sleep in `recordResult` in the real robot scene: two stacks (at 3 s and 6 s) down to the sleep and "answers
+again after 7244 ms"; the scene passed. Without it, 5 robot scenes: no such line. ChessTests 170, ChessQtTests 498 (two new,
+`GuiWatchdogTest`), UI tests 20 files: 0 failed. In a Release build ChessGui.exe's own frames are offsets (no .pdb); Qt's and Windows' have names.
+
+Left: the next occurrence's `robot.png.log` (artifact `installer-test-results`): its `[Watchdog]` and `slow write` lines. If it is
+the flush, the fix belongs with BL-30's step 2 (the writes off the GUI thread).

@@ -275,7 +275,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   Settings, each game page's moves panel: a first start slower than the look's 5 s isn't final; the 5 s count from
   the process's start, BL-49); `engineFound` only once one answered (the Analyse buttons need it).
   `copyToClipboard(text, message)`: `copied(message)` becomes the window's short message.
-- `AppConfig`: the data paths; `writeFileAtomically` (QSaveFile) for every file the app writes;
+- `AppConfig`: the data paths; `writeFileAtomically` (QSaveFile) for every file the app writes, a `[Timing] slow write`
+  line from 100 ms on (most callers are on the GUI thread);
   `useOwnQmlCache()` (BL-39): the executable's compiled QML in a cache folder of its own,
   `<CacheLocation>/qml/<exe>-<hash of its path>` (`QML_DISK_CACHE_PATH`), called by `main.cpp` and `TestSetup`
   before the QML engine.
@@ -294,6 +295,9 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   truncated); every thread writes it under one mutex. It rolls over at 5 MB (at start and while running) to
   `.1.log` … `.9.log`, the oldest dropped; when it can't be moved (another instance has it open) it is appended
   to and tried again later. Lichess's empty keep-alive lines aren't logged.
+- `GuiWatchdog` (`guiwatchdog.h/cpp`), screenshot mode only: the GUI thread not answering for 3 s is logged with its
+  stack (`[Watchdog]` lines), again each time the stall has doubled, and when it is over. Info lines: a warning
+  would fail `installer\Test-Installer.ps1`. While the GUI thread is suspended the watcher takes no lock and allocates nothing.
 - `FrameTrace` (`frametrace.h/cpp`): frame timing, off unless `QT_LOGGING_RULES="chess.frames.debug=true"`.
   `GameStartTiming`, always on (`chess.timing`): a `[Timing]` line from the action that starts a game to its
   first frame, with its steps (`ChessConnector` marks them, `GamePage` calls `gameShown`), and the engine stop's

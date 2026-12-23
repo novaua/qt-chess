@@ -5,6 +5,7 @@
 #include <QCryptographicHash>
 #include <QDebug>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -15,6 +16,7 @@
 
 static QString g_appDataDir;
 static QString g_failWritesForTest; // failWritesForTest()
+static constexpr qint64 SlowWriteMs = 100; // writeFileAtomically: logged from here on
 
 QString AppConfig::appDataDir()
 {
@@ -152,9 +154,18 @@ bool AppConfig::writeFileAtomically(const QString& path, const QByteArray& data,
 			*error = QStringLiteral("test: write refused");
 		return false;
 	}
+	QElapsedTimer timer;
+	timer.start();
 	QDir().mkpath(QFileInfo(path).absolutePath());
 	QSaveFile file(path);
-	if (file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit())
+	const bool written = file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+	const qint64 writtenMs = timer.elapsed();
+	const bool saved = written && file.commit(); // flushed to the disk, renamed
+	// Most callers are on the GUI thread, which waits for the disk (BL-28, BL-30).
+	if (timer.elapsed() >= SlowWriteMs)
+		qInfo().noquote() << QStringLiteral("[Timing] slow write of %1: %2 ms (written %3, flushed and renamed %4)")
+			.arg(QFileInfo(path).fileName()).arg(timer.elapsed()).arg(writtenMs).arg(timer.elapsed() - writtenMs);
+	if (saved)
 		return true;
 	qWarning() << "can't write" << path << file.errorString();
 	if (error)
