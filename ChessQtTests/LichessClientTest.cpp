@@ -440,19 +440,21 @@ namespace LichessTests
 		// It goes into the URL of the challenge.
 		TEST_METHOD(IsUsername_Test)
 		{
-			Assert::IsTrue(LichessClient::isUsername("DrNykterstein"));
-			Assert::IsTrue(LichessClient::isUsername("a_b-3"));
-			Assert::IsTrue(LichessClient::isUsername("ab"));
-			Assert::IsTrue(LichessClient::isUsername(QString(30, 'x')));
-			Assert::IsFalse(LichessClient::isUsername(""));
-			Assert::IsFalse(LichessClient::isUsername("a"));
-			Assert::IsFalse(LichessClient::isUsername(QString(31, 'x')));
-			Assert::IsFalse(LichessClient::isUsername("two words"));
-			Assert::IsFalse(LichessClient::isUsername("../account"));
-			Assert::IsFalse(LichessClient::isUsername("name?x=1"));
-			Assert::IsFalse(LichessClient::isUsername("name\n"));
-			Assert::IsFalse(LichessClient::isUsername("open"), L"/api/challenge/open is another call");
-			Assert::IsFalse(LichessClient::isUsername("ai"), L"/api/challenge/ai is another call");
+			const LichessClient client;
+			Assert::IsTrue(client.isUsername("DrNykterstein"));
+			Assert::IsTrue(client.isUsername("a_b-3"));
+			Assert::IsTrue(client.isUsername("ab"));
+			Assert::IsTrue(client.isUsername(QString(30, 'x')));
+			Assert::IsFalse(client.isUsername(""));
+			Assert::IsFalse(client.isUsername("a"));
+			Assert::IsFalse(client.isUsername(QString(31, 'x')));
+			Assert::IsFalse(client.isUsername("two words"));
+			Assert::IsFalse(client.isUsername("../account"));
+			Assert::IsFalse(client.isUsername("name?x=1"));
+			Assert::IsFalse(client.isUsername("name\n"));
+			Assert::IsFalse(client.isUsername(QStringLiteral(u"\u041E\u043B\u044C\u0433\u0430")), L"Latin letters only on Lichess");
+			Assert::IsFalse(client.isUsername("open"), L"/api/challenge/open is another call");
+			Assert::IsFalse(client.isUsername("ai"), L"/api/challenge/ai is another call");
 		}
 
 		TEST_METHOD(NeedsKeepAlive_OnlyWithAClock_Test)

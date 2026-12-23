@@ -84,6 +84,33 @@ namespace ChessQtTests
 			Assert::IsTrue(server.gameIdFromUrl("Ab3dE6").isEmpty());
 		}
 
+		// LI-34: a name in any alphabet; nothing that would leave its place in a path, nor another call's word.
+		TEST_METHOD(Username_AnyAlphabet)
+		{
+			const OnlineClient client(std::make_shared<RookrelayServer>());
+			for (const QString& name : { QStringLiteral(u"\u041E\u043B\u044C\u0433\u0430"),      // Olga in Cyrillic
+			                             QStringLiteral(u"\u0418\u0306\u043E\u0434"),            // a combining breve
+			                             QStringLiteral(u"\u039D\u03AF\u03BA\u03BF\u03C2_7"),    // Nikos in Greek
+			                             QString("Ada-bot"), QString(30, QChar(0x0436)) })
+				Assert::IsTrue(client.isUsername(name), name.toStdWString().c_str());
+			for (const QString& name : { QString(), QString(QChar(0x0436)), QString(31, QChar(0x0436)), QString("open"),
+			                             QString("ai"), QStringLiteral(u"\u0436 \u0436"), QStringLiteral(u"\u0436/\u0436"),
+			                             QStringLiteral(u"\u0436?\u0436"), QStringLiteral(u"\u0436#\u0436"),
+			                             QStringLiteral(u"\u0436%\u0436"), QString(".."), QStringLiteral(u"\u0436\u0436\n") })
+				Assert::IsFalse(client.isUsername(name), name.toStdWString().c_str());
+		}
+
+		// LI-34: the name goes into the challenge's path escaped.
+		TEST_METHOD(Challenge_NameEscaped)
+		{
+			FakeLichess fake;
+			serveRookrelay(fake);
+			OnlineClient client(std::make_shared<RookrelayServer>(fake.url()));
+			client.challengePlayer(QStringLiteral(u"\u041E\u043B\u044C\u0433\u0430"), 600, 0, 0, "white");
+			waitUntil([&]() { return !fake.requests.isEmpty(); });
+			Assert::AreEqual(QString("POST /api/challenge/%D0%9E%D0%BB%D1%8C%D0%B3%D0%B0"), fake.requests.join(','));
+		}
+
 		// What it allows: guests and tokens at the player's address, every clock of its list (Bullet too),
 		// standard chess only, no correspondence, game pages without analysis, no rematch offers.
 		TEST_METHOD(Server_Traits)

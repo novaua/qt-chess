@@ -95,6 +95,27 @@ TestCase {
         tryVerify(() => FakeRookrelay.closedByApp("POST /api/board/seek") === 1, 3000, "the seek closed")
     }
 
+    // LI-34: a name in another alphabet is challenged here (escaped in the path), and is no name on Lichess.
+    function test_3a_nameInAnotherAlphabet() {
+        const name = "\u041E\u043B\u044C\u0433\u0430"   // Olga in Cyrillic
+        verify(!Online.client("lichess").isUsername(name), "not on Lichess")
+        app.scrollIntoView("challengeTimeType")
+        app.clickIn("online", "challengeTimeType_0")   // Unlimited
+        const field = app.item("challengeOpponent")
+        field.text = "two words"
+        verify(!app.item("challengeButton").enabled, "still refused")
+        field.text = name
+        verify(app.item("challengeButton").enabled, "a name here")
+        app.scrollIntoView("challengeButton")
+        app.click("challengeButton")
+        waitRequest("POST /api/challenge/%D0%9E%D0%BB%D1%8C%D0%B3%D0%B0")
+        const dialog = app.item("challengeDialog")
+        tryVerify(() => dialog.opened, 3000, "waiting for the answer")
+        FakeRookrelay.declineSent()
+        app.waitClosed(dialog)
+        field.text = ""
+    }
+
     // A challenge on rookrelay, accepted from Home's bar: the game is rookrelay's (its name in the title, its
     // server for the game page), moves both ways, the end; kept with rookrelay's link, a game page but no analysis.
     // LI-30: its chat, the player a guest: the nine phrases only (all of them, kept), typing off; the opponent's line

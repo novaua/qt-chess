@@ -31,6 +31,8 @@ public:
 	// LI-32: <address>/@/<name>, an account's (a guest has none: the caller asks only for an account); the name
 	// escaped, it may have letters outside ASCII.
 	QString profileUrl(const QString& username) const override;
+	// LI-34: letters and marks of any alphabet too.
+	bool isUsername(const QString& text) const override;
 	QString gameUrl(const QString& gameId, const QString& color = {}) const override;
 	// <any http(s) host>/<id>, …/<id>/white, …/<id>/black (the server writes its links with its own web
 	// address, which may not be the one it is called by); a bare 8-character id.
