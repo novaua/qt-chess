@@ -2,10 +2,10 @@ import QtQuick
 import QtTest
 import ChessPlusPlus
 import ChessGuiTests
-import "qrc:/qml"   // AppSettings
+import "qrc:/qml"   // AppSettings, Theme
 
-// BL-52 step 3: robot vs robot, two FakeUci engines on one line. There is no dialog for it yet (step 4): the games
-// start through ChessConnector. Two characters play to mate, watched only, kept but in no statistics; Rematch swaps
+// BL-52: robot vs robot, two FakeUci engines on one line. Tests 01-10 start the games through ChessConnector, 11 on
+// as a user does (the setting, Home's card, the setup, Pause and Speed, the Games page). Two characters play to mate, watched only, kept but in no statistics; Rematch swaps
 // them; the pause, a review and Continue hold the moves; the clock runs only while one thinks; an engine that
 // goes away pauses the game, and Go on starts it again.
 TestCase {
@@ -214,5 +214,159 @@ TestCase {
         app.dragPiece("e2", "e4")
         tryCompare(ChessConnector, "MoveCount", 2, 10000)
         app.leaveToHome()
+    }
+
+    // ── The UI (step 4) ──
+    function setup() { return app.item("robotsDialog") }
+    function seatText(seat, name) { return test.findChild(app.item(seat), name).text }
+    function openSetup() {
+        app.click("robotsCard")
+        tryVerify(() => app.find("robotsDialog")?.opened ?? false, 3000, "the setup open")
+        app.laidOut()
+    }
+
+    function test_11_theSettingGivesHomeItsCard() {
+        compare(AppSettings.robotGames, false, "off by default")
+        verify(!app.item("robotsCard").visible)
+        app.click("settingsButton")
+        app.waitForPage("settings")
+        app.scrollIntoView("robotGamesSwitch")
+        app.click("robotGamesSwitch")
+        compare(AppSettings.robotGames, true)
+        keyClick(Qt.Key_Escape)
+        app.waitForPage("home")
+        verify(app.item("robotsCard").visible)
+        app.laidOut()
+        const cards = app.item("gamesCard").parent
+        fuzzyCompare(app.item("gamesCard").width, cards.width, 1, "the fifth card: the whole last row")
+    }
+
+    // Ember and Merlin at first; each side is chosen on its own, the swap changes them over; Cancel keeps nothing.
+    function test_12_theSetup() {
+        openSetup()
+        compare(seatText("whiteSeat", "seatName"), "Ember")
+        compare(seatText("blackSeat", "seatName"), "Merlin")
+        verify(app.item("whiteRobot").visible && !app.item("blackRobot").visible)
+        app.clickIn("whiteRobot", "character_foxy")
+        compare(seatText("whiteSeat", "seatName"), "Foxy")
+        verify(test.findChild(app.item("whiteRobot"), "characterNote").text.indexOf("rated") < 0, "nobody's game to rate")
+
+        app.click("blackSeat")
+        verify(!app.item("whiteRobot").visible && app.item("blackRobot").visible)
+        app.clickIn("blackRobot", "computerOpponents_0")
+        compare(seatText("blackSeat", "seatDetail"), "Level 5 · " + ChessConnector.Levels[4].name)
+        compare(seatText("whiteSeat", "seatName"), "Foxy", "White's is its own")
+
+        app.click("swapRobotsButton")
+        compare(seatText("blackSeat", "seatName"), "Foxy")
+        compare(seatText("whiteSeat", "seatDetail"), "Level 5 · " + ChessConnector.Levels[4].name)
+        keyClick(Qt.Key_Escape)
+        app.waitClosed(setup())
+        compare(AppSettings.robotsWhite, "", "cancelled: nothing remembered")
+    }
+
+    // The levels help opens from here too, and picks the level of the side shown.
+    function test_13_theLevelsHelp() {
+        openSetup()
+        app.click("blackSeat")
+        app.clickIn("blackRobot", "computerOpponents_0")
+        setup().levelsHelpRequested()
+        const help = app.item("levelsHelp")
+        tryVerify(() => help.opened, 3000)
+        verify(help.selectable)
+        compare(help.currentLevel, 5)
+        help.levelPicked(2)
+        tryVerify(() => setup().opened, 3000, "back in the setup")
+        app.waitClosed(help)
+        compare(seatText("blackSeat", "seatDetail"), "Level 2 · " + ChessConnector.Levels[1].name)
+        compare(seatText("whiteSeat", "seatName"), "Ember")
+        keyClick(Qt.Key_Escape)
+        app.waitClosed(setup())
+    }
+
+    // Ember against level 4: watched with Pause / Go on (the button, P) and Speed; no Resign, takeback or draw.
+    function test_14_theBoard() {
+        TestRun.setEngine(line, 0)
+        openSetup()
+        app.click("blackSeat")
+        app.clickIn("blackRobot", "computerOpponents_0")
+        setup().pickLevel(4)
+        app.click("startRobotsGameButton")
+        app.waitForPage("game", 10000)
+        app.waitClosed(setup())
+        compare(ChessConnector.GameMode, "robots")
+        compare(JSON.parse(AppSettings.robotsWhite).characterId, "ember")
+        compare(JSON.parse(AppSettings.robotsBlack).level, 4)
+        compare(app.item("undoButton").visible, false)
+        compare(app.item("drawButton").visible, false)
+        compare(app.item("resignButton").visible, false)
+
+        const white = app.item("playerCard"), black = app.item("opponentCard")
+        compare(white.name, "Ember")
+        verify(white.detail !== "", "its strength")
+        compare(black.name.indexOf("level"), -1, "the engine's name; its level is beside it: " + black.name)
+        verify(black.detail.startsWith("Level 4"), black.detail)
+
+        app.chooseFromMenu("robotsSpeedButton", "robotsSpeed_2")
+        compare(AppSettings.robotsSpeed, 2)
+        compare(ChessConnector.RobotsSpeed, ChessConnector.FastRobots)
+        tryVerify(() => ChessConnector.MoveCount >= 2, 15000)
+
+        app.click("robotsPauseButton")
+        compare(ChessConnector.RobotsPaused, true)
+        compare(app.item("robotsPauseButton").text, "Go on")
+        compare(app.page().status, "Paused")
+        const count = ChessConnector.MoveCount
+        app.dragPiece("a2", "a3")
+        compare(ChessConnector.MoveCount, count, "nobody moves for them")
+        wait(1200)
+        compare(ChessConnector.MoveCount, count)
+        keyClick(Qt.Key_P)
+        compare(ChessConnector.RobotsPaused, false)
+        tryVerify(() => ChessConnector.MoveCount > count, 10000, "they go on")
+        app.leaveToHome()
+    }
+
+    // The next setup offers the last choices. To mate: the result says who won, New game opens this setup.
+    function test_15_theResult() {
+        TestRun.setEngine(mate, 0)
+        openSetup()
+        compare(seatText("whiteSeat", "seatName"), "Ember")
+        compare(seatText("blackSeat", "seatDetail"), "Level 4 · " + ChessConnector.Levels[3].name)
+        app.clickIn("whiteRobot", "computerOpponents_1")
+        app.click("blackSeat")
+        app.clickIn("blackRobot", "computerOpponents_1")
+        app.clickIn("blackRobot", "character_merlin")
+        app.click("startRobotsGameButton")
+        app.waitForPage("game", 10000)
+        tryCompare(ChessConnector, "ResultText", "Merlin wins by checkmate", 20000)
+        tryVerify(() => app.item("resultCard").visible, 5000)
+        compare(app.item("robotsPauseButton").visible, false)
+        compare(app.item("robotsSpeedButton").visible, false)
+        app.waitClosed(setup())
+        keyClick(Qt.Key_N, Qt.ControlModifier)
+        tryVerify(() => setup().opened, 3000, "New game: this setup again")
+        compare(seatText("blackSeat", "seatName"), "Merlin")
+        keyClick(Qt.Key_Escape)
+        app.waitClosed(setup())
+        app.leaveToHome()
+    }
+
+    // Games: the filter Robots and the card's words; still there with the setting off.
+    function test_16_theGamesPage() {
+        AppSettings.robotGames = false
+        app.click("gamesCard")
+        app.waitForPage("library")
+        app.click("gamesFilter_5")
+        const count = GameLibrary.games.filter(g => g.kind === "robots").length
+        compare(app.page()._games.length, count)
+        const card = app.item("gameCard_0")
+        compare(card.title, "Ember vs Merlin")
+        compare(card.waitingText, "Black won")
+        verify(card.details.indexOf("White vs Black") < 0 && card.details.indexOf("you play") < 0, card.details)
+        verify(app.item("gamesSummary").text.endsWith(", and the last 20 between robots"), app.item("gamesSummary").text)
+        app.click("backButton")
+        app.waitForPage("home")
+        verify(!app.item("robotsCard").visible, "the card is gone, the games stay")
     }
 }

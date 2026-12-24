@@ -32,6 +32,9 @@ Item {
         var name = ({ menu: "home", board: "game", login: "profiles", pieces: "settings",
                       "game-chessnut": "game", "game-obsidian": "game" })[shot.scene] ?? shot.scene
 
+        // BL-52: the setting (off in the other scenes: the profile is shared).
+        AppSettings.robotGames = ["home-robots", "robots-setup", "robots-game", "games-robots"].includes(name)
+
         // welcome and create-user: first run. profiles and import: profiles made by main.cpp, nobody
         // logged in. The profile scenes: main.cpp's profiles, logged in as Tester.
         if (name === "create-user") {
@@ -139,7 +142,16 @@ Item {
                 pages.currentItem.filter = 4
             if (name === "games-lichess")   // LI-14: main.cpp kept three Lichess games for it
                 pages.currentItem.filter = 3
+            if (name === "games-robots")    // BL-52: main.cpp kept two robot vs robot games
+                pages.currentItem.filter = 5
         }
+        if (name === "robots-setup") {   // BL-52: Ember against level 3, White's choice shown
+            AppSettings.robotsWhite = JSON.stringify({ vsCharacter: true, characterId: "ember", level: 3 })
+            AppSettings.robotsBlack = JSON.stringify({ vsCharacter: false, characterId: "merlin", level: 3 })
+            window.openRobotsDialog(false)
+        }
+        if (name === "robots-game")      // BL-52: main.cpp's unfinished game goes on, paused
+            ChessConnector.continueGame(GameLibrary.unfinishedGames[0].id)
         if (name === "computer") dialogs.computer.openNew(false)
         if (name === "computer-characters") {   // BL-54: Characters chosen, Ember picked
             AppSettings.vsCharacter = true

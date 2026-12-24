@@ -14,6 +14,7 @@ Rectangle {
     property bool   flipped: false      // the player plays Black
     property string lastMove            // UCI
     property string title               // the opponent
+    property bool   watched: false      // nobody plays it here (BL-52, robot vs robot)
     property bool   playerToMove: false // "Your turn", else `waitingText`
     property string waitingText: "Waiting"
     property string details
@@ -37,7 +38,7 @@ Rectangle {
     color: Theme.layerBg
     border.color: Theme.cardStroke
     Accessible.role: Accessible.ListItem
-    Accessible.name: title + ", " + details + ", you play " + (flipped ? "Black" : "White")
+    Accessible.name: title + ", " + details + (watched ? "" : ", you play " + (flipped ? "Black" : "White"))
                      + ", " + (playerToMove ? "your turn" : waitingText.toLowerCase())
 
     ColumnLayout {

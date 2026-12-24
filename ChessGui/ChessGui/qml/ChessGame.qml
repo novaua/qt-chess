@@ -22,7 +22,7 @@ ApplicationWindow {
     // A dialog is open: the window's shortcuts wait (Esc then closes the dialog). A page's own dialog too
     // (its `dialogOpen`: SettingsPage's "Games kept" confirm, GamesPage's Delete).
     readonly property bool _dialogOpen: restoreBackupDialog.visible || levelsHelp.visible
-        || computerDialog.visible || twoPlayerDialog.visible
+        || computerDialog.visible || twoPlayerDialog.visible || (robotsDialog.item?.visible ?? false)
         || challengeDialog.visible || createUserDialog.visible || seekDialog.visible
         || applyMovesDialog.visible || leaveFlow.dialogOpen
         || pgnExportDialog.visible || profileFiles.dialogOpen || disconnectAccountConfirm.visible
@@ -172,11 +172,19 @@ ApplicationWindow {
             computerDialog.openNew(ChessConnector.Chess960)   // the same variant (a Chess960 game: a new position)
         } else if (_mode === "local") {
             twoPlayerDialog.openNew(ChessConnector.Chess960)
+        } else if (_mode === "robots") {
+            openRobotsDialog(ChessConnector.Chess960)
         } else {
             var wasOnline = _mode === "online"
             leaveFlow.leave()
             if (wasOnline) playOnline()
         }
+    }
+
+    // BL-52: made on its first opening, as most players never turn the setting on.
+    function openRobotsDialog(chess960) {
+        robotsDialog.active = true
+        robotsDialog.item.openNew(chess960)
     }
 
     // The game on the board, or a kept game (gameId: a Games card's Export PGN, BL-19).
@@ -409,6 +417,7 @@ ApplicationWindow {
             onComputerGameRequested:  computerDialog.openNew()
             onTwoPlayerGameRequested: twoPlayerDialog.openNew()
             onOnlineGameRequested:    root.playOnline()
+            onRobotsGameRequested:    root.openRobotsDialog()
             onContinueRequested:      root.continueGames()
             onGamesRequested:         root.openGames()
             continueBusy:             ChessConnector.StartingOnlineGame
@@ -823,9 +832,22 @@ ApplicationWindow {
         objectName: "computerDialog"
         // One dialog at a time: the levels help replaces it and brings it back.
         onLevelsHelpRequested: {
-            levelsHelp.fromSetup = true
+            levelsHelp.setup = computerDialog
             close()
             levelsHelp.open()
+        }
+    }
+    Loader {
+        id: robotsDialog
+        active: false
+        sourceComponent: RobotsGameDialog {
+            objectName: "robotsDialog"
+            onLevelsHelpRequested: {
+                levelsHelp.setup = this
+                close()
+                levelsHelp.open()
+            }
+            onRefused: message => root.notify(message, "critical")
         }
     }
 
@@ -834,24 +856,23 @@ ApplicationWindow {
     LevelsHelpDialog {
         id: levelsHelp
         objectName: "levelsHelp"
-        property bool fromSetup: false
-        selectable: fromSetup
+        property var setup: null   // the setup dialog it was opened from (computerDialog, robotsDialog's)
+        selectable: setup !== null
         // BL-06 step 3: the setup's engine, or the robot game's on the board (RobotEngineId "": not listed, or
         // no robot game: the one used now)
-        engine: fromSetup ? computerDialog.engine
+        engine: setup ? setup.engine
               : (Engines.gameEngines, Engines.engineInfo(_mode === "computer" || _mode === "replay" ? ChessConnector.RobotEngineId : ""))
-        currentLevel: fromSetup ? Math.round(computerDialog.level)
+        currentLevel: setup ? Math.round(setup.level)
                     : _mode === "computer" && ChessConnector.Character.characterId === undefined ? ChessConnector.LastLevel
                     : 0
         onLevelPicked: function(level) {
-            computerDialog.level = level
+            setup.pickLevel(level)
             close()
         }
         onClosed: {
-            if (fromSetup) {
-                fromSetup = false
-                computerDialog.open()
-            }
+            const dialog = setup
+            setup = null
+            dialog?.open()
         }
     }
 
@@ -898,6 +919,7 @@ ApplicationWindow {
         onMessage: (text, severity, external) => root.notify(text, severity, external)
     }
     Binding { target: ChessConnector; property: "AnalysisDepth"; value: AppSettings.analysisDepth } // BL-19 step 6
+    Binding { target: ChessConnector; property: "RobotsSpeed"; value: AppSettings.robotsSpeed } // BL-52
     Binding { target: ChessConnector; property: "RematchSwapsColours"; value: AppSettings.rematchSwapsColours }
 
     // BL-06 step 3: Continue of a robot game whose engine isn't there any more (ChessConnector.continueWithoutEngine).
@@ -1006,6 +1028,11 @@ ApplicationWindow {
         sequence: "Ctrl+Z"
         enabled: _onGamePage && (_mode === "computer" || (_mode === "online" && !_gameOver)) && !_dialogOpen
         onActivated: ChessConnector.requestTakeback()
+    }
+    Shortcut {   // BL-52: robot vs robot
+        sequence: "P"
+        enabled: _onGamePage && _mode === "robots" && !_gameOver && !_dialogOpen
+        onActivated: ChessConnector.pauseRobots(!ChessConnector.RobotsPaused)
     }
     Shortcut {
         sequence: "Left"

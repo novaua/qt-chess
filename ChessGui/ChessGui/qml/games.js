@@ -7,8 +7,11 @@
 
 // Who the player played: "Robot · Level 3 · Club Player" (BL-06: "Lc0 v0.32.1 · Level 3 · Club Player" for
 // another engine than the bundled one), "Ember" (BL-54, a character; "Ember, then Robot · Level 2 · Novice"
-// once a level went on without it), "GM Magnus (2850)" on Lichess, or the other player's name.
+// once a level went on without it), "GM Magnus (2850)" on Lichess, "Ember vs Merlin" (BL-52, two robots: White
+// first), or the other player's name.
 function title(game, levels) {
+    if (game.kind === "robots")
+        return game.whiteName + " vs " + game.blackName
     if (game.kind === "online")
         return (game.opponentTitle ? game.opponentTitle + " " : "") + game.opponentName
                + (game.opponentRating ? " (" + game.opponentRating + ")" : "")
@@ -61,7 +64,8 @@ function details(game) {
             parts.push(clock)
         parts.push(game.onlineRated ? "Rated" : "Casual")
     }
-    parts.push(game.kind === "computer" || game.kind === "online" ? "you play " + (game.playerPlaysWhite ? "White" : "Black")
+    if (game.kind !== "robots")   // its title says who has which side
+        parts.push(game.kind === "computer" || game.kind === "online" ? "you play " + (game.playerPlaysWhite ? "White" : "Black")
                                         : (game.playerPlaysWhite ? "White" : "Black") + " vs " + (game.playerPlaysWhite ? "Black" : "White"))
     if (game.forkOfId)   // Play from here: where it began
         parts.push("from move " + moveNumberAfter(game.forkPly))

@@ -21,6 +21,8 @@ Row {
             objectName: choiceRow.objectName !== "" ? choiceRow.objectName + "_" + index : ""   // for the UI tests
             text: modelData.label
             width: choiceRow.buttonWidth > 0 ? choiceRow.buttonWidth : implicitWidth
+            Binding on leftPadding  { when: choiceRow.buttonWidth > 0; value: Theme.s1 }   // the text gets the room
+            Binding on rightPadding { when: choiceRow.buttonWidth > 0; value: Theme.s1 }
             checked: index === choiceRow.checkedIndex   // not checkable: a click can't uncheck it
             onClicked: choiceRow.checkedIndex = index
         }

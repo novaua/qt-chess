@@ -48,6 +48,15 @@ Settings {
     // Computer
     property int  analysisDepth:      14    // the engine's search depth per position of an analysis (ChessConnector.AnalysisDepth, BL-19)
 
+    property bool robotGames:         false // Home offers robot vs robot games (BL-52)
+    property int  robotsSpeed:        1     // their speed, ChessConnector.RobotsPace: 0 slow, 1 normal, 2 fast
+    // RobotsGameDialog's last choices: who played (RobotPicker.state() as JSON; "": not chosen yet), variant, clock.
+    property string robotsWhite:      ""
+    property string robotsBlack:      ""
+    property bool robotsChess960:     false
+    property int  robotsLimitSec:     0
+    property int  robotsIncSec:       0
+
     // Data
     property int  gamesKept:          100   // finished games kept per profile (GameLibrary.keepCount, BL-19)
 

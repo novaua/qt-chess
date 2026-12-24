@@ -318,6 +318,7 @@ class GameLibrary : public QObject
 	Q_PROPERTY(int finishedCount READ finishedCount NOTIFY gamesChanged)
 	// How many finished games are kept per profile, robot vs robot ones apart (Settings → Data; AppSettings.gamesKept binds it).
 	Q_PROPERTY(int keepCount READ keepCount WRITE setKeepCount NOTIFY keepCountChanged)
+	Q_PROPERTY(int robotsKeepCount READ robotsKeepCount CONSTANT) // robot vs robot games', apart from it (BL-52)
 	// The player's rating vs the robot (LocalRating): Home's header, the Profile page, PGN's Elo.
 	Q_PROPERTY(int rating READ rating NOTIFY ratingChanged)
 	Q_PROPERTY(int ratedGames READ ratedGames NOTIFY ratingChanged)
@@ -347,6 +348,7 @@ public:
 	int unfinishedCount() const;
 	int finishedCount() const { return count() - unfinishedCount(); }
 	int keepCount() const { return _keepCount; }
+	int robotsKeepCount() const { return RobotsKeepCount; }
 	void setKeepCount(int count); // every profile's games: the finished ones beyond it go, now
 	// How many finished games a keepCount of `keep` would delete, of every profile (Settings asks first).
 	Q_INVOKABLE int finishedBeyond(int keep) const;

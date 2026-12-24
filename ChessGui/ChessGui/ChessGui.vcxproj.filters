@@ -398,6 +398,12 @@
     <None Include="qml\GameRules.qml">
       <Filter>Source Files\Qml</Filter>
     </None>
+    <None Include="qml\RobotPicker.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
+    <None Include="qml\RobotsGameDialog.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
     <None Include="qml\OpponentTiles.qml">
       <Filter>Source Files\Qml</Filter>
     </None>

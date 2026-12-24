@@ -1,6 +1,6 @@
 # BL-52 Robot vs robot games: the plan
 
-Status: **go-ahead given** (2026-12-24); steps 1 to 3 done, step 4 next. Ticket: `.tasks/open/BL-52-robot-vs-robot-games.md`. Comes from
+Status: **go-ahead given** (2026-12-24); all four steps built; the owner's hand tests (`docs/BL-52-ManualTests.md`) are left. Ticket: `.tasks/open/BL-52-robot-vs-robot-games.md`. Comes from
 `docs/BL-06-EnginesPlan.md` (point 6, B: the owner's "bot battles").
 
 ## Goal

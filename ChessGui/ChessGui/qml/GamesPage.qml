@@ -28,7 +28,9 @@ Page {
         { label: "Two players", shows: g => g.kind === "local" },
         { label: "Online",      shows: g => g.kind === "online" },    // LI-14: finished online games, of every server
         { label: "Unfinished",  shows: g => !g.finished },
-    ]
+    ].concat(_robotsShown ? [{ label: "Robots", shows: g => g.kind === "robots" }] : [])   // BL-52
+    // With the setting off too while there are such games, and while it is chosen (the last one deleted).
+    readonly property bool _robotsShown: AppSettings.robotGames || filter === 5 || _allGames.some(g => g.kind === "robots")
     property int filter: 0
     readonly property bool _unfinishedOnly: filter === 4
     // How the shown games ended (GameRecord::ending()); "" all of them, the unfinished ones too.
@@ -120,6 +122,8 @@ Page {
                           : page._allGames.length + (page._allGames.length === 1 ? " game" : " games")
                             + (page._unfinished === 0 ? "" : " · " + page._unfinished + " unfinished")
                             + " · the last " + GameLibrary.keepCount + " finished games are kept"
+                            + (page._allGames.some(g => g.kind === "robots")
+                               ? ", and the last " + GameLibrary.robotsKeepCount + " between robots" : "")
                     color: Theme.textSecondary
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
@@ -132,6 +136,9 @@ Page {
 
                     ChoiceRow {
                         objectName: "gamesFilter"
+                        // Six of them don't fit the narrowest window at the style's width.
+                        buttonWidth: page._robotsShown && list.contentWide < 640
+                                     ? Math.floor((list.contentWide - (options.length - 1) * spacing) / options.length) : 0
                         options: page._filters
                         checkedIndex: page.filter
                         onCheckedIndexChanged: page.filter = checkedIndex
@@ -164,7 +171,8 @@ Page {
                     visible: page._allGames.length > 0 && page._games.length === 0
                     text: page._ending !== "" ? "No games here with this ending."
                           : ["", "No games against the robot.", "No two-player games.",
-                             "No online games yet. An online game you finish here is kept.", "No unfinished games."][page.filter]
+                             "No online games yet. An online game you finish here is kept.", "No unfinished games.",
+                             "No robot vs robot games."][page.filter]
                     color: Theme.textSecondary
                     Layout.fillWidth: true
                 }
@@ -194,6 +202,7 @@ Page {
                         fen: modelData.fen
                         flipped: !modelData.playerPlaysWhite
                         lastMove: modelData.lastMove
+                        watched: modelData.kind === "robots"
                         title: Games.title(modelData, page._levels)
                         playerToMove: !modelData.finished && modelData.kind === "computer" && modelData.playerToMove
                         waitingText: modelData.finished ? Games.resultWithRating(modelData) : Games.turnWord(modelData)
@@ -209,7 +218,7 @@ Page {
                         }
                         onDeleteRequested: {
                             deleteConfirm.gameId = modelData.id
-                            deleteConfirm.gameTitle = Games.title(modelData, page._levels)
+                            deleteConfirm.gameTitle = (card.watched ? "" : "vs ") + Games.title(modelData, page._levels)
                             deleteConfirm.open()
                         }
 
@@ -266,7 +275,7 @@ Page {
         property string gameId
         property string gameTitle
         title: "Delete this game?"
-        text: "The game " + (gameTitle !== "" ? "vs " + gameTitle + " " : "") + "and its moves are removed for good."
+        text: "The game " + (gameTitle !== "" ? gameTitle + " " : "") + "and its moves are removed for good."
         acceptText: "Delete"
         onAccepted: GameLibrary.remove(gameId)
     }

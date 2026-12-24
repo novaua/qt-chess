@@ -202,7 +202,7 @@ TestCase {
         app.click("computerEngine")
         tryVerify(() => box.popup.opened, 3000, "the Engine box's list open")   // a click during its enter animation misses
         app.click("computerEngine_bundled")
-        tryCompare(dialog, "engineId", "bundled", 2000)
+        tryCompare(dialog.engine, "engineId", "bundled", 2000)
         compare(box.displayText, "FakeUci (Chess++ tests)")
         compare(app.item("computerEngineNote").visible, false, "the bundled engine's games are rated")
         compare(app.item("computerRules").hasVariant, true, "it plays Chess960")

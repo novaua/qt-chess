@@ -20,6 +20,8 @@
         <file>qml/TimeControlPicker.qml</file>
         <file>qml/VariantPicker.qml</file>
         <file>qml/GameRules.qml</file>
+        <file>qml/RobotPicker.qml</file>
+        <file>qml/RobotsGameDialog.qml</file>
         <file>qml/OpponentTiles.qml</file>
         <file>qml/ComputerGameDialog.qml</file>
         <file>qml/TwoPlayerDialog.qml</file>
@@ -188,6 +190,9 @@
         <file alias="chat.svg">pics/icons/chat.svg</file>
         <file alias="analyse.svg">pics/icons/analyse.svg</file>
         <file alias="two-players.svg">pics/icons/two-players.svg</file>
+        <file alias="pause.svg">pics/icons/pause.svg</file>
+        <file alias="swap.svg">pics/icons/swap.svg</file>
+        <file alias="two-robots.svg">pics/icons/two-robots.svg</file>
         <file alias="undo.svg">pics/icons/undo.svg</file>
         <file alias="volume-mute.svg">pics/icons/volume-mute.svg</file>
         <file alias="volume.svg">pics/icons/volume.svg</file>

@@ -2,6 +2,7 @@
 Chess++ is a free, open-source chess game for Windows with a Qt QML interface and a C++ chess core.
 
 * Play locally against another person, or against a computer using any UCI engine (Stockfish recommended) with five difficulty levels, or against one of five characters (and, with Lc0 and a Maia network, three that play like humans)
+* Watch two robots play each other (turn it on in Settings → Computer)
 * Play online through your Lichess account
 * Local user profiles with saved games and settings, move history, captured pieces, sound effects
 

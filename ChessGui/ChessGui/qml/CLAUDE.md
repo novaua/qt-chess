@@ -77,13 +77,15 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   Resign leaves once Lichess has ended the game (`resignAndLeave()`; a resign Lichess refuses stays: `resignAndLeaveStopped`, LI-13), and after a Quit the window closes then:
   the window's `gameInfoChanged` calls `leaveFlow.gameInfoChanged()` after `route()`, and `quitRequested` closes it.
 - `HomePage.qml` — account menu; Continue: the only unfinished game directly, two or more:
-  `ContinueGamesPage` (`ChessGame.continueGames()`); action cards, among them **Games** (Ctrl+O): `GamesPage`.
+  `ContinueGamesPage` (`ChessGame.continueGames()`); action cards, among them **Games** (Ctrl+O): `GamesPage`;
+  "Robot vs robot" (`robotsCard`, BL-52) only while `AppSettings.robotGames` is on (Settings → Computer).
 - `ContinueGamesPage.qml` — every unfinished game: the kept local games first as `GameCard`s
   (`GameLibrary.unfinishedGames`), then every server's (`Online.ongoingGames`) as `OngoingGameCard`s, and
   `OngoingGamesRefresh { allServers: true }`.
 - `GamesPage.qml` — the games library, objectName `library`: every kept game as a `GameCard`, Open (a replay) or
   Continue, Export PGN, Delete; a `ListView` of rows of cards, so only those in view are made (BL-61: never a `Repeater`
-  over all games); the filters All · vs Robot · Two players · Online (`kind === "online"`, every server's) · Unfinished, how it
+  over all games); the filters All · vs Robot · Two players · Online (`kind === "online"`, every server's) · Unfinished · Robots
+  (`kind === "robots"`, BL-52: only while the setting is on or there are such games), how it
   ended (`GameRecord::ending()`) and newest or oldest first (BL-62). A kept online game (LI-14) is only opened: its card's
   menu (a right click, the Menu key) has Open on <its host>, Open the analysis there and Copy link, as
   `OngoingGameCard`'s. `games.js`: the words for a kept game (a Lichess one:
@@ -123,6 +125,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   chat when it is left or the chat goes (`ChatOpen = false`). In a narrow window where the open panel lies over board squares (`chatCoversBoard`), a click elsewhere closes it (`chatDismiss`, BL-46) instead of being swallowed; clear of the squares, the board stays playable. The review bar's **Play from here** (`MovesPanel`, the sheet handle in a narrow window) → its menu
   (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`. More has **Open opponent's profile**
   (`opponentProfileMenuItem`, LI-32) during and after an online game, and in its replay, while `ChessConnector.OpponentProfileUrl` isn't "".
+  **Robot vs robot** (BL-52, `mode` `"robots"`): watched only, no Resign, takeback or draw; the command bar has the speed
+  (`robotsSpeedButton` with its menu, `AppSettings.robotsSpeed`) and Pause / Go on (`robotsPauseButton`, the window's `P`)
+  until the game is over; the cards are `ChessConnector.Robots`' two (a level: the engine's name, "Level 3 · …" beside it).
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
   the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; its "Nudge before my first move" switch, LI-28). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
@@ -198,7 +203,11 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `idleText` / `idleIcon`), `BusyRing` (spinning, or a still clock with Reduce animations).
 
 ## Dialogs
-- Setup: `ComputerGameDialog`, `TwoPlayerDialog` (both: the opponent, the side, then `GameRules`, `computerRules` / `playersRules`; they fit the smallest window folded, BL-64), `ChallengeDialog` (a Lichess
+- Setup: `RobotPicker` (one robot: Levels | Characters, then the character, or the engine and the level; `choose(state())` puts a
+  choice back) is `ComputerGameDialog`'s opponent, and there are two in `RobotsGameDialog` (BL-52, `robotsDialog`, made on its first
+  opening by `ChessGame.openRobotsDialog`): `whiteSeat` / `blackSeat` say who plays and pick whose picker shows (`whiteRobot`,
+  `blackRobot`), `swapRobotsButton`; its choices are kept apart from the others' (`AppSettings.robots…`).
+  `ComputerGameDialog`, `TwoPlayerDialog` (both: the opponent, the side, then `GameRules`, `computerRules` / `playersRules`; they fit the smallest window folded, BL-64), `ChallengeDialog` (a Lichess
   challenge waiting for the friend or a named player; "Don't wait" for one without a clock, LI-37), `SeekDialog` (Quick pairing's Custom tile: the player's own
   clock or days per move; Seek off below Rapid), `LeaveOnlineDialog` (in `LeaveFlow`: Leave / Resign / Stay when
   leaving or closing during a running Lichess game).

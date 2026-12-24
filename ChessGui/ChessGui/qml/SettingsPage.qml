@@ -275,6 +275,16 @@ Page {
                         Layout.preferredWidth: 180
                     }
                 }
+                SettingRow {
+                    title: "Robot vs robot games"
+                    description: "Two robots play each other and you watch: Home gets a card for it."
+                    Switch {
+                        objectName: "robotGamesSwitch"
+                        checked: AppSettings.robotGames
+                        onToggled: AppSettings.robotGames = checked
+                        Accessible.name: "Robot vs robot games"
+                    }
+                }
             }
 
             // ── Data ──
@@ -464,6 +474,7 @@ Page {
                             ["Home  End", "First move or the live position"],
                             ["F", "Turn the board around"],
                             ["Ctrl+Z", "Take back a move"],
+                            ["P", "Pause a robot vs robot game, or go on"],
                             ["Ctrl+S", "Export the game as PGN"],
                             ["F1", "Computer levels"],
                             ["Ctrl+M", "Recent messages"],
