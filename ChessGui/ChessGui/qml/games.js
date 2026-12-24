@@ -5,11 +5,11 @@
 // Continue card, the Continue list and the Games page. `game` is a GameRecord as QML sees it
 // (GameRecord::toVariant).
 
-// Who the player played: "Robot · Level 3 · Club Player" (BL-06: "Lc0 v0.32.1 · Level 3 · Club Player" for
-// another engine than the bundled one), "Ember" (BL-54, a character; "Ember, then Robot · Level 2 · Novice"
+// Who the player played: "Robot · Level 3" (BL-06: "Lc0 v0.32.1 · Level 3" for
+// another engine than the bundled one), "Ember" (BL-54, a character; "Ember, then Robot · Level 2"
 // once a level went on without it), "GM Magnus (2850)" on Lichess, "Ember vs Merlin" (BL-52, two robots: White
 // first), or the other player's name.
-function title(game, levels) {
+function title(game) {
     if (game.kind === "robots")
         return game.whiteName + " vs " + game.blackName
     if (game.kind === "online")
@@ -19,10 +19,8 @@ function title(game, levels) {
         return game.opponentName === "" ? "Guest" : game.opponentName
     if (game.characterPlays)
         return game.characterName
-    const level = levels ? levels.find(l => l.level === game.level) : undefined
     return (game.characterName ? game.characterName + ", then " : "")
            + (game.engineBundled === false && !game.characterName ? game.engineName : "Robot") + " · Level " + game.level
-           + (level ? " · " + level.name : "")
 }
 
 // The move number a position after `ply` moves goes on with: after 23 plies, Black's 12th move.
@@ -52,8 +50,8 @@ function lichessClock(game) {
     return speed
 }
 
-// The card's line under the title: a Chess960 game's position, a Lichess game's clock and Rated / Casual,
-// the sides, the day, the moves.
+// The card's two lines under the title. How it was played: a Chess960 game's position, a Lichess game's clock and
+// Rated / Casual, the sides, where a Play from here began.
 function details(game) {
     var parts = []
     if (game.chess960)   // LI-01A: first, so a narrow card still shows it
@@ -64,11 +62,22 @@ function details(game) {
             parts.push(clock)
         parts.push(game.onlineRated ? "Rated" : "Casual")
     }
-    if (game.kind !== "robots")   // its title says who has which side
-        parts.push(game.kind === "computer" || game.kind === "online" ? "you play " + (game.playerPlaysWhite ? "White" : "Black")
-                                        : (game.playerPlaysWhite ? "White" : "Black") + " vs " + (game.playerPlaysWhite ? "Black" : "White"))
+    if (game.kind === "robots")   // its title says who has which side
+        parts.push("Robot vs robot")
+    else if (game.kind === "computer")
+        parts.push("You play " + (game.playerPlaysWhite ? "White" : "Black"))
+    else if (game.kind !== "online")   // an online one's side is in the second line: this one is long already
+        parts.push((game.playerPlaysWhite ? "White" : "Black") + " vs " + (game.playerPlaysWhite ? "Black" : "White"))
     if (game.forkOfId)   // Play from here: where it began
         parts.push("from move " + moveNumberAfter(game.forkPly))
+    return parts.join(" · ")
+}
+
+// Then the day and the moves: "24 Dec 2026 · 14 moves"; an online game's side first, "As White · …".
+function dayAndMoves(game) {
+    var parts = []
+    if (game.kind === "online")
+        parts.push("As " + (game.playerPlaysWhite ? "White" : "Black"))
     const when = game.finished ? game.finishedAt : game.startedAt
     if (when && !isNaN(when.getTime()))
         parts.push(Qt.formatDate(when, "d MMM yyyy"))
@@ -118,10 +127,10 @@ function turnWord(game) {
 }
 
 // Home's one-line description of the unfinished local games.
-function continueText(games, levels) {
+function continueText(games) {
     if (games.length === 0)
         return ""
     if (games.length === 1)
-        return (games[0].kind === "computer" ? "vs " : "") + title(games[0], levels)
+        return (games[0].kind === "computer" ? "vs " : "") + title(games[0])
     return games.length + " local games"
 }

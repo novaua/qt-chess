@@ -22,7 +22,7 @@ link and statistics from `seedScreenshotProfiles()` in `main.cpp`). Read this fi
   `clock-online` and `clock-correspondence` (a Lichess game fed to the stream parser, no network),
   `online-blitz` (the challenge card with a name: Blitz lit), `online-challenge` (waiting for that player),
   `online-960` (LI-01A stage 2: the challenge card with Chess960 chosen, its line and "Your Chess960 rating"),
-  `online-days` (BL-23: Days per move, 14 days and a username, all inside the card; also `online-days@640x900` in `all`, the narrowest window),
+  `online-days` (BL-23: Correspondence, 14 days per move and a username, all inside the card; also `online-days@640x900` in `all`, the narrowest window),
   `quick-pairing` (LI-09: the Online page's Quick pairing tiles, Rapid, Classical and Custom, and the link for Bullet and Blitz),
   `quick-pairing-waiting` (a 10+0 seek waiting 0:12: the tile, its line and the command bar's indicator; offline,
   nothing is sent), `quick-pairing-indicator` (Home while a 10+0 seek waits 0:42, the `SeekIndicator`'s menu open;

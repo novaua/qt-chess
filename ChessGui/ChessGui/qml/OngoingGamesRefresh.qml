@@ -9,9 +9,10 @@ import ChessPlusPlus
 RowLayout {
     property bool showError: false
     property bool allServers: false
+    property bool button: true   // false: the page has its own, which calls refresh()
 
-    readonly property bool _loading: allServers ? Online.ongoingGamesLoading : (Online.current?.ongoingGamesLoading ?? false)
-    readonly property string _error: allServers
+    readonly property bool loading: allServers ? Online.ongoingGamesLoading : (Online.current?.ongoingGamesLoading ?? false)
+    readonly property string error: allServers
         ? Online.ongoingGamesErrors.map(e => "Couldn't load your " + e.serverName + " games: " + e.error).join(" · ")
         : (Online.current?.ongoingGamesError ?? "") !== ""
           ? "Couldn't load your " + Online.current.server.name + " games: " + Online.current.ongoingGamesError : ""
@@ -27,19 +28,20 @@ RowLayout {
 
     Button {
         objectName: "refreshGamesButton"
+        visible: parent.button
         text: "Refresh"
         flat: true
-        enabled: Online.available && !parent._loading
+        enabled: Online.available && !parent.loading
         onClicked: parent.refresh()
     }
     BusyIndicator {
-        visible: parent._loading
+        visible: parent.loading
         running: visible
         Layout.preferredWidth: 20; Layout.preferredHeight: 20
     }
     Label {
-        visible: parent.showError && parent._error !== ""
-        text: parent._error
+        visible: parent.showError && parent.error !== ""
+        text: parent.error
         color: Theme.critical
         wrapMode: Text.WordWrap
         Layout.fillWidth: true

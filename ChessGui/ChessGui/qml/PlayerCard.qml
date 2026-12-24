@@ -6,7 +6,7 @@ import QtQuick.Layouts
 // robot's level, a Lichess player's rating), the pieces they have taken
 // with "+N", whose turn it is (an accent bar and a pulse on the avatar) and their clock.
 // In a row above or below the board, or `stacked` in the player column left of it (BL-13): the clock
-// on its own row and the captured pieces wrapping; `clockFirst` puts the clock at the card's top (the
+// on its own row, the detail under the name and the captured pieces wrapping; `clockFirst` puts the clock at the card's top (the
 // top card) instead of its bottom, so both clocks sit at the column's outer edges, as on lichess.org.
 // LI-26: while an online game waits for this side's first move, its time left for it shows in the captured
 // pieces' place (none can be taken before it): yellow from 20 s, red from 10 s.
@@ -126,41 +126,75 @@ Rectangle {
         elide: Text.ElideRight
     }
 
+    component TitleLabel: Label {
+        objectName: "playerTitle"
+        text: card.title
+        visible: text !== ""
+        font: Theme.bodyStrong
+        color: text === "BOT" ? Theme.botTitle : Theme.playerTitle
+    }
+    component NameLabel: Label {
+        objectName: "playerName"
+        text: card.name
+        font: Theme.bodyStrong
+        elide: Text.ElideRight
+    }
+    component FlairImage: Image {
+        objectName: "playerFlair"
+        source: card.flair
+        visible: card.flair !== "" && status === Image.Ready
+        fillMode: Image.PreserveAspectFit
+        sourceSize: Qt.size(32, 32)
+        Layout.preferredWidth: 16
+        Layout.preferredHeight: 16
+        Layout.fillWidth: false
+    }
+    component DetailLabel: Label {
+        objectName: "playerDetail"
+        text: card.detail
+        visible: text !== ""
+        font: Theme.caption
+        color: Theme.textSecondary
+        elide: Text.ElideRight
+    }
+
+    // In a row: the detail beside the name, whole or not at all (a narrow card beside a clock).
     component NameRow: RowLayout {
+        id: nameRow
         spacing: Theme.s2
-        Label {
-            objectName: "playerTitle"
-            text: card.title
-            visible: text !== ""
-            font: Theme.bodyStrong
-            color: text === "BOT" ? Theme.botTitle : Theme.playerTitle
+        TitleLabel { id: rowTitle }
+        NameLabel {
+            id: rowName
+            Layout.fillWidth: true
+            Layout.maximumWidth: Math.ceil(implicitWidth)
         }
-        Label {
-            objectName: "playerName"
-            text: card.name
-            font: Theme.bodyStrong
-            elide: Text.ElideRight
-            Layout.fillWidth: !detailLabel.visible && !flairImage.visible
+        FlairImage { id: rowFlair }
+        DetailLabel {
+            visible: text !== "" && nameRow.width >= Math.ceil(implicitWidth) + Math.ceil(rowName.implicitWidth) + nameRow.spacing
+                     + (rowTitle.visible ? rowTitle.implicitWidth + nameRow.spacing : 0)
+                     + (rowFlair.visible ? 16 + nameRow.spacing : 0)
         }
-        Image {
-            id: flairImage
-            objectName: "playerFlair"
-            source: card.flair
-            visible: card.flair !== "" && status === Image.Ready
-            fillMode: Image.PreserveAspectFit
-            sourceSize: Qt.size(32, 32)
-            Layout.preferredWidth: 16
-            Layout.preferredHeight: 16
-            Layout.fillWidth: false
+        Item { Layout.fillWidth: true }
+    }
+    // Stacked in the column: the name in up to two lines, the detail under it (BL-64).
+    component NameColumn: ColumnLayout {
+        spacing: 0
+        RowLayout {
+            spacing: Theme.s2
+            Layout.fillWidth: true
+            TitleLabel { Layout.alignment: Qt.AlignTop }
+            NameLabel {
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                Layout.fillWidth: true
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+            }
+            FlairImage { Layout.alignment: Qt.AlignTop }
+            Item { Layout.fillWidth: true }
         }
-        Label {
-            id: detailLabel
-            objectName: "playerDetail"
-            text: card.detail
-            visible: text !== ""
-            font: Theme.caption
-            color: Theme.textSecondary
-            elide: Text.ElideRight
+        DetailLabel {
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
             Layout.fillWidth: true
         }
     }
@@ -283,7 +317,7 @@ Rectangle {
                     Layout.preferredWidth: 40
                     Layout.preferredHeight: 40
                 }
-                NameRow { Layout.fillWidth: true }
+                NameColumn { Layout.fillWidth: true }
             }
             Loader {
                 active: card.clockFirst

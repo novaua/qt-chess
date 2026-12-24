@@ -860,7 +860,7 @@ QVariantMap OnlineClient::parseChallenge(const QJsonObject& challengeEvent) cons
     const QJsonObject clock      = challenge.value(QStringLiteral("timeControl")).toObject();
     const QString clockType = clock.value(QStringLiteral("type")).toString();
 
-    QString timeControlText = QStringLiteral("Unlimited");
+    QString timeControlText = QStringLiteral("No clock");
     if (clockType == QLatin1String("clock")) {
         timeControlText = clock.value(QStringLiteral("show")).toString();
         if (timeControlText.isEmpty()) {

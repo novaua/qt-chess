@@ -374,7 +374,7 @@ TestCase {
         const card = app.item("gameCard_0")
         compare(card.title, "Ember vs Merlin")
         compare(card.waitingText, "Black won")
-        verify(card.details.indexOf("White vs Black") < 0 && card.details.indexOf("you play") < 0, card.details)
+        compare(card.details, "Robot vs robot")
         verify(app.item("gamesSummary").text.endsWith(", and the last 20 between robots"), app.item("gamesSummary").text)
         app.click("backButton")
         app.waitForPage("home")

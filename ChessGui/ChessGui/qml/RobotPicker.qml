@@ -141,8 +141,7 @@ ColumnLayout {
             Layout.fillWidth: true
         }
         IconButton {
-            dense: true
-            icon.source: Theme.icon("info")
+            icon.source: Theme.icon("help")
             tip: "What do the levels mean?"
             onClicked: picker.levelsHelpRequested()
         }

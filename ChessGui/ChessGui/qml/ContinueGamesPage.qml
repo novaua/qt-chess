@@ -22,7 +22,6 @@ Page {
     // both players' at this computer), a Lichess game on theirs.
     readonly property int _myTurnCount: _local.filter(g => g.kind === "computer" && g.playerToMove).length
                                         + _games.filter(g => g.isMyTurn).length
-    readonly property var _levels: ChessConnector.Levels
 
     // Pushed, or shown again: a fresh list (an opponent may have moved or ended a game).
     StackView.onActivated: refreshRow.refresh()
@@ -43,6 +42,14 @@ Page {
             text: "Continue a game"
             font: Theme.bodyStrong
             Layout.fillWidth: true
+        }
+        IconButton {
+            objectName: "refreshGamesButton"
+            visible: UserManager.accounts.some(a => a.connected)
+            enabled: Online.available && !Online.ongoingGamesLoading
+            icon.source: Theme.icon("refresh")
+            tip: "Refresh the online games"
+            onClicked: refreshRow.refresh()
         }
     }
 
@@ -92,10 +99,12 @@ Page {
                         flipped: !modelData.playerPlaysWhite
                         lastMove: modelData.lastMove
                         watched: modelData.kind === "robots"
-                        title: Games.title(modelData, page._levels)
+                        title: Games.title(modelData)
                         playerToMove: modelData.kind === "computer" && modelData.playerToMove
                         waitingText: Games.turnWord(modelData)
                         details: Games.details(modelData)
+                        details2: Games.dayAndMoves(modelData)
+                        Layout.alignment: Qt.AlignTop   // beside an online game's, a line lower
                         busy: ChessConnector.StartingOnlineGame
                         onActivated: ChessConnector.continueGame(modelData.id)
                     }
@@ -107,15 +116,17 @@ Page {
                         required property var modelData
                         game: modelData
                         serverLabel: true
+                        Layout.alignment: Qt.AlignTop
                         Layout.preferredWidth: grid.cardWidth
                     }
                 }
             }
 
-            // The online games come from their servers: refresh them, or say why they're missing.
+            // The online games come from their servers: loading (Refresh is in the command bar), or why they're missing.
             OngoingGamesRefresh {
                 id: refreshRow
-                visible: UserManager.accounts.some(a => a.connected)
+                visible: UserManager.accounts.some(a => a.connected) && (loading || error !== "")
+                button: false
                 allServers: true
                 showError: true
                 Layout.fillWidth: true

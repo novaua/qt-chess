@@ -131,7 +131,7 @@ Rectangle {
                         visible: false
                         width: chessBoard.squareSize
                         height: width / 4
-                        text: "A"
+                        text: "g"
                         fontSizeMode: Text.Fit
                         minimumPixelSize: 2
                         font.pixelSize: 50

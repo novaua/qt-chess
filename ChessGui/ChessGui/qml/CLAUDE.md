@@ -81,18 +81,18 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   "Robot vs robot" (`robotsCard`, BL-52) only while `AppSettings.robotGames` is on (Settings → Computer).
 - `ContinueGamesPage.qml` — every unfinished game: the kept local games first as `GameCard`s
   (`GameLibrary.unfinishedGames`), then every server's (`Online.ongoingGames`) as `OngoingGameCard`s, and
-  `OngoingGamesRefresh { allServers: true }`.
+  `OngoingGamesRefresh { allServers: true }` (its Refresh is the command bar's `refreshGamesButton`).
 - `GamesPage.qml` — the games library, objectName `library`: every kept game as a `GameCard`, Open (a replay) or
   Continue, Export PGN, Delete; a `ListView` of rows of cards, so only those in view are made (BL-61: never a `Repeater`
   over all games); the filters All · vs Robot · Two players · Online (`kind === "online"`, every server's) · Unfinished · Robots
   (`kind === "robots"`, BL-52: only while the setting is on or there are such games), how it
   ended (`GameRecord::ending()`) and newest or oldest first (BL-62). A kept online game (LI-14) is only opened: its card's
-  menu (a right click, the Menu key) has Open on <its host>, Open the analysis there and Copy link, as
-  `OngoingGameCard`'s. `games.js`: the words for a kept game (a Lichess one:
-  "GM Magnus (2850)", "Rapid 10+5 · Rated · you play White · …"), shared with Home and the Continue list.
+  menu has Open on <its host>, Open the analysis there and Copy link too, as
+  `OngoingGameCard`'s. Every card's menu (`cardMenuButton` "…", a right click, the Menu key): Export PGN, Delete. `games.js`: the words for a kept game (a Lichess one:
+  "GM Magnus (2850)", `details` "Rapid 10+5 · Rated", `dayAndMoves` "As White · 20 Nov 2026 · 3 moves"), shared with Home and the Continue list.
 - `OnlinePage.qml` — pushed by "Play online" (`onlineCard`): with two server plugins or more, "Play on" and the
   server switch first (`serverSwitch`: `Online.setCurrent`, remembered in `AppSettings.onlineServer`; LI-18 step
-  5b); the challenges to the player with Accept and
+  5b); without a sign-in there, its `OnlineAccount` (`accountCard`: link or reconnect on the page itself); the challenges to the player with Accept and
   Decline… with Lichess's reasons; the server's unfinished games (`yourGamesCard`, only when there are any or they
   couldn't be loaded; without any `noGamesRow`, a line with Refresh) as `OngoingGameCard`s, one row until `showAllGamesButton`, and `OngoingGamesRefresh`; Quick
   pairing (`QuickPairingGrid`, lichess.org's tiles that can be played here: a click seeks a random opponent
@@ -111,7 +111,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   the pieces that can move wiggle, `ChessConnector.movableSquares()`, not with Reduce animations, and
   `firstMoveNudge`: the window's low-time sound and taskbar flash; all off with Settings' "Nudge before my first
   move", `AppSettings.nudgeFirstMove`, on by default) (in a wide
-  window where that gives a bigger board, the cards go `stacked` in a column left of the board, `area.side`); the
+  window where that gives a bigger board, the cards go `stacked` in a column left of the board, `area.side`: the name in up to two lines, the detail under it; in a row the detail shows whole or not at all); the
   moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard` over the board (a rated
   online game's "Rating 1531 +8" once the server told it: `ChessConnector.PlayerRatingChange`, LI-20); `EvalBar`
   and `AnalysisSummary` (the moves panel; "Best was …" in green) for an analysed game; Analyse on the result card
@@ -189,7 +189,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `MessagesFlyout` — the recent messages: the last 20 of the session, an open offer still answerable; "Recent
   messages" in the game's More menu and Home's account menu, Ctrl+M, a dot for new ones (`NewMessagesDot`,
   `RecentMessagesMenuItem`); cleared when the profile changes.
-- `GameCard` — a game: a `BoardPreview`, who, whose turn or the result, Continue / Open, an optional Delete.
+- `GameCard` — a game: a `BoardPreview`, who, whose turn or the result, Continue / Open, two lines of details, "…" for its menu (`hasMenu`).
   `OngoingGameCard`: one of `Online.current.ongoingGames`, or of `Online.ongoingGames` (its `server`: its host,
   and Continue there); a right click opens its menu: Continue (a game playable
   here), Open on <its host>, Copy link (`AppInfo.copyToClipboard`, "Link copied"); `serverLabel`: "Lichess · ".

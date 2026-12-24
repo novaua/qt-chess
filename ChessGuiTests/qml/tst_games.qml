@@ -81,7 +81,8 @@ TestCase {
 
         app.click("gamesFilter_0")   // All
         tryVerify(() => app.find("gameCard_2") !== null, 2000, "all three again")
-        verify(app.item("gameCard_0").exportable, "Export PGN on the cards")
+        verify(app.item("gameCard_0").hasMenu, "Export PGN and Delete in its menu")
+        compare(app.item("gameCard_0").title, "Robot · Level " + GameLibrary.games[0].level)
     }
 
     // A kept game's PGN: the tags for a two-player game and a robot game, and the file Export PGN
@@ -119,7 +120,12 @@ TestCase {
     function test_04_delete() {
         const id = foolsMate().id
         const index = GameLibrary.games.findIndex(g => g.id === id)
-        app.clickIn("gameCard_" + index, "deleteButton")
+        app.clickIn("gameCard_" + index, "cardMenuButton")
+        const remove = findChild(app.page(), "gameMenuDelete")
+        tryVerify(() => remove.menu.opened, 3000, "the card's menu")
+        verify(findChild(app.page(), "gameMenuExport").visible)
+        verify(!findChild(app.page(), "gameMenuCopyLink").visible, "a local game has no link")
+        mouseClick(remove)
         const confirm = app.item("deleteGameConfirm")
         tryVerify(() => confirm.opened, 3000, "asked first")
         verify(app.window._dialogOpen, "the page's dialog counts as the window's")
@@ -366,7 +372,8 @@ TestCase {
         tryVerify(() => app.find("gameCard_0")?.title === "GM Magnus (2850)", 2000, "its card")
         const card = app.item("gameCard_0")
         compare(card.title, "GM Magnus (2850)")
-        compare(card.details, "Rapid 10+5 · Rated · you play White · 20 Nov 2026 · 3 moves")
+        compare(card.details, "Rapid 10+5 · Rated")
+        compare(card.details2, "As White · 20 Nov 2026 · 3 moves")
         compare(card.waitingText, "You won", "not rated here: no change")
         compare(card.actionText, "Open")
         verify(card.hasMenu)

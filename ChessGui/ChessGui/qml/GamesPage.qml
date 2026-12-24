@@ -5,9 +5,9 @@ import ChessPlusPlus
 import "games.js" as Games
 
 // The games library (BL-19): every local game of the profile, vs the robot or between two players,
-// kept from its first move, and every Lichess game finished here (LI-14; its card's menu: the game and its
-// analysis on lichess.org, Copy link). A finished game opens as a replay (Open); an unfinished one
-// goes on (Continue); Delete removes it for good. Pushed over Home (Home's Games card, Ctrl+O); Back
+// kept from its first move, and every Lichess game finished here (LI-14; its card's menu has the game and its
+// analysis on lichess.org, Copy link too). A finished game opens as a replay (Open); an unfinished one
+// goes on (Continue); the menu's Delete removes it for good. Pushed over Home (Home's Games card, Ctrl+O); Back
 // pops it. A game that opens replaces it by the game page (ChessGame.qml route()). The filters show
 // one kind of game and one ending, newest or oldest first (BL-62); Export PGN saves one game as a file (the
 // window's file dialog). Only the rows of cards in view are made (BL-61).
@@ -49,7 +49,6 @@ Page {
         const shown = _allGames.filter(g => _filters[filter].shows(g) && (_ending === "" || g.ending === _ending))
         return oldestFirst ? shown.reverse() : shown   // the library's order is newest first
     }
-    readonly property var _levels: ChessConnector.Levels
     readonly property int _unfinished: GameLibrary.unfinishedCount
 
     background: Rectangle { color: Theme.windowBg }
@@ -203,32 +202,24 @@ Page {
                         flipped: !modelData.playerPlaysWhite
                         lastMove: modelData.lastMove
                         watched: modelData.kind === "robots"
-                        title: Games.title(modelData, page._levels)
+                        title: Games.title(modelData)
                         playerToMove: !modelData.finished && modelData.kind === "computer" && modelData.playerToMove
                         waitingText: modelData.finished ? Games.resultWithRating(modelData) : Games.turnWord(modelData)
                         details: Games.details(modelData)
+                        details2: Games.dayAndMoves(modelData)
                         actionText: modelData.finished ? "Open" : "Continue"
                         actionIcon: modelData.finished ? "folder-open" : "play"
-                        deletable: true
-                        exportable: true
-                        onExportRequested: page.exportRequested(modelData.id)
                         onActivated: {
                             if (modelData.finished) ChessConnector.openGame(modelData.id)
                             else                    ChessConnector.continueGame(modelData.id)
                         }
-                        onDeleteRequested: {
-                            deleteConfirm.gameId = modelData.id
-                            deleteConfirm.gameTitle = (card.watched ? "" : "vs ") + Games.title(modelData, page._levels)
-                            deleteConfirm.open()
-                        }
 
-                        // LI-14: a kept online game's menu: a right click, or the Menu key on its button.
-                        hasMenu: modelData.kind === "online"
-                        onMenuRequested: onlineMenu.show(card, Theme.s3, height - Theme.s3)
+                        // Its menu: its "…" button, a right click, or the Menu key on its button.
+                        hasMenu: true
+                        onMenuRequested: gameMenu.show(card, Theme.s3, height - Theme.s3)
                         TapHandler {
-                            enabled: card.hasMenu
                             acceptedButtons: Qt.RightButton
-                            onTapped: (eventPoint) => onlineMenu.show(card, eventPoint.position.x, eventPoint.position.y)
+                            onTapped: (eventPoint) => gameMenu.show(card, eventPoint.position.x, eventPoint.position.y)
                         }
                     }
                 }
@@ -236,36 +227,61 @@ Page {
         }
     }
 
-    // A kept online game's menu, as OngoingGameCard's (LI-10): the game and its analysis on its server, its
-    // link. One for all cards (BL-61).
+    // A game's menu: an online one's page and analysis on its server and its link (LI-14, as OngoingGameCard's),
+    // Export PGN, Delete. One for all cards (BL-61).
     Menu {
-        id: onlineMenu
+        id: gameMenu
         objectName: "gameMenu"
         property var game: ({})
+        readonly property bool online: game.kind === "online"
         function show(card, x, y) {
             game = card.modelData
             popup(card, x, y)
         }
         MenuItem {
             objectName: "gameMenuOpen"
-            text: "Open on " + (onlineMenu.game.gameHost ?? "")
+            visible: gameMenu.online
+            height: visible ? implicitHeight : 0
+            text: "Open on " + (gameMenu.game.gameHost ?? "")
             icon.source: Theme.icon("link")
-            onTriggered: Qt.openUrlExternally(onlineMenu.game.gameUrl)
+            onTriggered: Qt.openUrlExternally(gameMenu.game.gameUrl)
         }
         MenuItem {
             objectName: "gameMenuAnalysis"
             // where its server has the page (its traits); unknown without its plugin
-            visible: Online.client(onlineMenu.game.server ?? "")?.server.traits.analysisPage ?? false
+            visible: gameMenu.online && (Online.client(gameMenu.game.server ?? "")?.server.traits.analysisPage ?? false)
             height: visible ? implicitHeight : 0
-            text: "Open the analysis on " + (onlineMenu.game.gameHost ?? "")
+            text: "Open the analysis on " + (gameMenu.game.gameHost ?? "")
             icon.source: Theme.icon("analyse")
-            onTriggered: Qt.openUrlExternally(onlineMenu.game.gameUrl + "/analysis")
+            onTriggered: Qt.openUrlExternally(gameMenu.game.gameUrl + "/analysis")
         }
         MenuItem {
             objectName: "gameMenuCopyLink"
+            visible: gameMenu.online
+            height: visible ? implicitHeight : 0
             text: "Copy link"
             icon.source: Theme.icon("copy")
-            onTriggered: AppInfo.copyToClipboard(onlineMenu.game.gameUrl, "Link copied")
+            onTriggered: AppInfo.copyToClipboard(gameMenu.game.gameUrl, "Link copied")
+        }
+        MenuSeparator {
+            visible: gameMenu.online
+            height: visible ? implicitHeight : 0
+        }
+        MenuItem {
+            objectName: "gameMenuExport"
+            text: "Export PGN…"
+            icon.source: Theme.icon("export")
+            onTriggered: page.exportRequested(gameMenu.game.id)
+        }
+        MenuItem {
+            objectName: "gameMenuDelete"
+            text: "Delete…"
+            icon.source: Theme.icon("delete")
+            onTriggered: {
+                deleteConfirm.gameId = gameMenu.game.id
+                deleteConfirm.gameTitle = (gameMenu.game.kind === "robots" ? "" : "vs ") + Games.title(gameMenu.game)
+                deleteConfirm.open()
+            }
         }
     }
 

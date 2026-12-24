@@ -4,7 +4,7 @@ Row {
     id: markerRow
     property real pixelSize
     Repeater {
-        model: ["A","B","C","D","E","F","G","H"]
+        model: ["a","b","c","d","e","f","g","h"]
         delegate: Item{
             rotation: chessBoard.angle
             width: chessBoard.squareSize
