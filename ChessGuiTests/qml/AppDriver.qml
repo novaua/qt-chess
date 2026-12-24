@@ -321,6 +321,16 @@ QtObject {
         waitClosed(dialog)
     }
 
+    // A setup dialog's variant and clock unfolded (GameRules: "computerRules", "playersRules"), and scrolled to.
+    function openRules(name) {
+        const rules = item(name)
+        test.verify(!rules.expanded, name + " folded at first")
+        scrollIntoView(name)
+        clickIn(name, "rulesLine")
+        test.verify(rules.expanded, name + " unfolded")
+        laidOut()
+    }
+
     // From Home: Two players → the dialog (White, Guest, no clock: the defaults) → the game page.
     function startTwoPlayerGame() {
         waitForPage("home")

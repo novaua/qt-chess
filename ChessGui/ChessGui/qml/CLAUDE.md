@@ -187,6 +187,10 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `OngoingGameCard`: one of `Online.current.ongoingGames`, or of `Online.ongoingGames` (its `server`: its host,
   and Continue there); a right click opens its menu: Continue (a game playable
   here), Open on <its host>, Copy link (`AppInfo.copyToClipboard`, "Link copied"); `serverLabel`: "Lichess · ".
+- `OpponentTiles` (the setup dialogs' opponents, avatar and name, five in a row: the characters `character_<id>`, the
+  profiles `opponent_<id>`, Guest's id ""; a double click starts). `GameRules` (their variant and clock folded into one line that says them, `rulesLine`,
+  "Standard · No clock"; a click opens `VariantPicker` and `TimeControlPicker` under it and scrolls to them; the last item of its
+  dialog; `hasVariant` false: only the clock).
 - `TimeControlPicker` (the clock tiles of the setup dialogs and the challenge card), `VariantPicker` (the setup
   dialogs' Variant row, Standard / Chess960, `AppSettings.chess960`; none in Play from here; `online`: the Online
   page's, `AppSettings.onlineChess960`).
@@ -194,7 +198,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `idleText` / `idleIcon`), `BusyRing` (spinning, or a still clock with Reduce animations).
 
 ## Dialogs
-- Setup: `ComputerGameDialog`, `TwoPlayerDialog` (both with the Variant row), `ChallengeDialog` (a Lichess
+- Setup: `ComputerGameDialog`, `TwoPlayerDialog` (both: the opponent, the side, then `GameRules`, `computerRules` / `playersRules`; they fit the smallest window folded, BL-64), `ChallengeDialog` (a Lichess
   challenge waiting for the friend or a named player; "Don't wait" for one without a clock, LI-37), `SeekDialog` (Quick pairing's Custom tile: the player's own
   clock or days per move; Seek off below Rapid), `LeaveOnlineDialog` (in `LeaveFlow`: Leave / Resign / Stay when
   leaving or closing during a running Lichess game).
@@ -214,7 +218,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `Engines.fallbackMessage` once (`ChessGame._tellEngineFallback`) and asks before a Continue without the game's
   engine (`continueWithoutEngineConfirm`, `ChessConnector.continueWithoutEngine`).
 - BL-54: `ComputerGameDialog`'s **Levels | Characters** (`computerOpponents`, `AppSettings.vsCharacter`): on Characters a
-  `CharacterPicker` (`characterPicker`, rows `character_<id>` from `Characters.available`, the last one picked
+  `CharacterPicker` (`characterPicker`, tiles `character_<id>` and the chosen one's strength and bio, from `Characters.available`, the last one picked
   `AppSettings.computerCharacter`; without those that don't play Chess960 when it goes on from such a game) and `characterNote` (its engine, never rated) stand in place of the engine and the
   level. The dialog scrolls in a low window (`computerDialogBody`). In the game the robot's card has the character's
   name, avatar and strength, and its avatar only a tooltip (no levels help). Step 3: `networkHint` (Lc0 is there, no Maia

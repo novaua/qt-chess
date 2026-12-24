@@ -127,6 +127,8 @@ DISTFILES += \
     qml/ChoiceRow.qml \
     qml/TimeControlPicker.qml \
     qml/VariantPicker.qml \
+    qml/GameRules.qml \
+    qml/OpponentTiles.qml \
     qml/CommandBar.qml \
     qml/ComputerGameDialog.qml \
     qml/ConfirmDialog.qml \

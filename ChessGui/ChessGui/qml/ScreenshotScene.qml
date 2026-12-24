@@ -50,7 +50,7 @@ Item {
         if ((gameScene || name.startsWith("players")) && UserManager.userCount < 2) {
             var me = UserManager.activeUserId
             UserManager.createUser("Bob", "fox")
-            if (name === "players-many")   // the opponents wrap: with -Size 640x560 the dialog scrolls
+            if (name === "players-many")   // the opponents wrap, five in a row
                 for (const other of ["Alice", "Carol", "Dan", "Eve", "Frank"])
                     UserManager.createUser(other, "girl")
             UserManager.login(me)
@@ -155,7 +155,10 @@ Item {
             ChessConnector.startCharacterGame("ember", 0)
             ChessConnector.applyMoves("e2e4 c7c5 g1f3 d7d6")
         }
-        if (name === "computer-960") dialogs.computer.openNew(true)   // LI-01A: the Variant row's Chess960 and its words
+        if (name === "computer-960") {   // LI-01A: Chess960 chosen, the variant and the clock unfolded
+            dialogs.computer.openNew(true)
+            findItem(dialogs.computer.contentItem, "computerRules").expanded = true
+        }
         if (name.startsWith("players")) dialogs.twoPlayer.openNew()
         if (name === "robot") {
             // A saved game vs the robot (level 5, the player is Black) where White mates in one,

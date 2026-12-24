@@ -523,6 +523,8 @@
     <None Include="qml\ChoiceRow.qml" />
     <None Include="qml\TimeControlPicker.qml" />
     <None Include="qml\VariantPicker.qml" />
+    <None Include="qml\GameRules.qml" />
+    <None Include="qml\OpponentTiles.qml" />
     <None Include="qml\ComputerGameDialog.qml" />
     <None Include="qml\TwoPlayerDialog.qml" />
     <None Include="qml\HomePage.qml" />

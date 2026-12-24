@@ -19,6 +19,8 @@
         <file>qml/ChoiceRow.qml</file>
         <file>qml/TimeControlPicker.qml</file>
         <file>qml/VariantPicker.qml</file>
+        <file>qml/GameRules.qml</file>
+        <file>qml/OpponentTiles.qml</file>
         <file>qml/ComputerGameDialog.qml</file>
         <file>qml/TwoPlayerDialog.qml</file>
         <file>qml/HomePage.qml</file>

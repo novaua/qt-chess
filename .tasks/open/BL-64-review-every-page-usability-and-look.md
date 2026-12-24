@@ -41,3 +41,13 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
 - Done: every page and most dialogs looked at, light, dark, small and wide: `docs/BL-64-UiReviewPlan.md`, the findings ranked, each
   with a proposal, the PRs in order and six questions. No code changed. Found on the way: BL-66.
 - The owner agreed to all of it as proposed (2026-12-24). Left: the plan's PRs, in its order.
+
+### 2026-12-24 — PR 1, the setup dialogs (branch: features/setupDialogs_241226)
+
+- Done (A1): the opponent first; the characters and the profiles as tiles, five in a row (`OpponentTiles`), the chosen character's strength
+  and words under them, the others' as tooltips; the variant and the clock folded into one line, "Standard · No clock  Change"
+  (`GameRules`), folded again at each opening. With Chess960 at a level the line says "Not rated". Both dialogs fit 640 x 560 without
+  scrolling; unfolded there, they scroll to the clock. A double click on a character starts the game, as on a profile. BL-66 too.
+- Checked (Release): all 23 UI test runs, the setup's tests changed for the folded line, `test_01b` (all of it fits the smallest window)
+  and `test_01c` new; every screenshot, light and dark.
+- Left: BL-52 step 4 next (Q5), then the plan's PRs 3 to 7.

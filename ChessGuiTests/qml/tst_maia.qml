@@ -96,7 +96,7 @@ TestCase {
         app.clickIn("characterPicker", "character_maia-1500")
         compare(dialog.character.name, "Maia 1500")
         verify(app.item("characterNote").text.indexOf("Plays on " + lc0Name) === 0, app.item("characterNote").text)
-        compare(app.item("computerVariant").visible, false, "standard chess only")
+        compare(app.item("computerRules").hasVariant, false, "standard chess only")
         app.scrollIntoView("computerSide_0")
         app.clickIn("computerSide", "computerSide_0")
         app.click("startComputerGameButton")

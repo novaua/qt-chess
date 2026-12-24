@@ -395,6 +395,12 @@
     <None Include="qml\VariantPicker.qml">
       <Filter>Source Files\Qml</Filter>
     </None>
+    <None Include="qml\GameRules.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
+    <None Include="qml\OpponentTiles.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
     <None Include="qml\ComputerGameDialog.qml">
       <Filter>Source Files\Qml</Filter>
     </None>
