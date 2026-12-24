@@ -232,7 +232,7 @@ public:
 	// QML: ChessConnector.StandardGame, ChessConnector.RandomChess960.
 	enum StartChoice { StandardGame = -2, RandomChess960 = -1 };
 	Q_ENUM(StartChoice)
-	enum RobotsPace { SlowRobots, NormalRobots, FastRobots }; // a move at least every 2 s, 1 s, 0.4 s
+	enum RobotsPace { SlowRobots, NormalRobots, FastRobots }; // at least 7 s, 3 s, 1 s from move to move
 	Q_ENUM(RobotsPace)
 	bool robotsPaused() const { return _robotsPaused; }
 	int  robotsSpeed()  const { return _robotsSpeed; }

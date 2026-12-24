@@ -2137,7 +2137,7 @@ void ChessConnector::setRobotsSpeed(int speed)
 
 int ChessConnector::robotPaceMs() const
 {
-	return _robotsSpeed == SlowRobots ? 2000 : _robotsSpeed == FastRobots ? 400 : 1000;
+	return _robotsSpeed == SlowRobots ? 7000 : _robotsSpeed == FastRobots ? 1000 : 3000;
 }
 
 // Paused, or the watcher looks at an earlier move: an answer waits in the gate, the next question isn't asked, and

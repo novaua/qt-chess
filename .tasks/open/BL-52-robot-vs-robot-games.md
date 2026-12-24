@@ -18,7 +18,7 @@ This is the owner's "bot battles" (2026-12-22).
 - Two robots at once: two `EngineWorker`s, where `ChessConnector` has one today.
 - Kept with both engines and levels, never rated.
 
-The plan: `docs/BL-52-RobotVsRobotPlan.md` (go-ahead 2026-12-24; Q4 and Q5 agreed, Q2 and Q3 to be confirmed before step 4). Its first step, CE-02, is done.
+The plan: `docs/BL-52-RobotVsRobotPlan.md` (go-ahead 2026-12-24; Q2-Q5 answered). Its first step, CE-02, is done.
 Context: `docs/BL-06-EnginesPlan.md` (point 6, B).
 
 ## Resolution
@@ -38,6 +38,7 @@ Context: `docs/BL-06-EnginesPlan.md` (point 6, B).
 - `ChessConnector::startRobotsGame`, `pauseRobots`, `RobotsSpeed`; two `RobotSeat`s; the record `kind: "robots"` with `white` and
   `black`; PGN, replay, Continue (paused), Rematch (colours swapped), the analysis. Not in the statistics (Q4), a limit of
   their own of 20 finished games (Q5).
+- The speeds: 7 s, 3 s (at first), 1 s from move to move (Q3, the owner's). Home gets the card (Q2), in step 4.
 - **The clock** runs only while a robot thinks: the pause between moves would else take the time of a short game.
 - **An earlier version** of the app reads such a record and shows its moves, but takes it for a two-player game, and going on
   with it there would write it as one, without its robots. Finished ones it keeps as they are.
@@ -51,5 +52,7 @@ Context: `docs/BL-06-EnginesPlan.md` (point 6, B).
   A weak picker (Ember, levels 1-2) misses a mate about once in thirty by design: a test's mate is given by Merlin. Debug: builds; tst_robot, tst_characters, tst_engines passed,
   tst_robots 12 of 13: Windows Defender quarantined `x64\Debug\FakeUci.exe` during the run, so the last test had no engine. The
   Debug unit tests and the screenshot comparison weren't run.
+- After the speeds were changed: tst_robots, tst_robot and tst_characters again in Release, passed; tst_robots in Debug 11 of 13
+  (Defender took the copy of FakeUci that two of its tests need).
 - Left: step 4, the UI (the setting, Home's card, the setup, the board with Pause and Speed, the Games page: its card still
   takes such a game for a two-player one; long names like "Stockfish 17.1 level 3" are cut on the player card).

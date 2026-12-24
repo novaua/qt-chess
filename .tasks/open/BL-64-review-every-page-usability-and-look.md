@@ -9,7 +9,7 @@ priority: medium
 # BL-64 Review every page: usability, look and feel
 
 The owner, 2026-12-24: the app has grown (the characters, for example, may take a lot of space); time to go through all of its
-pages, check their usability and look, and improve them. After BL-52.
+pages, check their usability and look, and improve them. Before BL-52 step 4 (agreed 2026-12-24).
 
 - **First a review, no code:** every page and dialog from its screenshots (`run-chess-app` skill, `scenes.md`), light and dark,
   at the usual window size and a small one. What is written down for each: what takes more space than it is worth, what is hard to find,

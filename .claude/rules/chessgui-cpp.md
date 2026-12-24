@@ -137,7 +137,7 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
 - **Robot vs robot** (BL-52, plan `docs/BL-52-RobotVsRobotPlan.md`; no UI yet, step 4): `startRobotsGame(white, black, …)`,
   each `{ characterId }` or `{ level, engineId }`; `GameMode` `"robots"`, White at the bottom, `PlayerName` and the player's
   avatar are White's (`resetRobots` gives the avatar back). Watched only: no moves, takeback, resignation. `RobotsPaused` /
-  `pauseRobots(on)`, `RobotsSpeed` (`SlowRobots` 2 s, `NormalRobots` 1 s, `FastRobots` 0.4 s between moves:
+  `pauseRobots(on)`, `RobotsSpeed` (`SlowRobots` 7 s, `NormalRobots` 3 s, `FastRobots` 1 s from move to move:
   `MoveGate::setRobotPace`). Paused or reviewing (`updateRobotsHold`): the answer waits in the gate, nobody is asked, the
   clock stands. An engine that fails pauses the game (`gameActionFailed`); going on starts it again. Once it is over both
   engines stop. Rematch swaps the seats; Continue goes on paused.

@@ -96,7 +96,6 @@ TestCase {
 
     function test_04_pauseAndGoOn() {
         TestRun.setEngine(line, 0)
-        ChessConnector.RobotsSpeed = ChessConnector.NormalRobots   // `line` lasts until test 6 (after it they repeat: a draw)
         start({ level: 2 }, { level: 5 })
         verify(ChessConnector.PlayerName.endsWith(" level 2"), ChessConnector.PlayerName)
         verify(ChessConnector.OpponentName.endsWith(" level 5"), ChessConnector.OpponentName)
@@ -143,9 +142,9 @@ TestCase {
         app.leaveToHome()
     }
 
-    // One minute each at a slow pace: the pause between the moves isn't taken from their time.
+    // One minute each, 3 s from move to move: the pause between the moves isn't taken from their time.
     function test_07_theClockRunsOnlyWhileOneThinks() {
-        ChessConnector.RobotsSpeed = ChessConnector.SlowRobots
+        ChessConnector.RobotsSpeed = ChessConnector.NormalRobots
         start(ember, merlin, 60)
         tryVerify(() => ChessConnector.MoveCount >= 5, 20000)
         ChessConnector.pauseRobots(true)

@@ -68,12 +68,13 @@ robots' position while they play (Play from here does it once the game is over).
 ## Questions for the owner
 
 Q2-Q5: the owner said "let's make it" (2026-12-24) without answering them one by one. Q4 (left out) and Q5 (a limit
-of their own, the last 20) agreed the same day. Q2 and Q3: the proposals, to be confirmed before step 4.
+of their own, the last 20) agreed the same day, then Q2 (the card)
+and Q3 (other speeds: 7 s, 3 s, 1 s).
 
 - **Q1** Draws (CE-02): at the third repetition and after 50 moves without a capture or a pawn move, should the game end **by
   itself**? **Answered (2026-12-24): yes**, in every local game.
-- **Q2** Where it starts: a card of its own on Home while the setting is on? Proposed: yes.
-- **Q3** Speeds: a move at least every 2 s, 1 s, 0.4 s? Proposed: these, Normal at first.
+- **Q2** Where it starts: a card of its own on Home while the setting is on? **Answered: yes.**
+- **Q3** Speeds: a move at least every 2 s, 1 s, 0.4 s? **Answered: 1, 3 and 7 s**; Normal (3 s) at first.
 - **Q4** Left out of the profile's statistics? Proposed: yes.
 - **Q5** Do these games count among the last 100 kept games? Proposed: yes, as all finished games. Many bot battles would push the
   player's own games out; the other choice is a limit of their own, e.g. the last 20.
