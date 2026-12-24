@@ -18,5 +18,5 @@ This is the owner's "bot battles" (2026-12-22).
 - Two robots at once: two `EngineWorker`s, where `ChessConnector` has one today.
 - Kept with both engines and levels, never rated.
 
-Needs BL-06 (the engine list, at least its step 2). The plan, `docs/BL-52-…Plan.md`, is written when it starts.
+The plan: `docs/BL-52-RobotVsRobotPlan.md` (2026-12-24, waits for the owner's answers to Q1-Q5). Its first step is CE-02.
 Context: `docs/BL-06-EnginesPlan.md` (point 6, B).
