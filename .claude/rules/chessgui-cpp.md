@@ -131,7 +131,7 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - `ChessEnginePlayer` wraps `UciConnector` to produce computer moves (`PositionMode`, `MakeRequest`);
   `EngineLevel.h`: levels 1–2 pick among the best moves at full strength (`PickWeakMove`), 3–5 use `UCI_Elo`.
   Both it and `EngineWorker` take a `PlayStyle` (BL-54, `PlayStyle.h`, no Qt): the strength (`EngineElo`, `Picker`,
-  `FullStrength`), the time, `OpeningVariety` (the game's first plies picked among several good moves, with any
+  `FullStrength`, `NetworkPolicy`), the time, `OpeningVariety` (the game's first plies picked among several good moves, with any
   strength) and `MoveTaste` (`MoveTaste.h`: a bonus for kinds of moves, the picker's only, never above the
   temperature or 100 cp; `AddTaste` asks `ChessCore` what each move is). A level's is `EngineLevel::Style()`, with
   no opening and no taste; its numbers are pinned by `OtherEngineLevelTests`, as the rating rests on them.
@@ -154,11 +154,17 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (`characterlist.h/cpp`, QML singleton `Characters`) reads `:/engines/characters.json` (an entry that can't be used is
   left out and logged); `available`: those whose engine is there (`engineFor`: family "Stockfish" is always the
   bundled engine, another family the first usable engine whose `id name` begins with it). `startCharacterGame` /
-  `startCharacterGameFrom(gameId, ply, …)` (false: it can't play now); `Character` (`{}` vs a level); `LastLevel`
+  `startCharacterGameFrom(gameId, ply, …)` (false: it can't play now, or not that Chess960 start); `Character` (`{}` vs a level); `LastLevel`
   stays. Rematch, Continue and Play from here (`PlayFromHere.characterId`) keep it. The record: `character`
   (`GameCharacter`: id, name, `untilPly`) and no `level`; statistics under `character:<id>`; the PGN's tag
   "Ember (Stockfish 17.1)". One that can't play any more: `continueWithoutEngine` asks, then the bundled engine goes on
   at its replacing level (3 for a character this version doesn't have), and `untilPly` says from where.
+
+  **Maia** (step 3): a character with a `network` (`maia-1100.pb.gz`) and the style `policy`
+  (`PlayStyle::NetworkPolicy`): no search, the network's likeliest move; in the first 10 plies one drawn by the policy
+  among those with 5 % or more, as Lc0 plays the same game every time. Offered only when an Lc0 of the list has that
+  network (`networkFor`); standard chess only (`playsChess960`). `engineWithoutNetwork`: Lc0 is there, no Maia network is.
+  Its engine or network removed during the game: `rematch()` goes on at its replacing level and says so.
 
 ## The engines (BL-06, plan `docs/BL-06-EnginesPlan.md`)
 - `EngineCheck` (`enginecheck.h/cpp`): `run(path)`, the full check on a thread of its own (`start(path)` →
@@ -185,6 +191,10 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   aren't listed), `findStatus` (what it does, then what it came to: "Found 1 engine; 1 is in the list already."),
   `findFinished`; the files found get their handshake one at a time; `add()` of a found one takes it off
   `foundEngines` and keeps it with origin `found`. Finding never adds or runs an engine for a game by itself.
+  Networks (BL-54): `addNetwork(engineId, file)` (an engine whose check says `takesNetworks`; first a move is played with
+  it, `EngineCheck::runNetwork`; one per file name, told by `addFinished`), `removeNetwork`, `checkNetwork`,
+  `networkPath(engineId, name)` ("" unless both can be used now); the roles `takesNetworks` and `networks` (`{ name, path,
+  state, error }`); kept in `engines.json` with the engine. At start only the file's size and time are looked at.
 - `EngineSearch` (`enginesearch.h/cpp`): the files that may be engines, by name (`known-engines.txt`, resource
   `:/engines/known-engines.txt` from `engines.qrc`: `stockfish*`, `lc0*`, …; `!` patterns leave installers
   out), in `usualPlaces()` (`engines\` beside the app and `<data>\engines\`, one folder down; PATH's folders) or a
@@ -339,7 +349,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   never run for a game: the bundled engine plays, the window says so, and the choice stays (BL-06).
 - A robot game keeps its engine (BL-06 step 3): chosen at the setup only, kept by Rematch, never changed during
   the game; a Continue without it asks first, and the record keeps each engine's stretch.
-- An engine's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only). Removing games never changes the rating.
+- An engine's or a network's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only).
+- Only a Maia character's game uses an added network: the levels and the analysis on Lc0 keep its own (BL-54). Removing games never changes the rating.
 - A rated game copied from another profile doesn't move the rating.
 - Unfinished kept games are never removed on their own.
 - Only finished online games have a record (`kind: "online"`, id `<server>-<id>`; LI-14, the owner's decision):

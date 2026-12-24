@@ -186,6 +186,7 @@
     <None Include="qml\tst_firstRun.qml" />
     <None Include="qml\tst_twoPlayers.qml" />
     <None Include="qml\tst_characters.qml" />
+    <None Include="qml\tst_maia.qml" />
     <None Include="qml\tst_engines.qml" />
     <None Include="qml\tst_robot.qml" />
     <None Include="qml\tst_board.qml" />

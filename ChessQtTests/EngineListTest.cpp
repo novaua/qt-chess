@@ -216,6 +216,76 @@ namespace EngineListTests
 			Assert::IsFalse(list->bundled());
 		}
 
+		// BL-54: network files added to an engine that takes them, kept with it; a gone or changed one can't be used.
+		TEST_METHOD(ANetworkIsAddedAndKept)
+		{
+			FakeUciRun lc0(QStringLiteral("lc0.exe")), plain(QStringLiteral("other.exe"));
+			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			const QString net = QString::fromStdString(lc0.WriteNetwork("maia-1100.pb.gz"));
+			auto list = started();
+			const QString id = added(*list, lc0), other = added(*list, plain);
+			Assert::IsTrue(list->engineInfo(id).value("takesNetworks").toBool());
+			Assert::IsFalse(list->addNetwork(other, net), L"it takes none");
+			Assert::IsFalse(list->addNetwork(QString::fromLatin1(EngineList::BundledId), net));
+
+			QSignalSpy finished(list.get(), &EngineList::addFinished);
+			QSignalSpy changed(list.get(), &EngineList::gameEnginesChanged);
+			Assert::IsTrue(list->addNetwork(id, net));
+			Assert::IsTrue(list->adding());
+			Assert::IsFalse(list->addNetwork(id, net), L"one at a time");
+			Assert::IsTrue(finished.wait(15000));
+			Assert::AreEqual(QStringLiteral("maia-1100.pb.gz was added."), finished.at(0).at(1).toString());
+			Assert::IsTrue(changed.count() > 0);
+			Assert::AreEqual(net, list->networkPath(id, "Maia-1100.pb.gz"), L"by its file's name, any case");
+			Assert::AreEqual(QString(), list->networkPath(id, "maia-1500.pb.gz"));
+			Assert::IsFalse(list->addNetwork(id, net), L"there already");
+
+			Assert::IsTrue(list->addNetwork(id, QString::fromStdString(lc0.WriteNetwork("bad.pb.gz", "broken"))));
+			Assert::IsTrue(waitFor([&] { return finished.count() == 3; }));
+			Assert::AreEqual(QStringLiteral("bad.pb.gz wasn't added: The file is truncated."), finished.at(2).at(1).toString());
+
+			list = started(); // the next start: from engines.json
+			Assert::AreEqual(net, list->networkPath(id, "maia-1100.pb.gz"));
+			lc0.WriteNetwork("maia-1100.pb.gz", "broken now");
+			list = started();
+			Assert::AreEqual(QString(), list->networkPath(id, "maia-1100.pb.gz"), L"changed since its check");
+			auto network = [&] { return list->data(list->index(1), EngineList::NetworksRole).toList().value(0).toMap(); };
+			Assert::AreEqual(QStringLiteral("failed"), network().value("state").toString());
+			list->checkNetwork(id, "maia-1100.pb.gz");
+			Assert::AreEqual(QStringLiteral("checking"), network().value("state").toString());
+			Assert::IsTrue(waitFor([&] { return network().value("state").toString() != QLatin1String("checking"); }));
+			Assert::AreEqual(QStringLiteral("The file is truncated."), network().value("error").toString());
+			lc0.WriteNetwork("maia-1100.pb.gz");
+			list->checkNetwork(id, "maia-1100.pb.gz");
+			Assert::IsTrue(waitFor([&] { return !list->networkPath(id, "maia-1100.pb.gz").isEmpty(); }), L"fine again");
+
+			Assert::IsTrue(QFile::remove(net));
+			list = started();
+			Assert::AreEqual(QStringLiteral("missing"), network().value("state").toString());
+			lc0.WriteNetwork("maia-1100.pb.gz");
+			list->removeNetwork(id, "maia-1100.pb.gz");
+			Assert::IsTrue(network().isEmpty());
+			Assert::IsTrue(QFile::exists(net), L"from the list only");
+			list = started();
+			Assert::IsTrue(network().isEmpty());
+		}
+
+		// Removed with its network's check running: nothing comes of it.
+		TEST_METHOD(AnEngineRemovedWhileItsNetworkIsChecked)
+		{
+			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			auto list = started();
+			const QString id = added(*list, lc0);
+			QSignalSpy finished(list.get(), &EngineList::addFinished);
+			Assert::IsTrue(list->addNetwork(id, QString::fromStdString(lc0.WriteNetwork("maia-1100.pb.gz"))));
+			list->remove(id);
+			Assert::IsTrue(finished.wait(15000));
+			Assert::IsFalse(finished.at(0).at(0).toBool());
+			Assert::IsFalse(list->adding());
+			Assert::AreEqual(1, list->count());
+		}
+
 		TEST_METHOD(RemovingTheDefaultKeepsTheFile)
 		{
 			FakeUciRun lc0(QStringLiteral("lc0.exe"));

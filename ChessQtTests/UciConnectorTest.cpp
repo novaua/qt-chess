@@ -9,6 +9,8 @@
 #include "LruCacheMap.hpp"
 #include "UciConnector.h"
 #include "FakeUciSupport.h"
+#include <chrono>
+#include <map>
 
 namespace fs = std::filesystem;
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -459,11 +461,124 @@ namespace ConnectorTests
 			Assert::AreEqual(string("e4d5"), one[0].Move);
 			Assert::AreEqual(100, one[0].ScoreCp, L"no multipv field with MultiPV 1: rank 1");
 		}
+
+		// BL-54: a network's policy, without a search: every legal move, the likeliest first.
+		TEST_METHOD(GetPolicyMoves_TheLikeliestFirst)
+		{
+			FakeUciRun fake;
+			fake.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			fake.SetForThisCopy("FAKEUCI_MOVES", "e2e4 c7c5");
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			Assert::IsTrue(conn.TakesNetworks());
+			const string network = fake.WriteNetwork("a net.pb.gz");
+			conn.SetNetwork(network);
+			const auto moves = conn.GetPolicyMoves({ {}, { "e2e4" } });
+			Assert::AreEqual(size_t(20), moves.size());
+			Assert::AreEqual(string("c7c5"), moves[0].Move());
+			Assert::AreEqual(90.0, moves[0].Percent());
+			Assert::AreEqual(0.5, moves[1].Percent());
+			Assert::IsTrue(fake.Received("setoption name WeightsFile value " + network));
+			Assert::IsTrue(fake.Received("setoption name PolicyTemperature value 1.0"));
+			Assert::IsTrue(fake.Received("go nodes 1"));
+		}
+
+		// A folder that isn't ASCII: the engine opens the file by the path as it gets it, in the code page.
+		TEST_METHOD(SetNetwork_AFolderThatIsntAscii)
+		{
+			FakeUciRun fake;
+			fake.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			// e with an acute, a Cyrillic letter: at most one of them is in this computer's code page.
+			for (const char16_t letter : { u'\u00e9', u'\u0436' }) {
+				const QString folder = QStringLiteral("net ") + QChar(letter);
+				QDir(fake.Folder()).mkpath(folder);
+				conn.SetNetwork(fake.WriteNetwork(folder + "/net.pb.gz"));
+				try {
+					Assert::IsFalse(conn.GetPolicyMoves({}).empty());
+				} catch (const EngineError&) {
+					// Neither in the code page nor with a short name (they can be off for a drive): nothing helps.
+					const QString path = QDir(fake.Folder()).filePath(folder);
+					wchar_t shortPath[MAX_PATH] = {};
+					GetShortPathNameW(reinterpret_cast<LPCWSTR>(path.utf16()), shortPath, MAX_PATH);
+					const QString s = QString::fromWCharArray(shortPath);
+					Assert::IsTrue(QString::fromLocal8Bit(s.toLocal8Bit()) != s, L"it could have been opened");
+				}
+			}
+		}
+
+		// Lc0 says "error …" for the position and for the go, and never a bestmove: the wait ends at once with its
+		// text, and nothing of it is left for the next search.
+		TEST_METHOD(ABrokenNetwork_EndsAtOnceWithItsText)
+		{
+			FakeUciRun fake;
+			fake.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			conn.SetNetwork(fake.WriteNetwork("broken.pb.gz", "broken"));
+			const auto start = chrono::steady_clock::now();
+			try {
+				conn.GetPolicyMoves({});
+				Assert::Fail(L"no error");
+			} catch (const EngineError& e) {
+				Assert::AreEqual(string("The file is truncated."), string(e.what()));
+			}
+			Assert::ExpectException<EngineError>([&] { conn.GetEngineMove({}, chrono::milliseconds(50)); }, L"any search");
+			Assert::IsTrue(chrono::steady_clock::now() - start < chrono::seconds(5), L"not after a wait");
+			conn.SetNetwork(fake.WriteNetwork("good.pb.gz"));
+			Assert::AreEqual(90.0, conn.GetPolicyMoves({}).front().Percent());
+		}
+
+		TEST_METHOD(SetNetwork_AnEngineWithoutThem_Throws)
+		{
+			FakeUciRun fake;
+			UciConnector conn(fake.Exe());
+			Start(conn, fake);
+			Assert::IsFalse(conn.TakesNetworks());
+			Assert::ExpectException<std::runtime_error>([&] { conn.SetNetwork("net.pb.gz"); });
+			const auto moves = conn.GetPolicyMoves({});
+			Assert::AreEqual(size_t(1), moves.size(), L"its best move alone");
+			Assert::AreEqual(0.0, moves[0].Percent());
+		}
 	};
 }
 
 namespace InfoLineTests
 {
+	// BL-54: lines of a real Lc0 v0.32.1 with VerboseMoveStats, and picking by them.
+	TEST_CLASS(PolicyMoveTest)
+	{
+	public:
+		TEST_METHOD(Lc0sLines)
+		{
+			const auto e4 = PolicyMove::FromInfoLine("info string e2e4  (322 ) N:       0 (+ 0) (P: 66.09%) (WL:  -.-----) (D: -.---) (M:  -.-) (Q:  0.04558) (U: 1.15332) (S:  1.19890) (V:  -.----) ");
+			Assert::IsTrue(e4.has_value());
+			Assert::AreEqual(string("e2e4"), e4->Move());
+			Assert::AreEqual(66.09, e4->Percent());
+			const auto queen = PolicyMove::FromInfoLine("info string a7a8q (1792) N:       0 (+ 0) (P: 91.33%) (WL:  -.-----)");
+			Assert::AreEqual(string("a7a8q"), queen->Move());
+			for (const char* other : { "info string node  (  20) N:       1 (+ 0) (P:  0.00%) (WL:  0.04324) (D: 0.037) (M:  0.0)",
+			                           "info depth 1 seldepth 1 time 59 nodes 1 score cp 116 tbhits 0 pv e2e4",
+			                           "info string NNUE evaluation using nn-1111cefa1111.nnue", "bestmove e2e4", "" })
+				Assert::IsFalse(PolicyMove::FromInfoLine(other).has_value());
+		}
+
+		TEST_METHOD(PickByPolicy_AmongTheLikelyOnes)
+		{
+			const vector<PolicyMove> moves = { { "d2d4", 21 }, { "e2e4", 66 }, { "e2e3", 4.9 }, { "g1h3", 0 } };
+			mt19937 rng(42);
+			map<string, int> picked;
+			for (int i = 0; i < 1000; ++i)
+				++picked[PickByPolicy(moves, 5, rng)];
+			Assert::AreEqual(size_t(2), picked.size(), L"none under 5 %");
+			Assert::IsTrue(picked["e2e4"] > 700 && picked["d2d4"] > 180, L"as often as the network says");
+			for (int i = 0; i < 100; ++i)
+				Assert::AreEqual(string("e2e4"), PickByPolicy(moves, 101, rng), L"none has as much: the likeliest");
+			Assert::AreEqual(string("a2a3"), PickByPolicy({ { "a2a3", 0 } }, 5, rng), L"an engine that doesn't tell");
+		}
+	};
+
 	// BL-06: an info line read for its rank, score and first move, in any order of its fields.
 	TEST_CLASS(UciInfoLineTest)
 	{

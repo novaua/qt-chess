@@ -13,6 +13,8 @@
 #include <QTimer>
 #include <QUrl>
 
+#include <utility>
+
 EngineList::EngineList(QObject* parent)
 	: QAbstractListModel(parent)
 	, _checker(new EngineCheck(this))
@@ -70,6 +72,18 @@ QVariant EngineList::data(const QModelIndex& index, int role) const
 	case AbilitiesRole: return e.check.name().isEmpty() && e.state != QLatin1String("ok") ? QString() : e.check.abilities();
 	case IsDefaultRole: return e.id == _defaultId;
 	case InUseRole:     return index.row() == usedIndex();
+	case TakesNetworksRole: return index.row() > 0 && e.check.takesNetworks(); // the bundled one isn't kept
+	case NetworksRole: {
+		QVariantList list;
+		for (const Network& n : e.networks)
+			list.append(QVariantMap{
+				{ QStringLiteral("name"),  n.name },
+				{ QStringLiteral("path"),  n.path },
+				{ QStringLiteral("state"), n.state },
+				{ QStringLiteral("error"), n.error },
+			});
+		return list;
+	}
 	}
 	return {};
 }
@@ -80,6 +94,7 @@ QHash<int, QByteArray> EngineList::roleNames() const
 		{ IdRole, "engineId" }, { NameRole, "name" }, { AuthorRole, "author" }, { PathRole, "path" },
 		{ BundledRole, "bundled" }, { StateRole, "state" }, { ErrorRole, "error" },
 		{ AbilitiesRole, "abilities" }, { IsDefaultRole, "isDefault" }, { InUseRole, "inUse" },
+		{ TakesNetworksRole, "takesNetworks" }, { NetworksRole, "networks" },
 	};
 }
 
@@ -166,6 +181,7 @@ QVariantMap EngineList::engineInfo(const QString& id) const
 		{ QStringLiteral("isDefault"),        e.id == _defaultId },
 		{ QStringLiteral("playsChess960"),    checked ? e.check.chess960() : true },
 		{ QStringLiteral("hasStrengthLimit"), checked ? e.check.strengthLimit() : true },
+		{ QStringLiteral("takesNetworks"),    row > 0 && e.check.takesNetworks() },
 	};
 }
 
@@ -207,12 +223,18 @@ QString EngineList::fallbackMessage() const
 
 // ── Changes ──────────────────────────────────────────────────────────────────
 
+// static
+QString EngineList::localPath(const QString& pathOrUrl)
+{
+	const QString path = pathOrUrl.startsWith(QStringLiteral("file:")) ? QUrl(pathOrUrl).toLocalFile() : pathOrUrl;
+	return path.trimmed().isEmpty() ? QString() : QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
+}
+
 bool EngineList::add(const QString& pathOrUrl)
 {
-	QString path = pathOrUrl.startsWith(QStringLiteral("file:")) ? QUrl(pathOrUrl).toLocalFile() : pathOrUrl;
-	if (path.trimmed().isEmpty() || adding())
+	const QString path = localPath(pathOrUrl);
+	if (path.isEmpty() || adding())
 		return false;
-	path = QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
 	if (!QFileInfo(path).isFile()) {
 		emit addFinished(false, QStringLiteral("%1 isn't there.").arg(path));
 		return false;
@@ -230,8 +252,14 @@ bool EngineList::add(const QString& pathOrUrl)
 
 void EngineList::onAddChecked(const QString& path, const EngineCheckResult& result)
 {
+	const QString networkPath = _addingPath;
+	const QString networkOf = std::exchange(_addingTo, QString());
 	_addingPath.clear();
 	emit addingChanged();
+	if (!networkOf.isEmpty()) {
+		onNetworkAddChecked(networkOf, networkPath, result);
+		return;
+	}
 	const QString file = QFileInfo(path).fileName();
 	if (!result.ok()) {
 		qWarning().noquote() << "Engines:" << path << "wasn't added, its check failed at" << result.failedStep() << ":" << result.error();
@@ -269,11 +297,11 @@ void EngineList::remove(const QString& id)
 	const int row = indexOf(id);
 	if (row <= 0)
 		return; // not there, or the bundled one
-	if (_checkingId == id) {
+	if (_checking.engineId == id) { // its own check, or one of its networks'
 		_checker->stop();
-		_checkingId.clear();
+		_checking = {};
 	}
-	_toCheck.removeAll(id);
+	_toCheck.removeIf([&id](const CheckJob& job) { return job.engineId == id; });
 	const bool wasDefault = _defaultId == id;
 	beginRemoveRows({}, row, row);
 	_entries.removeAt(row);
@@ -321,10 +349,108 @@ void EngineList::check(const QString& id)
 		setState(row, QStringLiteral("missing"), QStringLiteral("The file isn't there any more."));
 		return;
 	}
-	if (_checkingId == id || _toCheck.contains(id))
+	const CheckJob job{ id, {} };
+	if (_checking == job || _toCheck.contains(job))
 		return;
 	setState(row, QStringLiteral("checking"));
-	_toCheck.append(id);
+	_toCheck.append(job);
+	runChecks();
+}
+
+// ── An engine's networks (BL-54) ─────────────────────────────────────────────
+
+EngineList::Network* EngineList::findNetwork(const QString& engineId, const QString& name)
+{
+	const int row = indexOf(engineId);
+	if (row < 0)
+		return nullptr;
+	for (Network& n : _entries[row].networks)
+		if (n.name.compare(name, Qt::CaseInsensitive) == 0)
+			return &n;
+	return nullptr;
+}
+
+QString EngineList::networkPath(const QString& engineId, const QString& name) const
+{
+	if (!usable(engineId))
+		return {};
+	for (const Network& n : _entries[indexOf(engineId)].networks)
+		if (n.name.compare(name, Qt::CaseInsensitive) == 0)
+			return n.state == QLatin1String("ok") ? n.path : QString();
+	return {};
+}
+
+bool EngineList::addNetwork(const QString& engineId, const QString& pathOrUrl)
+{
+	const int row = indexOf(engineId);
+	const QString path = localPath(pathOrUrl);
+	if (row <= 0 || path.isEmpty() || adding() || !usable(engineId) || !_entries[row].check.takesNetworks())
+		return false;
+	const QFileInfo file(path);
+	if (!file.isFile()) {
+		emit addFinished(false, QStringLiteral("%1 isn't there.").arg(path));
+		return false;
+	}
+	if (findNetwork(engineId, file.fileName())) {
+		emit addFinished(false, QStringLiteral("%1 has a network %2 already.").arg(entryName(_entries[row]), file.fileName()));
+		return false;
+	}
+	_addingPath = path;
+	_addingTo = engineId;
+	emit addingChanged();
+	qInfo().noquote() << "Engines: checking the network" << path << "to add it to" << engineId;
+	_adder->start(_entries[row].path, path);
+	return true;
+}
+
+void EngineList::onNetworkAddChecked(const QString& engineId, const QString& path, const EngineCheckResult& result)
+{
+	const QString name = QFileInfo(path).fileName();
+	const int row = indexOf(engineId);
+	if (!result.ok() || row <= 0) {
+		const QString why = result.ok() ? QStringLiteral("its engine isn't in the list any more.") : result.error();
+		qWarning().noquote() << "Engines: the network" << path << "wasn't added:" << why;
+		emit addFinished(false, QStringLiteral("%1 wasn't added: %2").arg(name, why));
+		return;
+	}
+	_entries[row].networks.append(Network{ name, path, QStringLiteral("ok"), QString(), result });
+	save();
+	qInfo().noquote() << "Engines: added the network" << path << "to" << engineId;
+	rowChanged(row);
+	emit addFinished(true, QStringLiteral("%1 was added.").arg(name));
+}
+
+void EngineList::removeNetwork(const QString& engineId, const QString& name)
+{
+	if (!findNetwork(engineId, name))
+		return;
+	const CheckJob job{ engineId, name };
+	if (_checking == job) {
+		_checker->stop();
+		_checking = {};
+	}
+	_toCheck.removeAll(job);
+	const int row = indexOf(engineId);
+	_entries[row].networks.removeIf([&name](const Network& n) { return n.name.compare(name, Qt::CaseInsensitive) == 0; });
+	save();
+	qInfo().noquote() << "Engines: removed the network" << name << "of" << engineId << "from the list";
+	rowChanged(row);
+	runChecks();
+}
+
+void EngineList::checkNetwork(const QString& engineId, const QString& name)
+{
+	Network* network = findNetwork(engineId, name);
+	const CheckJob job{ engineId, name };
+	if (!network || !usable(engineId) || _checking == job || _toCheck.contains(job))
+		return;
+	const bool there = QFileInfo(network->path).isFile();
+	network->state = there ? QStringLiteral("checking") : QStringLiteral("missing");
+	network->error = there ? QString() : QStringLiteral("The file isn't there any more.");
+	rowChanged(indexOf(engineId));
+	if (!there)
+		return;
+	_toCheck.append(job);
 	runChecks();
 }
 
@@ -526,17 +652,26 @@ void EngineList::runChecks()
 {
 	if (_checker->running() || _toCheck.isEmpty())
 		return;
-	_checkingId = _toCheck.takeFirst();
-	const int row = indexOf(_checkingId);
-	qInfo().noquote() << "Engines: checking" << _entries[row].path;
-	_checker->start(_entries[row].path);
+	_checking = _toCheck.takeFirst(); // remove() and removeNetwork() take theirs off the queue: it is there
+	const QString path = _entries[indexOf(_checking.engineId)].path;
+	const QString network = _checking.network.isEmpty() ? QString() : findNetwork(_checking.engineId, _checking.network)->path;
+	qInfo().noquote() << "Engines: checking" << (network.isEmpty() ? path : network);
+	_checker->start(path, network);
 }
 
 void EngineList::onCheckFinished(const QString& path, const EngineCheckResult& result)
 {
-	const int row = indexOf(_checkingId);
-	_checkingId.clear();
-	if (row > 0 && _entries[row].path == path) {
+	const CheckJob job = std::exchange(_checking, CheckJob());
+	const int row = indexOf(job.engineId);
+	if (!job.network.isEmpty()) {
+		if (Network* network = findNetwork(job.engineId, job.network)) {
+			network->check = result;
+			network->state = result.ok() ? QStringLiteral("ok") : QStringLiteral("failed");
+			network->error = result.error();
+			save();
+			rowChanged(row);
+		}
+	} else if (row > 0 && _entries[row].path == path) {
 		Entry& e = _entries[row];
 		e.check = result;
 		if (result.ok()) {
@@ -624,6 +759,28 @@ QString EngineList::newId(const QString& path) const
 	}
 }
 
+// Not run at start: its file the one that passed its check, or it says why not.
+EngineList::Network EngineList::networkFromJson(const QJsonObject& o)
+{
+	Network n;
+	n.name = o.value(QStringLiteral("name")).toString();
+	n.path = QDir::toNativeSeparators(o.value(QStringLiteral("path")).toString());
+	n.check = EngineCheckResult::fromJson(o.value(QStringLiteral("check")).toObject());
+	const QFileInfo file(n.path);
+	n.state = QStringLiteral("failed");
+	if (!file.isFile()) {
+		n.state = QStringLiteral("missing");
+		n.error = QStringLiteral("The file isn't there any more.");
+	} else if (!n.check.sameFile(file)) {
+		n.error = QStringLiteral("The file changed since its check: check it again.");
+	} else if (!n.check.ok()) {
+		n.error = n.check.error();
+	} else {
+		n.state = QStringLiteral("ok");
+	}
+	return n;
+}
+
 void EngineList::load()
 {
 	QFile file(filePath());
@@ -666,6 +823,11 @@ void EngineList::load()
 		} else {
 			e.state = QStringLiteral("ok");
 		}
+		for (const QJsonValue& network : o.value(QStringLiteral("networks")).toArray()) {
+			const Network n = networkFromJson(network.toObject());
+			if (!n.name.isEmpty() && !n.path.isEmpty())
+				e.networks.append(n);
+		}
 		_entries.append(e);
 	}
 	const QString chosen = root.value(QStringLiteral("chosen")).toString();
@@ -689,6 +851,16 @@ void EngineList::save() const
 		o[QStringLiteral("name")] = e.name;
 		o[QStringLiteral("author")] = e.author;
 		o[QStringLiteral("check")] = e.check.toJson();
+		if (!e.networks.isEmpty()) {
+			QJsonArray networks;
+			for (const Network& n : e.networks)
+				networks.append(QJsonObject{
+					{ QStringLiteral("name"),  n.name },
+					{ QStringLiteral("path"),  QDir::fromNativeSeparators(n.path) },
+					{ QStringLiteral("check"), n.check.toJson() },
+				});
+			o[QStringLiteral("networks")] = networks;
+		}
 		engines.append(o);
 	}
 	QJsonObject root;

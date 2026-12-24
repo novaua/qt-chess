@@ -484,5 +484,47 @@ namespace EnginePlayerTests
 			vector<EngineCandidate> candidates = { { "mate", MateScoreCp - 1 }, { "liked", 100, MoveTaste::MaxBonusCp } };
 			Assert::AreEqual(1000, Picks(candidates, 20, "mate"));
 		}
+
+		// A network's policy (Maia on Lc0), which writes a castling as the king onto its rook.
+		TEST_METHOD(Policy_PlaysTheNetworksMove_CastlingInOurNotation)
+		{
+			FakeUciRun fake;
+			fake.UseAsTheEngine();
+			fake.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			fake.SetForThisCopy("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength");
+			fake.SetForThisCopy("FAKEUCI_MOVES", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1");
+			const string network = fake.WriteNetwork("maia-1100.pb.gz");
+			ChessEnginePlayer player(PlayStyle::NetworkPolicy(10, 5).Named("Maia").WithNetwork(network), PositionMode::StartPos);
+			Assert::AreEqual(string("e1g1"), player.FindMove(Play({ "e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5" }), chrono::milliseconds(50)));
+			const string described = player.Describe();
+			Assert::IsTrue(described.find("Maia (the engine has no UCI_Elo), the policy of " + network) != string::npos,
+				wstring(described.begin(), described.end()).c_str());
+			player.KillEngine();
+			Assert::IsTrue(fake.Received("setoption name WeightsFile value " + network));
+			Assert::IsFalse(fake.ReceivedAnyStartingWith("go movetime"), L"no search");
+		}
+
+		TEST_METHOD(Policy_WithOwnCastling)
+		{
+			const auto open = Play({ "e2e4", "e7e5", "g1f3", "g8f6", "f1c4", "f8c5", "b1c3", "b8c6", "d2d3", "d7d6",
+			                         "c1e3", "c8e6", "d1d2", "d8d7" }); // both sides may castle either way
+			Assert::AreEqual(string("e1g1"), ChessEnginePlayer::WithOwnCastling("e1h1", open));
+			Assert::AreEqual(string("e1c1"), ChessEnginePlayer::WithOwnCastling("e1a1", open));
+			Assert::AreEqual(string("e1g1"), ChessEnginePlayer::WithOwnCastling("e1g1", open), L"written so already");
+			Assert::AreEqual(string("h1g1"), ChessEnginePlayer::WithOwnCastling("h1g1", open), L"a rook's move");
+			auto black = open;
+			black = Play({ "e2e4", "e7e5", "g1f3", "g8f6", "f1c4", "f8c5", "b1c3", "b8c6", "d2d3", "d7d6",
+			               "c1e3", "c8e6", "d1d2", "d8d7", "a2a3" });
+			Assert::AreEqual(string("e8g8"), ChessEnginePlayer::WithOwnCastling("e8h8", black));
+			Assert::AreEqual(string("e8c8"), ChessEnginePlayer::WithOwnCastling("e8a8", black));
+		}
+
+		TEST_METHOD(Policy_DrawnInTheOpeningOnly)
+		{
+			const PlayStyle style = PlayStyle::NetworkPolicy(10, 5);
+			Assert::AreEqual(5.0, style.MinPercentAt(9));
+			Assert::IsTrue(style.MinPercentAt(10) > 100, L"then the likeliest");
+			Assert::IsTrue(style.For(false).UsesPolicy(), L"Lc0 has no UCI_Elo");
+		}
 	};
 }

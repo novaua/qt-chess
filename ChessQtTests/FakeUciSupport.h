@@ -68,6 +68,15 @@ public:
 			file.write(QByteArray(name) + '=' + value.toUtf8() + '\n');
 	}
 	QString Folder() const { return _dir.path(); }
+	// A network file for it (BL-54, FAKEUCI_NETWORKS=1), in its folder; one that begins with "broken" fails.
+	std::string WriteNetwork(const QString& name, const QByteArray& content = "a network") const
+	{
+		const QString path = _dir.filePath(name);
+		QFile file(path);
+		if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+			file.write(content);
+		return QDir::toNativeSeparators(path).toStdString();
+	}
 
 	// The app's engine (CHESS_ENGINE_PATH), for what makes its own UciConnector (ChessEnginePlayer).
 	void UseAsTheEngine() { Set("CHESS_ENGINE_PATH", QString::fromStdString(Exe())); }

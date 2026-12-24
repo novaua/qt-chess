@@ -23,6 +23,7 @@ namespace Chess {
 		std::function<bool()> _cancelled; // set by the worker: true when the request is abandoned
 
 		void StartEngine();
+		std::string FindPolicyMove(const StartPosMoveRequest& req, const MovesHistory& history);
 
 	public:
 		// startNow false: the engine starts with the first FindMove(), after SetCancelCheck(), so that
@@ -46,6 +47,9 @@ namespace Chess {
 		// say what a move is (a capture, a check, castling), so it is asked here, not in UciConnector.
 		static void AddTaste(std::vector<EngineCandidate>& candidates, const MoveTaste& taste, int temperatureCp,
 		                     const MovesHistory& history, const StartPosition& start = StartPosition());
+		// A move for the position after `history` as the app writes it: a castling given as the king onto its own
+		// rook (Lc0's policy, "e1h1") is the king's own two squares ("e1g1"). Standard chess only.
+		static std::string WithOwnCastling(const std::string& move, const MovesHistory& history);
 		// Stops the engine process; thread-safe.
 		void KillEngine();
 		// A request that is no longer wanted (the game was left): FindMove checks this before and after

@@ -174,6 +174,33 @@ namespace EngineCheckTests
 			Assert::IsTrue(t.elapsed() < 20000);
 		}
 
+		// BL-54: a network file, checked by playing a move with it.
+		TEST_METHOD(ANetworkIsChecked)
+		{
+			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			const QString engine = QString::fromStdString(lc0.Exe());
+			const auto good = EngineCheck::runNetwork(engine, QString::fromStdString(lc0.WriteNetwork("good.pb.gz")));
+			Assert::IsTrue(good.ok(), text(good));
+			Assert::IsTrue(good.sameFile(QFileInfo(lc0.Folder() + "/good.pb.gz")), L"the network's file, not the engine's");
+
+			const auto broken = EngineCheck::runNetwork(engine, QString::fromStdString(lc0.WriteNetwork("bad.pb.gz", "broken")));
+			Assert::IsFalse(broken.ok());
+			Assert::AreEqual(std::string("network"), broken.failedStep().toStdString());
+			Assert::AreEqual(std::string("The file is truncated."), broken.error().toStdString());
+			Assert::AreEqual(std::string("The file isn't there."),
+				EngineCheck::runNetwork(engine, lc0.Folder() + "/none.pb.gz").error().toStdString());
+
+			FakeUciRun plain;
+			Assert::AreEqual(std::string("The engine doesn't play with a network file."),
+				EngineCheck::runNetwork(QString::fromStdString(plain.Exe()), lc0.Folder() + "/good.pb.gz").error().toStdString());
+
+			Assert::IsTrue(handshake(engine).takesNetworks());
+			Assert::IsFalse(handshake(QString::fromStdString(plain.Exe())).takesNetworks());
+			const auto full = EngineCheck::run(engine);
+			Assert::IsTrue(EngineCheckResult::fromJson(full.toJson()).takesNetworks(), L"kept");
+		}
+
 		TEST_METHOD(AMissingFileFails)
 		{
 			const auto r = EngineCheck::run(QStringLiteral("C:/no/such/engine.exe"));

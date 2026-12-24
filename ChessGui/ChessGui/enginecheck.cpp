@@ -57,6 +57,7 @@ QJsonObject EngineCheckResult::toJson() const
 	o[QStringLiteral("modified")] = _fileModified.toUTC().toString(Qt::ISODateWithMs);
 	o[QStringLiteral("chess960")] = _chess960;
 	o[QStringLiteral("multiPv")] = _multiPv;
+	o[QStringLiteral("takesNetworks")] = _takesNetworks;
 	if (_strengthLimit) {
 		QJsonObject elo;
 		elo[QStringLiteral("min")] = _eloMin;
@@ -81,6 +82,7 @@ EngineCheckResult EngineCheckResult::fromJson(const QJsonObject& o)
 	r._fileModified = QDateTime::fromString(o.value(QStringLiteral("modified")).toString(), Qt::ISODateWithMs);
 	r._chess960 = o.value(QStringLiteral("chess960")).toBool(false);
 	r._multiPv = o.value(QStringLiteral("multiPv")).toBool(false);
+	r._takesNetworks = o.value(QStringLiteral("takesNetworks")).toBool(false);
 	const QJsonObject elo = o.value(QStringLiteral("elo")).toObject();
 	r._strengthLimit = !elo.isEmpty();
 	r._eloMin = elo.value(QStringLiteral("min")).toInt(0);
@@ -191,6 +193,7 @@ EngineCheckResult EngineCheck::run(const QString& path, Stopper* stopper)
 		r._chess960 = connector->PlaysChess960();
 		r._multiPv = connector->HasOption("MultiPV");
 		r._strengthLimit = connector->HasStrengthLimit();
+		r._takesNetworks = connector->TakesNetworks();
 		if (const UciOption* elo = connector->Option("UCI_Elo"); elo && elo->HasRange()) {
 			r._eloMin = elo->Min();
 			r._eloMax = elo->Max();
@@ -249,6 +252,8 @@ EngineCheckResult EngineCheck::run(const QString& path, Stopper* stopper)
 		if (stopped())
 			return fail(step, QStringLiteral("The check was stopped."));
 		qWarning().noquote() << "Engine check of" << path << "failed at" << step << ":" << e.what();
+		if (dynamic_cast<const EngineError*>(&e))
+			return fail(step, QStringLiteral("It said: %1").arg(QString::fromStdString(e.what())));
 		return fail(step, !connector->IsRunning()
 			? QStringLiteral("It stopped (crashed or quit) during the check.")
 			: QStringLiteral("It didn't answer in time."));
@@ -256,6 +261,63 @@ EngineCheckResult EngineCheck::run(const QString& path, Stopper* stopper)
 	r._ok = true;
 	r._checkedAt = QDateTime::currentDateTimeUtc();
 	return r; // the connector's destructor sends quit, and kills it if it is still running 3 s later
+}
+
+EngineCheckResult EngineCheck::runNetwork(const QString& path, const QString& network, Stopper* stopper)
+{
+	const QString step = QStringLiteral("network");
+	const QFileInfo file(network);
+	if (!file.isFile())
+		return EngineCheckResult::failed(step, QStringLiteral("The file isn't there."));
+
+	EngineCheckResult r;
+	r._fileSize = file.size();
+	r._fileModified = file.lastModified().toUTC();
+	auto fail = [&](const QString& error) {
+		r._failedStep = step;
+		r._error = stopper && stopper->stopped() ? QStringLiteral("The check was stopped.") : error;
+		r._checkedAt = QDateTime::currentDateTimeUtc();
+		return r;
+	};
+
+	auto connector = std::make_unique<UciConnector>(QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath()).toStdString());
+	if (stopper)
+		stopper->attach(connector.get());
+	struct Detach { Stopper* s; ~Detach() { if (s) s->attach(nullptr); } } detach{ stopper }; // before the engine goes
+
+	try {
+		QElapsedTimer time;
+		time.start();
+		connector->Init();
+		if (!connector->IsInitialized())
+			return fail(QStringLiteral("The engine didn't start."));
+		if (!connector->TakesNetworks())
+			return fail(QStringLiteral("The engine doesn't play with a network file."));
+		r._name = QString::fromStdString(connector->Name());
+		r._startMs = (int)time.restart();
+		connector->SetNetwork(QDir::toNativeSeparators(file.absoluteFilePath()).toStdString());
+		const PolicyMove move = connector->GetPolicyMoves(StartPosMoveRequest()).front();
+		r._firstMoveMs = std::max<int>(1, (int)time.elapsed());
+		if (move.Percent() <= 0)
+			return fail(QStringLiteral("The engine doesn't say which moves the network prefers."));
+		try {
+			Chess::Game game;
+			game.Restart();
+			game.LoadMoves({ move.Move() });
+		} catch (const std::exception&) {
+			return fail(QStringLiteral("Its move %1 isn't legal there.").arg(QString::fromStdString(move.Move())));
+		}
+	} catch (const EngineError& e) {
+		qWarning().noquote() << "Network check of" << network << "failed:" << e.what();
+		return fail(QString::fromStdString(e.what())); // "The file is truncated."
+	} catch (const std::exception& e) {
+		qWarning().noquote() << "Network check of" << network << "failed:" << e.what();
+		return fail(connector->IsRunning() ? QStringLiteral("The engine didn't answer in time.")
+		                                   : QStringLiteral("The engine stopped (crashed or quit) with it."));
+	}
+	r._ok = true;
+	r._checkedAt = QDateTime::currentDateTimeUtc();
+	return r;
 }
 
 void EngineCheck::handshake(QObject* context, const QString& path, std::function<void(const EngineCheckResult&)> done)
@@ -267,6 +329,7 @@ void EngineCheck::handshake(QObject* context, const QString& path, std::function
 	result->_fileSize = file.size();
 	result->_fileModified = file.lastModified().toUTC();
 	auto finished = std::make_shared<bool>(false);
+	auto networkOptions = std::make_shared<int>(0); // of the three UciConnector::TakesNetworks asks for
 	// The process is the context's child: when the context is deleted, ~QProcess reads what is left in the
 	// pipe and emits readyRead, from inside the context's destructor (BL-59). A QPointer is null from the
 	// start of ~QObject, so nothing is read or called then.
@@ -297,7 +360,7 @@ void EngineCheck::handshake(QObject* context, const QString& path, std::function
 		done(*result);
 	};
 
-	QObject::connect(probe, &QProcess::readyReadStandardOutput, probe, [probe, buffer, result, finish, owner]() {
+	QObject::connect(probe, &QProcess::readyReadStandardOutput, probe, [probe, buffer, result, networkOptions, finish, owner]() {
 		if (!owner)
 			return;
 		static const QRegularExpression optionLine(QStringLiteral("^option name (.*) type (.*)$"));
@@ -317,6 +380,9 @@ void EngineCheck::handshake(QObject* context, const QString& path, std::function
 					result->_chess960 = true;
 				else if (name == QLatin1String("MultiPV"))
 					result->_multiPv = true;
+				else if (name == QLatin1String("WeightsFile") || name == QLatin1String("VerboseMoveStats")
+				         || name == QLatin1String("PolicyTemperature"))
+					result->_takesNetworks = ++*networkOptions == 3;
 				else if (name == QLatin1String("UCI_LimitStrength"))
 					result->_strengthLimit = true; // with UCI_Elo below; Lc0 has neither
 				else if (name == QLatin1String("UCI_Elo") && option.HasRange()) {
@@ -349,7 +415,7 @@ void EngineCheck::handshake(QObject* context, const QString& path, std::function
 	probe->write("uci\n");
 }
 
-void EngineCheck::start(const QString& path)
+void EngineCheck::start(const QString& path, const QString& network)
 {
 	stopThread();
 	_path = path;
@@ -357,7 +423,9 @@ void EngineCheck::start(const QString& path)
 	_stopper = stopper;
 	const int request = ++_request;
 	auto result = std::make_shared<EngineCheckResult>();
-	QThread* thread = QThread::create([path, stopper, result] { *result = run(path, stopper.get()); });
+	QThread* thread = QThread::create([path, network, stopper, result] {
+		*result = network.isEmpty() ? run(path, stopper.get()) : runNetwork(path, network, stopper.get());
+	});
 	thread->setParent(this);
 	_thread = thread;
 	// finished comes from the check's thread; this slot runs here, and not at all once this object is gone.

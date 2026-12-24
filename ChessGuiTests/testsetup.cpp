@@ -242,6 +242,15 @@ QString TestSetup::copyFakeEngine(const QString& exeName, const QStringList& set
 	return QDir::toNativeSeparators(exe);
 }
 
+QString TestSetup::writeTestFile(const QString& name, const QString& text) const
+{
+	const QString path = _dataDir + QLatin1Char('/') + name;
+	QFile file(path);
+	if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+		file.write(text.toUtf8());
+	return QDir::toNativeSeparators(path);
+}
+
 bool TestSetup::removeFile(const QString& path) const
 {
 	return QFile::remove(path) || !QFile::exists(path);

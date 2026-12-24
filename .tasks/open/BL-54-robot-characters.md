@@ -49,3 +49,21 @@ with a name, an avatar and a short bio (a sharp Stockfish tactician, a calm posi
   One crash of `tst_analysis` in the first full run, not seen again in the reruns, cause unknown: BL-60.
 - Left: the owner's hand tests (`docs/BL-54-ManualTests.md`) and the tuning of the numbers in `characters.json`;
   step 3 (Maia).
+
+### 2026-12-24 — step 3, Maia (branch: features/maiaCharacters_241226)
+
+- Done: Maia 1100, 1500 and 1900 (penguin, cat, ninja) on Lc0 with their network file: the network's likeliest move
+  without a search, in the first 10 plies one drawn by its policy among those with 5 % or more
+  (`PlayStyle::NetworkPolicy`, `UciConnector::GetPolicyMoves`). The Engines dialog has Networks under an engine that
+  takes them (Add network…, Check again, Remove), each checked by playing a move, kept in `engines.json`. The setup
+  dialog offers a Maia once its network is there, else says in one line what to add; never for Chess960, nor from a
+  Chess960 position. An engine's `error` line ends a search at once with its text.
+- Found with the real Lc0: it doesn't open a UTF-8 path (a folder with a letter that isn't ASCII), so the path goes in the
+  system's code page or as the short name; it says `error` twice, so the rest is read before the next search.
+- Not in the plan: Rematch once the character's engine or network was removed during the game goes on at its replacing
+  level, and says so (before, the style would have been asked of Stockfish).
+- Checked (Release): ChessTests 171, ChessQtTests 531, all 22 UI test files (`tst_maia` new); the real Lc0 v0.32.1 with
+  `maia-1100` and `maia-1900`: six games each to 80 plies, every move legal, castling, openings that differ
+  (`Maia_RealLc0`). `maia-1500` wasn't tried. Screenshots `engines-networks`, `computer-maia`.
+- Left: the owner's hand tests of steps 2 and 3 (`docs/BL-54-ManualTests.md`), then the tuning of the numbers in
+  `characters.json`. An Lc0 added before this step needs Check again before its Networks show.

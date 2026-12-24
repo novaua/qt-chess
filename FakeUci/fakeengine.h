@@ -42,6 +42,12 @@ public:
 	// "multipv" at all with MultiPV 1. Else Stockfish's order: "multipv N score … pv …".
 	void SetLc0Info(bool on) { _lc0Info = on; }
 
+	// Plays with network files as Lc0 (BL-54): WeightsFile, VerboseMoveStats and PolicyTemperature. With
+	// VerboseMoveStats a search says each move's policy: its own move 90 %, the others 0.5 % each, castling as the
+	// king onto its rook. A WeightsFile that isn't there, or that begins with "broken": "error …" for each
+	// position and go, and never a bestmove.
+	void SetTakesNetworks(bool on) { _takesNetworks = on; }
+
 	// Reads commands until "quit" or the end of the input; `log` (when given) gets each line as it comes.
 	void Run(std::istream& in, std::ostream& out, std::ostream* log = nullptr);
 
@@ -78,9 +84,14 @@ private:
 	std::string _author = "Chess++";
 	int _multiPv = 1; // the MultiPV set: the lines after the first are the other legal moves, far worse
 	bool _lc0Info = false;
+	bool _takesNetworks = false;
+	bool _moveStats = false;
+	std::string _networkError; // why the network set can't be used
 
 	std::string InfoLine(int rank, const std::string& score, const std::string& move) const;
 
 	bool Has(const std::string& option) const { return _leftOut.count(option) == 0; }
 	void OnUci(std::ostream& out) const;
+	std::string PolicyLine(const std::string& move, const std::string& percent) const;
+	static std::string NetworkError(const std::string& path);
 };

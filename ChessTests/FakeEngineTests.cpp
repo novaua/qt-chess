@@ -218,6 +218,27 @@ public:
         Assert::AreEqual(std::string("uci\ngo depth 10 movetime 1000\nquit\n"), log.str());
     }
 
+    // BL-54: network files as Lc0 plays with them: the policy lines (castling the king onto its rook), and an error
+    // for the position and the go when the file can't be read.
+    TEST_METHOD(Networks_PolicyAndErrors)
+    {
+        FakeEngine engine({ "e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "e1g1" }, 0);
+        engine.SetTakesNetworks(true);
+        std::istringstream in("uci\nsetoption name VerboseMoveStats value true\n"
+                              "position startpos moves e2e4 e7e5 g1f3 b8c6 f1c4 f8c5\ngo nodes 1\n"
+                              "setoption name WeightsFile value C:\\not there\\net.pb.gz\nposition startpos\ngo nodes 1\nquit\n");
+        std::ostringstream out;
+        engine.Run(in, out);
+        const std::string text = out.str();
+        Assert::IsTrue(text.find("option name WeightsFile type string default <autodiscover>") != std::string::npos);
+        Assert::IsTrue(text.find("info string e1h1  (322 ) N:       0 (+ 0) (P: 90.00%)") != std::string::npos);
+        Assert::IsTrue(text.find("bestmove e1g1") != std::string::npos, L"the bestmove in the usual notation");
+        const std::string error = "error Cannot read weights from C:\\not there\\net.pb.gz\n";
+        const size_t first = text.find(error);
+        Assert::IsTrue(first != std::string::npos && text.find(error, first + 1) != std::string::npos, L"twice");
+        Assert::AreEqual(text.find("bestmove"), text.rfind("bestmove"), L"no move with it");
+    }
+
     // BL-06: Lc0's order of an info line's fields ("score" before "multipv"), and no "multipv" with MultiPV 1.
     TEST_METHOD(Lc0Info_ScoreBeforeMultiPv)
     {
