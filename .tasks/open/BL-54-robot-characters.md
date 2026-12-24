@@ -64,6 +64,6 @@ with a name, an avatar and a short bio (a sharp Stockfish tactician, a calm posi
   level, and says so (before, the style would have been asked of Stockfish).
 - Checked (Release): ChessTests 171, ChessQtTests 531, all 22 UI test files (`tst_maia` new); the real Lc0 v0.32.1 with
   `maia-1100` and `maia-1900`: six games each to 80 plies, every move legal, castling, openings that differ
-  (`Maia_RealLc0`). `maia-1500` wasn't tried. Screenshots `engines-networks`, `computer-maia`.
+  (`Maia_RealLc0`). `maia-1500` wasn't tried. New scenes `engines-networks`, `computer-maia`; all 160 scenes taken.
 - Left: the owner's hand tests of steps 2 and 3 (`docs/BL-54-ManualTests.md`), then the tuning of the numbers in
   `characters.json`. An Lc0 added before this step needs Check again before its Networks show.
