@@ -2,7 +2,7 @@
 id: BL-64
 title: "Review every page: usability, look and feel"
 type: task
-status: open
+status: in_progress
 priority: medium
 ---
 
@@ -32,3 +32,12 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
 - Decided already for BL-52 step 4, so the review can count on it: a card on Home for robot vs robot games, shown while its
   setting is on; its setup chooses two robots with the vs-computer dialog's parts; Pause and Speed (7, 3, 1 s) on the board; a
   "Robots" filter on the Games page.
+
+
+## Resolution
+
+### 2026-12-24 — the review and its plan (branch: docs/bl64UiReview_241226)
+
+- Done: every page and most dialogs looked at, light, dark, small and wide: `docs/BL-64-UiReviewPlan.md`, the findings ranked, each
+  with a proposal, the PRs in order and six questions. No code changed. Found on the way: BL-66.
+- Left: the owner's answers, then the PRs.
