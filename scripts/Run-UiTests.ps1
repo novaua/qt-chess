@@ -22,6 +22,9 @@
     A failed test function leaves a picture of the app's window: test-results\ui\<TestCase>-<function>.png
     (its path is printed with the failure).
 
+    A crash (BL-60) prints Qt Test's report with the crashed thread's stack, kept in <file>.stderr.txt, and
+    leaves <file>.dmp with every thread's: open it in Visual Studio, with that build's exe and pdb.
+
     -Visible shows the run in a real window on the screen instead, a pause after each click or drag
     (-StepDelay), and after a failure the window stays up with a note until you close it.
 
@@ -131,7 +134,11 @@ $engineBefore = if ($env:CHESS_ENGINE_PATH) { $env:CHESS_ENGINE_PATH } else { $n
 function Invoke-TestRun($file, [string]$baseName, [int]$run, [string]$dataDir, [bool]$noEngine) {
     $txt = Join-Path $OutDir "$baseName.txt"
     $xml = Join-Path $OutDir "$baseName.xml"
-    Remove-Item $txt, $xml -ErrorAction SilentlyContinue
+    # Its stderr: Qt Test's crash report, the only place the crashed thread's stack is told (BL-60).
+    $err = Join-Path $OutDir "$baseName.stderr.txt"
+    $dump = Join-Path $OutDir "$baseName.dmp"
+    Remove-Item $txt, $xml, $err, $dump -ErrorAction SilentlyContinue
+    $env:CHESS_UI_TEST_DUMP = $dump
     $env:CHESS_UI_TEST_RUN = "$run"
     $env:CHESS_UI_TEST_DATA_DIR = $dataDir
     # No engine: a path that isn't there (TestSetup sets FakeUci only when none is named).
@@ -143,7 +150,7 @@ function Invoke-TestRun($file, [string]$baseName, [int]$run, [string]$dataDir, [
     $functions = @($Function | ForEach-Object { if ($_ -like '*::*' -or -not $caseName) { $_ } else { "${caseName}::$_" } })
     $argList = @('-input', "`"$($file.FullName)`"", '-o', "`"$txt,txt`"", '-o', "`"$xml,junitxml`"") + $functions
     if (-not $Visible) { $argList = @('-platform', 'offscreen') + $argList }
-    $process = Start-Process $exe -ArgumentList $argList -WorkingDirectory $root -NoNewWindow -PassThru
+    $process = Start-Process $exe -ArgumentList $argList -WorkingDirectory $root -NoNewWindow -PassThru -RedirectStandardError $err
     $handle = $process.Handle   # keeps the exit code readable after the process is gone
     if (-not $process.WaitForExit($Timeout * 1000)) {
         # The whole tree: a FakeUci it started would live on, holding the results file it inherited.
@@ -162,6 +169,7 @@ function Invoke-TestRun($file, [string]$baseName, [int]$run, [string]$dataDir, [
     # harmless where it is, it still hides the next real one in the log (BL-38).
     $qmlErrors = @($log | Where-Object { $_ -match '^QWARN.*\.qml:\d+: (TypeError|ReferenceError)' })
     if ($code -eq 0 -and $totals -and $qmlErrors.Count -eq 0) {
+        Remove-Item $err -ErrorAction SilentlyContinue
         Write-Host "OK    $baseName - $($totals -replace '^Totals: ', '')"
         return $true
     }
@@ -175,6 +183,8 @@ function Invoke-TestRun($file, [string]$baseName, [int]$run, [string]$dataDir, [
         elseif ($line -match '^(PASS|SKIP|QINFO|QDEBUG|QWARN|Totals|\*{9})') { $inFailure = $false }
         if ($inFailure -or $line -like 'QWARN*') { Write-Host "      $line" }
     }
+    Read-Results $err | ForEach-Object { Write-Host "      $_" }
+    if (Test-Path $dump) { Write-Host "      Crash dump: $dump (keep this build's exe and pdb with it)" }
     if ($caseName) {
         Get-ChildItem (Join-Path $OutDir "$caseName-*.png") -ErrorAction SilentlyContinue |
             ForEach-Object { Write-Host "      Picture: $($_.FullName)" }
@@ -210,7 +220,7 @@ try {
         }
     }
 } finally {
-    Remove-Item Env:CHESS_UI_TEST_RUN, Env:CHESS_UI_TEST_DATA_DIR, Env:CHESS_UI_TEST_ONLINE -ErrorAction SilentlyContinue
+    Remove-Item Env:CHESS_UI_TEST_RUN, Env:CHESS_UI_TEST_DATA_DIR, Env:CHESS_UI_TEST_ONLINE, Env:CHESS_UI_TEST_DUMP -ErrorAction SilentlyContinue
     if ($null -ne $engineBefore) { $env:CHESS_ENGINE_PATH = $engineBefore } else { Remove-Item Env:CHESS_ENGINE_PATH -ErrorAction SilentlyContinue }
 }
 

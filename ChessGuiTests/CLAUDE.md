@@ -17,6 +17,9 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   `TypeError` or `ReferenceError` in a file's log fails it too, even with every test passed (BL-38). A failed test
   function leaves `test-results\ui\<TestCase>-<function>.png`, the window at the failure (offscreen: dark),
   listed under the failure: Read it.
+- A crash (BL-60; "exit code -1073741819, no results"): Qt Test's report with the crashed thread's stack is printed
+  and kept in `<file>.stderr.txt`; `<file>.dmp` (`CrashDump`) has every thread's: Visual Studio, with that build's
+  exe and pdb (copy them before the next build). Qt's handler ends the process: no Windows dump or event.
 - `-Visible` puts windows on the owner's screen and, after a failure, waits until they close the window: for the
   owner, not for an agent's runs.
 - GitHub runs them on every push (`tests.yml`, Debug, ~95 s), but not for a text-only change (its `changes` job:
