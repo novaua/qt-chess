@@ -9,7 +9,8 @@ without Qt). Its tests: `ChessTests/`.
 - `Game` — turns, move validation, events to listeners (observer: `EventBase` / `PawnPromotionEvent`);
   `GetPremoveTargets` (a premove's squares by the piece's shape, legality decided when it's played, LI-05);
   `MakeFen`; `FormatHistorySan(history, start)`; `LoadMoves` (UCI moves into the loaded history: a kept game's
-  replay); `Save` / `Load` only migrate the binary saves of versions before BL-19 (`Serializer.h`).
+  replay); `FindDraw()` (CE-02: stalemate, no mating material, third repetition, 50 moves; the caller ends the
+  game, `Game` doesn't) and `GetRepetitionCount()`; `Save` / `Load` only migrate the binary saves of versions before BL-19 (`Serializer.h`).
 - `Move` / `HistoryMove` — a move (from, to, capture, promotion) and a played one; `HistoryMove::Castling()`.
 - `MoveGeneration` (declared in `MovesGen.h`, implemented mostly in `Move.cpp`) — pseudo-legal and legal moves
   with castling and en passant; `Play` plays a validated move (castling with its rook, en passant);
@@ -33,4 +34,7 @@ without Qt). Its tests: `ChessTests/`.
 
 ## Invariants
 - A castling is never a capture.
+- A mate comes before any draw: `FindDraw()` is `None` after one, also on the 50th move.
+- Two positions are the same with the same pieces, side to move and castling rights, and no en passant that is
+  legally possible in only one of them (not the FEN's field, set after every double step).
 - No Qt and no GUI types here; nothing outside `Chess::`.

@@ -72,9 +72,13 @@ StartPosMoveRequest ChessEnginePlayer::MakeRequest(const MovesHistory& history, 
 	}
 	else if (mode == PositionMode::FenWindow && n > FenWindowSize)
 	{
-		int snapshotAt = (n / FenWindowSize) * FenWindowSize;
+		// Every move since the last capture or pawn move too (CE-02): the engine sees a repetition coming, and
+		// doesn't draw a won game by one.
+		const int snapshotAt = std::min((n / FenWindowSize) * FenWindowSize,
+			n - Replay(history, n, start)->GetHalfMovesCount());
 
-		req.Fen = Replay(history, snapshotAt, start)->MakeFen();
+		if (snapshotAt > 0)
+			req.Fen = Replay(history, snapshotAt, start)->MakeFen();
 
 		for (int i = snapshotAt; i < n; ++i)
 			req.Moves.push_back(history[i].ToUciString());

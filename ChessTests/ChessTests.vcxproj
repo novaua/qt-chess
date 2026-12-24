@@ -175,6 +175,7 @@
     <ClCompile Include="BoardDiffTests.cpp" />
     <ClCompile Include="UndoTests.cpp" />
     <ClCompile Include="MatingMaterialTests.cpp" />
+    <ClCompile Include="DrawTests.cpp" />
     <ClCompile Include="PremoveTests.cpp" />
     <ClCompile Include="Chess960Tests.cpp" />
     <ClCompile Include="FakeEngineTests.cpp" />

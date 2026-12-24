@@ -128,7 +128,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (LI-02). On a flag `ChessConnector` asks `Board::CanMate` whether it loses or draws.
 
 ## The robot
-- `ChessEnginePlayer` wraps `UciConnector` to produce computer moves (`PositionMode`, `MakeRequest`);
+- `ChessEnginePlayer` wraps `UciConnector` to produce computer moves (`PositionMode`, `MakeRequest`:
+  always with every move since the last capture or pawn move, so the engine sees a repetition);
   `EngineLevel.h`: levels 1–2 pick among the best moves at full strength (`PickWeakMove`), 3–5 use `UCI_Elo`.
   Both it and `EngineWorker` take a `PlayStyle` (BL-54, `PlayStyle.h`, no Qt): the strength (`EngineElo`, `Picker`,
   `FullStrength`, `NetworkPolicy`), the time, `OpeningVariety` (the game's first plies picked among several good moves, with any
@@ -338,6 +339,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   window, for scenes that play as a user does (`play`).
 
 ## Invariants
+- A local game ends by itself in every draw of `Game::FindDraw()` (`moveOnBoard`, CE-02), nobody claims it; an
+  online game's draws are its server's. A takeback resumes a drawn game, as after a mate.
 - A game file or `rating.json` that fails its check is never loaded: it goes to `games/rejected/`.
 - On import, only `games/<id>.json` names are written under `games/`.
 - Exports never carry an online token; it never reaches QML, and goes only to its server's client, at the address

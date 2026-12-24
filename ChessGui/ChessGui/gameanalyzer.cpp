@@ -120,14 +120,16 @@ bool GameAnalyzer::start(const QString& gameId)
 	_best.clear();
 
 	// The last position, when the game is over there, isn't for the engine: the side to move is mated
-	// (the winner's mate in 0) or stalemated.
+	// (the winner's mate in 0), or it is a draw. One by repetition or 50 moves only when the game ended so: an
+	// online game may have gone on past it.
 	bool hasFinal = false;
 	int finalEval = 0;
 	if (game->IsCheckMate()) {
 		hasFinal = true;
 		finalEval = record->whiteToMove() ? -GameAnalysis::MateCp : GameAnalysis::MateCp;
-	} else if (game->IsStalemate()) {
-		hasFinal = true;
+	} else if (const auto draw = game->FindDraw(); draw != Chess::DrawReason::None) {
+		hasFinal = draw == Chess::DrawReason::Stalemate || draw == Chess::DrawReason::Material
+		           || record->result == QLatin1String("1/2-1/2");
 	}
 
 	auto* worker = new AnalysisWorker;

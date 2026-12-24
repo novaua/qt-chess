@@ -6,6 +6,8 @@ The chess rules' tests: a DLL for the Microsoft CppUnitTest runner (Test Explore
 
 - `BasicTest.cpp`, `CheckTests.cpp`, `FenGenTests.cpp`, `SanTest.cpp`, `UndoTests.cpp`, `BoardDiffTests.cpp`,
   `MatingMaterialTests.cpp`, `PremoveTests.cpp` — `Game`, `Board`, `MoveGeneration`, SAN and FEN directly.
+- `DrawTests.cpp` (CE-02) — `Game::FindDraw`; repetition counts of 60 random games checked ply by ply against
+  python-chess: `DrawReference.h`, made by `python scripts\make_draw_reference.py`; never edit it by hand.
 - `FakeEngineTests.cpp` — FakeUci's engine (`FakeUci/fakeengine.h`).
 - `Chess960Tests.cpp` (LI-01A) — the start positions, castling from any set-up, and 60 random games checked ply
   by ply (legal move counts, final FEN) against python-chess: `Chess960Reference.h`, made by

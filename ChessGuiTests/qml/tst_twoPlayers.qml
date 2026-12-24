@@ -191,4 +191,17 @@ TestCase {
         dialog.close()
         app.waitClosed(dialog)
     }
+
+    // CE-02: a draw by repetition ends a two-player game by itself.
+    function test_7_drawByRepetition() {
+        app.startTwoPlayerGame()
+        const moves = [["g1", "f3"], ["g8", "f6"], ["f3", "g1"], ["f6", "g8"]]
+        for (const [from, to] of moves.concat(moves)) {
+            compare(ChessConnector.GameResult, "")
+            app.clickMove(from, to)
+        }
+        tryCompare(ChessConnector, "ResultText", "Draw by repetition", 3000)
+        compare(GameLibrary.games[0].finished, true)
+        app.leaveToHome()
+    }
 }

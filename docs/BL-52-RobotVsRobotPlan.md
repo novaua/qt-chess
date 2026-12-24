@@ -31,7 +31,7 @@ robots' position while they play (Play from here does it once the game is over).
 
 1. **A game that can end.** Local games end only by mate, stalemate, resignation or the clock. There is no draw by repetition, by
    the 50-move rule or with bare kings, so two robots could go on for ever. A person against the robot misses it as well, so it
-   is a ticket of its own: **CE-02**, first.
+   is a ticket of its own: **CE-02**, first (done 2026-12-24).
 2. **One robot only.** `ChessConnector` has one `_engineWorker`, one `_character`, one `_robotEngineId`, one `_robotEngines`, and
    the level is a setting (`_config.lastLevel`), not the game's.
 3. **"The player".** `playerPlaysWhite` and `_wasVsComputer` decide whose turn it is, who won, the takeback, the premove, the
