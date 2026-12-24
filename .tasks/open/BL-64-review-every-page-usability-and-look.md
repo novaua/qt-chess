@@ -20,3 +20,15 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
   per page or per group of small ones.
 - Related: BL-02 (app modernisation), BL-13 (the game page on wide screens). BL-52 step 4 adds a setup with two robots: it
   uses the vs-computer dialog's choice, so what is found there matters to it too.
+
+## Where to start (2026-12-24, not started yet)
+
+- A `docs/…` branch from `origin/develop`; the review and its plan are one PR of docs only.
+- Screenshots: the `run-chess-app` skill (`scripts\Take-Screenshot.ps1 -Scene all`, `-Dark`, `-Offscreen` while the screen is off).
+  The local baselines are stale: look at the pictures, not at the comparison.
+- The owner's own example: the characters take a lot of space in the vs-computer setup. Begin there.
+- Seen while doing BL-52 step 3, on the game page at 1400 x 900: a long name ("FakeUci (Chess++ tests) level 3"; so also
+  "Stockfish 17.1 level 3") is cut on the player card, though the column has room below it.
+- Decided already for BL-52 step 4, so the review can count on it: a card on Home for robot vs robot games, shown while its
+  setting is on; its setup chooses two robots with the vs-computer dialog's parts; Pause and Speed (7, 3, 1 s) on the board; a
+  "Robots" filter on the Games page.
