@@ -1,6 +1,6 @@
 # BL-64: every page reviewed, usability and look
 
-2026-12-24, branch `docs/bl64UiReview_241226`. Nothing is changed yet: the owner chooses, then one PR per group.
+2026-12-24, branch `docs/bl64UiReview_241226`. **The owner agreed to all of it as proposed (2026-12-24)**; one PR per group.
 
 **Looked at:** 42 scenes (every page and most dialogs), light, at the usual window (768 x 1054); 18 of them dark, 20 at the smallest
 window (640 x 560), 19 at 1400 x 900; Online and Settings also in one very tall window, to see all of them at once. Pixel
@@ -140,6 +140,8 @@ analysis. The chat over the board in a narrow window is as decided in LI-08.
 Each with new screenshots, the UI tests of its page, and the owner's look before the merge.
 
 ## Questions for the owner
+
+**Answered (2026-12-24): yes to every proposal below, nothing left out.** So LI-09's D1 no longer holds (Q2).
 
 - **Q1** The setup's clock and variant folded into one line? *Proposed: yes.* The other way: only the characters become tiles, the clock stays open
   (some 700 px, still scrolling at 640 x 560).

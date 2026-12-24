@@ -40,4 +40,4 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
 
 - Done: every page and most dialogs looked at, light, dark, small and wide: `docs/BL-64-UiReviewPlan.md`, the findings ranked, each
   with a proposal, the PRs in order and six questions. No code changed. Found on the way: BL-66.
-- Left: the owner's answers, then the PRs.
+- The owner agreed to all of it as proposed (2026-12-24). Left: the plan's PRs, in its order.
