@@ -34,7 +34,7 @@ Page {
     signal exportPgnRequested()
     signal playFromHereRequested(var position, bool robot) // position: ChessConnector.PlayFromHere
     signal resignRequested()
-    signal levelsHelpRequested()
+    signal levelsHelpRequested(var robot)   // robot: one of ChessConnector.Robots, its card clicked; else null
     signal settingsRequested()
     signal profileRequested()
     signal switchUserRequested()
@@ -465,7 +465,7 @@ Page {
                     MenuItem {
                         text: "Computer levels"
                         icon.source: Theme.icon("robot")
-                        onTriggered: page.levelsHelpRequested()
+                        onTriggered: page.levelsHelpRequested(null)
                     }
                     RecentMessagesMenuItem {
                         count: page.unseenMessages
@@ -559,7 +559,7 @@ Page {
         clockText:    white ? ChessConnector.Clock.whiteText : ChessConnector.Clock.blackText
         clockRunning: white ? ChessConnector.Clock.whiteRunning : ChessConnector.Clock.blackRunning
         clockLow:     white ? ChessConnector.Clock.whiteLow : ChessConnector.Clock.blackLow
-        onAvatarClicked: page.levelsHelpRequested()
+        onAvatarClicked: page.levelsHelpRequested(robot ?? null)
     }
 
     Item {

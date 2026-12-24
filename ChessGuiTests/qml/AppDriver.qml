@@ -340,7 +340,19 @@ QtObject {
         scrollIntoView("challengeCard")
         clickIn("challengeCard", "foldButton")
         test.verify(card.expanded, "Challenge a friend unfolded")
-        test.tryVerify(() => !item("online").challengeRevealing, 3000, "scrolled to it")
+        // The page scrolls to it while the layouts settle (OnlinePage's revealTimer, 200 ms): wait until it rests.
+        let flick = card.parent
+        while (flick.contentY === undefined)
+            flick = flick.parent
+        let last = "", since = 0
+        test.tryVerify(() => {
+            const now = flick.contentY + "/" + flick.contentHeight
+            if (now !== last) {
+                last = now
+                since = Date.now()
+            }
+            return Date.now() - since > 300
+        }, 3000, "scrolled to it")
         laidOut()
     }
 

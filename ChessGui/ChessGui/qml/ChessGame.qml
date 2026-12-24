@@ -440,7 +440,7 @@ ApplicationWindow {
             onExportPgnRequested:   root.exportPgn()
             onPlayFromHereRequested: (position, robot) => robot ? computerDialog.openFrom(position) : twoPlayerDialog.openFrom(position)
             onResignRequested:      leaveFlow.resign()
-            onLevelsHelpRequested:  levelsHelp.open()
+            onLevelsHelpRequested:  robot => { levelsHelp.robot = robot; levelsHelp.open() }
             onSettingsRequested:    root.openSettings()
             onProfileRequested:     root.openProfile()
             onSwitchUserRequested:  leaveFlow.switchUser()
@@ -856,12 +856,14 @@ ApplicationWindow {
         id: levelsHelp
         objectName: "levelsHelp"
         property var setup: null   // the setup dialog it was opened from (computerDialog, robotsDialog's)
+        property var robot: null   // BL-52: the one of two whose card was clicked (ChessConnector.Robots)
         selectable: setup !== null
         // BL-06 step 3: the setup's engine, or the robot game's on the board (RobotEngineId "": not listed, or
         // no robot game: the one used now)
         engine: setup ? setup.engine
-              : (Engines.gameEngines, Engines.engineInfo(_mode === "computer" || _mode === "replay" ? ChessConnector.RobotEngineId : ""))
+              : (Engines.gameEngines, Engines.engineInfo(robot ? robot.engineId : _mode === "computer" || _mode === "replay" ? ChessConnector.RobotEngineId : ""))
         currentLevel: setup ? Math.round(setup.level)
+                    : robot ? robot.level
                     : _mode === "computer" && ChessConnector.Character.characterId === undefined ? ChessConnector.LastLevel
                     : 0
         onLevelPicked: function(level) {
@@ -871,6 +873,7 @@ ApplicationWindow {
         onClosed: {
             const dialog = setup
             setup = null
+            robot = null
             dialog?.open()
         }
     }

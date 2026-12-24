@@ -55,7 +55,7 @@ Flow {
             Accessible.checked: isSelected
 
             ToolTip.visible: tileMouse.containsMouse && ToolTip.text !== ""
-            ToolTip.text: modelData.tip ?? ""
+            ToolTip.text: modelData.tip ?? (nameText.truncated ? modelData.name : "")
             ToolTip.delay: 500
 
             Column {
@@ -81,6 +81,7 @@ Flow {
                     }
                 }
                 Text {
+                    id: nameText
                     text: tile.modelData.name
                     color: Theme.textPrimary
                     font: Theme.caption

@@ -49,7 +49,17 @@ Page {
     readonly property bool _challengeRatedShown: _ratedAllowed && tcType.checkedIndex !== 0
     readonly property bool _challengeRated: _challengeRatedShown && AppSettings.challengeRated
     readonly property var _challenges: Online.current.incomingChallenges
-    readonly property bool challengeRevealing: revealTimer.running   // "Challenge a friend" just unfolded (the UI tests)
+    // The last load of the games failed; still true while they load again, so Refresh doesn't take its card away.
+    property bool _gamesFailed: false
+    function _noteGames() {
+        if (!Online.current.ongoingGamesLoading)
+            _gamesFailed = Online.current.ongoingGamesError !== ""
+    }
+    Component.onCompleted: _noteGames()
+    Connections {
+        target: Online.current
+        function onOngoingGamesChanged() { page._noteGames() }
+    }
 
     // BL-10: one line under the challenger's name.
     function _challengeDetails(c) {
@@ -106,6 +116,7 @@ Page {
         gamesCard.showAll = false
         AppSettings.onlineServer = serverId
         Online.setCurrent(serverId)
+        _noteGames()
         gamesRefresh.refresh()
     }
 
@@ -352,10 +363,11 @@ Page {
                 id: gamesCard
                 objectName: "yourGamesCard"   // Home has a "gamesCard"
                 property bool showAll: false
-                visible: UserManager.currentAccount.connected
-                         && (page._games.length > 0 || Online.current.ongoingGamesError !== "")
+                readonly property bool needed: page._games.length > 0 || page._gamesFailed
+                visible: UserManager.currentAccount.connected && needed
                 title: "Your games"
                 subtitle: Online.current.ongoingGamesError !== "" ? "Couldn't load your games: " + Online.current.ongoingGamesError
+                        : page._games.length === 0 ? "Loading your games…"
                         : page._games.length + (page._games.length === 1 ? " game" : " games")
                           + (page._myTurnCount > 0 ? " · your turn in " + page._myTurnCount : "")
                 Layout.fillWidth: true
@@ -393,6 +405,20 @@ Page {
                     }
                     OngoingGamesRefresh { id: gamesRefresh }   // the error is in the subtitle
                 }
+            }
+
+            // No games: one line, so that a game started elsewhere can still be fetched.
+            RowLayout {
+                objectName: "noGamesRow"
+                visible: UserManager.currentAccount.connected && !gamesCard.needed
+                spacing: Theme.s2
+                Layout.fillWidth: true
+                Label {
+                    text: Online.current.ongoingGamesLoading ? "Loading your games…" : "No unfinished games."
+                    color: Theme.textSecondary
+                }
+                OngoingGamesRefresh {}
+                Item { Layout.fillWidth: true }
             }
 
             // ── LI-09: quick pairing, as lichess.org's tiles: a random opponent of about the player's

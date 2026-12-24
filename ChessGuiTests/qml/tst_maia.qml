@@ -97,12 +97,15 @@ TestCase {
         compare(dialog.character.name, "Maia 1500")
         verify(app.item("characterNote").text.indexOf("Plays on " + lc0Name) === 0, app.item("characterNote").text)
         compare(app.item("computerRules").hasVariant, false, "standard chess only")
+        AppSettings.chess960 = true   // the last choice
         app.scrollIntoView("computerSide_0")
         app.clickIn("computerSide", "computerSide_0")
         app.click("startComputerGameButton")
         app.waitForPage("game", 10000)
         app.waitClosed(dialog)
         app.waitBoardIdle()
+        compare(AppSettings.chess960, true, "kept: this game had no choice")
+        AppSettings.chess960 = false
         compare(ChessConnector.GameTitle, "vs Maia 1500")
         compare(ChessConnector.RobotEngineName, lc0Name)
         compare(app.item("opponentCard").detail, "Human-like")
@@ -169,5 +172,19 @@ TestCase {
         verify(confirm.text.indexOf("Maia 1500 can't play here any more.") === 0, confirm.text)
         confirm.reject()
         app.waitClosed(confirm)
+    }
+
+    // Its network goes while the dialog is open: the character that would play is the one shown.
+    function test_7_goneWhileChoosing() {
+        addNetwork(net, "a network")
+        app.waitForPage("home")
+        const dialog = openCharacters()
+        app.scrollIntoView("character_maia-1500")
+        app.clickIn("characterPicker", "character_maia-1500")
+        compare(dialog.character.name, "Maia 1500")
+        Engines.removeNetwork("fakeuci-1", net)
+        compare(app.item("characterPicker").selected, dialog.character.characterId)
+        verify(app.item("characterBio").text !== "")
+        cancel(dialog)
     }
 }

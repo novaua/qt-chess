@@ -503,6 +503,28 @@ TestCase {
         Online.current.refreshOngoingGames()
         tryVerify(() => Online.current.ongoingGames.length === 0, 3000, "no games left")
         verify(!games.visible, "no games, no card")
+        // One line keeps Refresh: a game started elsewhere is fetched.
+        verify(app.item("noGamesRow").visible)
+        FakeLichess.addOngoingGame("bl64gam4", "Rival4", "white", "e2e4", fen)
+        app.scrollIntoView("noGamesRow")
+        app.clickIn("noGamesRow", "refreshGamesButton")
+        tryVerify(() => games.visible, 3000, "fetched")
+        verify(!app.item("noGamesRow").visible)
+        FakeLichess.endGame("bl64gam4", "aborted", "")
+        Online.current.refreshOngoingGames()
+        tryVerify(() => !games.visible, 3000)
+        // A load that failed: the card says so and stays while Refresh tries again.
+        FakeLichess.refuseGamesList(500)
+        Online.current.refreshOngoingGames()
+        tryVerify(() => games.visible, 3000, "the error's card")
+        app.scrollIntoView("yourGamesCard")
+        app.clickIn("yourGamesCard", "refreshGamesButton")
+        verify(games.visible, "while it loads again")
+        tryVerify(() => !Online.current.ongoingGamesLoading, 3000)
+        verify(games.visible, "it failed again")
+        FakeLichess.refuseGamesList(0)
+        app.clickIn("yourGamesCard", "refreshGamesButton")
+        tryVerify(() => !games.visible, 3000, "loaded: no games")
         keyClick(Qt.Key_Escape)   // Back
         app.waitForPage("home", 5000)
     }
