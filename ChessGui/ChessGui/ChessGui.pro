@@ -18,6 +18,7 @@ SOURCES += main.cpp \
     ../../UciConnector/pch.cpp \
     chessconnector.cpp \
     engineworker.cpp \
+    robotseat.cpp \
     boardpieces.cpp \
     frametrace.cpp \
     movelistmodel.cpp \
@@ -81,6 +82,7 @@ HEADERS += \
     ../../UciConnector/pch.h \
     chessconnector.h \
     engineworker.h \
+    robotseat.h \
     boardpieces.h \
     frametrace.h \
     movelistmodel.h \

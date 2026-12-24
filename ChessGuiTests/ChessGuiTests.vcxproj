@@ -151,6 +151,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\guiwatchdog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\robotseat.cpp" />
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="testsetup.h" />
@@ -176,6 +177,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginesearch.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\robotseat.h" />
     <ClInclude Include="..\ChessGui\ChessGui\appservices.h" />
     <ClInclude Include="..\ChessQtTests\FakeLichess.h" />
   </ItemGroup>

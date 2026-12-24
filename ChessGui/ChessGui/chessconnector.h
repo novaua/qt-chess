@@ -9,7 +9,6 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include "MovesGen.h"
-#include <QThread>
 #include <QTimer>
 #include <functional>
 #include <map>
@@ -25,7 +24,7 @@
 #include "claimwin.h"
 #include "chatmodel.h"
 #include "firstmovetimer.h"
-#include "engineworker.h"
+#include "robotseat.h"
 #include "AppConfig.h"
 #include "AvatarProvider.h"
 #include "UserManager.h"
@@ -209,12 +208,12 @@ public:
 	void setOnlineHub(OnlineHub* hub);
 	void setGameLibrary(GameLibrary* library); // BL-19: where the local games are kept
 	// BL-06: the engines; a robot game or an analysis takes the engine used now when it starts.
-	void setEngines(EngineList* engines) { _engines = engines; }
-	void setCharacters(CharacterList* characters) { _characters = characters; } // BL-54
+	void setEngines(EngineList* engines) { _engines = engines; _robot->setEngines(engines); }
+	void setCharacters(CharacterList* characters) { _characters = characters; _robot->setCharacters(characters); } // BL-54
 	QVariantMap character() const;
-	QString robotEngineName() const { return _robotEngines.shownName(); }
-	bool robotEngineBundled() const { return _robotEngines.bundled(); }
-	QString robotEngineId() const { return _robotEngineId; }
+	QString robotEngineName() const { return _robot->engines().shownName(); }
+	bool robotEngineBundled() const { return _robot->engines().bundled(); }
+	QString robotEngineId() const { return _robot->engineId(); }
 	void setScreenshotScene(const QVariantMap& scene);
 
 	int MoveCount();
@@ -224,7 +223,7 @@ public:
 	QVariantList levels()  const; // computer levels 1-5: { level, name, elo, eloEstimated, rating, hint, hintWithoutElo }
 	int  lastMoveFrom()   const;
 	int  lastMoveTo()     const;
-	bool engineThinking()    const { return _engineThinking; }
+	bool engineThinking()    const { return _robot->isThinking(); }
 	// startComputerGame / startLocalGame's start (LI-01A): these, or a Chess960 position's number (0-959).
 	// QML: ChessConnector.StandardGame, ChessConnector.RandomChess960.
 	enum StartChoice { StandardGame = -2, RandomChess960 = -1 };
@@ -545,8 +544,8 @@ public slots:
 	Q_INVOKABLE bool acceptChallenge(const QString& challengeId, const QString& serverId = QString());
 
 private slots:
-	void onEngineMoveFound(int request, const QString& move);
-	void onEngineMoveError(int request, const QString& message, const QString& details);
+	void onEngineMoveFound(const QString& move);
+	void onEngineMoveError(const QString& message, const QString& details);
 	void onOnlinePlayersChanged(); // LI-11: the players' flairs came
 	void onOnlineGameStarted(const QString& gameId, bool playingAsWhite, const QString& opponentName,
 		const QString& opponentAvatar, const QStringList& moves, const QString& variant, const QString& startFen);
@@ -627,16 +626,13 @@ private:
 	void buildFullHistoryCache();
 	void appendMoveToHistory();
 	void resetMoveHistoryCache();
-	// The robot of a new game: `_character`, or lastLevel; its engine is `engineId`.
+	// A new game against a character, or (none) that level; its engine is `engineId`.
 	void startRobotGame(const std::optional<RobotCharacter>& character, int level, const QString& engineId, int side,
 	                    int limitSec, int incSec, int chess960);
-	int goneCharactersLevel() const; // for rematch(); 0: it can play
-	void startEngineThread(); // playing as `_character`, or at lastLevel
-	// Stops the robot without waiting for it (BL-16): its thread, a child of this connector, finishes on
-	// its own and is deleted then. Only the app's exit waits for the stopped ones (waitForStoppedEngines).
-	void stopEngineThread();
-	void waitForStoppedEngines();
-	void askEngineMove(); // the robot's turn: start the engine on a copy of the moves
+	void startRobot(); // the engine of who sits at `_robot`, for the game on the board
+	void stopRobot();  // without waiting for it (BL-16); also its answer the gate holds
+	RobotSeat* robotToMove() const; // the robot whose turn it is; none: a person's, or no robot plays
+	void askRobot(); // the robot's turn: it looks for a move on a copy of the moves
 	void beginGame(bool online); // resets per-game end state; online: rematch goes to Lichess
 	void setFlaggedKing(int square);
 	// BL-19: the game on the board into its record in the library (made at its first move, updated
@@ -682,8 +678,7 @@ private:
 	void updateChatPoll();            // runs while the game is over and chat is on
 	void pollChat();
 	QString chatGroup() const;        // "start" while the game goes on, "end" once it is over
-	QThread* _engineThread = nullptr;
-	EngineWorker* _engineWorker = nullptr;
+	RobotSeat* _robot = nullptr; // the robot of a game vs the computer: who it is, its engine, its thread (BL-52)
 	MoveGate* _gate = nullptr; // holds the robot's and the Lichess opponent's moves until the board is idle (BL-14)
 	GameClock* _clock = nullptr;
 	GameStartTiming _startTiming; // BL-11: from the action that starts a game to its first frame
@@ -692,20 +687,13 @@ private:
 	int _clockIncSec = 0;
 	bool _piecesAnew = false;  // the next Pieces sync shows the position anew, without slides (a resync)
 	std::vector<std::function<void()>> _afterHeldMoves; // e.g. a draw offer that came with the opponent's held move
-	bool _engineThinking = false;
-	int  _engineRequest  = 0; // the engine answer we wait for; older answers are dropped
 	bool _engineAutoPlay = false;
 	bool _promotionPending = false; // a pawn is on the last rank, waiting for pawnPromote()
 	std::optional<std::pair<QString, bool>> _listAfterPromotion; // Lichess's moves that came meanwhile (and moveRefused)
 	bool _gameOver = false;
 	GameLibrary* _library = nullptr;
 	EngineList* _engines = nullptr;    // BL-06
-	RobotEngines _robotEngines;        // the robot's engines in this game (the record's `engines`)
-	QString _robotEngineId;            // the one playing now, in `Engines` ("": the one used now)
-	void setRobotEngines(const RobotEngines& engines, const QString& id);
 	CharacterList* _characters = nullptr;     // BL-54
-	std::optional<RobotCharacter> _character; // the robot's character in this robot game; none: lastLevel
-	GameCharacter _gameCharacter;             // who the game was begun against (the record's `character`)
 	// The engine a kept robot game goes on with, in `Engines`: its character's while one plays, else its own; ""
 	// when it can't go on as it was (the engine or the character isn't there any more), and the question then.
 	QString keptEngineId(const GameRecord& rec) const;

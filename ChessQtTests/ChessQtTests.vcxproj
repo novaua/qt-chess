@@ -168,9 +168,11 @@
     <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="EngineSearchTest.cpp" />
+    <ClCompile Include="RobotSeatTest.cpp" />
     <!-- The engine player and its thread worker -->
     <ClCompile Include="..\ChessGui\ChessGui\ChessEnginePlayer.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineworker.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\robotseat.cpp" />
     <!-- The board's piece model -->
     <ClCompile Include="..\ChessGui\ChessGui\boardpieces.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\movelistmodel.cpp" />
@@ -195,6 +197,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\firstmovetimer.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameclock.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\robotseat.h" />
     <QtMoc Include="..\ChessGui\ChessGui\UserManager.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gamelibrary.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameanalyzer.h" />

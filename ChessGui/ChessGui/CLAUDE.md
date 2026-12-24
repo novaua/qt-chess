@@ -8,7 +8,7 @@ that needs `ChessConnector`'s API, Read it or `chessconnector.h`.
   module `ChessPlusPlus`); the UI tests' `TestSetup` uses `AppServices` too.
 - **The C++ by area:**
   - the game: `chessconnector`, `boardpieces`, `movelistmodel`, `movegate`, `gameclock`, `claimwin`, `firstmovetimer`;
-  - the robot: `ChessEnginePlayer`, `EngineLevel.h`, `PlayStyle.h`, `MoveTaste.h`, `engineworker`; the engines (BL-06): `enginecheck`,
+  - the robot: `ChessEnginePlayer`, `EngineLevel.h`, `PlayStyle.h`, `MoveTaste.h`, `engineworker`, `robotseat`; the engines (BL-06): `enginecheck`,
     `enginelist`, `enginesearch` (its names: `known-engines.txt` in `engines.qrc`); the characters (BL-54):
     `robotcharacter`, `characterlist` (`characters.json` in `engines.qrc`);
   - kept games: `gamelibrary`, `gamesignature`, `gamepgn`, `gameanalysis`, `gameanalyzer`;

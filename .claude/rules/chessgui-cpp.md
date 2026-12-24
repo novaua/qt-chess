@@ -10,7 +10,7 @@ where the full story is.
 
 ## The game: `ChessConnector` (`chessconnector.h/cpp`)
 The C++/QML bridge for the chess game: `Q_PROPERTY` bindings and slots that QML calls, **one call per user
-action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `MoveGate`, the `GameClock` and the
+action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `GameClock` and the
 `GameAnalyzer`, and writes the game's record into `GameLibrary`.
 - **Starting:** `startComputerGame` / `startLocalGame(…, chess960)` (`StandardGame`, `RandomChess960` or a
   number); `Chess960`, `StartPositionNumber` (`GameTitle` ends "· Chess960 #N", the cards' details begin with
@@ -128,6 +128,12 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   (LI-02). On a flag `ChessConnector` asks `Board::CanMate` whether it loses or draws.
 
 ## The robot
+- `RobotSeat` (`robotseat.h/cpp`, BL-52): one robot at the board: its level or character, its engine and the game's
+  `RobotEngines`, its `EngineWorker` and that one's thread. `sit` + `beginGame` (a new game) or `resumeGame` (a kept one),
+  then `start`, `ask(moves, maxMoveMs)` → `moveFound` / `moveFailed` (only the last question's), `answerDone` once the
+  move is on the board (`isThinking` until then), `dropAnswer` (a takeback), `stop` (never waits, BL-16; `waitForStopped`
+  only at the app's exit). It never sees the `Game`. `ChessConnector` has one (`_robot`); `robotToMove()`: it, on its
+  turn, else null.
 - `ChessEnginePlayer` wraps `UciConnector` to produce computer moves (`PositionMode`, `MakeRequest`:
   always with every move since the last capture or pawn move, so the engine sees a repetition);
   `EngineLevel.h`: levels 1–2 pick among the best moves at full strength (`PickWeakMove`), 3–5 use `UCI_Elo`.
@@ -145,7 +151,7 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   `[Robot]` with `ChessEnginePlayer::Describe()` (the engine, the level, `UCI_Elo` / picker / full strength) once.
   The game's engine (BL-06 step 3): `startComputerGame(…, engineId)` / `startComputerGameFrom(…, engineId)`, an
   id of `Engines` ("", or one that can't be used: the engine used now); Rematch keeps it (`_robotEngineId`);
-  `PlayFromHere.engineId` is the kept game's. `startEngineThread` takes it from `Engines::gameEngine` and keeps the
+  `PlayFromHere.engineId` is the kept game's. `RobotSeat::start` takes it from `Engines::gameEngine` and keeps the
   game's `RobotEngines` (`RobotEngineName`, `RobotEngineBundled`, `RobotEngineId`; a replay: the record's).
   `continueGame(id, withoutItsEngine)`: the record's engine found again by its name (`Engines::idOf`); gone, it
   emits `continueWithoutEngine(gameId, message)` and returns false (`continueOnlyGame` true: the window asks);
