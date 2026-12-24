@@ -169,6 +169,32 @@ GameCharacter GameCharacter::fromJson(const QJsonObject& o)
 		o.value(QStringLiteral("untilPly")).toInt(-1));
 }
 
+// ── RobotSide ────────────────────────────────────────────────────────────────
+
+QString RobotSide::name() const
+{
+	return _character.plays() ? _character.name()
+		: QStringLiteral("%1 level %2").arg(_engines.current().shownName()).arg(_level);
+}
+
+QJsonObject RobotSide::toJson() const
+{
+	QJsonObject o;
+	if (_level > 0)
+		o[QStringLiteral("level")]     = _level;
+	if (!_character.isNone())
+		o[QStringLiteral("character")] = _character.toJson();
+	if (!_engines.isEmpty())
+		o[QStringLiteral("engines")]   = _engines.toJson();
+	return o;
+}
+
+RobotSide RobotSide::fromJson(const QJsonObject& o)
+{
+	return RobotSide(o.value(QStringLiteral("level")).toInt(0),
+		GameCharacter::fromJson(o.value(QStringLiteral("character")).toObject()), RobotEngines::fromJson(o));
+}
+
 // ── GameRecord ───────────────────────────────────────────────────────────────
 
 bool GameRecord::rateable() const
@@ -176,6 +202,13 @@ bool GameRecord::rateable() const
 	return kind == QLatin1String("computer") && finished && forkOfId.isEmpty() && undoCount == 0 && !chess960()
 		&& engines.bundled() && character.isNone() && plyCount() >= 2 && level >= 1 && level <= Chess::EngineLevel::Count
 		&& (result == QLatin1String("1-0") || result == QLatin1String("0-1") || result == QLatin1String("1/2-1/2"));
+}
+
+QList<RobotSide> GameRecord::robotSides() const
+{
+	if (isRobots())
+		return { white, black };
+	return kind == QLatin1String("computer") ? QList<RobotSide>{ RobotSide(level, character, engines) } : QList<RobotSide>{};
 }
 
 double GameRecord::playerScore() const
@@ -204,6 +237,10 @@ QJsonObject GameRecord::toJson() const
 		o[QStringLiteral("engines")]      = engines.toJson();
 	if (!character.isNone())
 		o[QStringLiteral("character")]    = character.toJson();
+	if (isRobots()) {
+		o[QStringLiteral("white")]        = white.toJson();
+		o[QStringLiteral("black")]        = black.toJson();
+	}
 	o[QStringLiteral("playerAvatar")]     = playerAvatar;
 	o[QStringLiteral("opponentAvatar")]   = opponentAvatar;
 	if (clockLimitSec > 0 || clockIncSec > 0) {
@@ -257,6 +294,8 @@ GameRecord GameRecord::fromJson(const QJsonObject& o)
 	r.level            = o.value(QStringLiteral("level")).toInt(0);
 	r.engines          = RobotEngines::fromJson(o);
 	r.character        = GameCharacter::fromJson(o.value(QStringLiteral("character")).toObject());
+	r.white            = RobotSide::fromJson(o.value(QStringLiteral("white")).toObject());
+	r.black            = RobotSide::fromJson(o.value(QStringLiteral("black")).toObject());
 	r.playerAvatar     = o.value(QStringLiteral("playerAvatar")).toString();
 	r.opponentAvatar   = o.value(QStringLiteral("opponentAvatar")).toString();
 	r.clockLimitSec    = o.value(QStringLiteral("clockLimitSec")).toInt(0);
@@ -372,6 +411,9 @@ QVariantMap GameRecord::toVariant() const
 		// BL-54: who it was begun against ("" a level), and whether they still play (else a level went on).
 		{ QStringLiteral("characterName"),    character.name() },
 		{ QStringLiteral("characterPlays"),   character.plays() },
+		// BL-52: the two robots of a robot vs robot game, else "".
+		{ QStringLiteral("whiteName"),        isRobots() ? white.name() : QString() },
+		{ QStringLiteral("blackName"),        isRobots() ? black.name() : QString() },
 		{ QStringLiteral("clockLimitSec"),    clockLimitSec },
 		{ QStringLiteral("clockIncSec"),      clockIncSec },
 		{ QStringLiteral("plyCount"),         plyCount() },
@@ -1008,7 +1050,7 @@ int GameLibrary::finishedBeyond(int keep) const
 {
 	keep = std::max(1, keep);
 	auto beyond = [keep](const QList<GameRecord>& records) {
-		const int finished = (int)std::count_if(records.begin(), records.end(), [](const GameRecord& r) { return r.finished; });
+		const int finished = (int)std::count_if(records.begin(), records.end(), [](const GameRecord& r) { return r.finished && !r.isRobots(); });
 		return std::max(0, finished - keep);
 	};
 	int total = beyond(_records);
@@ -1159,7 +1201,7 @@ void GameLibrary::rate(GameRecord& record)
 	}
 }
 
-bool GameLibrary::remove(const QString& id)
+bool GameLibrary::remove(QString id)
 {
 	const auto it = std::find_if(_records.begin(), _records.end(), [&](const GameRecord& r) { return r.id == id; });
 	if (it == _records.end())
@@ -1184,25 +1226,25 @@ bool GameLibrary::setAnalysis(const QString& id, const QStringList& moves, const
 	return true;
 }
 
-// The oldest finished games beyond keepCount go (by when they finished); unfinished ones stay.
+// The oldest finished games beyond keepCount go (by when they finished); unfinished ones stay. Robot vs robot
+// games have a limit of their own (RobotsKeepCount), so many of them don't push the player's own games out (BL-52).
 QStringList GameLibrary::trimRecords(QList<GameRecord>& records, int keep)
 {
-	QList<const GameRecord*> finished;
-	for (const auto& r : records)
-		if (r.finished)
-			finished.append(&r);
-	if (finished.size() <= keep)
-		return {};
-	std::sort(finished.begin(), finished.end(), [](const GameRecord* a, const GameRecord* b) {
-		const QDateTime da = a->finishedAt.isValid() ? a->finishedAt : a->startedAt;
-		const QDateTime db = b->finishedAt.isValid() ? b->finishedAt : b->startedAt;
-		return da < db;
-	});
+	auto when = [](const GameRecord* r) { return r->finishedAt.isValid() ? r->finishedAt : r->startedAt; };
 	QStringList drop;
-	for (int i = 0; i < finished.size() - keep; ++i)
-		drop.append(finished[i]->id);
-	records.erase(std::remove_if(records.begin(), records.end(),
-		[&](const GameRecord& r) { return drop.contains(r.id); }), records.end());
+	for (const bool robots : { false, true }) {
+		QList<const GameRecord*> finished;
+		for (const auto& r : records)
+			if (r.finished && r.isRobots() == robots)
+				finished.append(&r);
+		std::sort(finished.begin(), finished.end(),
+			[&](const GameRecord* a, const GameRecord* b) { return when(a) < when(b); });
+		for (int i = 0; i < finished.size() - (robots ? RobotsKeepCount : keep); ++i)
+			drop.append(finished[i]->id);
+	}
+	if (!drop.isEmpty())
+		records.erase(std::remove_if(records.begin(), records.end(),
+			[&](const GameRecord& r) { return drop.contains(r.id); }), records.end());
 	return drop;
 }
 

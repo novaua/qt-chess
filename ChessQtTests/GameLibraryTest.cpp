@@ -630,6 +630,32 @@ namespace GameLibraryTests
 			Assert::AreEqual(0, _library->finishedBeyond(2));
 		}
 
+		// BL-52: robot vs robot games are kept apart: the last RobotsKeepCount of them, and none of the player's go.
+		TEST_METHOD(RobotVsRobotGames_TheirOwnLimit_NeverRated)
+		{
+			const QString user = addUser("Alice");
+			_library->setKeepCount(2);
+			for (int i = 0; i < 2; ++i)
+				_library->put(makeRecord("local", true, { "e2e4" }, QDateTime::currentDateTime().addDays(-90 + i)));
+			for (int i = 0; i < GameLibrary::RobotsKeepCount + 3; ++i) {
+				GameRecord r = makeRecord("robots", true, { "e2e4", "e7e5" }, QDateTime::currentDateTime().addDays(-60 + i));
+				r.white = RobotSide(2, GameCharacter(), RobotEngines(RobotEngine("Stockfish 17.1", "", true)));
+				r.black = RobotSide(0, GameCharacter("ember", "Ember"), RobotEngines(RobotEngine("Stockfish 17.1", "", true)));
+				_library->put(r);
+			}
+			Assert::AreEqual(2 + GameLibrary::RobotsKeepCount, _library->count());
+			Assert::AreEqual(1, _library->finishedBeyond(1), L"only the player's own are counted");
+			Assert::AreEqual(0, _library->ratedGames());
+
+			_library->flush();
+			const auto kept = GameLibrary::readGameFile(GameLibrary::gameFilePathOf(user, _library->records().first().id));
+			Assert::IsTrue(kept.has_value());
+			Assert::IsTrue(kept->isRobots());
+			Assert::AreEqual(QStringLiteral("Stockfish 17.1 level 2"), kept->white.name());
+			Assert::AreEqual(QStringLiteral("Ember"), kept->black.name());
+			Assert::AreEqual(2, (int)kept->robotSides().size());
+		}
+
 		// A move from an empty square isn't played (the game itself only asserts on it): false, no crash.
 		TEST_METHOD(PlayStopsAtAMoveThatCantBePlayed)
 		{

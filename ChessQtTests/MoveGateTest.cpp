@@ -400,5 +400,31 @@ namespace MoveGateTests
 			_gate.tick();
 			Assert::AreEqual(3, _idle);
 		}
+
+		// BL-52, robot vs robot: the pace counts from the move before, whoever made it; paused, nothing passes.
+		TEST_METHOD(RobotPace_FromTheMoveBefore_AndPaused)
+		{
+			setTiming(250, 150, 400);
+			_gate.setRobotPace(2000);
+			ready();
+			_now = 5000;
+			_gate.moveShown(true);
+			_gate.push("e7e5", MoveGate::Source::Robot);
+			_now = 6999;
+			_gate.tick();
+			Assert::AreEqual(size_t(0), _released.size());
+			_now = 7000;
+			_gate.tick();
+			Assert::AreEqual(size_t(1), _released.size());
+
+			_gate.setPaused(true);
+			_gate.push("g1f3", MoveGate::Source::Robot);
+			_now = 20000;
+			_gate.tick();
+			Assert::AreEqual(size_t(1), _released.size());
+			Assert::IsTrue(_gate.holding());
+			_gate.setPaused(false);
+			Assert::AreEqual(size_t(2), _released.size(), L"let go at once: its time has come");
+		}
 	};
 }

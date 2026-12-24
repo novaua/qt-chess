@@ -11,6 +11,7 @@ struct GameRecord;
 class OnlineGameInfo;
 class RobotEngines;
 class GameCharacter;
+class RobotSide;
 
 // A game as PGN (BL-19): the tags that say what game it was, then its moves in SAN. The game on the
 // board (ChessConnector::pgn) and a kept game (a Games card's Export PGN) are both written by it, so
@@ -38,6 +39,8 @@ public:
 	void setRobot(int level, bool robotPlaysWhite, const RobotEngines& engine);
 	// vs a character (BL-54): "Casual game vs Ember", the robot's tag "Ember (Stockfish 17.1)", never an Elo.
 	void setCharacter(const GameCharacter& character, bool robotPlaysWhite, const RobotEngines& engine);
+	// BL-52, robot vs robot: "Ember (Stockfish 17.1)", "Stockfish 17.1 level 3"; a level's Elo as in setRobot.
+	void setRobots(const RobotSide& white, const RobotSide& black);
 	void setTwoPlayers();                            // two players at this computer
 	void setPlayerElo(int elo, bool playerPlaysWhite); // the player's rating before a rated game (after setRobot)
 	void setOnlineGame(const QString& url);          // Site: the game's page on its server

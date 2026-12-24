@@ -25,6 +25,18 @@ void MoveGate::setHoldOnline(bool hold)
 	tick();
 }
 
+void MoveGate::setRobotPace(int ms)
+{
+	_robotPaceMs = ms;
+	tick();
+}
+
+void MoveGate::setPaused(bool paused)
+{
+	_paused = paused;
+	tick();
+}
+
 void MoveGate::setClock(std::function<qint64()> clock)
 {
 	_clock = std::move(clock);
@@ -115,7 +127,7 @@ bool MoveGate::isIdle() const
 qint64 MoveGate::allowedAt(Source source) const
 {
 	if (source == Source::Robot)
-		return std::max(_busyUntil, _robotEarliest);
+		return std::max(_busyUntil, _robotPaceMs > 0 ? _shownAt + _robotPaceMs : _robotEarliest);
 	return _holdOnline ? _busyUntil : _otherBusyUntil; // without the hold: not for our own move's slide
 }
 
@@ -150,6 +162,8 @@ void MoveGate::tick()
 	const qint64 now = _clock();
 	if (!_queue.empty()) {
 		_wasIdle = false;
+		if (_paused)
+			return; // setPaused(false) looks again
 		const qint64 due = allowedAt(_queue.front().source);
 		if (now < due) {
 			_timer.start((int)(due - now));

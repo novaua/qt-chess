@@ -211,5 +211,24 @@ namespace GamePgnTests
 			Assert::IsFalse(r.setMoves({ "e2e5" }), L"not a legal move");
 			Assert::AreEqual(1, r.plyCount(), L"unchanged");
 		}
+
+		// BL-52: a level names its engine and has its Elo on the bundled one; a character has none.
+		TEST_METHOD(RobotVsRobot_BothNamedWithTheirEngines)
+		{
+			GameRecord r = record("robots", true, { "f2f3", "e7e5", "g2g4", "d8h4" });
+			r.white = RobotSide(3, GameCharacter(), RobotEngines(RobotEngine("Stockfish 17.1", "", true)));
+			r.black = RobotSide(0, GameCharacter("maia-1100", "Maia 1100"), RobotEngines(RobotEngine("Lc0 v0.32.1", "", false)));
+			r.finished = true;
+			r.result = QStringLiteral("0-1");
+			const auto pgn = GamePgn::ofRecord(r, QStringLiteral("Alice"));
+			Assert::IsTrue(pgn.has_value());
+			const QString text = pgn->text();
+			Assert::IsTrue(has(text, "[Event \"Casual robot vs robot game\"]"), text.toStdWString().c_str());
+			Assert::IsTrue(has(text, "[White \"Stockfish 17.1 level 3\"]"));
+			Assert::IsTrue(has(text, "[Black \"Maia 1100 (Lc0 v0.32.1)\"]"));
+			Assert::AreEqual(Chess::EngineLevel(3).DisplayElo(), pgn->whiteElo());
+			Assert::AreEqual(0, pgn->blackElo());
+			Assert::IsFalse(has(text, "Alice"));
+		}
 	};
 }
