@@ -30,6 +30,8 @@ Settings {
     property int  computerSide:       -1
     property int  twoPlayerSide:      -1
     property string computerEngine:   ""    // the engine last picked in the computer-game dialog (an id of Engines; BL-06 step 3)
+    property bool vsCharacter:        false // the computer-game dialog's last choice: a character (BL-54), else a level
+    property string computerCharacter: ""   // the character last picked there (an id of Characters)
     property int  clockLimitSec:      0     // the last new game's time control; 0 and 0: no clock
     property int  clockIncSec:        0
     property bool chess960:           false // the last new game's variant: Chess960 (LI-01A), else standard

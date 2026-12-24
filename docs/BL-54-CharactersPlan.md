@@ -107,7 +107,8 @@ downloads the file, and the app ships none.
   Remove. As with engines, no file is copied or deleted. A character finds its network by the file's name
   (`maia-1100.pb.gz`), which is how the authors name it.
 - **Only that character's game uses the network.** The analysis and the plain levels on Lc0 keep its default one.
-- **`ChessConnector`:** `startComputerGame` takes a character id; one call per user action, as today.
+- **`ChessConnector`:** `startCharacterGame(characterId, …)` beside `startComputerGame` (step 2: a call of its own rather
+  than an id beside a level and an engine it has no use for); one call per user action, as today.
 - **The record:** `character: { id, name }`, no `level`, so `GameRecord::rateable()` is false by itself; the check is
   also explicit and tested. The engines' stretches stay as in BL-06.
 - **Continue when the character can't play any more** (Lc0 or the network gone): asks, as BL-06 does, "Maia 1500

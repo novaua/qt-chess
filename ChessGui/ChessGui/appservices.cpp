@@ -6,6 +6,7 @@
 #include "AvatarProvider.h"
 #include "OnlineHub.h"
 #include "UserManager.h"
+#include "characterlist.h"
 #include "chessconnector.h"
 #include "enginelist.h"
 #include "gamelibrary.h"
@@ -23,9 +24,11 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	, _appInfo(new AppInfo(owner))
 	, _gameLibrary(new GameLibrary(owner))
 	, _engines(new EngineList(owner))
+	, _characters(new CharacterList(_engines, owner))
 {
 	_appInfo->setEngines(_engines);   // BL-06: the engine the robot uses now
 	_connector->setEngines(_engines); // a robot game or an analysis takes it when it starts
+	_connector->setCharacters(_characters);
 	_connector->setAvatarProvider(_avatarProvider);
 	_connector->setUserManager(_userManager);
 	_connector->setGameLibrary(_gameLibrary);
@@ -112,6 +115,7 @@ void AppServices::registerQmlTypes() const
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "AppInfo", _appInfo);
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "GameLibrary", _gameLibrary); // BL-19
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Engines", _engines);         // BL-06
+	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Characters", _characters);   // BL-54
 	qmlRegisterType<LayoutGate>("ChessPlusPlus", 1, 0, "LayoutGate"); // BL-11
 }
 

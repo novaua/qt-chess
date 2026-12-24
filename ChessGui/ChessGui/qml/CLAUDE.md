@@ -1,7 +1,7 @@
 # ChessGui/ChessGui/qml/
 
 The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `Online`, `GameLibrary`,
-`AvatarProvider`, `AppInfo`, `Engines` (BL-06), singletons in module `ChessPlusPlus`; their API is in
+`AvatarProvider`, `AppInfo`, `Engines` (BL-06), `Characters` (BL-54), singletons in module `ChessPlusPlus`; their API is in
 `.claude/rules/chessgui-cpp.md` and the headers.
 
 ## Rules
@@ -212,6 +212,11 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   and the levels help's `engine` from the setup. The robot's card "Lc0 … · level N"; the window tells
   `Engines.fallbackMessage` once (`ChessGame._tellEngineFallback`) and asks before a Continue without the game's
   engine (`continueWithoutEngineConfirm`, `ChessConnector.continueWithoutEngine`).
+- BL-54: `ComputerGameDialog`'s **Levels | Characters** (`computerOpponents`, `AppSettings.vsCharacter`): on Characters a
+  `CharacterPicker` (`characterPicker`, rows `character_<id>` from `Characters.available`, the last one picked
+  `AppSettings.computerCharacter`) and `characterNote` (its engine, never rated) stand in place of the engine and the
+  level. The dialog scrolls in a low window (`computerDialogBody`). In the game the robot's card has the character's
+  name, avatar and strength, and its avatar only a tooltip (no levels help).
 
 ## Tooling
 - `ScreenshotScene` — the `--screenshot` scenes (the `run-chess-app` skill); `SceneInput` plays them with the

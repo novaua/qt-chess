@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "chessconnector.h"
+#include "characterlist.h"
 #include "enginelist.h"
 #include "frametrace.h"
 #include "ChessException.h"
@@ -592,7 +593,10 @@ GamePgn ChessConnector::boardPgn() const
 	if (isOnlineGame())
 		pgn.setOnlineGame(onlineGameUrl());
 	else if (_gameMode == QLatin1String("computer")) {
-		pgn.setRobot(_config.lastLevel, !_config.playerPlaysWhite, _robotEngines);
+		if (_gameCharacter.isNone())
+			pgn.setRobot(_config.lastLevel, !_config.playerPlaysWhite, _robotEngines);
+		else
+			pgn.setCharacter(_gameCharacter, !_config.playerPlaysWhite, _robotEngines);
 		if (const auto rec = _library ? _library->find(_recordId) : std::nullopt; rec && rec->rated)
 			pgn.setPlayerElo(rec->ratingBefore, _config.playerPlaysWhite);
 		pgn.setTimeControl(_clockLimitSec, _clockIncSec);
@@ -710,7 +714,7 @@ void ChessConnector::setGameMode(const QString& mode, const QString& opponentNam
 	emit gameInfoChanged(); // also when only the opponent changed: the title shows it
 }
 
-// Statistics of every profile that played: vs Robot by level, two players by opponent (both
+// Statistics of every profile that played: vs Robot by level or character, two players by opponent (both
 // profiles get the game; a Guest only counts for the profile), Lichess. Once per game: undo after
 // mate resumes the game, and a second mate must not count again.
 void ChessConnector::recordResult(int whiteScore)
@@ -720,7 +724,9 @@ void ChessConnector::recordResult(int whiteScore)
 	_resultRecorded = true;
 	const QString me = _userManager->activeUserId();
 	const int myScore = _config.playerPlaysWhite ? whiteScore : -whiteScore;
-	if (_gameMode == QLatin1String("computer")) {
+	if (_gameMode == QLatin1String("computer") && !_gameCharacter.isNone()) { // BL-54
+		_userManager->recordResult(me, myScore, UserManager::characterKey(_gameCharacter.id()), _gameCharacter.name());
+	} else if (_gameMode == QLatin1String("computer")) {
 		_userManager->recordResult(me, myScore, UserManager::computerKey(_config.lastLevel), QStringLiteral("Robot"));
 	} else if (_gameMode == QLatin1String("online")) {
 		_userManager->recordResult(me, myScore, _onlineClient->server().id(), _onlineClient->server().name()); // "lichess"
@@ -844,11 +850,16 @@ static QString vsRobotTitle(int level)
 	return QStringLiteral("vs Robot") + Dot + QStringLiteral("Level %1").arg(level);
 }
 
+QVariantMap ChessConnector::character() const
+{
+	return _gameMode == QLatin1String("computer") && _character ? _character->toVariant() : QVariantMap{};
+}
+
 QString ChessConnector::gameTitle() const
 {
 	QString title;
 	if (_gameMode == QLatin1String("computer"))
-		title = vsRobotTitle(_config.lastLevel);
+		title = _character ? QStringLiteral("vs ") + _character->name() : vsRobotTitle(_config.lastLevel);
 	else if (_gameMode == QLatin1String("online"))
 		title = (_onlineClient ? _onlineClient->server().name() + Dot : QString()) + QStringLiteral("vs ")
 			+ (opponentTitle().isEmpty() ? QString() : opponentTitle() + QLatin1Char(' ')) + _opponentName;
@@ -1908,16 +1919,38 @@ static Chess::StartPosition startPositionOf(int chess960)
 
 void ChessConnector::startComputerGame(int level, int side, int limitSec, int incSec, int chess960, const QString& engineId)
 {
-	_startTiming.begin(QStringLiteral("vs Robot (level %1)").arg(level));
+	startRobotGame(std::nullopt, level, engineId, side, limitSec, incSec, chess960);
+}
+
+bool ChessConnector::startCharacterGame(const QString& characterId, int side, int limitSec, int incSec, int chess960)
+{
+	const auto character = _characters ? _characters->find(characterId) : std::nullopt;
+	const QString engineId = character ? _characters->engineFor(*character) : QString();
+	if (engineId.isEmpty()) {
+		qWarning().noquote() << "[Robot] the character" << characterId << "can't play now";
+		_startFrom.reset(); // startCharacterGameFrom's: not the next new game's
+		return false;
+	}
+	startRobotGame(character, _config.lastLevel, engineId, side, limitSec, incSec, chess960); // LastLevel stays the last level played
+	return true;
+}
+
+void ChessConnector::startRobotGame(const std::optional<RobotCharacter>& character, int level, const QString& engineId,
+                                    int side, int limitSec, int incSec, int chess960)
+{
+	_startTiming.begin(character ? QStringLiteral("vs ") + character->name() : QStringLiteral("vs Robot (level %1)").arg(level));
+	_character = character;
 	_robotEngineId = engineId; // startEngineThread: the engine used now when it can't be used
 	_nextStart = startPositionOf(chess960);
 	_clockLimitSec = limitSec;
 	_clockIncSec = incSec;
 	setPlayerPlaysWhite(side == 2 ? QRandomGenerator::global()->bounded(2) == 0 : side == 0);
-	if (_avatarProvider)
-		_avatarProvider->randomize(true); // the opponent shows the robot
+	if (_avatarProvider) {
+		if (character) _avatarProvider->setOpponentFromUser(character->avatar());
+		else           _avatarProvider->randomize(true); // the opponent shows the robot
+	}
 	startNewGameWithComputer(level);
-	setGameMode(QStringLiteral("computer"), QStringLiteral("Robot"));
+	setGameMode(QStringLiteral("computer"), character ? character->name() : QStringLiteral("Robot"));
 }
 
 void ChessConnector::startLocalGame(bool playerPlaysWhite, const QString& opponentUserId, int limitSec, int incSec, int chess960)
@@ -1987,6 +2020,7 @@ void ChessConnector::startNewGameWithComputer(int level)
 	stopEngineThread();
 	_startTiming.step("stop engine");
 	_robotEngines = RobotEngines(); // a new game: its engine from its first ply (startEngineThread)
+	_gameCharacter = _character ? GameCharacter(_character->id(), _character->name()) : GameCharacter();
 	_promotionPending = false;
 	_player = nullptr;
 	_reviewIndex = -1;
@@ -1999,7 +2033,7 @@ void ChessConnector::startNewGameWithComputer(int level)
 	emit newGameStarted(true);
 	_startTiming.step("setup");
 	_engineAutoPlay = true;
-	startEngineThread(Chess::EngineLevel(level));
+	startEngineThread();
 	if (_game->IsWhiteMove() != _config.playerPlaysWhite) { // Play from here: the side to move may be either
 		askEngineMove();
 	}
@@ -2015,6 +2049,10 @@ void ChessConnector::setRobotEngines(const RobotEngines& engines, const QString&
 
 QString ChessConnector::keptEngineId(const GameRecord& rec) const
 {
+	if (rec.character.plays()) {
+		const auto character = _characters ? _characters->find(rec.character.id()) : std::nullopt;
+		return character ? _characters->engineFor(*character) : QString();
+	}
 	const RobotEngine engine = rec.engines.current(); // none: the bundled Stockfish (before BL-06)
 	return _engines ? _engines->idOf(engine.name(), engine.author(), engine.bundled()) : QString::fromLatin1(EngineList::BundledId);
 }
@@ -2022,6 +2060,12 @@ QString ChessConnector::keptEngineId(const GameRecord& rec) const
 void ChessConnector::askContinueWithoutEngine(const GameRecord& rec)
 {
 	const QString bundled = _engines ? _engines->bundledName() : QStringLiteral("Stockfish");
+	if (rec.character.plays()) {
+		qInfo().noquote() << "[Robot] the kept game's character" << rec.character.name() << "can't play: asking to continue against" << bundled;
+		emit continueWithoutEngine(rec.id, QStringLiteral("%1 can't play here any more. Continue the game against %2?")
+			.arg(rec.character.name(), bundled));
+		return;
+	}
 	qInfo().noquote() << "[Robot] the kept game's engine" << rec.engines.current().shownName() << "isn't there: asking to continue against" << bundled;
 	emit continueWithoutEngine(rec.id, QStringLiteral("%1 isn't there any more. Continue the game against %2?")
 		.arg(rec.engines.current().shownName(), bundled));
@@ -2122,12 +2166,13 @@ void ChessConnector::applyPlayerSide(bool white)
 	updateClaimTurn();
 }
 
-void ChessConnector::startEngineThread(Chess::EngineLevel level)
+void ChessConnector::startEngineThread()
 {
 	auto mode = _config.useFen
 		? Chess::PositionMode::FenWindow
 		: Chess::PositionMode::StartPos;
-	ENGINE_TRACE("start thread: level" << level.Level() << (_config.useFen ? "FenWindow" : "StartPos"));
+	const Chess::PlayStyle style = _character ? _character->style() : Chess::EngineLevel(_config.lastLevel).Style();
+	ENGINE_TRACE("start thread:" << style.Name() << (_config.useFen ? "FenWindow" : "StartPos"));
 	// BL-06: the game's engine (step 3: chosen at the setup, kept by Rematch and Continue; the engine used now
 	// when it can't be used), kept for this game (its record, its PGN, the robot's card). One that isn't the
 	// engine playing so far (a Continue without it) begins a stretch of its own.
@@ -2139,9 +2184,9 @@ void ChessConnector::startEngineThread(Chess::EngineLevel level)
 	if (engines.isEmpty() || was.bundled() != robot.bundled() || (!robot.bundled() && (was.name() != robot.name() || was.author() != robot.author())))
 		engines.append(robot, engines.isEmpty() ? 0 : _game->GetMoveCount());
 	setRobotEngines(engines, engine.id());
-	qInfo().noquote() << QStringLiteral("[Robot] a game at level %1 against %2 (%3)")
-		.arg(level.Level()).arg(robot.shownName(), enginePath.isEmpty() ? QStringLiteral("bundled") : enginePath);
-	_engineWorker = new EngineWorker(level.Style(), mode, _game->GetStartPosition(), enginePath);
+	qInfo().noquote() << QStringLiteral("[Robot] a game as %1 against %2 (%3)")
+		.arg(QString::fromStdString(style.Name()), robot.shownName(), enginePath.isEmpty() ? QStringLiteral("bundled") : enginePath);
+	_engineWorker = new EngineWorker(style, mode, _game->GetStartPosition(), enginePath);
 	_engineThread = new QThread(this);
 	_engineWorker->moveToThread(_engineThread);
 
@@ -2905,7 +2950,8 @@ void ChessConnector::updateRecord()
 	r.playerPlaysWhite = _config.playerPlaysWhite;
 	r.opponentName = _opponentName;
 	r.opponentUserId = _opponentUserId;
-	r.level = _wasVsComputer ? _config.lastLevel : 0;
+	r.level = _wasVsComputer && !_character ? _config.lastLevel : 0;
+	r.character = _wasVsComputer ? _gameCharacter : GameCharacter();
 	r.engines = _wasVsComputer ? _robotEngines : RobotEngines();
 	if (_avatarProvider) {
 		r.playerAvatar = _avatarProvider->playerRawName();
@@ -3002,8 +3048,8 @@ void ChessConnector::replayMoves(const QStringList& uciMoves)
 		qWarning() << "replayMoves: a kept move can't be played; the game stops before it";
 }
 
-// An unfinished kept game goes on: vs the robot at the game's own level (lastLevel may have changed
-// since: another profile), or two players with the opponent's profile when it still exists (else as
+// An unfinished kept game goes on: vs the robot as its character (BL-54) or at the game's own level (lastLevel
+// may have changed since: another profile), or two players with the opponent's profile when it still exists (else as
 // Guest, under the name it had). The times as they were left, paused until the page is open (pageOpened).
 bool ChessConnector::continueGame(const QString& gameId, bool withoutItsEngine)
 {
@@ -3029,9 +3075,20 @@ bool ChessConnector::continueGame(const QString& gameId, bool withoutItsEngine)
 		return false;
 	}
 	const bool robot = rec->kind == QLatin1String("computer");
+	// BL-54: its character plays on, or (withoutItsEngine) leaves, and the level that replaces it goes on.
+	int level = rec->level;
+	GameCharacter gameCharacter = rec->character;
+	std::optional<RobotCharacter> character = robot && gameCharacter.plays() && _characters
+		? _characters->find(gameCharacter.id()) : std::nullopt;
+	const bool characterLeaves = robot && gameCharacter.plays() && keptEngineId(*rec).isEmpty();
+	if (characterLeaves) {
+		level = character ? character->level() : Chess::EngineLevel().Level();
+		gameCharacter.leave(rec->plyCount());
+		character.reset();
+	}
 	_startTiming.begin(robot ? QStringLiteral("continue vs Robot") : QStringLiteral("continue two players"));
 
-	QString opponentName = rec->opponentName.isEmpty() ? (robot ? QStringLiteral("Robot") : QStringLiteral("Guest")) : rec->opponentName;
+	QString opponentName = rec->opponentName.isEmpty() || characterLeaves ? (robot ? QStringLiteral("Robot") : QStringLiteral("Guest")) : rec->opponentName;
 	QString opponentId;
 	if (!robot && !rec->opponentUserId.isEmpty() && _userManager) {
 		const QString profileName = _userManager->nameOf(rec->opponentUserId);
@@ -3051,14 +3108,16 @@ bool ChessConnector::continueGame(const QString& gameId, bool withoutItsEngine)
 	_forkPly = rec->forkPly;
 	_gameDate = rec->startedAt.date();
 	_resultRecorded = rec->resultRecorded; // mated, undone and left: the mate counted already
-	if (robot && rec->level > 0 && rec->level != _config.lastLevel) {
-		_config.lastLevel = rec->level;
+	_character = character;
+	_gameCharacter = gameCharacter;
+	if (robot && level > 0 && level != _config.lastLevel) {
+		_config.lastLevel = level;
 		emit lastLevelChanged();
 	}
 	_config.playerPlaysWhite = rec->playerPlaysWhite;
 	emit playerPlaysWhiteChanged();
 	if (_avatarProvider)
-		_avatarProvider->restore(rec->playerAvatar, rec->opponentAvatar, robot);
+		_avatarProvider->restore(rec->playerAvatar, rec->opponentAvatar, robot && !character);
 
 	stopEngineThread();
 	_startTiming.step("stop engine");
@@ -3087,7 +3146,7 @@ bool ChessConnector::continueGame(const QString& gameId, bool withoutItsEngine)
 		_engineAutoPlay = true;
 		_robotEngines = rec->engines; // startEngineThread adds the bundled one's stretch when it goes on without its engine
 		_robotEngineId = engineId;
-		startEngineThread(Chess::EngineLevel(_config.lastLevel));
+		startEngineThread();
 		if (_game->IsWhiteMove() != _config.playerPlaysWhite && !_promotionPending)
 			askEngineMove();
 		_startTiming.step("start engine");
@@ -3128,8 +3187,10 @@ QVariantMap ChessConnector::playFromHere() const
 		{ QStringLiteral("ply"),         ply },
 		{ QStringLiteral("move"),        shownMove() },
 		{ QStringLiteral("whiteToMove"), ply % 2 == 0 },
-		// BL-06 step 3: the setup dialog offers the game's engine first
+		// BL-06 step 3: the setup dialog offers the game's engine first; BL-54: or its character
 		{ QStringLiteral("engineId"),    rec && rec->kind == QLatin1String("computer") ? keptEngineId(*rec) : QString() },
+		{ QStringLiteral("characterId"), rec && rec->character.plays() && _characters && _characters->canPlay(rec->character.id())
+		                                     ? rec->character.id() : QString() },
 	};
 }
 
@@ -3141,6 +3202,15 @@ bool ChessConnector::startComputerGameFrom(const QString& gameId, int ply, int l
 		return false;
 	startComputerGame(level, side, limitSec, incSec, StandardGame, engineId); // the moves go on the board after its restart
 	return true;
+}
+
+bool ChessConnector::startCharacterGameFrom(const QString& gameId, int ply, const QString& characterId, int side,
+                                            int limitSec, int incSec)
+{
+	_startFrom = startFrom(gameId, ply);
+	if (!_startFrom)
+		return false;
+	return startCharacterGame(characterId, side, limitSec, incSec);
 }
 
 bool ChessConnector::startLocalGameFrom(const QString& gameId, int ply, bool playerPlaysWhite, const QString& opponentUserId,
@@ -3190,7 +3260,8 @@ bool ChessConnector::openGame(const QString& gameId)
 	_config.playerPlaysWhite = rec->playerPlaysWhite;
 	emit playerPlaysWhiteChanged();
 	if (_avatarProvider)
-		_avatarProvider->restore(rec->playerAvatar, rec->opponentAvatar, rec->kind == QLatin1String("computer"));
+		_avatarProvider->restore(rec->playerAvatar, rec->opponentAvatar,
+			rec->kind == QLatin1String("computer") && !rec->character.plays());
 	if (rec->isOnline()) {
 		// LI-14: the cards show the Lichess players as the game did (LI-07), the opponent's flair as their avatar.
 		_keptOnlineGame  = rec->online;

@@ -7,6 +7,7 @@
 class AppInfo;
 class AvatarProvider;
 class ChessConnector;
+class CharacterList;
 class EngineList;
 class GameLibrary;
 class OnlineClient;
@@ -34,13 +35,14 @@ public:
 	AppInfo* appInfo() const { return _appInfo; }
 	GameLibrary* gameLibrary() const { return _gameLibrary; }
 	EngineList* engines() const { return _engines; }
+	CharacterList* characters() const { return _characters; }
 
 	// Each of the active profile's online accounts to its server's client (the token, the account, the
 	// ongoing games, the event stream). After the profiles are loaded (and a screenshot scene's are seeded):
 	// it reads the active one.
 	void start();
 
-	// `import ChessPlusPlus`: the seven services as singletons (Online: the OnlineHub), and LayoutGate. Once per process.
+	// `import ChessPlusPlus`: the services as singletons (Online: the OnlineHub), and LayoutGate. Once per process.
 	void registerQmlTypes() const;
 
 private:
@@ -53,6 +55,7 @@ private:
 	AppInfo* _appInfo;
 	GameLibrary* _gameLibrary; // BL-19: the active profile's kept games
 	EngineList* _engines;      // BL-06: the engines (QML: Engines)
+	CharacterList* _characters; // BL-54: the robot's characters (QML: Characters); made from _engines
 	QHash<OnlineClient*, QString> _lastTokens; // what each client was given
 	// The context of the connections that call back into this object: they go when it does (last
 	// member, so first destroyed), while the services, children of the app, live on a little longer.

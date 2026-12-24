@@ -450,7 +450,7 @@ Page {
     readonly property string status: {
         if (gameOver)                      return ChessConnector.ResultText
         if (mode === "replay")             return "Move " + ChessConnector.ShownPly + " of " + ChessConnector.PlyCount
-        if (ChessConnector.EngineThinking) return "Robot is thinking…"
+        if (ChessConnector.EngineThinking) return ChessConnector.OpponentName + " is thinking…"   // "Robot", or a character's name
         return (_playerToMove ? ChessConnector.PlayerName : ChessConnector.OpponentName) + " to move"
     }
     // The move on the board, e.g. "12. Nf3" or "12… exd5"
@@ -477,6 +477,8 @@ Page {
         readonly property bool white: isPlayer === ChessConnector.PlayerPlaysWhite
         readonly property var level: ChessConnector.Levels[ChessConnector.LastLevel - 1]
         readonly property bool isRobot: !isPlayer && page.mode === "computer"
+        readonly property var character: ChessConnector.Character   // BL-54: {} vs a level
+        readonly property bool isCharacter: isRobot && character.characterId !== undefined
 
         avatarUrl: isPlayer ? AvatarProvider.playerUrl : AvatarProvider.opponentUrl
         avatarFallback: isPlayer ? "" : AvatarProvider.opponentFallbackUrl   // LI-11: a flair offline
@@ -484,10 +486,14 @@ Page {
         name:      isPlayer ? ChessConnector.PlayerName : ChessConnector.OpponentName
         title:     isPlayer ? ChessConnector.PlayerTitle : ChessConnector.OpponentTitle   // LI-07: Lichess's
         // BL-06: another engine than the bundled one is named; the levels' ratings are the bundled one's.
-        detail:    isRobot ? (ChessConnector.RobotEngineBundled ? "Level " + level.level + " · " + level.rating
+        detail:    isCharacter ? character.strength
+                 : isRobot ? (ChessConnector.RobotEngineBundled ? "Level " + level.level + " · " + level.rating
                                                                 : ChessConnector.RobotEngineName + " · level " + level.level)
                  : isPlayer ? ChessConnector.PlayerDetail : ChessConnector.OpponentDetail
-        avatarTip: isRobot ? "Robot · Level " + level.level + " — " + level.name + "\n"
+        avatarClickable: !isCharacter   // no level to explain
+        avatarTip: isCharacter ? character.name + " · " + character.strength + "\n" + character.bio
+                                 + "\nPlays on " + ChessConnector.RobotEngineName
+                 : isRobot ? "Robot · Level " + level.level + " — " + level.name + "\n"
                              + (ChessConnector.RobotEngineBundled ? level.rating : ChessConnector.RobotEngineName)
                              + "\nClick for level info"
                            : ""

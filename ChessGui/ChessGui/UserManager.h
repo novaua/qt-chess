@@ -78,9 +78,11 @@ public:
         int     draws  = 0;
         int     losses = 0;
     };
-    // Statistics keys: "computer:<level>" (level 0: before levels were recorded), "user:<id>",
+    // Statistics keys: "computer:<level>" (level 0: before levels were recorded), "character:<id>" (BL-54: a
+    // game begun against a character of the robot, also when a level went on without it), "user:<id>",
     // "guest", an online server's id ("lichess"), "earlier" (two-player games from before results were kept).
     static QString computerKey(int level) { return QStringLiteral("computer:%1").arg(level); }
+    static QString characterKey(const QString& id) { return QStringLiteral("character:") + id; }
     static QString userKey(const QString& userId) { return QStringLiteral("user:") + userId; }
 
     static constexpr int kBackupCount = 3;

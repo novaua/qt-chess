@@ -23,7 +23,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
   signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `GameAnalysisTest.cpp`
   (the engine's analysis of a kept game), `EngineCheckTest.cpp` and `EngineListTest.cpp` (BL-06: an engine's check
   and quick look, `RealEnginesPass` with the engines in `CHESS_TEST_ENGINES`, exe paths separated by `;`, set
-  only in the command that runs it, else skipped; the engines' list, `engines.json`, the start's fallback), `EngineSearchTest.cpp` (step 4: the
+  only in the command that runs it, else skipped; the engines' list, `engines.json`, the start's fallback), `CharacterListTest.cpp` (BL-54: characters.json whole, offered only with their engine; one test plays them on Stockfish), `EngineSearchTest.cpp` (step 4: the
   known names, a folder two levels down, PATH, found engines looked at and added; FakeUci copies laid out with
   `FakeUciRun::Source()`), `UciConnectorTest.cpp` (the UCI protocol; `UciInfoLineTest`: info lines in Stockfish's and Lc0's order), `ChessEnginePlayerTest.cpp`
   (also `EngineWorker`; the levels' numbers; `PlayStyleTests`: BL-54's openings and taste), `OnlineHubTest.cpp` (LI-18: the plugins taken or skipped, their order, the current one, an

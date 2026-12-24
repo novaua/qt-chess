@@ -167,7 +167,7 @@ QVariantMap UserManager::totals() const
              { QStringLiteral("draws"), t.draws }, { QStringLiteral("losses"), t.losses } };
 }
 
-// The active profile's records, in display order: the robot by level, people by name, Guest, the online
+// The active profile's records, in display order: the robot by level, its characters by name, people by name, Guest, the online
 // servers (key: the server's id, "lichess"; kind "online"), older games. Each: { kind, level, name, games, wins,
 // draws, losses }.
 QVariantList UserManager::statistics() const
@@ -175,7 +175,7 @@ QVariantList UserManager::statistics() const
     const auto* u = activeUser();
     if (!u) return {};
 
-    static const QStringList kindOrder = { "computer", "user", "guest", "online", "earlier" };
+    static const QStringList kindOrder = { "computer", "character", "user", "guest", "online", "earlier" };
     struct Row { int kindIndex; int level; QString name; QVariantMap map; };
     QList<Row> rows;
     for (auto it = u->stats.cbegin(); it != u->stats.cend(); ++it) {
@@ -869,7 +869,9 @@ QMap<QString, UserManager::Record> UserManager::statisticsFromGames(const QStrin
     for (const GameRecord& r : keptOf(userId)) {
         if (!counted(r))
             continue;
-        if (r.kind == QLatin1String("computer"))
+        if (r.kind == QLatin1String("computer") && !r.character.isNone()) // BL-54
+            add(characterKey(r.character.id()), r.character.name(), r.playerScore());
+        else if (r.kind == QLatin1String("computer"))
             add(computerKey(r.level), QStringLiteral("Robot"), r.playerScore());
         else if (r.isOnline()) // LI-14: as ChessConnector::recordResult counts it, under its server ("lichess")
             add(r.online.server(), r.online.serverName(), r.playerScore());

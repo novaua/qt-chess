@@ -371,8 +371,10 @@
     <ClCompile Include="gameanalysis.cpp" />
     <ClCompile Include="gameanalyzer.cpp" />
     <ClCompile Include="enginecheck.cpp" />
+    <ClCompile Include="characterlist.cpp" />
     <ClCompile Include="enginelist.cpp" />
     <ClCompile Include="enginesearch.cpp" />
+    <ClCompile Include="robotcharacter.cpp" />
     <ClCompile Include="applog.cpp" />
     <ClCompile Include="guiwatchdog.cpp" />
     <ClCompile Include="engineworker.cpp" />
@@ -392,6 +394,7 @@
     <QtMoc Include="UserManager.h" />
     <ClInclude Include="EngineLevel.h" />
     <ClInclude Include="MoveTaste.h" />
+    <ClInclude Include="robotcharacter.h" />
     <ClInclude Include="PlayStyle.h" />
     <QtMoc Include="chessconnector.h" />
     <QtMoc Include="boardpieces.h" />
@@ -406,6 +409,7 @@
     <QtMoc Include="gamelibrary.h" />
     <QtMoc Include="gameanalyzer.h" />
     <QtMoc Include="enginecheck.h" />
+    <QtMoc Include="characterlist.h" />
     <QtMoc Include="enginelist.h" />
     <QtMoc Include="enginesearch.h" />
     <ClInclude Include="applog.h" />
@@ -513,6 +517,7 @@
     <None Include="qml\FocusRing.qml" />
     <None Include="qml\ConfirmDialog.qml" />
     <None Include="qml\LeaveOnlineDialog.qml" />
+    <None Include="qml\CharacterPicker.qml" />
     <None Include="qml\ChoiceRow.qml" />
     <None Include="qml\TimeControlPicker.qml" />
     <None Include="qml\VariantPicker.qml" />
@@ -553,6 +558,7 @@
     <None Include="qml\ImportConflictDialog.qml" />
     <QtRcc Include="qml.qrc" />
     <QtRcc Include="engines.qrc" />
+    <None Include="characters.json" />
     <None Include="known-engines.txt" />
     <ResourceCompile Include="ChessGui.rc" />
   </ItemGroup>

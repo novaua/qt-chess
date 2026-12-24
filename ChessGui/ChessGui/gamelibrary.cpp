@@ -153,12 +153,28 @@ RobotEngines RobotEngines::fromJson(const QJsonObject& record)
 	return engines;
 }
 
+// ── GameCharacter ────────────────────────────────────────────────────────────
+
+QJsonObject GameCharacter::toJson() const
+{
+	QJsonObject o{ { QStringLiteral("id"), _id }, { QStringLiteral("name"), _name } };
+	if (_untilPly >= 0)
+		o[QStringLiteral("untilPly")] = _untilPly;
+	return o;
+}
+
+GameCharacter GameCharacter::fromJson(const QJsonObject& o)
+{
+	return GameCharacter(o.value(QStringLiteral("id")).toString(), o.value(QStringLiteral("name")).toString(),
+		o.value(QStringLiteral("untilPly")).toInt(-1));
+}
+
 // ── GameRecord ───────────────────────────────────────────────────────────────
 
 bool GameRecord::rateable() const
 {
 	return kind == QLatin1String("computer") && finished && forkOfId.isEmpty() && undoCount == 0 && !chess960()
-		&& engines.bundled() && plyCount() >= 2 && level >= 1 && level <= Chess::EngineLevel::Count
+		&& engines.bundled() && character.isNone() && plyCount() >= 2 && level >= 1 && level <= Chess::EngineLevel::Count
 		&& (result == QLatin1String("1-0") || result == QLatin1String("0-1") || result == QLatin1String("1/2-1/2"));
 }
 
@@ -186,6 +202,8 @@ QJsonObject GameRecord::toJson() const
 		o[QStringLiteral("level")]        = level;
 	if (!engines.isEmpty())
 		o[QStringLiteral("engines")]      = engines.toJson();
+	if (!character.isNone())
+		o[QStringLiteral("character")]    = character.toJson();
 	o[QStringLiteral("playerAvatar")]     = playerAvatar;
 	o[QStringLiteral("opponentAvatar")]   = opponentAvatar;
 	if (clockLimitSec > 0 || clockIncSec > 0) {
@@ -238,6 +256,7 @@ GameRecord GameRecord::fromJson(const QJsonObject& o)
 	r.opponentUserId   = o.value(QStringLiteral("opponentUserId")).toString();
 	r.level            = o.value(QStringLiteral("level")).toInt(0);
 	r.engines          = RobotEngines::fromJson(o);
+	r.character        = GameCharacter::fromJson(o.value(QStringLiteral("character")).toObject());
 	r.playerAvatar     = o.value(QStringLiteral("playerAvatar")).toString();
 	r.opponentAvatar   = o.value(QStringLiteral("opponentAvatar")).toString();
 	r.clockLimitSec    = o.value(QStringLiteral("clockLimitSec")).toInt(0);
@@ -334,6 +353,9 @@ QVariantMap GameRecord::toVariant() const
 		// BL-06: the robot's engine, "Stockfish" for a game from before it; "" when not vs the robot.
 		{ QStringLiteral("engineName"),       kind == QLatin1String("computer") ? engines.shownName() : QString() },
 		{ QStringLiteral("engineBundled"),    engines.bundled() },
+		// BL-54: who it was begun against ("" a level), and whether they still play (else a level went on).
+		{ QStringLiteral("characterName"),    character.name() },
+		{ QStringLiteral("characterPlays"),   character.plays() },
 		{ QStringLiteral("clockLimitSec"),    clockLimitSec },
 		{ QStringLiteral("clockIncSec"),      clockIncSec },
 		{ QStringLiteral("plyCount"),         plyCount() },

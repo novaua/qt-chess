@@ -24,6 +24,7 @@ Page {
     function _opponentText(row) {
         switch (row.kind) {
         case "computer": return "Robot · " + _levelName(row.level)
+        case "character": return row.name + " · Character"   // BL-54
         case "guest":    return "Guest"
         case "online":   return row.name + " games"   // a server's: "Lichess games"
         case "earlier":  return "Two players, before results were kept"

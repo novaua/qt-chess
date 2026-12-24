@@ -35,7 +35,9 @@
 #include "gameanalyzer.h"
 #include "gameanalysis.h"
 #include "gamepgn.h"
+#include "robotcharacter.h"
 
+class CharacterList;
 class EngineList;
 
 class ChessConnector : public QObject
@@ -68,6 +70,9 @@ class ChessConnector : public QObject
 		Q_PROPERTY(QString RobotEngineName READ robotEngineName NOTIFY robotEngineChanged)
 		Q_PROPERTY(bool RobotEngineBundled READ robotEngineBundled NOTIFY robotEngineChanged)
 		Q_PROPERTY(QString RobotEngineId READ robotEngineId NOTIFY robotEngineChanged)
+		// BL-54: the character the player plays against now (RobotCharacter::toVariant: name, strength, bio, …);
+		// {} vs a level, in a replay and in other games.
+		Q_PROPERTY(QVariantMap Character READ character NOTIFY gameInfoChanged)
 		Q_PROPERTY(int LastMoveFrom READ lastMoveFrom NOTIFY lastMoveChanged)
 		Q_PROPERTY(int LastMoveTo   READ lastMoveTo   NOTIFY lastMoveChanged)
 		// Pieces taken in the position on the board, in value order P N B R Q: "P" white, "p" black.
@@ -104,7 +109,7 @@ class ChessConnector : public QObject
 		// The game on screen: "" (none: Home), "computer", "local" (two players), "replay" (a kept game, BL-19), "online"
 		Q_PROPERTY(bool    InGame    READ inGame    NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString GameMode  READ gameMode  NOTIFY gameInfoChanged)
-		Q_PROPERTY(QString GameTitle READ gameTitle NOTIFY gameInfoChanged) // e.g. "vs Robot · Level 3", "Alice vs Bob"
+		Q_PROPERTY(QString GameTitle READ gameTitle NOTIFY gameInfoChanged) // e.g. "vs Robot · Level 3", "vs Ember", "Alice vs Bob"
 		// The bottom player card and the top one. LI-07: in a Lichess game the Lichess players, as
 		// lichess.org shows them: the name (the player's Lichess name, not the profile's), the title ("GM",
 		// "BOT", "" for none) and the detail line: the opponent's rating ("1523?" when provisional), the
@@ -205,6 +210,8 @@ public:
 	void setGameLibrary(GameLibrary* library); // BL-19: where the local games are kept
 	// BL-06: the engines; a robot game or an analysis takes the engine used now when it starts.
 	void setEngines(EngineList* engines) { _engines = engines; }
+	void setCharacters(CharacterList* characters) { _characters = characters; } // BL-54
+	QVariantMap character() const;
 	QString robotEngineName() const { return _robotEngines.shownName(); }
 	bool robotEngineBundled() const { return _robotEngines.bundled(); }
 	QString robotEngineId() const { return _robotEngineId; }
@@ -326,7 +333,7 @@ signals:
 	void keptGameFailed(QString message);  // continueGame() / openGame(): the kept record can't be played (BL-19)
 	// BL-06 step 3: continueGame() of a robot game whose engine isn't there any more (or failed its check): the
 	// window asks "Lc0 v0.32.1 isn't there any more. Continue against Stockfish 17.1?", and Yes calls
-	// continueGame(gameId, true).
+	// continueGame(gameId, true). BL-54: also of a character that can't play here any more ("Ember can't play…").
 	void continueWithoutEngine(QString gameId, QString message);
 	void gameActionFailed(QString message); // LI-13: Lichess refused or didn't answer a resign, abort, draw, takeback
 	void resignAndLeaveStopped();           // LI-13: resignAndLeave()'s resign failed: the game stays on the board
@@ -409,6 +416,10 @@ public slots:
 	// ("", or one that can't be used: the engine used now); Rematch keeps it.
 	Q_INVOKABLE void startComputerGame(int level, int side, int limitSec = 0, int incSec = 0, int chess960 = StandardGame,
 	                                   const QString& engineId = QString()); // side: 0 White, 1 Black, 2 Random
+	// BL-54: against a character, an id of `Characters`, on its own engine; never rated; Rematch keeps it. False
+	// (no game) for one that can't play now.
+	Q_INVOKABLE bool startCharacterGame(const QString& characterId, int side, int limitSec = 0, int incSec = 0,
+	                                    int chess960 = StandardGame);
 	Q_INVOKABLE void startLocalGame(bool playerPlaysWhite, const QString& opponentUserId, int limitSec = 0, int incSec = 0,
 	                                int chess960 = StandardGame); // "" = Guest
 	// BL-19: a kept game (GameLibrary). continueGame: an unfinished one goes on, vs the robot at its
@@ -416,13 +427,15 @@ public slots:
 	// as it was left. openGame: any kept game as a replay ("replay" mode: ‹ › step through its moves).
 	// False when there is no such game. A robot game goes on against its own engine (BL-06 step 3); when that
 	// isn't there any more, false and continueWithoutEngine, unless withoutItsEngine: the bundled engine then
-	// goes on, a stretch of its own in the record.
+	// goes on, a stretch of its own in the record. BL-54: a character that can't play any more the same way; the
+	// bundled engine then goes on at the level that replaces it.
 	Q_INVOKABLE bool continueGame(const QString& gameId, bool withoutItsEngine = false);
 	Q_INVOKABLE bool openGame(const QString& gameId);
 	// BL-19 step 4, Play from here: a new game from the position shown while reviewing a kept game (a
 	// replay, or the local game on the board stepped back once it is over; step 4b). playFromHere() (the
 	// PlayFromHere property): { gameId, ply, move ("12. Nf3"), whiteToMove, engineId (BL-06 step 3: the game's
-	// engine in `Engines`, "" when it isn't listed or it was two players) } for the position shown, or {}
+	// engine in `Engines`, "" when it isn't listed or it was two players), characterId (BL-54: the game's
+	// character, "" for none or one that can't play now) } for the position shown, or {}
 	// when there is none (not reviewing, a game still going on, a Lichess game, no move yet, the game over
 	// there). The …From starts: that
 	// game's first `ply` moves, then the new game goes on from there (vs the robot or two players, the
@@ -431,6 +444,8 @@ public slots:
 	QVariantMap playFromHere() const;
 	Q_INVOKABLE bool startComputerGameFrom(const QString& gameId, int ply, int level, int side, int limitSec = 0, int incSec = 0,
 	                                       const QString& engineId = QString());
+	Q_INVOKABLE bool startCharacterGameFrom(const QString& gameId, int ply, const QString& characterId, int side,
+	                                        int limitSec = 0, int incSec = 0);
 	Q_INVOKABLE bool startLocalGameFrom(const QString& gameId, int ply, bool playerPlaysWhite, const QString& opponentUserId,
 	                                    int limitSec = 0, int incSec = 0);
 	// BL-17: Home's Continue. The only unfinished game starts: the one kept local game, or the one
@@ -612,7 +627,10 @@ private:
 	void buildFullHistoryCache();
 	void appendMoveToHistory();
 	void resetMoveHistoryCache();
-	void startEngineThread(Chess::EngineLevel level = Chess::EngineLevel{ 3 });
+	// The robot of a new game: `_character`, or lastLevel; its engine is `engineId`.
+	void startRobotGame(const std::optional<RobotCharacter>& character, int level, const QString& engineId, int side,
+	                    int limitSec, int incSec, int chess960);
+	void startEngineThread(); // playing as `_character`, or at lastLevel
 	// Stops the robot without waiting for it (BL-16): its thread, a child of this connector, finishes on
 	// its own and is deleted then. Only the app's exit waits for the stopped ones (waitForStoppedEngines).
 	void stopEngineThread();
@@ -684,7 +702,11 @@ private:
 	RobotEngines _robotEngines;        // the robot's engines in this game (the record's `engines`)
 	QString _robotEngineId;            // the one playing now, in `Engines` ("": the one used now)
 	void setRobotEngines(const RobotEngines& engines, const QString& id);
-	// A kept robot game's engine in `Engines` ("" when it isn't there any more), and the question then.
+	CharacterList* _characters = nullptr;     // BL-54
+	std::optional<RobotCharacter> _character; // the robot's character in this robot game; none: lastLevel
+	GameCharacter _gameCharacter;             // who the game was begun against (the record's `character`)
+	// The engine a kept robot game goes on with, in `Engines`: its character's while one plays, else its own; ""
+	// when it can't go on as it was (the engine or the character isn't there any more), and the question then.
 	QString keptEngineId(const GameRecord& rec) const;
 	void askContinueWithoutEngine(const GameRecord& rec);
 	GameAnalyzer* _analyzer = nullptr; // a child: made in the constructor

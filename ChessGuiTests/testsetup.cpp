@@ -142,6 +142,19 @@ QString TestSetup::addLichessGame()
 	return _services->gameLibrary()->put(r);
 }
 
+QString TestSetup::addGoneCharacterGame()
+{
+	GameRecord r;
+	r.kind = QStringLiteral("computer");
+	r.opponentName = QStringLiteral("Gone");
+	r.opponentAvatar = QStringLiteral("alien");
+	r.character = GameCharacter(QStringLiteral("gone"), QStringLiteral("Gone"));
+	r.engines = RobotEngines(RobotEngine(QStringLiteral("Stockfish 17.1"), QStringLiteral("the Stockfish developers"), true));
+	r.setMoves({ "e2e4", "e7e5" });
+	r.startedAt = QDateTime::currentDateTime().addDays(-1);
+	return _services->gameLibrary()->put(r);
+}
+
 QString TestSetup::addDamagedGame()
 {
 	GameRecord r;

@@ -149,6 +149,16 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
   `continueGame(id, withoutItsEngine)`: the record's engine found again by its name (`Engines::idOf`); gone, it
   emits `continueWithoutEngine(gameId, message)` and returns false (`continueOnlyGame` true: the window asks);
   `withoutItsEngine`: the bundled engine goes on, a stretch of its own from that ply.
+- **Characters** (BL-54, plan `docs/BL-54-CharactersPlan.md`): `RobotCharacter` (`robotcharacter.h/cpp`): id, name,
+  avatar, strength in words, bio, its engine's family, its `PlayStyle`, the level that replaces it. `CharacterList`
+  (`characterlist.h/cpp`, QML singleton `Characters`) reads `:/engines/characters.json` (an entry that can't be used is
+  left out and logged); `available`: those whose engine is there (`engineFor`: family "Stockfish" is always the
+  bundled engine, another family the first usable engine whose `id name` begins with it). `startCharacterGame` /
+  `startCharacterGameFrom(gameId, ply, …)` (false: it can't play now); `Character` (`{}` vs a level); `LastLevel`
+  stays. Rematch, Continue and Play from here (`PlayFromHere.characterId`) keep it. The record: `character`
+  (`GameCharacter`: id, name, `untilPly`) and no `level`; statistics under `character:<id>`; the PGN's tag
+  "Ember (Stockfish 17.1)". One that can't play any more: `continueWithoutEngine` asks, then the bundled engine goes on
+  at its replacing level (3 for a character this version doesn't have), and `untilPly` says from where.
 
 ## The engines (BL-06, plan `docs/BL-06-EnginesPlan.md`)
 - `EngineCheck` (`enginecheck.h/cpp`): `run(path)`, the full check on a thread of its own (`start(path)` →
@@ -323,7 +333,8 @@ action**; it owns the `Game`, the robot (`EngineWorker` on its thread), the `Mov
 - Exports never carry an online token; it never reaches QML, and goes only to its server's client, at the address
   it was linked at (`accountToken`).
 - Only `GameRecord::rateable()` games are rated: a finished robot game (a result, two plies or more, a valid
-  level) without takeback or fork, never Chess960, only against the bundled engine (BL-06).
+  level) without takeback or fork, never Chess960, only against the bundled engine (BL-06),
+  never a game begun against a character (BL-54), also once a level went on without it.
 - The robot and the analysis use an added engine only once its check passed; one that is missing or failed is
   never run for a game: the bundled engine plays, the window says so, and the choice stays (BL-06).
 - A robot game keeps its engine (BL-06 step 3): chosen at the setup only, kept by Rematch, never changed during

@@ -17,6 +17,7 @@ Rectangle {
     property string avatarFallback: ""   // LI-11: shown while avatarUrl loads or when it can't (a flair offline)
     property string flair: ""            // LI-11: a Lichess flair's image, small after the name
     property string avatarTip: ""   // tooltip; empty = the avatar is not clickable
+    property bool   avatarClickable: true   // false: a tooltip only (BL-54, a character)
     property string name
     property string title: ""   // a Lichess title ("GM", "BOT"), before the name as on lichess.org
     property string detail
@@ -105,8 +106,8 @@ Rectangle {
             anchors.fill: parent
             enabled: card.avatarTip !== ""
             hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: card.avatarClicked()
+            cursorShape: card.avatarClickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (card.avatarClickable) card.avatarClicked()
             ToolTip.visible: containsMouse
             ToolTip.text: card.avatarTip
             ToolTip.delay: 300

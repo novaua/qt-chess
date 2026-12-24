@@ -36,3 +36,16 @@ with a name, an avatar and a short bio (a sharp Stockfish tactician, a calm posi
 - Checked: ChessQtTests (509 in Debug; then `Opening_Stockfish_GamesDiffer` was added, and the engine classes ran in
   Release, 37), ChessTests (170), all 20 UI test files in Release. No screenshots: nothing visible changed.
 - Left: step 2 (characters on Stockfish), step 3 (Maia: the network's policy as a fourth strength).
+
+### 2026-12-24 — step 2, characters on Stockfish (branch: features/robotCharacters_241226)
+
+- Done: `characters.json` (Pip, Ember, Bruno, Foxy, Merlin), `RobotCharacter`, `CharacterList` (QML `Characters`); the
+  setup dialog's Levels | Characters, which now scrolls in a low window;
+  `startCharacterGame`, `startCharacterGameFrom`; the card, the title, the PGN, the Games page; Rematch, Continue
+  and Play from here keep the character; Continue without it asks, then its replacing level goes on. Never rated.
+  Not in the plan: the statistics have a row per character (`character:<id>`), so the levels' rows stay the levels'.
+- Checked (Release): ChessTests 170, ChessQtTests 517 (each character also finds legal moves on the real Stockfish),
+  all 21 UI test files, `tst_characters` new; screenshots of the dialog (also at 640x560) and of a character's game.
+  One crash of `tst_analysis` in the first full run, not seen again in the reruns, cause unknown: BL-60.
+- Left: the owner's hand tests (`docs/BL-54-ManualTests.md`) and the tuning of the numbers in `characters.json`;
+  step 3 (Maia).

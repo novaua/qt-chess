@@ -141,6 +141,15 @@ Item {
                 pages.currentItem.filter = 3
         }
         if (name === "computer") dialogs.computer.openNew(false)
+        if (name === "computer-characters") {   // BL-54: Characters chosen, Ember picked
+            AppSettings.vsCharacter = true
+            AppSettings.computerCharacter = "ember"
+            dialogs.computer.openNew(false)
+        }
+        if (name === "character") {   // BL-54: a game against Ember, the player (White) to move: no engine needed
+            ChessConnector.startCharacterGame("ember", 0)
+            ChessConnector.applyMoves("e2e4 c7c5 g1f3 d7d6")
+        }
         if (name === "computer-960") dialogs.computer.openNew(true)   // LI-01A: the Variant row's Chess960 and its words
         if (name.startsWith("players")) dialogs.twoPlayer.openNew()
         if (name === "robot") {

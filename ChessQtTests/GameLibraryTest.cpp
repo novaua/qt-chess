@@ -781,6 +781,41 @@ namespace GameLibraryTests
 			Assert::IsFalse(old.engines.bundled());
 		}
 
+		// BL-54: who the game was begun against, kept and read back; never rated, not even by its engine and level,
+		// nor once a level goes on without them.
+		TEST_METHOD(TheRobotsCharacterIsKept_NeverRated)
+		{
+			addUser("Alice");
+			GameRecord r = makeRecord("computer", true, { "e2e4", "e7e5", "g1f3", "b8c6" });
+			r.level = 0;
+			r.opponentName = QStringLiteral("Ember");
+			r.character = GameCharacter(QStringLiteral("ember"), QStringLiteral("Ember"));
+			const QString id = _library->put(r);
+			_library->flush();
+			makeLibrary();
+			const auto kept = _library->find(id);
+			Assert::IsTrue(kept.has_value());
+			Assert::AreEqual(QStringLiteral("ember"), kept->character.id());
+			Assert::AreEqual(QStringLiteral("Ember"), kept->character.name());
+			Assert::IsTrue(kept->character.plays());
+			Assert::IsFalse(kept->toJson().contains("level"));
+			Assert::AreEqual(QStringLiteral("Ember"), kept->toVariant().value("characterName").toString());
+			Assert::IsTrue(kept->toVariant().value("characterPlays").toBool());
+			Assert::IsFalse(kept->rated);
+
+			GameRecord left = *kept;
+			left.level = 2;
+			left.character.leave(2);
+			Assert::IsFalse(left.rateable(), L"the bundled engine at a level went on: still not rated");
+			const GameRecord read = GameRecord::fromJson(left.toJson());
+			Assert::AreEqual(2, read.character.untilPly());
+			Assert::IsFalse(read.character.plays());
+			left.character = GameCharacter();
+			Assert::IsTrue(left.rateable(), L"only the character kept it from being rated");
+			Assert::AreEqual(0, _library->ratedGames());
+			Assert::IsTrue(GameRecord::fromJson(makeRecord("computer", false, { "e2e4" }).toJson()).character.isNone());
+		}
+
 		TEST_METHOD(AFinishedRobotGameIsRatedOnce)
 		{
 			const QString user = addUser("Alice");

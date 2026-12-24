@@ -55,6 +55,8 @@ public:
 	// LI-14: a kept Lichess game (lichess-kept0001): a rated Rapid 10+5 win as White vs GM Magnus (2850),
 	// 1. e4 e5 2. Nf3 Nc6 3. Bb5, on 20 Nov 2026; its id.
 	Q_INVOKABLE QString addLichessGame();
+	// BL-54: an unfinished game (1. e4 e5) against a character this version doesn't have, "Gone"; its id.
+	Q_INVOKABLE QString addGoneCharacterGame();
 	// An unfinished two-player game whose third move can't be played (a damaged record); its id.
 	Q_INVOKABLE QString addDamagedGame();
 	// BL-20: a finished two-player game whose file is then edited on disk (its result turned round), as a

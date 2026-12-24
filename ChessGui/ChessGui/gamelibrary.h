@@ -152,6 +152,29 @@ private:
 	QList<Stretch> _stretches;
 };
 
+// The character a robot game was begun against (BL-54): its id in characters.json and its name then. It leaves
+// the game at `untilPly` when it can't play here any more and a plain level goes on (Continue).
+class GameCharacter
+{
+public:
+	GameCharacter() = default; // none: a level's game
+	GameCharacter(const QString& id, const QString& name, int untilPly = -1) : _id(id), _name(name), _untilPly(untilPly) {}
+
+	bool isNone() const { return _id.isEmpty(); }
+	QString id() const { return _id; }
+	QString name() const { return _name; }
+	int  untilPly() const { return _untilPly; }                  // -1: it plays the whole game
+	bool plays() const { return !isNone() && _untilPly < 0; }    // the opponent now, not a level
+	void leave(int ply) { _untilPly = std::max(0, ply); }
+
+	QJsonObject toJson() const;
+	static GameCharacter fromJson(const QJsonObject& o);
+
+private:
+	QString _id, _name;
+	int _untilPly = -1;
+};
+
 // One game of the active profile, as the games library keeps it (BL-19): who, when, the moves in UCI, the
 // result, the clock as it was left. Every game vs the robot or between two players is kept from its first
 // move, finished or left, so Continue, the Games page, the rating and the analysis all read from here; a
@@ -167,9 +190,10 @@ struct GameRecord
 	QDateTime startedAt;
 	QDateTime finishedAt;         // when the result came (finished only)
 	bool      playerPlaysWhite = true;
-	QString   opponentName;       // "Robot", a profile's name or "Guest"
+	QString   opponentName;       // "Robot", a character's name (BL-54), a profile's or "Guest"
 	QString   opponentUserId;     // the opponent's profile in a two-player game; "" = Guest
-	int       level = 0;          // the robot's level (computer only)
+	int       level = 0;          // the robot's level (computer only; 0 while a character plays)
+	GameCharacter character;      // who it was begun against, when not a level (computer only, BL-54): never rated
 	RobotEngines engines;         // the robot's engine (computer only, BL-06), a stretch each if it changed (step 3)
 	QString   playerAvatar;       // AvatarProvider raw names, as the save info kept them
 	QString   opponentAvatar;
@@ -212,7 +236,8 @@ struct GameRecord
 	QString lastMove() const { return moves.isEmpty() ? QString() : moves.last(); }
 	// Its result can be rated (step 5): vs the robot, finished, no takeback, not begun from another game,
 	// and both sides moved (as lichess.org: a game resigned or left before that is aborted, not rated).
-	// Never a Chess960 game (the owner's choice, LI-01A), and only against the bundled engine (BL-06).
+	// Never a Chess960 game (the owner's choice, LI-01A), only against the bundled engine (BL-06), and never
+	// against a character (BL-54).
 	bool rateable() const;
 	double playerScore() const; // 1 the player won, 0.5 a draw, 0 lost
 	// The moves and the position after them (fen), played from its start position; false (and nothing
