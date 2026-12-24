@@ -85,6 +85,8 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 - Keys: `keyClick` reaches the window's shortcuts and the focused field (Esc, `C`, typed text, Enter: `tst_chatWindow`);
   where it doesn't, set a `TextField`'s text instead.
 
+- The Online page's "Challenge a friend" is folded at each opening: `app.openChallengeCard()` before its items are clicked.
+
 ## Offscreen
 - Hover doesn't reach items.
 - No shader effects (the software renderer): an item with `layer.effect` isn't drawn (`qml/CLAUDE.md`'s

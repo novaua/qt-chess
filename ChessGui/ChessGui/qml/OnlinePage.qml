@@ -7,8 +7,8 @@ import "timecontrols.js" as TimeControls
 
 // The ways to play on the current online server, Online.current (LI-04, docs/LI-04-RejoinPlan.md; its name,
 // links and what it allows from its server and traits, LI-18 step 5): the challenges to the player
-// (BL-10), a new challenge, joining by link, and last the player's unfinished games (Continue rejoins
-// one; BL-17: also in Home's Continue list). Pushed over Home by "Play online"; Back
+// (BL-10), the player's unfinished games (Continue rejoins one; BL-17: also in Home's Continue list), quick
+// pairing, joining by link, and last a new challenge, folded (BL-64). Pushed over Home by "Play online"; Back
 // pops it. A game that starts replaces it by the game page (ChessGame.qml route()); the challenge
 // waiting for the friend is ChessGame.qml's ChallengeDialog, over this page.
 Page {
@@ -49,6 +49,7 @@ Page {
     readonly property bool _challengeRatedShown: _ratedAllowed && tcType.checkedIndex !== 0
     readonly property bool _challengeRated: _challengeRatedShown && AppSettings.challengeRated
     readonly property var _challenges: Online.current.incomingChallenges
+    readonly property bool challengeRevealing: revealTimer.running   // "Challenge a friend" just unfolded (the UI tests)
 
     // BL-10: one line under the challenger's name.
     function _challengeDetails(c) {
@@ -102,6 +103,7 @@ Page {
         _dropStarting()
         errorBar.visible = false
         seekSentBar.visible = false
+        gamesCard.showAll = false
         AppSettings.onlineServer = serverId
         Online.setCurrent(serverId)
         gamesRefresh.refresh()
@@ -200,6 +202,13 @@ Page {
         contentHeight: content.implicitHeight + 2 * Theme.s5
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {}
+
+        // "Challenge a friend" unfolded: scrolled to its title while the layouts settle, in the next frames.
+        Timer { id: revealTimer; interval: 200 }
+        onContentHeightChanged: {
+            if (revealTimer.running)
+                contentY = Math.max(0, Math.min(contentHeight - height, content.y + challengeCard.y - Theme.s3))
+        }
 
         ColumnLayout {
             id: content
@@ -337,6 +346,55 @@ Page {
                 }
             }
 
+            // ── Your games: the unfinished ones, only when there are any (or they couldn't be loaded): one row,
+            // the most urgent first, then "Show all" (BL-64) ──
+            SectionCard {
+                id: gamesCard
+                objectName: "yourGamesCard"   // Home has a "gamesCard"
+                property bool showAll: false
+                visible: UserManager.currentAccount.connected
+                         && (page._games.length > 0 || Online.current.ongoingGamesError !== "")
+                title: "Your games"
+                subtitle: Online.current.ongoingGamesError !== "" ? "Couldn't load your games: " + Online.current.ongoingGamesError
+                        : page._games.length + (page._games.length === 1 ? " game" : " games")
+                          + (page._myTurnCount > 0 ? " · your turn in " + page._myTurnCount : "")
+                Layout.fillWidth: true
+
+                GridLayout {
+                    id: gamesGrid
+                    // From the card's inside, not from the layout's own width, which isn't known yet
+                    // when the cards ask.
+                    readonly property real innerWidth: gamesCard.contentWidth
+                    readonly property real cardWidth: (innerWidth - (columns - 1) * columnSpacing) / columns
+                    visible: page._games.length > 0
+                    columns: innerWidth >= 440 ? 2 : 1
+                    columnSpacing: Theme.s3
+                    rowSpacing: Theme.s3
+                    Layout.fillWidth: true
+
+                    Repeater {
+                        model: gamesCard.showAll ? page._games : page._games.slice(0, gamesGrid.columns)
+                        delegate: OngoingGameCard {
+                            required property var modelData
+                            game: modelData
+                            busy: page._starting
+                            Layout.preferredWidth: gamesGrid.cardWidth
+                        }
+                    }
+                }
+
+                RowLayout {
+                    spacing: Theme.s2
+                    Button {
+                        objectName: "showAllGamesButton"
+                        visible: page._games.length > gamesGrid.columns
+                        text: gamesCard.showAll ? "Show fewer" : "Show all " + page._games.length
+                        onClicked: gamesCard.showAll = !gamesCard.showAll
+                    }
+                    OngoingGamesRefresh { id: gamesRefresh }   // the error is in the subtitle
+                }
+            }
+
             // ── LI-09: quick pairing, as lichess.org's tiles: a random opponent of about the player's
             // rating. Rated by default (D3); its own Variant row (AppSettings.quickChess960). ──
             SectionCard {
@@ -383,6 +441,15 @@ Page {
                     onCustomRequested: page._customSeek()
                     customSince: page.customSeekSince
                 }
+                // Speeds the server lets no app seek (its traits): on its site only.
+                Button {
+                    objectName: "fastOnWebButton"
+                    visible: !page._traits.fastSpeeds
+                    flat: true
+                    text: "Bullet and Blitz on " + page._server.webHost
+                    icon.source: Theme.icon("link")
+                    onClicked: Qt.openUrlExternally(page._server.webUrl + "/")
+                }
                 // While it waits: what, and Cancel (the tile's click cancels too).
                 RowLayout {
                     objectName: "quickWaiting"
@@ -403,143 +470,12 @@ Page {
                     }
                 }
                 Label {
-                    visible: !quickGrid.seeking && text !== ""
-                    text: !ChessConnector.CanAcceptChallenge ? "Finish your game first: one real-time game at a time."
-                        : page._traits.fastSpeeds ? ""
-                        : page._server.name + " lets this app seek Rapid, Classical" + (page._traits.correspondence ? " and correspondence games (Custom)" : " games")
-                          + ": Bullet and Blitz open " + page._server.webHost + "."
+                    visible: !quickGrid.seeking && !ChessConnector.CanAcceptChallenge
+                    text: "Finish your game first: one real-time game at a time."
                     color: Theme.textSecondary
                     font: Theme.caption
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
-                }
-            }
-
-            // ── New game: a challenge with a link for the friend, or to a named player ──
-            SectionCard {
-                objectName: "challengeCard"
-                visible: UserManager.currentAccount.connected
-                title: "Challenge a friend"
-                subtitle: "You get a link to send, or name a " + page._server.name + " player to challenge them directly."
-                Layout.fillWidth: true
-
-                Label { text: "Time control"; color: Theme.textSecondary; font: Theme.caption }
-                ChoiceRow {
-                    id: tcType
-                    objectName: "challengeTimeType"
-                    checkedIndex: 1
-                    // Days per move only where the server has correspondence (its traits): the last, so the
-                    // others keep their index.
-                    options: [{ label: "Unlimited" }, { label: "Real time" }]
-                             .concat(page._traits.correspondence ? [{ label: "Days per move" }] : [])
-                }
-                // Real time: on Lichess an open challenge (a link) can't be Blitz for a Board API player such
-                // as this app, a challenge to a named player can, Bullet never (LI-02). A server with
-                // fastSpeeds (its traits) takes any.
-                TimeControlPicker {
-                    id: tcClock
-                    objectName: "challengeClock"
-                    visible: page._realTime
-                    online: true
-                    fastSpeeds: page._traits.fastSpeeds
-                    blitzAllowed: fastSpeeds || page._opponent !== ""
-                    limitSec: 900
-                    incSec: 10
-                    Layout.fillWidth: true
-                }
-                Label {
-                    visible: page._realTime && !tcClock.blitzAllowed
-                    text: "Blitz needs a " + page._server.name + " username: " + page._server.name + " allows it only in a direct challenge."
-                    color: Theme.textSecondary
-                    font: Theme.caption
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-                // Correspondence: the days each player has for a move (Lichess's choices). Narrow buttons,
-                // so the seven fit the card in the narrowest window; the label wraps under them when
-                // even that is too wide. A row in a layout keeps its whole width and pushed the card's
-                // column, and the username field with it, out of the card (BL-23).
-                Flow {
-                    visible: tcType.checkedIndex === 2
-                    spacing: Theme.s2
-                    Layout.fillWidth: true
-                    ChoiceRow {
-                        id: tcDays
-                        objectName: "challengeDays"
-                        checkedIndex: 2
-                        buttonWidth: 48
-                        options: [1, 2, 3, 5, 7, 10, 14].map(d => ({ label: String(d), days: d }))
-                    }
-                    Label {
-                        objectName: "challengeDaysLabel"
-                        height: tcDays.height
-                        verticalAlignment: Text.AlignVCenter
-                        text: tcDays.checkedIndex === 0 ? "day per move" : "days per move"
-                        color: Theme.textSecondary
-                    }
-                }
-                VariantPicker {
-                    id: variant
-                    online: true
-                    serverName: page._server.name
-                    allowed: page._traits.chess960
-                    Layout.fillWidth: true
-                    Component.onCompleted: choose(AppSettings.onlineChess960)
-                }
-                // LI-27: Rated or Casual (Quick pairing's order), casual by default as lichess.org's form; none
-                // for a guest who plays casual only (the note is Quick pairing's, above) nor for Unlimited.
-                ChoiceRow {
-                    id: challengeRated
-                    objectName: "challengeRated"
-                    visible: page._challengeRatedShown
-                    checkedIndex: AppSettings.challengeRated ? 0 : 1
-                    options: [{ label: "Rated" }, { label: "Casual" }]
-                    onCheckedIndexChanged: AppSettings.challengeRated = checkedIndex === 0
-                }
-                Label {
-                    objectName: "challengeRating"
-                    visible: page._perf !== undefined
-                    text: page._perf ? "Your " + page._mode + " rating: " + page._perf.rating + (page._perf.prov ? "?" : "") : ""
-                    font: Theme.bodyStrong
-                }
-
-                Label { text: page._server.name + " username (optional)"; color: Theme.textSecondary; font: Theme.caption }
-                TextField {
-                    id: opponentField
-                    objectName: "challengeOpponent"
-                    placeholderText: "Leave empty to get a link"
-                    maximumLength: 30
-                    Layout.fillWidth: true
-                    onAccepted: if (challengeButton.enabled) challengeButton.clicked()
-                }
-                Label {
-                    visible: !page._opponentValid
-                    text: "That isn't a " + page._server.name + " username: 2 to 30 letters, digits, - or _."
-                    color: Theme.critical
-                    font: Theme.caption
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-
-                Label { text: "Side"; color: Theme.textSecondary; font: Theme.caption }
-                ChoiceRow {
-                    id: side
-                    options: [{ label: "Random", value: "random" },
-                              { label: "White",  value: "white"  },
-                              { label: "Black",  value: "black"  }]
-                }
-
-                BusyButton {
-                    id: challengeButton
-                    objectName: "challengeButton"
-                    idleText: page._named ? "Challenge " + page._opponent : "Create challenge"
-                    idleIcon: page._named ? "" : Theme.icon("link")
-                    busy: page._busyAction === "challenge"
-                    busyText: page._named ? "Sending…" : "Creating…"
-                    highlighted: true
-                    enabled: !page._starting && page._opponentValid && (!page._realTime || tcClock.ready)
-                    Layout.topMargin: Theme.s1
-                    onClicked: page._challenge()
                 }
             }
 
@@ -579,44 +515,142 @@ Page {
                 }
             }
 
-            // ── Your games: the unfinished ones, last (BL-17: the player came for a new game; Home's
-            // Continue lists them too) ──
+            // ── New game: a challenge with a link for the friend, or to a named player: made now and
+            // then, so folded to its title (BL-64). The username first: Blitz depends on it ──
             SectionCard {
-                id: gamesCard
+                id: challengeCard
+                objectName: "challengeCard"
+                foldable: true
+                onExpandedChanged: if (expanded) revealTimer.restart()
                 visible: UserManager.currentAccount.connected
-                title: "Your games"
-                subtitle: Online.current.ongoingGamesError !== "" ? "Couldn't load your games: " + Online.current.ongoingGamesError
-                        : page._games.length === 0 ? (Online.current.ongoingGamesLoading ? "Loading…"
-                              : "No unfinished games. A game you leave before it ends waits here, and so does a correspondence game.")
-                        : page._games.length + (page._games.length === 1 ? " game" : " games")
-                          + (page._myTurnCount > 0 ? " · your turn in " + page._myTurnCount : "")
+                title: "Challenge a friend"
+                subtitle: "You get a link to send, or name a " + page._server.name + " player to challenge them directly."
                 Layout.fillWidth: true
 
-                // One card per game (GameCard), most urgent first.
-                GridLayout {
-                    id: gamesGrid
-                    // From the card's inside, not from the layout's own width, which isn't known yet
-                    // when the cards ask.
-                    readonly property real innerWidth: gamesCard.contentWidth
-                    readonly property real cardWidth: (innerWidth - (columns - 1) * columnSpacing) / columns
-                    visible: page._games.length > 0
-                    columns: innerWidth >= 440 ? 2 : 1
-                    columnSpacing: Theme.s3
-                    rowSpacing: Theme.s3
+                ColumnLayout {
+                    visible: challengeCard.expanded
+                    spacing: Theme.s3
                     Layout.fillWidth: true
 
-                    Repeater {
-                        model: page._games
-                        delegate: OngoingGameCard {
-                            required property var modelData
-                            game: modelData
-                            busy: page._starting
-                            Layout.preferredWidth: gamesGrid.cardWidth
+                    Label { text: page._server.name + " username (optional)"; color: Theme.textSecondary; font: Theme.caption }
+                    TextField {
+                        id: opponentField
+                        objectName: "challengeOpponent"
+                        placeholderText: "Leave empty to get a link"
+                        maximumLength: 30
+                        Layout.fillWidth: true
+                        onAccepted: if (challengeButton.enabled) challengeButton.clicked()
+                    }
+                    Label {
+                        visible: !page._opponentValid
+                        text: "That isn't a " + page._server.name + " username: 2 to 30 letters, digits, - or _."
+                        color: Theme.critical
+                        font: Theme.caption
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+
+                    Label { text: "Time control"; color: Theme.textSecondary; font: Theme.caption }
+                    ChoiceRow {
+                        id: tcType
+                        objectName: "challengeTimeType"
+                        checkedIndex: 1
+                        // Days per move only where the server has correspondence (its traits): the last, so the
+                        // others keep their index.
+                        options: [{ label: "Unlimited" }, { label: "Real time" }]
+                                 .concat(page._traits.correspondence ? [{ label: "Days per move" }] : [])
+                    }
+                    // Real time: on Lichess an open challenge (a link) can't be Blitz for a Board API player such
+                    // as this app, a challenge to a named player can, Bullet never (LI-02). A server with
+                    // fastSpeeds (its traits) takes any.
+                    TimeControlPicker {
+                        id: tcClock
+                        objectName: "challengeClock"
+                        visible: page._realTime
+                        online: true
+                        fastSpeeds: page._traits.fastSpeeds
+                        blitzAllowed: fastSpeeds || page._opponent !== ""
+                        limitSec: 900
+                        incSec: 10
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        visible: page._realTime && !tcClock.blitzAllowed
+                        text: "Blitz needs a " + page._server.name + " username: " + page._server.name + " allows it only in a direct challenge."
+                        color: Theme.textSecondary
+                        font: Theme.caption
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                    // Correspondence: the days each player has for a move (Lichess's choices). Narrow buttons,
+                    // so the seven fit the card in the narrowest window; the label wraps under them when
+                    // even that is too wide. A row in a layout keeps its whole width and pushed the card's
+                    // column, and the username field with it, out of the card (BL-23).
+                    Flow {
+                        visible: tcType.checkedIndex === 2
+                        spacing: Theme.s2
+                        Layout.fillWidth: true
+                        ChoiceRow {
+                            id: tcDays
+                            objectName: "challengeDays"
+                            checkedIndex: 2
+                            buttonWidth: 48
+                            options: [1, 2, 3, 5, 7, 10, 14].map(d => ({ label: String(d), days: d }))
+                        }
+                        Label {
+                            objectName: "challengeDaysLabel"
+                            height: tcDays.height
+                            verticalAlignment: Text.AlignVCenter
+                            text: tcDays.checkedIndex === 0 ? "day per move" : "days per move"
+                            color: Theme.textSecondary
                         }
                     }
-                }
+                    VariantPicker {
+                        id: variant
+                        online: true
+                        serverName: page._server.name
+                        allowed: page._traits.chess960
+                        Layout.fillWidth: true
+                        Component.onCompleted: choose(AppSettings.onlineChess960)
+                    }
+                    // LI-27: Rated or Casual (Quick pairing's order), casual by default as lichess.org's form; none
+                    // for a guest who plays casual only (the note is Quick pairing's, above) nor for Unlimited.
+                    ChoiceRow {
+                        id: challengeRated
+                        objectName: "challengeRated"
+                        visible: page._challengeRatedShown
+                        checkedIndex: AppSettings.challengeRated ? 0 : 1
+                        options: [{ label: "Rated" }, { label: "Casual" }]
+                        onCheckedIndexChanged: AppSettings.challengeRated = checkedIndex === 0
+                    }
+                    Label {
+                        objectName: "challengeRating"
+                        visible: page._perf !== undefined
+                        text: page._perf ? "Your " + page._mode + " rating: " + page._perf.rating + (page._perf.prov ? "?" : "") : ""
+                        font: Theme.bodyStrong
+                    }
 
-                OngoingGamesRefresh { id: gamesRefresh }   // the error is in the subtitle
+                    Label { text: "Side"; color: Theme.textSecondary; font: Theme.caption }
+                    ChoiceRow {
+                        id: side
+                        options: [{ label: "Random", value: "random" },
+                                  { label: "White",  value: "white"  },
+                                  { label: "Black",  value: "black"  }]
+                    }
+
+                    BusyButton {
+                        id: challengeButton
+                        objectName: "challengeButton"
+                        idleText: page._named ? "Challenge " + page._opponent : "Create challenge"
+                        idleIcon: page._named ? "" : Theme.icon("link")
+                        busy: page._busyAction === "challenge"
+                        busyText: page._named ? "Sending…" : "Creating…"
+                        highlighted: true
+                        enabled: !page._starting && page._opponentValid && (!page._realTime || tcClock.ready)
+                        Layout.topMargin: Theme.s1
+                        onClicked: page._challenge()
+                    }
+                }
             }
         }
     }

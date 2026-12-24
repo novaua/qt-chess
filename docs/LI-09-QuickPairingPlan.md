@@ -36,7 +36,7 @@ So of lichess.org's twelve tiles, five can seek from here: **10+0, 10+5, 15+10**
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Bullet and Blitz tiles | **Shown greyed**, as lichess.org's grid, with "Bullet and Blitz from this app: only a direct challenge. Play it on lichess.org" on hover; a click opens lichess.org's lobby. The familiar grid, honest about the limit. |
+| D1 | Bullet and Blitz tiles | (until BL-64, 2026-12-24: now only a link to lichess.org under the playable tiles) **Shown greyed**, as lichess.org's grid, with "Bullet and Blitz from this app: only a direct challenge. Play it on lichess.org" on hover; a click opens lichess.org's lobby. The familiar grid, honest about the limit. |
 | D2 | The twelfth tile | **Custom, as on lichess.org**: its "Create a game" dialog, here the **Seek dialog**: Real time (minutes and increment, lichess.org's slider steps) or Correspondence (days per move: 1, 2, 3, 5, 7, 10, 14). The clock's speed is shown as it changes; one below Rapid (`minutes × 60 + 40 × increment` < 480 s) can't be sent, with the reason. Variant and Rated / Casual come from the card. |
 | D3 | Rated or casual | **Rated by default**, as lichess.org, with a Rated / Casual switch above the tiles, remembered (`AppSettings.quickRated`). Today every challenge from the app is casual. |
 | D4 | Rating range | **None** (Lichess's advice). Not in this ticket. The tiles show no rating either (2026-11-22, the owner's hand tests). |

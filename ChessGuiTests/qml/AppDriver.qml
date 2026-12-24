@@ -123,6 +123,7 @@ QtObject {
     // lands only on what is shown.
     function scrollIntoView(name) {
         const target = item(name)
+        laidOut()   // a click just before may have changed the page's height: the scroll is held within it
         let flick = target.parent
         while (flick && flick.contentY === undefined)
             flick = flick.parent
@@ -328,6 +329,18 @@ QtObject {
         scrollIntoView(name)
         clickIn(name, "rulesLine")
         test.verify(rules.expanded, name + " unfolded")
+        laidOut()
+    }
+
+    // The Online page's "Challenge a friend", folded to its title until opened (BL-64): unfolded, its scroll done.
+    function openChallengeCard() {
+        const card = item("challengeCard")
+        if (card.expanded)
+            return
+        scrollIntoView("challengeCard")
+        clickIn("challengeCard", "foldButton")
+        test.verify(card.expanded, "Challenge a friend unfolded")
+        test.tryVerify(() => !item("online").challengeRevealing, 3000, "scrolled to it")
         laidOut()
     }
 
