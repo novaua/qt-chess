@@ -45,7 +45,7 @@ Page {
         const turn = _myTurnCount === 0 ? "waiting for " + (n === 1 ? "your opponent" : "your opponents")
                    : n === 1 ? "your turn" : "your turn in " + _myTurnCount
         if (_localGames.length > 0)
-            return Games.continueText(_localGames, _levels) + (n > 0 ? " · " + games + (_myTurnCount > 0 ? ", " + turn : "") : "")
+            return Games.continueText(_localGames) + (n > 0 ? " · " + games + (_myTurnCount > 0 ? ", " + turn : "") : "")
         return n === 0 ? "" : games + " · " + turn
     }
 
@@ -143,7 +143,7 @@ Page {
 
         ColumnLayout {
             id: content
-            width: Math.min(flick.width - 2 * Theme.s5, 600)
+            width: Math.min(flick.width - 2 * Theme.s5, 640)
             x: (flick.width - width) / 2
             y: Math.max(Theme.s5, (flick.height - implicitHeight) / 2)   // centred while it fits
             spacing: Theme.s2
@@ -188,8 +188,8 @@ Page {
                     objectName: "computerCard"
                     text: "Play vs computer"
                     shortcut: "Ctrl+N"
-                    description: page._levels.length + " levels, from " + page._levels[0].name.toLowerCase()
-                                 + " to " + page._levels[page._levels.length - 1].name.toLowerCase()
+                    description: page._levels.length + " levels" + (Characters.available.length > 0 ? ", or a character with a style of its own"
+                                 : ", from " + page._levels[0].name.toLowerCase() + " to " + page._levels[page._levels.length - 1].name.toLowerCase())
                     icon.source: Theme.icon("robot")
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                     onClicked: page.computerGameRequested()
@@ -219,9 +219,9 @@ Page {
                              + (others.length > 0 ? " on " + servers.join(" and ") : "")
                     }
                     description: _challengesText !== "" ? _challengesText
-                               : UserManager.currentAccount.connected ? "Challenge a friend on " + page._serverName
-                               : UserManager.currentAccount.needsReconnect ? page._serverName + " sign-in expired: reconnect in your profile"
-                               : "Link your " + page._serverName + " account in your profile first"
+                               : UserManager.currentAccount.connected ? "Find an opponent or challenge a friend"
+                               : UserManager.currentAccount.needsReconnect ? page._serverName + " sign-in expired: reconnect to play"
+                               : "Link your " + page._serverName + " account to play"
                     dimmed: !UserManager.currentAccount.connected && _challengesText === ""
                     icon.source: Theme.icon("globe")
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1

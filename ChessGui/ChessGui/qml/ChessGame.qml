@@ -389,7 +389,7 @@ ApplicationWindow {
         id: onlinePage
         OnlinePage {
             onBackRequested:    root.closeOnline()
-            onProfileRequested: root.openProfile()
+            onDisconnectAccountRequested: (serverId, serverName, username) => disconnectAccountConfirm.ask(serverId, serverName, username)
             onCustomSeekRequested: (rated, chess960) => seekDialog.openWith(rated, chess960)
             customSeekSince: root._customSeekSince
         }

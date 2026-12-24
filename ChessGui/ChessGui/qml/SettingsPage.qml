@@ -59,7 +59,7 @@ Page {
 
         ColumnLayout {
             id: content
-            width: Math.min(flick.width - 2 * Theme.s5, 680)
+            width: Math.min(flick.width - 2 * Theme.s5, 640)
             x: (flick.width - width) / 2
             y: Theme.s5
             spacing: Theme.s3

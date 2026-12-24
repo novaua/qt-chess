@@ -73,3 +73,15 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
 - Code review (medium): five findings, all fixed: `C` was missing from the shortcuts; engines of one name show their paths (a failed one too); the page's
   dialog functions are its buttons' as well; hand tests that named Advanced or the old rows.
 - Left: the plan's PRs 5 to 7.
+
+### 2026-12-25 — PR 5, cards and texts (branch: features/cardsAndTexts_251226)
+
+- Done (B1): in the player column the name takes up to two lines, the detail is under it; in a row the detail shows whole or not at all.
+- Done (B4): "Robot · Level 2" without the level's name; two lines of details, the day and the moves on their own; Export PGN and Delete in the
+  card's menu, "…" on every card, the online ones too.
+- Done (B5): Home says "or a character with a style of its own" and "Find an opponent or challenge a friend"; the Online page links or reconnects the
+  account itself (`OnlineAccount`).
+- Done (C): small letters around the board; "Correspondence" and "No clock" everywhere; White, Black, Random; Variant, then "Rating" (Rated, Casual)
+  on both cards; a "?" as large as the other icons beside the level; Refresh in the Continue page's command bar; 640 and 960 the only widths.
+- Checked (Release): all 23 UI test files, `ChessQtTests`' 38 challenge tests; 20 affected scenes taken, 5 of them dark too, the changed views looked at.
+- Left: the plan's PRs 6 and 7.

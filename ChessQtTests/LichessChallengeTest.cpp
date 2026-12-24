@@ -75,7 +75,7 @@ namespace LichessTests
 			};
 			Assert::AreEqual(QString("3 days per move"), parse(R"({"type":"correspondence","daysPerTurn":3})", "black").value("timeControlText").toString());
 			Assert::AreEqual(QString("1 day per move"), parse(R"({"type":"correspondence","daysPerTurn":1})", "black").value("timeControlText").toString());
-			Assert::AreEqual(QString("Unlimited"), parse(R"({"type":"unlimited"})", "black").value("timeControlText").toString());
+			Assert::AreEqual(QString("No clock"), parse(R"({"type":"unlimited"})", "black").value("timeControlText").toString());
 			Assert::AreEqual(QString("white"), parse(R"({"type":"unlimited"})", "black").value("ourSide").toString());
 			Assert::AreEqual(QString("random"), parse(R"({"type":"unlimited"})", "random").value("ourSide").toString());
 			Assert::AreEqual(QString("Random side"), parse(R"({"type":"unlimited"})", "random").value("sideText").toString());

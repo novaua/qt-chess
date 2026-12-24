@@ -583,9 +583,9 @@ Page {
         readonly property real sideBoard: Math.min(width - panelW - columnW, height)
         // BL-13: the player cards go to a column left of the board when that gives a clearly bigger
         // board (a window much wider than high), and both cards fit beside its squares (a stacked card
-        // with a clock and two lines of captured pieces) with room between them for an InfoBar (a
+        // with a clock, two lines each of name and detail, and two of captured pieces) with room between them for an InfoBar (a
         // challenge with its buttons: about 140 high; more bars scroll there).
-        readonly property real _stackedCardMax: 2 * Theme.s3 + 48 + 40 + 2 * 18 + 4 * Theme.s2
+        readonly property real _stackedCardMax: 2 * Theme.s3 + 48 + 72 + 2 * 18 + 4 * Theme.s2
         readonly property real _barsRoom: 140 + 2 * Theme.s4
         readonly property bool side: wide && sideBoard >= stackedBoard + 24
                                      && sideBoard * Theme.boardSquares >= 2 * _stackedCardMax + _barsRoom

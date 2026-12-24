@@ -415,7 +415,8 @@ TestCase {
         verify(!app.item("onlineErrorBar").visible, "the page's error bar says nothing more: " + app.item("onlineErrorBar").text)
         const card = app.item("accountCard")
         tryVerify(() => card.visible, 3000, "the page says so")
-        verify(card.subtitle.indexOf("expired") >= 0, card.subtitle)
+        compare(card.title, "Your Viger Chess sign-in expired")
+        verify(app.item("guest-rookrelay").visible, "it can sign in again right here")
         verify(!app.item("quickPairingGrid").visible, "no quick pairing without a sign-in")
         FakeRookrelay.revokeToken(false)
         app.click("onlineBackButton")
@@ -433,6 +434,7 @@ TestCase {
         tryCompare(Online.current.server, "id", "lichess", 3000)
         compare(AppSettings.onlineServer, "lichess")
         verify(!UserManager.currentAccount.connected, "Lichess isn't linked")
+        tryVerify(() => app.find("link-lichess")?.visible ?? false, 3000, "Link Lichess account on the page itself")
         app.click("onlineBackButton")
         app.waitForPage("home")
     }

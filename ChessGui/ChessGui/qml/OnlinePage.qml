@@ -16,8 +16,8 @@ Page {
     objectName: "online"
 
     signal backRequested()
-    signal profileRequested()   // link or reconnect the online account there
     // LI-09 D2: the Custom tile: ChessGame's SeekDialog, with the card's rated and variant.
+    signal disconnectAccountRequested(string serverId, string serverName, string username)
     signal customSeekRequested(bool rated, bool chess960)
     property real customSeekSince: 0   // ChessGame: the dialog's last real-time seek, waiting on Custom
 
@@ -45,7 +45,7 @@ Page {
     // A guest plays casual only where the server says so (rookrelay, LI-18 step 5b): no Rated choice then.
     readonly property bool _ratedAllowed: UserManager.currentAccount.kind !== "guest" || _traits.guestsRated
     readonly property bool _quickRated: AppSettings.quickRated && _ratedAllowed
-    // LI-27: the challenge card's Rated choice, with a clock or days only: an Unlimited game is casual.
+    // LI-27: the challenge card's Rated choice, with a clock or days only: a game without a clock is casual.
     readonly property bool _challengeRatedShown: _ratedAllowed && tcType.checkedIndex !== 0
     readonly property bool _challengeRated: _challengeRatedShown && AppSettings.challengeRated
     readonly property var _challenges: Online.current.incomingChallenges
@@ -251,17 +251,18 @@ Page {
             SectionCard {
                 objectName: "accountCard"
                 visible: !UserManager.currentAccount.connected
-                title: page._server.name + " account"
-                subtitle: UserManager.currentAccount.needsReconnect
-                          ? "The " + page._server.name + " sign-in of " + UserManager.currentAccount.username + " expired. Reconnect it in your profile to play online."
-                          : "Link your " + page._server.name + " account in your profile to play online."
+                title: UserManager.currentAccount.needsReconnect ? "Your " + page._server.name + " sign-in expired"
+                                                                 : "Link an account to play online"
                 Layout.fillWidth: true
 
-                Button {
-                    text: "Open profile"
-                    icon.source: Theme.icon("person")
-                    highlighted: true
-                    onClicked: page.profileRequested()
+                Repeater {   // made anew for another server: nothing typed for one stays for the other
+                    model: UserManager.currentAccount.connected ? [] : [page._server]
+                    delegate: OnlineAccount {
+                        required property var modelData
+                        server: modelData
+                        Layout.fillWidth: true
+                        onDisconnectRequested: (serverId, serverName, username) => page.disconnectAccountRequested(serverId, serverName, username)
+                    }
                 }
             }
 
@@ -431,6 +432,16 @@ Page {
                 subtitle: "Play someone of about your rating: " + page._server.name + " pairs you as soon as someone takes your seek."
                 Layout.fillWidth: true
 
+                VariantPicker {
+                    id: quickVariant
+                    quick: true
+                    serverName: page._server.name
+                    allowed: page._traits.chess960
+                    enabled: !quickGrid.seeking
+                    Layout.fillWidth: true
+                    Component.onCompleted: choose(AppSettings.quickChess960)
+                }
+                Label { visible: page._ratedAllowed; text: "Rating"; color: Theme.textSecondary; font: Theme.caption }
                 ChoiceRow {
                     id: quickRated
                     objectName: "quickRated"
@@ -448,15 +459,6 @@ Page {
                     color: Theme.textSecondary
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
-                }
-                VariantPicker {
-                    id: quickVariant
-                    quick: true
-                    serverName: page._server.name
-                    allowed: page._traits.chess960
-                    enabled: !quickGrid.seeking
-                    Layout.fillWidth: true
-                    Component.onCompleted: choose(AppSettings.quickChess960)
                 }
                 QuickPairingGrid {
                     id: quickGrid
@@ -581,10 +583,10 @@ Page {
                         id: tcType
                         objectName: "challengeTimeType"
                         checkedIndex: 1
-                        // Days per move only where the server has correspondence (its traits): the last, so the
+                        // Correspondence only where the server has it (its traits): the last, so the
                         // others keep their index.
-                        options: [{ label: "Unlimited" }, { label: "Real time" }]
-                                 .concat(page._traits.correspondence ? [{ label: "Days per move" }] : [])
+                        options: [{ label: "No clock" }, { label: "Real time" }]
+                                 .concat(page._traits.correspondence ? [{ label: "Correspondence" }] : [])
                     }
                     // Real time: on Lichess an open challenge (a link) can't be Blitz for a Board API player such
                     // as this app, a challenge to a named player can, Bullet never (LI-02). A server with
@@ -640,7 +642,8 @@ Page {
                         Component.onCompleted: choose(AppSettings.onlineChess960)
                     }
                     // LI-27: Rated or Casual (Quick pairing's order), casual by default as lichess.org's form; none
-                    // for a guest who plays casual only (the note is Quick pairing's, above) nor for Unlimited.
+                    // for a guest who plays casual only (the note is Quick pairing's, above) nor without a clock.
+                    Label { visible: page._challengeRatedShown; text: "Rating"; color: Theme.textSecondary; font: Theme.caption }
                     ChoiceRow {
                         id: challengeRated
                         objectName: "challengeRated"
@@ -659,9 +662,10 @@ Page {
                     Label { text: "Side"; color: Theme.textSecondary; font: Theme.caption }
                     ChoiceRow {
                         id: side
-                        options: [{ label: "Random", value: "random" },
-                                  { label: "White",  value: "white"  },
-                                  { label: "Black",  value: "black"  }]
+                        checkedIndex: 2
+                        options: [{ label: "White",  value: "white"  },
+                                  { label: "Black",  value: "black"  },
+                                  { label: "Random", value: "random" }]
                     }
 
                     BusyButton {

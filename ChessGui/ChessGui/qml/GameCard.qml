@@ -18,27 +18,24 @@ Rectangle {
     property bool   playerToMove: false // "Your turn", else `waitingText`
     property string waitingText: "Waiting"
     property string details
+    property string details2            // a second line; "": none
     property bool   playable: true      // Continue plays it here (highlighted on the player's turn); else the action opens it elsewhere
     property string actionText: "Continue"
     property string actionIcon: "play"
     property string actionTip: ""       // e.g. why it opens lichess.org
     property bool   busy: false         // something is starting: no second click
     property bool   starting: false     // this card's game is the one starting: "Starting…" (BL-16)
-    property bool   deletable: false    // a Delete button beside the action (the Games page, BL-19)
-    property bool   exportable: false   // an Export PGN button beside the action (the Games page)
-    property bool   hasMenu: false      // the Menu key / Shift+F10 on its button asks for its menu (LI-10)
+    property bool   hasMenu: false      // a "…" button beside the action, and the Menu key / Shift+F10 on that, ask for its menu
 
     signal activated()
     signal menuRequested()
-    signal deleteRequested()
-    signal exportRequested()
 
     implicitHeight: column.implicitHeight + 2 * Theme.s3
     radius: Theme.radiusCard
     color: Theme.layerBg
     border.color: Theme.cardStroke
     Accessible.role: Accessible.ListItem
-    Accessible.name: title + ", " + details + (watched ? "" : ", you play " + (flipped ? "Black" : "White"))
+    Accessible.name: title + ", " + details + (details2 !== "" ? ", " + details2 : "") + (watched ? "" : ", you play " + (flipped ? "Black" : "White"))
                      + ", " + (playerToMove ? "your turn" : waitingText.toLowerCase())
 
     ColumnLayout {
@@ -82,6 +79,15 @@ Rectangle {
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
+        Label {
+            visible: text !== ""
+            text: card.details2
+            font: Theme.caption
+            color: Theme.textSecondary
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            Layout.topMargin: -Theme.s1   // with the line above
+        }
         RowLayout {
             spacing: Theme.s2
             Layout.fillWidth: true
@@ -106,20 +112,11 @@ Rectangle {
                 }
             }
             IconButton {
-                objectName: "exportButton"
-                visible: card.exportable
-                icon.source: Theme.icon("export")
-                tip: "Export PGN"
-                enabled: !card.busy
-                onClicked: card.exportRequested()
-            }
-            IconButton {
-                objectName: "deleteButton"
-                visible: card.deletable
-                icon.source: Theme.icon("delete")
-                tip: "Delete"
-                enabled: !card.busy
-                onClicked: card.deleteRequested()
+                objectName: "cardMenuButton"
+                visible: card.hasMenu
+                icon.source: Theme.icon("more")
+                tip: "More"
+                onClicked: card.menuRequested()
             }
         }
     }

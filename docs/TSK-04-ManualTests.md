@@ -38,7 +38,7 @@ What is left, in one sitting and in this order; the numbered scenarios below hav
 
 **The owner's run of 2026-12-23** (Unlimited games): 1.2 and 1.3 OK. Found: LI-37 (the app didn't open the game when B accepted an Unlimited
 challenge or rematch), fixed. To look at again, with LI-37's build:
-- [ ] 0.1 The app challenges B, **Unlimited**. **Expected**: "Waiting for <B> to accept…"; B accepts: the game opens by itself.
+- [ ] 0.1 The app challenges B, **No clock**. **Expected**: "Waiting for <B> to accept…"; B accepts: the game opens by itself.
 - [ ] 0.2 After it, the app: **Rematch**. **Expected**: the same wait; B accepts: the rematch opens by itself, colours swapped.
 
 **Part 1. B clicks Rematch on the website** (scenario 2; the one that matters)

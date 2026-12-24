@@ -169,6 +169,8 @@
         <file alias="home.svg">pics/icons/home.svg</file>
         <file alias="import.svg">pics/icons/import.svg</file>
         <file alias="info.svg">pics/icons/info.svg</file>
+        <file alias="help.svg">pics/icons/help.svg</file>
+        <file alias="refresh.svg">pics/icons/refresh.svg</file>
         <file alias="keyboard.svg">pics/icons/keyboard.svg</file>
         <file alias="last.svg">pics/icons/last.svg</file>
         <file alias="link.svg">pics/icons/link.svg</file>
