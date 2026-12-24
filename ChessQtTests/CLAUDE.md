@@ -14,7 +14,8 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
 - **One `QCoreApplication`** for the whole DLL, made by `TEST_MODULE_INITIALIZE` in `UciConnectorTest.cpp`; a
   test spins its own `QEventLoop` to wait for signals.
 - `TestSupport.h`: `ToString(QString)` for CppUnitTest's messages; include it, don't define another.
-- `FakeUciSupport.h` (BL-06): `FakeUciRun`, FakeUci copied into a temporary folder (an engine added by its path),
+- `FakeUciSupport.h` (BL-06): `FakeUciRun`, FakeUci copied into a folder of its own (an engine added by its path; always
+  `FakeUci.exe`, and beside the test DLL, `DirTemplate()`: Windows Defender takes a renamed copy or one in `%TEMP%` for a trojan),
   its `FAKEUCI_*` modes set in the environment (taken away again) or for that copy alone (`SetForThisCopy`: its
   `fakeuci.env`), its log read back (`Received(line)`), `WriteNetwork` (BL-54: a network file for it).
 - One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `GuiWatchdogTest.cpp`, `BoardPiecesTest.cpp`,

@@ -24,6 +24,14 @@ QList<EngineSearch::Place> EngineSearch::usualPlaces()
 	return places;
 }
 
+QStringList EngineSearch::_extraNames;
+
+// static
+void EngineSearch::setExtraNames(const QStringList& patterns)
+{
+	_extraNames = patterns;
+}
+
 // static
 QStringList EngineSearch::knownNames()
 {
@@ -38,7 +46,7 @@ QStringList EngineSearch::knownNames()
 		if (!pattern.isEmpty() && !pattern.startsWith(QLatin1Char('#')))
 			patterns.append(pattern.toLower());
 	}
-	return patterns;
+	return patterns + _extraNames;
 }
 
 // static

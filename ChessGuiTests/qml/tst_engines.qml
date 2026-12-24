@@ -68,18 +68,18 @@ TestCase {
 
     function test_2_run1_addAndChooseAnEngine() {
         onlyInRun(1)
-        const path = TestRun.copyFakeEngine("lc0.exe", ["FAKEUCI_NAME=" + lc0Name, "FAKEUCI_AUTHOR=The LCZero Authors.",
+        const path = TestRun.copyFakeEngine("lc0", ["FAKEUCI_NAME=" + lc0Name, "FAKEUCI_AUTHOR=The LCZero Authors.",
                                                          "FAKEUCI_WITHOUT=UCI_Elo UCI_LimitStrength UCI_Chess960"])
         openEngines()
         // No UI test drives the native file dialog: the path goes to Engines.add, as its Accept does.
         verify(Engines.add(path))
         tryCompare(app.item("enginesMessage"), "text", lc0Name + " was added.", 15000)
         compare(Engines.count, 2)
-        compare(engineState("lc0-1"), "Checked")
+        compare(engineState("fakeuci-1"), "Checked")
         verify(Engines.bundled, "added, not chosen")
-        app.clickIn("engine_lc0-1", "engineChoose_lc0-1")
-        tryCompare(Engines, "defaultId", "lc0-1", 2000)
-        compare(engineState("lc0-1"), "In use")
+        app.clickIn("engine_fakeuci-1", "engineChoose_fakeuci-1")
+        tryCompare(Engines, "defaultId", "fakeuci-1", 2000)
+        compare(engineState("fakeuci-1"), "In use")
         compare(engineState("bundled"), "Checked")
         compare(Engines.bundled, false)
         compare(Engines.name, lc0Name)
@@ -94,7 +94,7 @@ TestCase {
         app.clickIn("enginesDialog", "enginesDoneButton")
         app.waitClosed(dialog)
         compare(app.item("engineRow").title, lc0Name)
-        verify(app.item("engineRow").description.indexOf("lc0.exe") >= 0, app.item("engineRow").description)
+        verify(app.item("engineRow").description.indexOf("lc0\\FakeUci.exe") >= 0, app.item("engineRow").description)
         // BL-57: About's sentence goes on after the author: not "The LCZero Authors., which".
         const about = app.item("aboutEngines").text
         verify(about.indexOf(" The robot now plays " + lc0Name + " by The LCZero Authors, which you added.") > 0, about)
@@ -102,11 +102,11 @@ TestCase {
         app.waitForPage("home")
     }
 
-    // Step 4: Look in a folder… finds an engine by its name (a FakeUci copy "berserk.exe" a folder down) and
+    // Step 4: Look in a folder… finds an engine by its name (a FakeUci copy a folder down) and
     // leaves out the one in the list already; its Add checks it, then it is listed and off the found list.
     function test_2b_run1_findAnEngineInAFolder() {
         onlyInRun(1)
-        const berserk = TestRun.copyFakeEngine("berserk.exe", ["FAKEUCI_NAME=Berserk 13 (fake)"])
+        const berserk = TestRun.copyFakeEngine("berserk", ["FAKEUCI_NAME=Berserk 13 (fake)"])
         let folder = berserk.substring(0, berserk.lastIndexOf("\\"))   // <data>\test-engines\berserk
         folder = folder.substring(0, folder.lastIndexOf("\\"))           // <data>\test-engines (lc0 there too)
         openEngines()
@@ -121,12 +121,12 @@ TestCase {
         app.clickIn("found_0", "foundAdd_0")
         tryCompare(app.item("enginesMessage"), "text", "Berserk 13 (fake) was added.", 15000)
         compare(Engines.count, 3)
-        compare(engineState("berserk-1"), "Checked")
+        compare(engineState("fakeuci-2"), "Checked")
         compare(Engines.foundEngines.length, 0)
         compare(app.find("foundTitle").visible, false)
-        compare(Engines.defaultId, "lc0-1", "adding doesn't choose it")
+        compare(Engines.defaultId, "fakeuci-1", "adding doesn't choose it")
         // Off the list again: the next tests have the bundled engine and Lc0 only.
-        app.clickIn("engine_berserk-1", "engineRemove_berserk-1")
+        app.clickIn("engine_fakeuci-2", "engineRemove_fakeuci-2")
         tryCompare(Engines, "count", 2, 2000)
         closeEngines()
     }
@@ -134,8 +134,8 @@ TestCase {
     // BL-56: three found under two engines are more than the list's view holds; the find scrolls it to them.
     function test_2c_run1_aFindScrollsToTheFound() {
         onlyInRun(1)
-        const ethereal = TestRun.copyFakeEngine("ethereal.exe", ["FAKEUCI_NAME=Ethereal 14 (fake)"])
-        TestRun.copyFakeEngine("igel.exe", ["FAKEUCI_NAME=Igel 3 (fake)"])
+        const ethereal = TestRun.copyFakeEngine("ethereal", ["FAKEUCI_NAME=Ethereal 14 (fake)"])
+        TestRun.copyFakeEngine("igel", ["FAKEUCI_NAME=Igel 3 (fake)"])
         let folder = ethereal.substring(0, ethereal.lastIndexOf("\\"))
         folder = folder.substring(0, folder.lastIndexOf("\\"))   // berserk (removed from the list) there too
         openEngines()
@@ -197,7 +197,7 @@ TestCase {
         verify(box.visible, "two engines: a choice")
         compare(box.count, 2)
         compare(box.displayText, lc0Name + " (default)")
-        compare(AppSettings.computerEngine, "lc0-1", "the last one picked")
+        compare(AppSettings.computerEngine, "fakeuci-1", "the last one picked")
 
         app.click("computerEngine")
         tryVerify(() => box.popup.opened, 3000, "the Engine box's list open")   // a click during its enter animation misses
@@ -212,7 +212,7 @@ TestCase {
         app.waitClosed(dialog)
         app.waitBoardIdle()
         compare(AppSettings.computerEngine, "bundled")
-        compare(Engines.defaultId, "lc0-1", "the default stays")
+        compare(Engines.defaultId, "fakeuci-1", "the default stays")
         compare(ChessConnector.RobotEngineBundled, true)
         compare(ChessConnector.RobotEngineName, "FakeUci (Chess++ tests)")
         app.dragPiece("e2", "e4")
@@ -239,7 +239,7 @@ TestCase {
     function test_4_run1_theEnginesFileGoes() {
         onlyInRun(1)
         const path = Engines.path
-        verify(path.indexOf("lc0.exe") >= 0, path)
+        verify(path.indexOf("lc0\\FakeUci.exe") >= 0, path)
         tryVerify(() => TestRun.removeFile(path), 10000, "the robot's engine process has ended")
     }
 
@@ -250,13 +250,13 @@ TestCase {
         tryVerify(() => app.recentMessages().some(t => t.indexOf(lc0Name + " wasn't found at") === 0), 5000,
                   "the window said it: " + app.recentMessages())
         compare(Engines.bundled, true)
-        compare(Engines.defaultId, "lc0-1", "the choice stays")
+        compare(Engines.defaultId, "fakeuci-1", "the choice stays")
         tryCompare(Engines, "state", "ok", 5000)
 
         openEngines()
-        compare(engineState("lc0-1"), "Missing")
+        compare(engineState("fakeuci-1"), "Missing")
         compare(engineState("bundled"), "In use")
-        app.clickIn("engine_lc0-1", "engineRemove_lc0-1")
+        app.clickIn("engine_fakeuci-1", "engineRemove_fakeuci-1")
         tryCompare(Engines, "count", 1, 2000)
         compare(Engines.defaultId, "bundled")
         closeEngines()

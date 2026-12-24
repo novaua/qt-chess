@@ -210,7 +210,8 @@ try {
         }
         # The runs share one data folder: what the first leaves (settings, profiles, an autosaved game)
         # the next one finds, as after a restart. A failed run ends the file.
-        $dataDir = Join-Path ([IO.Path]::GetTempPath()) ("chess-ui-test-" + [guid]::NewGuid().ToString('N'))
+        # Beside the tests, as TestSetup's own: Windows Defender distrusts engine copies started in %TEMP%.
+        $dataDir = Join-Path (Split-Path $exe) ("test-data\runs-" + [guid]::NewGuid().ToString('N'))
         try {
             for ($run = 1; $run -le $runCount; $run++) {
                 if (-not (Invoke-TestRun $file "$($file.BaseName)-run$run" $run $dataDir $noEngine)) { $failedFiles++; break }

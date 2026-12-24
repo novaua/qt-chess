@@ -213,7 +213,7 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   `:/engines/known-engines.txt` from `engines.qrc`: `stockfish*`, `lc0*`, …; `!` patterns leave installers
   out), in `usualPlaces()` (`engines\` beside the app and `<data>\engines\`, one folder down; PATH's folders) or a
   picked folder, `FolderDepth` 2 down; each file once, links followed for files only; `search()` here, `start()`
-  on a thread. It runs nothing.
+  on a thread. It runs nothing. `setExtraNames`: the tests' only, so that `FakeUci.exe` is found.
 - The robot's path in the app log: `ENGINE_TRACE` (`engineworker.h`, category `chess.engine`: asked, answered,
   held by the gate, played, the board settled), on in Debug builds and in `--screenshot` mode, else
   `QT_LOGGING_RULES="chess.engine.debug=true"`.

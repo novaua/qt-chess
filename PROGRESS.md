@@ -1,6 +1,6 @@
 # Active Handover
 
-- **Last completed:** BL-52 step 3 (features/robotsGame_241226): robot vs robot games work, without a UI. Before: step 2 (#338), CE-02 (#337).
+- **Last completed:** BL-65 (bugs/testEngineCopies_241226): the tests' engine copies no longer upset Windows Defender. Before: BL-52 step 3 (#339).
 - **Current focus:** BL-52 (robot vs robot; step 4, the UI, is left, after BL-64). BL-54 (robot characters): the plan is `docs/BL-54-CharactersPlan.md`; all three steps done; the owner plays the characters (`docs/BL-54-ManualTests.md`; an Lc0 added earlier needs Check again first), then their numbers are tuned and it is closed. BL-28 waits for its next occurrence on GitHub (read `[Watchdog]` in `robot.png.log`), BL-60 for its next anywhere (`<file>.stderr.txt`, `<file>.dmp` in the results; keep that build's exe and pdb). Waiting on the owner: LI-37 (0.1, 0.2) and the rest of TSK-04 in `docs/TSK-04-ManualTests.md`; LI-30's look (website, sound, colours); LI-08 (part 2's 9, 11, 12), LI-18 (rookrelay parts).
 - **Next up:** BL-64's review (every page: usability and look; agreed to come before BL-52 step 4, which reuses the vs-computer choice), then BL-52 step 4, then BL-53, BL-55. When the release comes: BL-42, BL-41's list.
 - **Active gotchas:**
@@ -11,4 +11,4 @@
   - A plugin of another `coreVersion` is skipped ("plugin skipped: coreVersion …" in the log): it is 6 since LI-34; build the solution again.
   - The installer ships `online\RookrelayOnline.dll` too (its default address is a server on the same PC): ask the owner before a release whether it goes out.
   - The owner's rookrelay server: `http://u-mac-10.local`; its login links work once.
-  - Windows Defender takes the Debug `FakeUci.exe`, and the copies the UI tests make of it in `%TEMP%\ChessPlusPlus-*\test-engines`, for `Trojan:Win32/Bearfoos.A!ml` (a guess by its machine learning; 2026-12-24): Debug UI tests with a second engine fail ("failed to start", "It didn't start"). Release is fine. An exclusion is the owner's to add.
+  - Windows Defender: `x64` is excluded on this PC (BL-65); test engines must stay under it and keep the name `FakeUci.exe`.

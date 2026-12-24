@@ -42,6 +42,8 @@ public:
 	static QList<Place> usualPlaces();
 	// The known names, from the resource (one pattern a line, # comments).
 	static QStringList knownNames();
+	// The tests': patterns beside the resource's, so that FakeUci.exe is found under its own name.
+	static void setExtraNames(const QStringList& patterns);
 	// `fileName` (an .exe) is a known engine's: it matches a pattern and no `!` pattern.
 	static bool isKnownEngine(const QString& fileName, const QStringList& patterns);
 	// The known engines' files in `places`, each once (the first place first), at most MaxFound.
@@ -62,6 +64,7 @@ private:
 	static void searchFolder(const QString& folder, int depth, const QStringList& patterns, const std::atomic<bool>* stop,
 	                         QStringList& found, QStringList& seen, int& folders);
 
+	static QStringList _extraNames;
 	QThread* _thread = nullptr;
 	int _request = 0;
 	std::shared_ptr<std::atomic<bool>> _stop;

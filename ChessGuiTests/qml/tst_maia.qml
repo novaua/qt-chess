@@ -38,7 +38,7 @@ TestCase {
     }
 
     function addNetwork(name, text) {
-        verify(Engines.addNetwork("lc0-1", TestRun.writeTestFile(name, text)))
+        verify(Engines.addNetwork("fakeuci-1", TestRun.writeTestFile(name, text)))
         tryCompare(Engines, "adding", false, 15000)
     }
 
@@ -49,7 +49,7 @@ TestCase {
         compare(app.item("networkHint").visible, false, "no Lc0: nothing said")
         cancel(dialog)
 
-        const path = TestRun.copyFakeEngine("lc0.exe", ["FAKEUCI_NAME=" + lc0Name, "FAKEUCI_NETWORKS=1",
+        const path = TestRun.copyFakeEngine("lc0", ["FAKEUCI_NAME=" + lc0Name, "FAKEUCI_NETWORKS=1",
                                                          "FAKEUCI_WITHOUT=UCI_Elo UCI_LimitStrength"])
         verify(Engines.add(path))
         tryCompare(Engines, "count", 2, 15000)
@@ -68,8 +68,8 @@ TestCase {
         const dialog = app.item("enginesDialog")
         tryVerify(() => dialog.opened, 3000, "the Engines dialog open")
         compare(app.item("networks_bundled").visible, false)
-        verify(app.item("networks_lc0-1").visible)
-        verify(app.item("addNetwork_lc0-1").enabled)
+        verify(app.item("networks_fakeuci-1").visible)
+        verify(app.item("addNetwork_fakeuci-1").enabled)
 
         // No UI test drives the native file dialog: the path goes to Engines.addNetwork, as its Accept does.
         addNetwork("maia-1100.pb.gz", "broken")
@@ -136,7 +136,7 @@ TestCase {
 
     // Its network removed after the game: the rematch goes on at the level that replaces it, and says so.
     function test_5_aRematchWithoutItsNetwork() {
-        Engines.removeNetwork("lc0-1", net)
+        Engines.removeNetwork("fakeuci-1", net)
         compare(Characters.available.length, 5)
         TestRun.setEngine(line, 0)
         ChessConnector.rematch()
@@ -162,7 +162,7 @@ TestCase {
         app.waitBoardIdle()
         app.leaveToHome()
         const id = GameLibrary.unfinishedGames.find(g => g.characterName === "Maia 1500").id
-        Engines.removeNetwork("lc0-1", net)
+        Engines.removeNetwork("fakeuci-1", net)
         verify(!ChessConnector.continueGame(id), "not yet: the window asks")
         const confirm = app.item("continueWithoutEngineConfirm")
         tryVerify(() => confirm.opened, 3000)

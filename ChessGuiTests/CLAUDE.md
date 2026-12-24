@@ -28,7 +28,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 
 ## How a run is set up
 - One test file per process on a fresh profile (`TestSetup`, `testsetup.h/cpp`, which uses the app's
-  `AppServices`): a temporary data folder, or `CHESS_UI_TEST_DATA_DIR` (`Run-UiTests.ps1` sets it, so a
+  `AppServices`): a temporary data folder (`test-data\` beside the exe, not `%TEMP%`: Windows Defender distrusts engine copies there), or `CHESS_UI_TEST_DATA_DIR` (`Run-UiTests.ps1` sets it, so a
   restart's second run finds the first's data); `main.cpp` sets the app's style and names.
 - `// ui-test-runs: 2` in a file runs it twice on one data folder: a restart (`tst_restart.qml`); each function
   skips itself in the other run (`TestRun.run`).
@@ -39,7 +39,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   `addFinishedGames(n)` (fills the games library without playing), `addLichessGame` (a kept Lichess game,
   LI-14), `addDamagedGame`, `addEditedGame`, `addGoneCharacterGame` (BL-54: a kept game whose character isn't there any more),
   `editRatingFile`, `setEngine`, `readTextFile`, `clipboardText`, `filesIn`, `qmlCachePath`; BL-06:
-  `copyFakeEngine(exeName, ["FAKEUCI_NAME=…", …])` (FakeUci copied into the data folder as another engine, with its
+  `copyFakeEngine(folder, ["FAKEUCI_NAME=…", …])` (FakeUci copied into the data folder as another engine, always as `FakeUci.exe` in a folder of its own: its id is `fakeuci-<n>`; with its
   `fakeuci.env`; the test gives its path to `Engines.add`, no native file dialog), `writeTestFile` (BL-54: a network for a `FAKEUCI_NETWORKS=1` copy, `tst_maia`) and `removeFile` (its drive
   unplugged: `tst_engines`, two runs).
 - The tests' compiled QML is in a cache folder of their own (`AppConfig::useOwnQmlCache()`, BL-39), never the
