@@ -440,6 +440,11 @@ TestCase {
         compare(AppSettings.onlineServer, "lichess")
         verify(!UserManager.currentAccount.connected, "Lichess isn't linked")
         tryVerify(() => app.find("link-lichess")?.visible ?? false, 3000, "Link Lichess account on the page itself")
+        // Another account's news (its ratings, its sign-in) doesn't drop what is typed here.
+        app.item("token-lichess").text = "half-typed"
+        UserManager.accountsChanged()
+        wait(50)
+        compare(app.item("token-lichess").text, "half-typed")
         app.click("onlineBackButton")
         app.waitForPage("home")
     }

@@ -16,8 +16,8 @@ Page {
     objectName: "online"
 
     signal backRequested()
-    // LI-09 D2: the Custom tile: ChessGame's SeekDialog, with the card's rated and variant.
     signal disconnectAccountRequested(string serverId, string serverName, string username)
+    // LI-09 D2: the Custom tile: ChessGame's SeekDialog, with the card's rated and variant.
     signal customSeekRequested(bool rated, bool chess960)
     property real customSeekSince: 0   // ChessGame: the dialog's last real-time seek, waiting on Custom
 
@@ -255,8 +255,10 @@ Page {
                                                                  : "Link an account to play online"
                 Layout.fillWidth: true
 
-                Repeater {   // made anew for another server: nothing typed for one stays for the other
-                    model: UserManager.currentAccount.connected ? [] : [page._server]
+                // Made anew for another server: nothing typed for one stays for the other. By `_connected`, not
+                // currentAccount: that changes with any account's news too, and would drop what is typed.
+                Repeater {
+                    model: page._connected ? [] : [page._server]
                     delegate: OnlineAccount {
                         required property var modelData
                         server: modelData

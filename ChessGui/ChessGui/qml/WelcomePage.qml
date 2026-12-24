@@ -24,12 +24,28 @@ Page {
     readonly property var _otherServers: Online.providers.map(p => Online.client(p.id)?.server)
         .filter(s => s && !s.traits.browserSignIn && s.traits.guestSignIn)
     property bool otherServersShown: false
+    onOtherServersShownChanged: if (otherServersShown) _reveal(otherServers)
+    on_LinkingChanged: if (_linking) _reveal(linkingRow)
+
+    // In a small window the page scrolls: what a click has just shown comes into view, once it is laid out.
+    function _reveal(item) { revealTimer.item = item; revealTimer.restart() }
+    Timer {
+        id: revealTimer
+        property Item item: null
+        interval: 50
+        onTriggered: {
+            const top = content.y + item.y - Theme.s3
+            const bottom = content.y + item.y + item.height + Theme.s3
+            flick.contentY = Math.max(0, Math.min(top, Math.max(flick.contentY, bottom - flick.height)))
+        }
+    }
 
     Connections {
         target: UserManager
         function onLinkFailed(serverId, error) {
             page._error = error
             page._errorServer = Online.client(serverId)?.server.name ?? ""
+            page._reveal(errorLabel)
         }
     }
 
@@ -124,6 +140,7 @@ Page {
 
             // BL-08: the browser may not have opened, or the user changed their mind.
             RowLayout {
+                id: linkingRow
                 visible: page._linking
                 spacing: Theme.s2
                 Layout.fillWidth: true
@@ -148,6 +165,8 @@ Page {
             }
 
             Label {
+                id: errorLabel
+                objectName: "welcomeError"
                 visible: page._error !== "" && !page._linking
                 text: "Couldn't sign in with " + page._errorServer + ": " + page._error
                 color: Theme.critical
@@ -178,9 +197,15 @@ Page {
                 Layout.alignment: Qt.AlignHCenter
                 onClicked: page.otherServersShown = !page.otherServersShown
             }
-            Repeater {
-                model: page.otherServersShown ? page._otherServers : []
-                delegate: ServerSignIn {}
+            ColumnLayout {
+                id: otherServers
+                visible: page.otherServersShown
+                spacing: Theme.s3
+                Layout.fillWidth: true
+                Repeater {
+                    model: page.otherServersShown ? page._otherServers : []
+                    delegate: ServerSignIn {}
+                }
             }
             Button {
                 text: "Import a profile…"

@@ -30,6 +30,7 @@ GameCard {
     starting: ChessConnector.StartingGameId === game.gameId && (serverId === "" || serverId === (Online.current?.server.id ?? ""))
     objectName: "ongoingGame_" + (game?.gameId ?? "")
     hasMenu: true
+    sideInDetails: false
     onMenuRequested: openMenu()
 
     onActivated: {

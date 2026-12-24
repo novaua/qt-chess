@@ -31,7 +31,7 @@ ColumnLayout {
     property string _linkError
     property bool   _showToken: false
     property bool   _opened: false
-    readonly property bool _shown: !foldable || account.linked || _opened || _linking   // all of it
+    readonly property bool _shown: !foldable || account.linked || _opened || _linking || _linkError !== ""   // all of it
     readonly property var  _traits: server.traits
     // Where it signs in: the address typed, for a server whose address is the player's; else its own.
     readonly property string _address: _traits.serverAddress ? addressField.text.trim() : ""
@@ -243,7 +243,8 @@ ColumnLayout {
     }
 
     Label {
-        visible: row._shown && row._linkError !== "" && !row._linking
+        objectName: "linkError-" + row.server.id
+        visible: row._linkError !== "" && !row._linking
         text: "Couldn't link the account: " + row._linkError
         color: Theme.critical
         font: Theme.caption

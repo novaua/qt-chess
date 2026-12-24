@@ -93,4 +93,7 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
 - Done (B3): in the profile a server that isn't linked is one line with "Connect…"; the avatars show after a click on the player's own.
 - Checked (Release): all 23 UI test files (`tst_firstRun`, `tst_profiles`, `tst_rookrelay` changed); the Welcome, profile and Online account scenes
   taken, three dark too; new scene `welcome-servers`.
+- Code review (medium) of PRs 5 and 6: seven findings, all fixed: a failed sign-in's message hidden on the folded row; what is typed in the Online
+  page's account card lost on another account's news; a name cut beside its detail; Welcome in a small window scrolls to what a click shows, and to an
+  error; a card's side said twice to a screen reader; two comments.
 - Left: the plan's PR 7.

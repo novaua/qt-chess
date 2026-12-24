@@ -27,6 +27,8 @@ Rectangle {
     property bool   starting: false     // this card's game is the one starting: "Starting…" (BL-16)
     property bool   hasMenu: false      // a "…" button beside the action, and the Menu key / Shift+F10 on that, ask for its menu
 
+    property bool   sideInDetails: true // the details say which side is the player's (else the accessible name does)
+
     signal activated()
     signal menuRequested()
 
@@ -35,7 +37,7 @@ Rectangle {
     color: Theme.layerBg
     border.color: Theme.cardStroke
     Accessible.role: Accessible.ListItem
-    Accessible.name: title + ", " + details + (details2 !== "" ? ", " + details2 : "") + (watched ? "" : ", you play " + (flipped ? "Black" : "White"))
+    Accessible.name: title + ", " + details + (details2 !== "" ? ", " + details2 : "") + (watched || sideInDetails ? "" : ", you play " + (flipped ? "Black" : "White"))
                      + ", " + (playerToMove ? "your turn" : waitingText.toLowerCase())
 
     ColumnLayout {
