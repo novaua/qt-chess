@@ -19,6 +19,14 @@ TestCase {
         app.waitForPage("welcome")
         compare(UserManager.hasUsers, false)
         verify(app.item("createLocalProfile").visible)
+        verify(app.item("continueWith_lichess").visible)
+        // The other servers only when asked for (BL-64).
+        compare(app.find("continueWith_rookrelay"), null)
+        app.click("otherServersButton")
+        tryVerify(() => app.find("continueWith_rookrelay") !== null, 3000, "rookrelay, as a guest")
+        verify(app.item("welcomeAddress_rookrelay").visible)
+        app.click("otherServersButton")
+        tryVerify(() => app.find("continueWith_rookrelay") === null, 3000, "folded again")
     }
 
     function test_2_createProfile() {

@@ -97,7 +97,7 @@ Result:
 
 ### Setup
 
-- **You**: Chess++ with a profile that has a linked Lichess account (Profile → Link Lichess).
+- **You**: Chess++ with a profile that has a linked Lichess account (Profile → Lichess, Connect…).
 - **The friend**: a second Lichess account in a browser (another browser or a private window,
   signed in to lichess.org). Keep it next to the app, so you can compare the clocks.
 - The challenges are casual: they don't change anyone's rating.

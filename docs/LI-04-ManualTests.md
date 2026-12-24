@@ -17,7 +17,7 @@ each scenario: **OK**, or what happened instead (and the time, so the app log ca
 
 ## Setup
 
-- **You**: Chess++ with a profile that has a linked Lichess account (Profile → Link Lichess).
+- **You**: Chess++ with a profile that has a linked Lichess account (Profile → Lichess, Connect…).
 - **The friend**: a second Lichess account in a browser (another browser or a private window,
   signed in to lichess.org).
 - **No unfinished local game**, except in scenario 5: open Home → **Games**, filter **Unfinished**,

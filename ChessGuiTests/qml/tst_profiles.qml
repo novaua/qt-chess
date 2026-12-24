@@ -116,7 +116,16 @@ TestCase {
         app.waitClosed(confirm)
         tryVerify(() => !UserManager.currentAccount.linked, 3000, "the account gone")
         compare(UserManager.accounts.length, 0)
+        app.scrollIntoView("connect-lichess")
+        app.click("connect-lichess")
         verify(app.item("link-lichess").visible, "Link again")
+        // The avatars: shown by a click on the player's own (BL-64).
+        verify(!app.item("avatarPicker").visible)
+        app.scrollIntoView("avatarButton")
+        app.click("avatarButton")
+        verify(app.item("avatarPicker").visible)
+        app.click("avatarButton")
+        verify(!app.item("avatarPicker").visible)
         keyClick(Qt.Key_Escape)   // Back
         app.waitForPage("home")
     }

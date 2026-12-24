@@ -39,7 +39,12 @@ TestCase {
         const row = app.item("account-rookrelay")
         verify(row.visible)
         verify(!app.item("link-rookrelay").visible, "no browser sign-in on rookrelay")
-        verify(app.item("link-lichess").visible, "Lichess's still there")
+        // Each a line until Connect… is clicked (BL-64).
+        verify(app.item("connect-lichess").visible && !app.item("link-lichess").visible, "Lichess's still there")
+        verify(!app.item("address-rookrelay").visible && !app.item("guest-rookrelay").visible, "folded")
+        app.scrollIntoView("connect-rookrelay")
+        app.click("connect-rookrelay")
+        app.laidOut()
         const address = app.item("address-rookrelay")
         verify(address.visible, "its address asked for")
         compare(address.text, "http://127.0.0.1:3000", "the plugin's default")
