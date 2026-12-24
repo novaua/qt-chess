@@ -22,6 +22,7 @@ Rectangle {
     property string title: ""   // a Lichess title ("GM", "BOT"), before the name as on lichess.org
     property string detail
     property bool   isActive:  false
+    property bool   pulsing:   isActive   // the avatar's pulse; false: a paused robot (BL-52)
     property var    pieces:    []
     property int    advantage: 0
     property string clockText: ""      // empty: a game without a clock
@@ -90,12 +91,12 @@ Rectangle {
             radius: parent.radius - 1
             color: Theme.accent
             opacity: 0
-            visible: card.isActive
+            visible: card.pulsing
 
             // The window draws every frame while it runs (BL-11: 117 ms of CPU per second here, Release).
             // OpacityAnimators were no lighter (the GUI thread still synced 30 times a second, 130 ms).
             SequentialAnimation on opacity {
-                running: card.isActive && pulse.parent.visible && !Theme.reduceMotion
+                running: card.pulsing && pulse.parent.visible && !Theme.reduceMotion
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.2; duration: 850; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 0.0; duration: 850; easing.type: Easing.InOutSine }

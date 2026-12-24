@@ -128,6 +128,8 @@ DISTFILES += \
     qml/TimeControlPicker.qml \
     qml/VariantPicker.qml \
     qml/GameRules.qml \
+    qml/RobotPicker.qml \
+    qml/RobotsGameDialog.qml \
     qml/OpponentTiles.qml \
     qml/CommandBar.qml \
     qml/ComputerGameDialog.qml \

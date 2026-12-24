@@ -81,6 +81,9 @@ class ChessConnector : public QObject
 		Q_PROPERTY(bool EngineThinking    READ engineThinking    NOTIFY engineThinkingChanged)
 		// BL-52, robot vs robot (GameMode "robots"): nobody plays, White is at the bottom; PlayerName and the player's
 		// avatar are White's. Paused: no move until pauseRobots(false); also after Continue and when an engine fails.
+		// Robots: the two, White first, on the board or in a replay of such a game ([] in others): { name (a character's,
+		// or the engine's), level (0: a character), engineName, engineBundled, strength, bio (a character's) }.
+		Q_PROPERTY(QVariantList Robots READ robots NOTIFY gameInfoChanged)
 		Q_PROPERTY(bool RobotsPaused READ robotsPaused NOTIFY robotsPausedChanged)
 		Q_PROPERTY(int  RobotsSpeed  READ robotsSpeed WRITE setRobotsSpeed NOTIFY robotsSpeedChanged) // RobotsPace
 		Q_PROPERTY(bool UseFen            READ useFen            WRITE setUseFen NOTIFY useFenChanged)
@@ -236,6 +239,7 @@ public:
 	Q_ENUM(RobotsPace)
 	bool robotsPaused() const { return _robotsPaused; }
 	int  robotsSpeed()  const { return _robotsSpeed; }
+	QVariantList robots() const;
 	void setRobotsSpeed(int speed);
 	bool chess960() const { return _game->GetStartPosition().IsChess960(); }
 	int  startPositionNumber() const { return chess960() ? _game->GetStartPosition().Number() : -1; }

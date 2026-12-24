@@ -63,6 +63,11 @@ Page {
 
     readonly property string mode: ChessConnector.GameMode
     readonly property bool gameOver: ChessConnector.GameResult !== ""
+    // BL-52: two robots play, the player only watches.
+    readonly property bool _robotsPlaying: mode === "robots" && !gameOver
+    readonly property var _speeds: [{ name: "Slow",   text: "a move every 7 seconds" },   // ChessConnector.RobotsPace
+                                    { name: "Normal", text: "a move every 3 seconds" },
+                                    { name: "Fast",   text: "a move every second" }]
     property bool _resultShown: false       // a beat after the game ends and the board has settled
     property bool _resultPending: false     // the result waits for the board to settle (gate idle)
     property bool _resultCardClosed: false
@@ -329,6 +334,48 @@ Page {
             tip: page.mode === "online" ? "Propose takeback (Ctrl+Z)" : "Undo move (Ctrl+Z)"
             onClicked: ChessConnector.requestTakeback()
         }
+        // BL-52, robot vs robot: how long from move to move, and Pause / Go on.
+        ToolButton {
+            id: speedButton
+            objectName: "robotsSpeedButton"
+            visible: page._robotsPlaying
+            text: page._speeds[ChessConnector.RobotsSpeed].name
+            icon.source: Theme.icon("clock")
+            Accessible.name: "Speed: " + text
+            ToolTip.visible: hovered && !speedMenu.visible
+            ToolTip.text: "Speed: " + page._speeds[ChessConnector.RobotsSpeed].text
+            ToolTip.delay: 400
+            onClicked: speedMenu.popup(speedButton, 0, speedButton.height)
+            Menu {
+                id: speedMenu
+                Repeater {
+                    model: page._speeds
+                    MenuItem {
+                        required property var modelData
+                        required property int index
+                        objectName: "robotsSpeed_" + index
+                        text: modelData.name + " · " + modelData.text
+                        checkable: true
+                        checked: ChessConnector.RobotsSpeed === index
+                        onTriggered: {
+                            AppSettings.robotsSpeed = index   // ChessGame.qml passes it on
+                            checked = Qt.binding(() => ChessConnector.RobotsSpeed === index)
+                        }
+                    }
+                }
+            }
+        }
+        Button {
+            objectName: "robotsPauseButton"
+            visible: page._robotsPlaying
+            text: ChessConnector.RobotsPaused ? "Go on" : "Pause"
+            icon.source: Theme.icon(ChessConnector.RobotsPaused ? "play" : "pause")
+            highlighted: ChessConnector.RobotsPaused
+            ToolTip.visible: hovered
+            ToolTip.text: ChessConnector.RobotsPaused ? "Go on (P)" : "Pause before the next move (P)"
+            ToolTip.delay: 400
+            onClicked: ChessConnector.pauseRobots(!ChessConnector.RobotsPaused)
+        }
         IconButton {
             icon.source: Theme.icon("flip-board"); tip: "Flip board (F)"
             onClicked: page.flipBoard()
@@ -341,7 +388,8 @@ Page {
             onClicked: ChessConnector.offerDraw()
         }
         IconButton {
-            visible: page.mode !== "replay" && !page.gameOver
+            visible: page.mode !== "replay" && page.mode !== "robots" && !page.gameOver
+            objectName: "resignButton"
             icon.source: Theme.icon("flag"); tip: "Resign"
             onClicked: page.resignRequested()
         }
@@ -450,7 +498,9 @@ Page {
     readonly property string status: {
         if (gameOver)                      return ChessConnector.ResultText
         if (mode === "replay")             return "Move " + ChessConnector.ShownPly + " of " + ChessConnector.PlyCount
-        if (ChessConnector.EngineThinking) return ChessConnector.OpponentName + " is thinking…"   // "Robot", or a character's name
+        if (mode === "robots" && ChessConnector.RobotsPaused) return "Paused"
+        if (ChessConnector.EngineThinking)   // "Robot", or a character's name; two robots: the one to move
+            return (mode === "robots" && _playerToMove ? ChessConnector.PlayerName : ChessConnector.OpponentName) + " is thinking…"
         return (_playerToMove ? ChessConnector.PlayerName : ChessConnector.OpponentName) + " to move"
     }
     // The move on the board, e.g. "12. Nf3" or "12… exd5"
@@ -479,19 +529,23 @@ Page {
         readonly property bool isRobot: !isPlayer && page.mode === "computer"
         readonly property var character: ChessConnector.Character   // BL-54: {} vs a level
         readonly property bool isCharacter: isRobot && character.characterId !== undefined
+        readonly property var robot: ChessConnector.Robots[white ? 0 : 1]   // BL-52: one of two; undefined in other games
 
         avatarUrl: isPlayer ? AvatarProvider.playerUrl : AvatarProvider.opponentUrl
         avatarFallback: isPlayer ? "" : AvatarProvider.opponentFallbackUrl   // LI-11: a flair offline
         flair: isPlayer ? ChessConnector.PlayerFlair : ""   // the opponent's flair is their avatar
-        name:      isPlayer ? ChessConnector.PlayerName : ChessConnector.OpponentName
+        name:      robot ? robot.name : isPlayer ? ChessConnector.PlayerName : ChessConnector.OpponentName
         title:     isPlayer ? ChessConnector.PlayerTitle : ChessConnector.OpponentTitle   // LI-07: Lichess's
         // BL-06: another engine than the bundled one is named; the levels' ratings are the bundled one's.
-        detail:    isCharacter ? character.strength
+        detail:    robot ? (robot.level === 0 ? robot.strength : "Level " + robot.level + (robot.engineBundled ? " · " + ChessConnector.Levels[robot.level - 1].rating : ""))
+                 : isCharacter ? character.strength
                  : isRobot ? (ChessConnector.RobotEngineBundled ? "Level " + level.level + " · " + level.rating
                                                                 : ChessConnector.RobotEngineName + " · level " + level.level)
                  : isPlayer ? ChessConnector.PlayerDetail : ChessConnector.OpponentDetail
-        avatarClickable: !isCharacter   // no level to explain
-        avatarTip: isCharacter ? character.name + " · " + character.strength + "\n" + character.bio
+        avatarClickable: !isCharacter && !(robot && robot.level === 0)   // no level to explain
+        avatarTip: robot ? (robot.level > 0 ? robot.name + " · Level " + robot.level + " — " + ChessConnector.Levels[robot.level - 1].name + "\nClick for level info"
+                                       : robot.name + " · " + robot.strength + "\n" + robot.bio + "\nPlays on " + robot.engineName)
+                 : isCharacter ? character.name + " · " + character.strength + "\n" + character.bio
                                  + "\nPlays on " + ChessConnector.RobotEngineName
                  : isRobot ? "Robot · Level " + level.level + " — " + level.name + "\n"
                              + (ChessConnector.RobotEngineBundled ? level.rating : ChessConnector.RobotEngineName)
@@ -501,6 +555,7 @@ Page {
         firstMoveSeconds: isActive ? ChessConnector.FirstMoveSeconds : -1   // LI-26: the side to move's
         advantage: white ? ChessConnector.MaterialBalance : -ChessConnector.MaterialBalance
         isActive:  !page.gameOver && page.mode !== "replay" && (ChessConnector.IsWhiteMove === 1) === white
+        pulsing:   isActive && !ChessConnector.RobotsPaused
         clockText:    white ? ChessConnector.Clock.whiteText : ChessConnector.Clock.blackText
         clockRunning: white ? ChessConnector.Clock.whiteRunning : ChessConnector.Clock.blackRunning
         clockLow:     white ? ChessConnector.Clock.whiteLow : ChessConnector.Clock.blackLow
@@ -582,7 +637,7 @@ Page {
             // still says it thinks: busy, not wait, as the board takes a premove meanwhile (a hover
             // handler takes no input). Over a piece that can be premoved its open hand shows instead.
             HoverHandler {
-                enabled: ChessConnector.EngineThinking
+                enabled: ChessConnector.EngineThinking && page.mode !== "robots"   // nothing to wait for there
                 cursorShape: Qt.BusyCursor
             }
 

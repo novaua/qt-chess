@@ -56,3 +56,16 @@ Context: `docs/BL-06-EnginesPlan.md` (point 6, B).
   (Defender took the copy of FakeUci that two of its tests need).
 - Left: step 4, the UI (the setting, Home's card, the setup, the board with Pause and Speed, the Games page: its card still
   takes such a game for a two-player one; long names like "Stockfish 17.1 level 3" are cut on the player card).
+
+### 2026-12-24 — step 4: the UI (branch: features/robotsUi_241226)
+- Settings → Computer → "Robot vs robot games" (off), Home's card, `RobotsGameDialog`: White and Black at the top, a click shows that
+  side's choice, a swap button, the variant and clock folded. Its choices are remembered apart from the other dialogs'.
+- `ComputerGameDialog`'s opponent part is now `RobotPicker`, which both dialogs use.
+- The board: the speed and Pause / Go on (`P`) in the command bar; no Resign, takeback or draw offer; "Paused" or who is thinking.
+- Long names: a level's card has the engine's name, its level beside it (`ChessConnector.Robots`), no longer "Stockfish 17.1 level 3".
+- Games: the filter "Robots" (only with the setting on or such games there), "Ember vs Merlin", the 20 kept said in the summary.
+- Beyond the plan: Home's cards align at the top beside a taller one; with an odd number of cards Games takes the last row (BL-64's B5).
+- Tests: Release: ChessTests 180/180, ChessQtTests 541/541; all 23 UI test files (`tst_robots` has six new functions, 11-16): one failed, `tst_engines`,
+  which read the dialog's moved `engineId`; corrected, passed. Every light screenshot and the new scenes in dark taken; the new and changed
+  ones looked at, not compared with the baselines (stale). Not run: Debug.
+- Left: the owner's hand tests, `docs/BL-52-ManualTests.md`. The ticket is closed when they passed.

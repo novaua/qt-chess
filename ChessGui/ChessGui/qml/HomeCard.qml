@@ -55,6 +55,7 @@ AbstractButton {
         ColumnLayout {
             spacing: 2
             Layout.fillWidth: true
+            Layout.alignment: Qt.AlignTop   // with the icon, also beside a card with more text
 
             Label {
                 text: card.text

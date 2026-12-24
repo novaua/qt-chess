@@ -91,6 +91,7 @@ Page {
                         fen: modelData.fen
                         flipped: !modelData.playerPlaysWhite
                         lastMove: modelData.lastMove
+                        watched: modelData.kind === "robots"
                         title: Games.title(modelData, page._levels)
                         playerToMove: modelData.kind === "computer" && modelData.playerToMove
                         waitingText: Games.turnWord(modelData)

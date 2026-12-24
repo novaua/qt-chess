@@ -2102,6 +2102,28 @@ void ChessConnector::showRobotAvatars()
 	_avatarProvider->restore(avatar(_whiteRobot), avatar(_robot), false);
 }
 
+QVariantList ChessConnector::robots() const
+{
+	if (!_robotsGame && !_replayRobots)
+		return {};
+	auto shown = [this](const RobotSide& side) {
+		const bool plays = side.character().plays();
+		const auto character = plays && _characters ? _characters->find(side.character().id()) : std::nullopt;
+		const QString engine = side.engines().shownName();
+		return QVariantMap{
+			{ QStringLiteral("name"),          plays ? side.character().name() : engine },
+			{ QStringLiteral("level"),         plays ? 0 : side.level() },
+			{ QStringLiteral("engineName"),    engine },
+			{ QStringLiteral("engineBundled"), side.engines().bundled() },
+			{ QStringLiteral("strength"),      character ? character->strength() : QString() },
+			{ QStringLiteral("bio"),           character ? character->bio() : QString() },
+		};
+	};
+	if (_robotsGame)
+		return { shown(_whiteRobot->side()), shown(_robot->side()) };
+	return { shown(_replayRobots->first), shown(_replayRobots->second) };
+}
+
 void ChessConnector::resetRobots()
 {
 	_robotsGame = false;

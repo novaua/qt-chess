@@ -102,7 +102,7 @@ static void seedScreenshotProfiles(UserManager* um, const OnlineClient* lichess,
 	                  "clock-online", "clock-correspondence", "premove", "premove-capture", "premove-played", "premove-dropped", "reconnecting", "rejoin",
 	                  "challenge", "challenge-accepting", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline",
 	                  "draw-offer", "messages", "opponent-left", "opponent-left-claim", "opponent-left-turn",
-	                  "opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "chat-badge", "chat-open", "chat-open-ended", "games", "games-empty", "games-filter", "games-lichess", "analysis" }.contains(scene))
+	                  "opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "chat-badge", "chat-open", "chat-open-ended", "games", "games-empty", "games-filter", "games-lichess", "analysis", "robots-game", "games-robots" }.contains(scene))
 		return;
 	um->createUser("Bob", "fox");
 	const QString bob = um->activeUserId();
@@ -306,6 +306,37 @@ static void seedScreenshotGames(GameLibrary* library, const OnlineClient* liches
 			                          k.rated, QString::fromLatin1(k.speed), k.days, k.white ? me : them, k.white ? them : me);
 			library->put(r);
 		}
+		return;
+	}
+	if (scene == "robots-game" || scene == "games-robots") {
+		// BL-52: robot vs robot: a finished one, then Ember against Stockfish at level 3, left after ten moves
+		// (robots-game continues it: paused).
+		const auto keep = [library](const RobotSide& white, const RobotSide& black, const QString& whiteAvatar, const QString& blackAvatar,
+		                            QDate day, const char* moves, const char* result, const char* resultText) {
+			GameRecord r;
+			r.kind = QStringLiteral("robots");
+			r.white = white;
+			r.black = black;
+			r.opponentName = black.name();
+			r.playerAvatar = whiteAvatar;
+			r.opponentAvatar = blackAvatar;
+			r.startedAt = QDateTime(day, QTime(18, 0));
+			r.setMoves(QString::fromLatin1(moves).split(' '));
+			r.result = QString::fromLatin1(result);
+			r.resultText = QString::fromLatin1(resultText);
+			r.finished = !r.result.isEmpty();
+			r.resultRecorded = r.finished;
+			if (r.finished)
+				r.finishedAt = r.startedAt.addSecs(20 * 60);
+			library->put(r);
+		};
+		const RobotSide ember(0, GameCharacter(QStringLiteral("ember"), QStringLiteral("Ember")), {});
+		const RobotSide merlin(0, GameCharacter(QStringLiteral("merlin"), QStringLiteral("Merlin")), {});
+		const RobotSide level3(3, {}, {});
+		keep(ember, merlin, QStringLiteral("dragon"), QStringLiteral("wizard"), QDate(2026, 11, 18),
+		     "f2f3 e7e5 g2g4 d8h4", "0-1", "Merlin wins by checkmate");
+		keep(ember, level3, QStringLiteral("dragon"), QStringLiteral("robot"), QDate(2026, 11, 20),
+		     "e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6 g1f3 c8f5 f1c4 e7e6 c1d2 c7c6 c3d5 a5d8 d5f6 d8f6 d1e2 f5c2", "", "");
 		return;
 	}
 	if (scene != "games" && scene != "games-filter" && scene != "profile")
@@ -609,6 +640,7 @@ int main(int argc, char* argv[])
 		"draw-offer", "messages", "home-message", "opponent-left", "opponent-left-claim", "opponent-left-turn",
 		"opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "chat-badge", "chat-open", "chat-open-ended", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
 		"chess960", "chess960-select", "chess960-castled", "computer-960", "computer-characters", "computer-maia", "character", "capture", "capture-ep",
+		"home-robots", "robots-setup", "robots-game", "games-robots",
 		"quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days",
 		"pieces", "game-chessnut", "game-obsidian"
 	};

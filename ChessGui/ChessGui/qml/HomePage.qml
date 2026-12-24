@@ -13,6 +13,7 @@ Page {
     signal computerGameRequested()
     signal twoPlayerGameRequested()
     signal onlineGameRequested()
+    signal robotsGameRequested()    // BL-52: robot vs robot
     signal continueRequested()      // BL-17: the one unfinished game, or the list of them all (ChessGame.continueGames)
     signal gamesRequested()         // BL-19: the Games page (every kept local game)
     signal settingsRequested()
@@ -177,6 +178,7 @@ Page {
             }
 
             GridLayout {
+                id: cards
                 columns: content.width >= 440 ? 2 : 1
                 columnSpacing: Theme.s2
                 rowSpacing: Theme.s2
@@ -226,6 +228,15 @@ Page {
                     onClicked: page.onlineGameRequested()
                 }
                 HomeCard {
+                    objectName: "robotsCard"
+                    visible: AppSettings.robotGames   // Settings → Computer
+                    text: "Robot vs robot"
+                    description: "Watch two robots play each other"
+                    icon.source: Theme.icon("two-robots")
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
+                    onClicked: page.robotsGameRequested()
+                }
+                HomeCard {
                     // BL-19: the games library; every local game is kept from its first move.
                     objectName: "gamesCard"
                     text: "Games"
@@ -236,6 +247,8 @@ Page {
                                  + " · replay or continue"
                     dimmed: GameLibrary.count === 0
                     icon.source: Theme.icon("folder-open")
+                    // An odd number of cards: this one takes the last row.
+                    Layout.columnSpan: cards.columns === 2 && AppSettings.robotGames === Online.available ? 2 : 1
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                     onClicked: page.gamesRequested()
                 }
