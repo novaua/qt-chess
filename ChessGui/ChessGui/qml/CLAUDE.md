@@ -214,9 +214,11 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   engine (`continueWithoutEngineConfirm`, `ChessConnector.continueWithoutEngine`).
 - BL-54: `ComputerGameDialog`'s **Levels | Characters** (`computerOpponents`, `AppSettings.vsCharacter`): on Characters a
   `CharacterPicker` (`characterPicker`, rows `character_<id>` from `Characters.available`, the last one picked
-  `AppSettings.computerCharacter`) and `characterNote` (its engine, never rated) stand in place of the engine and the
+  `AppSettings.computerCharacter`; without those that don't play Chess960 when it goes on from such a game) and `characterNote` (its engine, never rated) stand in place of the engine and the
   level. The dialog scrolls in a low window (`computerDialogBody`). In the game the robot's card has the character's
-  name, avatar and strength, and its avatar only a tooltip (no levels help).
+  name, avatar and strength, and its avatar only a tooltip (no levels help). Step 3: `networkHint` (Lc0 is there, no Maia
+  network is), and in `EnginesDialog` an engine's **Networks** (`networks_<id>`, `addNetwork_<id>` → a `FileDialog`, then
+  `Engines.addNetwork`; rows `network_<file>` with `networkState_`, `networkCheck_` (a bad one's), `networkRemove_`).
 
 ## Tooling
 - `ScreenshotScene` — the `--screenshot` scenes (the `run-chess-app` skill); `SceneInput` plays them with the

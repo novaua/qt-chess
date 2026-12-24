@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <thread>
@@ -261,6 +262,10 @@ void FakeEngine::OnGo(std::ostream& out)
 {
 	if (_delayMs > 0)
 		std::this_thread::sleep_for(std::chrono::milliseconds(_delayMs));
+	if (!_networkError.empty()) {
+		out << _networkError << std::endl;
+		return;
+	}
 	const std::string move = ChooseMove();
 	if (move.empty()) {
 		out << "bestmove (none)" << std::endl;
@@ -282,7 +287,33 @@ void FakeEngine::OnGo(std::ostream& out)
 		if (other != move)
 			out << InfoLine(rank++, "cp -20000", other) << std::endl;
 	}
+	if (_moveStats) { // the likeliest last, as Lc0
+		for (const auto& other : LegalMoves())
+			if (other != move)
+				out << PolicyLine(other, " 0.50") << "\n";
+		out << PolicyLine(move, "90.00") << "\n"
+		       "info string node  (  20) N:       1 (+ 0) (P:  0.00%) (WL:  0.04324) (D: 0.037) (V:  0.0456)\n";
+	}
 	out << "bestmove " << move << std::endl;
+}
+
+// "info string e1h1  (103 ) N:       0 (+ 0) (P: 19.04%) (WL:  -.-----) …" (a real v0.32.1 line, cut short)
+std::string FakeEngine::PolicyLine(const std::string& move, const std::string& percent) const
+{
+	std::string shown = move;
+	if (_state.Board->At(SquareOf(move, 0)).Type == KING && std::abs(move[2] - move[0]) == 2)
+		shown[2] = move[2] == 'g' ? 'h' : 'a';
+	return "info string " + shown + "  (322 ) N:       0 (+ 0) (P: " + percent + "%) (WL:  -.-----) (V:  -.----)";
+}
+
+std::string FakeEngine::NetworkError(const std::string& path)
+{
+	std::ifstream file(path, std::ios::binary);
+	if (!file)
+		return "error Cannot read weights from " + path;
+	std::string word;
+	file >> word;
+	return word == "broken" ? "error The file is truncated." : "";
 }
 
 // Stockfish: "info depth 1 multipv 2 score cp -20000 pv a2a3"; Lc0 (a real v0.32.1 line):
@@ -311,6 +342,10 @@ void FakeEngine::OnUci(std::ostream& out) const
 		out << "option name MultiPV type spin default 1 min 1 max 500\n";
 	if (Has("UCI_Chess960"))
 		out << "option name UCI_Chess960 type check default false\n";
+	if (_takesNetworks)
+		out << "option name WeightsFile type string default <autodiscover>\n"
+		       "option name VerboseMoveStats type check default false\n"
+		       "option name PolicyTemperature type string default 1.359000\n";
 	if (_break == "nouciok") {
 		out << std::flush;
 		return;
@@ -335,6 +370,8 @@ void FakeEngine::Run(std::istream& in, std::ostream& out, std::ostream* log)
 			SetStartPosition();
 		} else if (command == "position") {
 			OnPosition(args);
+			if (!_networkError.empty())
+				out << _networkError << std::endl; // here already, as Lc0
 		} else if (command == "go") {
 			OnGo(out);
 		} else if (command == "moves") { // not UCI: the legal moves here, for looking into a test
@@ -348,6 +385,11 @@ void FakeEngine::Run(std::istream& in, std::ostream& out, std::ostream* log)
 				_chess960 = words[3] == "true";
 			if (words.size() >= 4 && words[1] == "MultiPV" && words[2] == "value" && Has("MultiPV"))
 				_multiPv = std::max(1, std::atoi(words[3].c_str()));
+			const std::string weights = "name WeightsFile value ";
+			if (_takesNetworks && args.rfind(weights, 0) == 0) // the path may have spaces
+				_networkError = NetworkError(args.substr(weights.size()));
+			if (_takesNetworks && args == "name VerboseMoveStats value true")
+				_moveStats = true;
 		} else if (command == "quit") {
 			return;
 		}

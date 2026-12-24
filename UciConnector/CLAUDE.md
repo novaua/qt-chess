@@ -16,6 +16,12 @@ on top of it, `ChessEnginePlayer`, and its thread, `EngineWorker`, are in `Chess
 - What the engine can do (BL-06), from its `option` lines: `Option(name)` (`UciOption`: type, default, `Min`/`Max`
   of a spin), `HasOption`, `HasStrengthLimit()` (`UCI_LimitStrength` and `UCI_Elo`: Lc0 has neither),
   `PlaysChess960()`; `Name()` and `Author()` (its `id name`, `id author`). `GetOption` stays the option's type line until it is set, then its value.
+- A network's policy (BL-54, Maia on Lc0): `TakesNetworks()` (`WeightsFile`, `VerboseMoveStats`, `PolicyTemperature`),
+  `SetNetwork(path)` (sent in the system's code page, or as the short 8.3 name: Lc0 doesn't open a UTF-8 path),
+  `GetPolicyMoves(req)` (`go nodes 1`: every `PolicyMove`, the likeliest first; castling as Lc0 writes it there, the king
+  onto its rook, in standard chess too: `ChessEnginePlayer::WithOwnCastling` puts it right), `PickByPolicy`.
+- An engine's `error …` line ends a search at once: `EngineError`, its text (a broken network fails only at the first
+  search, with no bestmove); the rest up to `readyok` is read first, or the next search would take it for its own.
 - Waits: the handshake 10 s, `isready` 30 s (a network loads), a line of a search 10 s plus its time.
 - `SetChess960(on)` (LI-01A): `UCI_Chess960`, sent only when it changes something; it throws for an engine
   without the option when `on`.

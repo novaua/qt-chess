@@ -27,6 +27,8 @@ void ChessEnginePlayer::StartEngine()
 	_playing = _style.For(_connector->HasStrengthLimit());
 	if (_playing.UsesEngineElo())
 		_connector->SetDifficulty(_playing.Elo());
+	if (_playing.UsesPolicy())
+		_connector->SetNetwork(_playing.Network());
 }
 
 // The style's own time, shortened by the robot's clock (0: no cap).
@@ -98,6 +100,22 @@ void ChessEnginePlayer::AddTaste(std::vector<EngineCandidate>& candidates, const
 	}
 }
 
+std::string ChessEnginePlayer::WithOwnCastling(const std::string& move, const MovesHistory& history)
+{
+	auto game = Replay(history, history.size(), StartPosition());
+	const Move parsed = Move::Parse(move);
+	const Piece king = game->GetPieceAt(parsed.From), rook = game->GetPieceAt(parsed.To);
+	if (king.Type != KING || rook.Type != ROOK || king.Color != rook.Color)
+		return move;
+	return move.substr(0, 2) + (parsed.To > parsed.From ? 'g' : 'c') + move[1];
+}
+
+std::string ChessEnginePlayer::FindPolicyMove(const StartPosMoveRequest& req, const MovesHistory& history)
+{
+	const auto moves = _connector->GetPolicyMoves(req);
+	return WithOwnCastling(PickByPolicy(moves, _playing.MinPercentAt(history.size()), _rng), history);
+}
+
 std::string ChessEnginePlayer::FindMove(const MovesHistory& history, std::chrono::milliseconds maxMoveTime)
 {
 	int n = static_cast<int>(history.size());
@@ -113,6 +131,9 @@ std::string ChessEnginePlayer::FindMove(const MovesHistory& history, std::chrono
 		throw std::logic_error("engine request cancelled");
 
 	const StartPosMoveRequest req = MakeRequest(history, history.size(), _mode, _start);
+
+	if (_playing.UsesPolicy())
+		return FindPolicyMove(req, history); // no search: no time to cap
 
 	const auto thinkTime = Capped(_playing.ThinkTime(), maxMoveTime);
 	const OpeningVariety& opening = _playing.Opening();
@@ -149,6 +170,9 @@ std::string ChessEnginePlayer::Describe() const
 			+ ", depth " + std::to_string(_playing.SearchDepth())
 			+ " or " + std::to_string(_playing.ThinkTime().count()) + " ms"
 			+ ", temperature " + std::to_string(_playing.TemperatureCp()) + " cp";
+	else if (_playing.UsesPolicy())
+		out += ", the policy of " + _playing.Network() + ", drawn from in the first "
+			+ std::to_string(_playing.PolicyPlies()) + " plies";
 	else
 		out += ", full strength, movetime " + std::to_string(_playing.ThinkTime().count()) + " ms";
 	const OpeningVariety& opening = _playing.Opening();

@@ -58,10 +58,37 @@ QString CharacterList::engineFor(const RobotCharacter& character) const
 	for (const QVariant& engine : _engines->gameEngines()) {
 		const QVariantMap info = engine.toMap();
 		if (!info.value(QStringLiteral("bundled")).toBool()
-		    && info.value(QStringLiteral("name")).toString().startsWith(character.engineFamily(), Qt::CaseInsensitive))
-			return info.value(QStringLiteral("engineId")).toString();
+		    && info.value(QStringLiteral("name")).toString().startsWith(character.engineFamily(), Qt::CaseInsensitive)) {
+			const QString id = info.value(QStringLiteral("engineId")).toString();
+			if (character.network().isEmpty() || !_engines->networkPath(id, character.network()).isEmpty())
+				return id;
+		}
 	}
 	return {};
+}
+
+QString CharacterList::networkFor(const RobotCharacter& character) const
+{
+	return character.network().isEmpty() ? QString() : _engines->networkPath(engineFor(character), character.network());
+}
+
+QString CharacterList::engineWithoutNetwork() const
+{
+	QString name;
+	for (const RobotCharacter& c : _characters) {
+		if (c.network().isEmpty())
+			continue;
+		if (!engineFor(c).isEmpty())
+			return {};
+		for (const QVariant& engine : _engines->gameEngines()) {
+			const QVariantMap info = engine.toMap();
+			const QString engineName = info.value(QStringLiteral("name")).toString();
+			if (name.isEmpty() && info.value(QStringLiteral("takesNetworks")).toBool()
+			    && engineName.startsWith(c.engineFamily(), Qt::CaseInsensitive))
+				name = engineName;
+		}
+	}
+	return name;
 }
 
 bool CharacterList::canPlay(const QString& id) const
@@ -80,7 +107,7 @@ QVariantList CharacterList::available() const
 		const QVariantMap engine = _engines->engineInfo(engineId);
 		QVariantMap row = c.toVariant();
 		row[QStringLiteral("engineName")] = engine.value(QStringLiteral("name"));
-		row[QStringLiteral("playsChess960")] = engine.value(QStringLiteral("playsChess960"));
+		row[QStringLiteral("playsChess960")] = c.playsChess960() && engine.value(QStringLiteral("playsChess960")).toBool();
 		list.append(row);
 	}
 	return list;

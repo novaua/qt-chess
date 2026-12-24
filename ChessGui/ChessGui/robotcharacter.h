@@ -23,6 +23,8 @@ public:
 	QString strength() const { return _strength; } // in words: "Casual"
 	QString bio() const { return _bio; }
 	QString engineFamily() const { return _engineFamily; } // what its engine's `id name` begins with: "Stockfish"
+	QString network() const { return _network; }           // its network file's name ("maia-1100.pb.gz"), "" without
+	bool    playsChess960() const { return !_style.UsesPolicy(); } // a network learned from standard games only
 	int     level() const { return _level; }       // the plain level that goes on when it can't play any more
 	const Chess::PlayStyle& style() const { return _style; }
 
@@ -33,7 +35,7 @@ private:
 	explicit RobotCharacter(const Chess::PlayStyle& style) : _style(style) {}
 	static std::optional<Chess::PlayStyle> styleFrom(const QJsonObject& o);
 
-	QString _id, _name, _avatar, _strength, _bio, _engineFamily;
+	QString _id, _name, _avatar, _strength, _bio, _engineFamily, _network;
 	int _level = 0;
 	Chess::PlayStyle _style;
 };

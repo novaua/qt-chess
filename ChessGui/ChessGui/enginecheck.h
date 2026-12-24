@@ -16,20 +16,22 @@ class UciConnector;
 // What a UCI engine's check found (BL-06): ok, or the step that failed and why; who it is (`id name`,
 // `id author`); what it can do (Chess960, MultiPV, a strength limit and its Elo range); how long it took to
 // start and to make its first move; and the file it checked (its size and time: a changed file is checked
-// again). Kept in engines.json (toJson / fromJson).
+// again). Kept in engines.json (toJson / fromJson). A network's check (BL-54) has the same: ok or why not, the
+// network file's size and time, and its first move's.
 class EngineCheckResult
 {
 public:
 	EngineCheckResult() = default;
 
 	bool ok() const { return _ok; }
-	QString failedStep() const { return _failedStep; } // "start", "ready", "moves", "multipv", "chess960"; "" when ok
+	QString failedStep() const { return _failedStep; } // "start", "ready", "moves", "multipv", "chess960", "network"; "" when ok
 	QString error() const { return _error; }           // a sentence: "It didn't answer uci within 10 s."
 	QString name() const { return _name; }
 	QString author() const { return _author; }
 	bool chess960() const { return _chess960; }
 	bool multiPv() const { return _multiPv; }
 	bool strengthLimit() const { return _strengthLimit; } // UCI_LimitStrength and UCI_Elo
+	bool takesNetworks() const { return _takesNetworks; } // UciConnector::TakesNetworks (BL-54)
 	int eloMin() const { return _eloMin; }
 	int eloMax() const { return _eloMax; }
 	int startMs() const { return _startMs; }
@@ -53,7 +55,7 @@ private:
 	bool _ok = false;
 	QString _failedStep, _error;
 	QString _name, _author;
-	bool _chess960 = false, _multiPv = false, _strengthLimit = false;
+	bool _chess960 = false, _multiPv = false, _strengthLimit = false, _takesNetworks = false;
 	int _eloMin = 0, _eloMax = 0;
 	int _startMs = 0, _firstMoveMs = 0;
 	QDateTime _checkedAt;
@@ -94,6 +96,10 @@ public:
 	// The whole check, here. `stopper` (any thread) ends it: the engine is killed, the result a failure.
 	static EngineCheckResult run(const QString& path, Stopper* stopper = nullptr);
 
+	// A network file for an engine that takes them (BL-54): the engine starts, loads it and plays its first
+	// move from the start position. Lc0 takes any file, and says that it is broken only then.
+	static EngineCheckResult runNetwork(const QString& path, const QString& network, Stopper* stopper = nullptr);
+
 	// The quick look (at start, BL-25/BL-49): `uci` → `uciok` within 5 s of the process's start, no move.
 	// `done` gets ok with the name, the author and what its options say it can do, or a failure; it is
 	// called once, on `context`'s thread, unless `context` is gone or being destroyed (never from inside its
@@ -101,7 +107,7 @@ public:
 	// is killed.
 	static void handshake(QObject* context, const QString& path, std::function<void(const EngineCheckResult&)> done);
 
-	void start(const QString& path);
+	void start(const QString& path, const QString& network = QString()); // network: runNetwork()
 	void stop();
 	bool running() const { return _thread != nullptr; }
 	QString path() const { return _path; }

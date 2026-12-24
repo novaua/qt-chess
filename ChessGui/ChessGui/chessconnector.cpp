@@ -1877,6 +1877,12 @@ bool ChessConnector::acceptChallenge(const QString& challengeId, const QString& 
 	return true;
 }
 
+// The game's character when its engine or its network was taken off the list during the game: its replacing level.
+int ChessConnector::goneCharactersLevel() const
+{
+	return _character && _characters && _characters->engineFor(*_character).isEmpty() ? _character->level() : 0;
+}
+
 void ChessConnector::rematch()
 {
 	_startTiming.begin(QStringLiteral("rematch"));
@@ -1894,9 +1900,19 @@ void ChessConnector::rematch()
 	// and the setup dialogs offer the side chosen in them, not this one (#193).
 	if (_rematchSwapsColours)
 		applyPlayerSide(!_config.playerPlaysWhite);
-	if (_wasVsComputer)
-		startNewGameWithComputer(_config.lastLevel);
-	else
+	if (_wasVsComputer) {
+		const int level = goneCharactersLevel();
+		if (level > 0) { // the bundled engine at the level that replaces it, as a Continue without it
+			emit gameActionFailed(QStringLiteral("%1 can't play here any more: the robot plays at level %2.").arg(_character->name()).arg(level));
+			_character.reset();
+			_robotEngineId = QString::fromLatin1(EngineList::BundledId);
+			if (_avatarProvider)
+				_avatarProvider->randomize(true); // the opponent shows the robot
+		}
+		startNewGameWithComputer(level > 0 ? level : _config.lastLevel);
+		if (level > 0)
+			setGameMode(QStringLiteral("computer"), QStringLiteral("Robot"));
+	} else
 		startNewGame();
 }
 
@@ -1926,7 +1942,8 @@ bool ChessConnector::startCharacterGame(const QString& characterId, int side, in
 {
 	const auto character = _characters ? _characters->find(characterId) : std::nullopt;
 	const QString engineId = character ? _characters->engineFor(*character) : QString();
-	if (engineId.isEmpty()) {
+	const bool from960 = _startFrom ? _startFrom->start.IsChess960() : chess960 != StandardGame;
+	if (engineId.isEmpty() || (from960 && !character->playsChess960())) {
 		qWarning().noquote() << "[Robot] the character" << characterId << "can't play now";
 		_startFrom.reset(); // startCharacterGameFrom's: not the next new game's
 		return false;
@@ -2171,7 +2188,9 @@ void ChessConnector::startEngineThread()
 	auto mode = _config.useFen
 		? Chess::PositionMode::FenWindow
 		: Chess::PositionMode::StartPos;
-	const Chess::PlayStyle style = _character ? _character->style() : Chess::EngineLevel(_config.lastLevel).Style();
+	Chess::PlayStyle style = _character ? _character->style() : Chess::EngineLevel(_config.lastLevel).Style();
+	if (style.UsesPolicy()) // BL-54: Maia's network file, on the engine it was added to
+		style.WithNetwork(_characters->networkFor(*_character).toStdString());
 	ENGINE_TRACE("start thread:" << style.Name() << (_config.useFen ? "FenWindow" : "StartPos"));
 	// BL-06: the game's engine (step 3: chosen at the setup, kept by Rematch and Continue; the engine used now
 	// when it can't be used), kept for this game (its record, its PGN, the robot's card). One that isn't the
@@ -3191,6 +3210,7 @@ QVariantMap ChessConnector::playFromHere() const
 		{ QStringLiteral("engineId"),    rec && rec->kind == QLatin1String("computer") ? keptEngineId(*rec) : QString() },
 		{ QStringLiteral("characterId"), rec && rec->character.plays() && _characters && _characters->canPlay(rec->character.id())
 		                                     ? rec->character.id() : QString() },
+		{ QStringLiteral("chess960"),    from->start.IsChess960() }, // not every character plays it
 	};
 }
 

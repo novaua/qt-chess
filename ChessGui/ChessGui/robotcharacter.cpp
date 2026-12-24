@@ -12,15 +12,18 @@ std::optional<Chess::PlayStyle> RobotCharacter::styleFrom(const QJsonObject& o)
 	using Ms = std::chrono::milliseconds;
 	const QJsonObject elo = o.value(QStringLiteral("elo")).toObject();
 	const QJsonObject picker = o.value(QStringLiteral("picker")).toObject();
+	const QJsonObject policy = o.value(QStringLiteral("policy")).toObject();
 	auto number = [](const QJsonObject& from, const char* key) { return from.value(QLatin1String(key)).toInt(0); };
 
 	std::optional<Chess::PlayStyle> style;
-	if (number(elo, "value") > 0 && number(elo, "moveTimeMs") > 0 && picker.isEmpty())
+	if (number(elo, "value") > 0 && number(elo, "moveTimeMs") > 0 && picker.isEmpty() && policy.isEmpty())
 		style = Chess::PlayStyle::EngineElo(number(elo, "value"), Ms(number(elo, "moveTimeMs")));
 	else if (number(picker, "candidates") > 0 && number(picker, "depth") > 0 && number(picker, "temperatureCp") > 0
-	         && number(picker, "searchCapMs") > 0 && elo.isEmpty())
+	         && number(picker, "searchCapMs") > 0 && elo.isEmpty() && policy.isEmpty())
 		style = Chess::PlayStyle::Picker(number(picker, "candidates"), number(picker, "depth"),
 			number(picker, "temperatureCp"), Ms(number(picker, "searchCapMs")));
+	else if (number(policy, "plies") > 0 && number(policy, "minPercent") > 0 && elo.isEmpty() && picker.isEmpty())
+		style = Chess::PlayStyle::NetworkPolicy(number(policy, "plies"), number(policy, "minPercent"));
 	if (!style)
 		return std::nullopt;
 
@@ -48,7 +51,7 @@ std::optional<RobotCharacter> RobotCharacter::fromJson(const QJsonObject& o, QSt
 	};
 	const auto style = styleFrom(o.value(QStringLiteral("style")).toObject());
 	if (!style)
-		return refuse(QStringLiteral("its style has neither `elo` nor `picker`, or one that isn't whole"));
+		return refuse(QStringLiteral("its style has neither `elo`, `picker` nor `policy`, two of them, or one that isn't whole"));
 
 	RobotCharacter c(*style);
 	c._id           = o.value(QStringLiteral("id")).toString();
@@ -57,9 +60,12 @@ std::optional<RobotCharacter> RobotCharacter::fromJson(const QJsonObject& o, QSt
 	c._strength     = o.value(QStringLiteral("strength")).toString();
 	c._bio          = o.value(QStringLiteral("bio")).toString();
 	c._engineFamily = o.value(QStringLiteral("engine")).toString();
+	c._network      = o.value(QStringLiteral("network")).toString();
 	c._level        = o.value(QStringLiteral("level")).toInt(0);
 	if (c._id.isEmpty() || c._name.isEmpty() || c._strength.isEmpty() || c._bio.isEmpty() || c._engineFamily.isEmpty())
 		return refuse(QStringLiteral("it has no id, name, strength, bio or engine"));
+	if (c._style.UsesPolicy() == c._network.isEmpty())
+		return refuse(QStringLiteral("a `policy` needs a `network`, and only a `policy` has one"));
 	if (!AvatarProvider::avatarNames().contains(c._avatar))
 		return refuse(QStringLiteral("there is no avatar \"%1\"").arg(c._avatar));
 	if (c._level < 1 || c._level > Chess::EngineLevel::Count)

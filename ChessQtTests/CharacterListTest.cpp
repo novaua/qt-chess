@@ -1,8 +1,11 @@
 #include <QCoreApplication>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <functional>
 #include <CppUnitTest.h>
 #include "AppConfig.h"
 #include "AvatarProvider.h"
@@ -72,11 +75,13 @@ namespace CharacterListTests
 			const CharacterList list(&engines);
 			const QStringList expected{ "pip", "ember", "bruno", "foxy", "merlin" };
 			Assert::AreEqual(expected.join(' '), idsOf(list.available()).join(' '), L"on the bundled engine, also before it answered");
+			Assert::AreEqual(8, (int)list.all().size(), L"and the three Maia ones, without Lc0 not offered");
 			for (const RobotCharacter& c : list.all()) {
 				Assert::IsTrue(AvatarProvider::avatarNames().contains(c.avatar()));
 				Assert::IsTrue(c.level() >= 1 && c.level() <= Chess::EngineLevel::Count);
 				Assert::AreEqual(c.name().toStdString(), c.style().Name(), L"the log's name");
-				Assert::IsTrue(c.style().UsesPicker() != c.style().UsesEngineElo(), L"one strength");
+				Assert::AreEqual(1, c.style().UsesPicker() + c.style().UsesEngineElo() + c.style().UsesPolicy(), L"one strength");
+				Assert::AreEqual(c.engineFamily() == QLatin1String("Lc0"), c.style().UsesPolicy() && !c.network().isEmpty());
 			}
 		}
 
@@ -104,6 +109,8 @@ namespace CharacterListTests
 			EngineList engines;
 			const CharacterList list(&engines);
 			for (const RobotCharacter& c : list.all()) {
+				if (!c.network().isEmpty())
+					continue;
 				Chess::ChessEnginePlayer player(c.style(), Chess::PositionMode::StartPos);
 				for (const QStringList& moves : { QStringList{ "e2e4" },
 				                                  QStringList{ "e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6",
@@ -144,6 +151,7 @@ namespace CharacterListTests
 			const CharacterList list(&engines, nullptr, writeCharacters(entry("fish", "Stockfish") + "," + entry("leela", "Lc0")));
 			Assert::AreEqual(QStringLiteral("fish"), idsOf(list.available()).join(' '));
 			Assert::IsTrue(list.find("leela").has_value(), L"known, but it can't play");
+			Assert::AreEqual(QString(), list.engineWithoutNetwork(), L"none of them needs a network");
 			Assert::IsFalse(list.canPlay("leela"));
 
 			QSignalSpy changed(&list, &CharacterList::availableChanged);
@@ -158,6 +166,90 @@ namespace CharacterListTests
 
 			engines.remove(list.engineFor(*list.find("leela")));
 			Assert::IsFalse(list.canPlay("leela"));
+		}
+
+		static void add(EngineList& engines, const std::function<bool()>& start)
+		{
+			QSignalSpy finished(&engines, &EngineList::addFinished);
+			Assert::IsTrue(start());
+			Assert::IsTrue(finished.count() > 0 || finished.wait(60000));
+			Assert::IsTrue(finished.at(0).at(0).toBool(), finished.at(0).at(1).toString().toStdWString().c_str());
+		}
+
+		// Maia (step 3): offered once Lc0 has its network, each its own; never for Chess960.
+		TEST_METHOD(MaiaNeedsLc0AndItsNetwork)
+		{
+			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			lc0.SetForThisCopy("FAKEUCI_NAME", "Lc0 v0.32.1");
+			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			EngineList engines;
+			engines.start();
+			const CharacterList list(&engines);
+			Assert::AreEqual(QString(), list.engineWithoutNetwork(), L"no Lc0: nothing to say");
+			add(engines, [&] { return engines.add(QString::fromStdString(lc0.Exe())); });
+			Assert::AreEqual(QStringLiteral("Lc0 v0.32.1"), list.engineWithoutNetwork());
+			Assert::AreEqual(5, (int)list.available().size());
+
+			const QString id = engines.gameEngines().last().toMap().value("engineId").toString();
+			const QString net = QString::fromStdString(lc0.WriteNetwork("maia-1500.pb.gz"));
+			QSignalSpy changed(&list, &CharacterList::availableChanged);
+			add(engines, [&] { return engines.addNetwork(id, net); });
+			Assert::IsTrue(changed.count() > 0);
+			Assert::AreEqual(QStringLiteral("pip ember bruno foxy merlin maia-1500"), idsOf(list.available()).join(' '));
+			Assert::AreEqual(QString(), list.engineWithoutNetwork());
+			Assert::AreEqual(id, list.engineFor(*list.find("maia-1500")));
+			Assert::AreEqual(net, list.networkFor(*list.find("maia-1500")));
+			Assert::AreEqual(QString(), list.networkFor(*list.find("ember")));
+			Assert::IsFalse(list.available().last().toMap().value("playsChess960").toBool(), L"though Lc0 does");
+			engines.removeNetwork(id, "maia-1500.pb.gz");
+			Assert::IsFalse(list.canPlay("maia-1500"));
+		}
+
+		// With the real Lc0 (CHESS_TEST_LC0: its exe) and the networks in the folder CHESS_TEST_NETWORKS, set only in
+		// the command that runs it: each one that is there plays both sides of a game, every move legal, and its
+		// games open differently.
+		TEST_METHOD(Maia_RealLc0)
+		{
+			const QString exe = qEnvironmentVariable("CHESS_TEST_LC0"), folder = qEnvironmentVariable("CHESS_TEST_NETWORKS");
+			if (exe.isEmpty() || folder.isEmpty()) {
+				Logger::WriteMessage("CHESS_TEST_LC0 and CHESS_TEST_NETWORKS not set: Maia isn't played");
+				return;
+			}
+			EngineList engines;
+			engines.start();
+			add(engines, [&] { return engines.add(exe); });
+			const QString id = engines.gameEngines().last().toMap().value("engineId").toString();
+			const CharacterList list(&engines);
+			int played = 0;
+			for (const RobotCharacter& c : list.all()) {
+				const QString net = QDir(folder).filePath(c.network());
+				if (c.network().isEmpty() || !QFile::exists(net))
+					continue;
+				add(engines, [&] { return engines.addNetwork(id, net); });
+				Chess::PlayStyle style = c.style();
+				style.WithNetwork(list.networkFor(c).toStdString());
+				Chess::ChessEnginePlayer player(style, Chess::PositionMode::FenWindow, true, {}, exe.toStdString());
+				QSet<QString> openings;
+				int castled = 0;
+				for (int round = 0; round < 6; ++round) {
+					auto game = GameRecord::play({});
+					QStringList moves;
+					while (moves.size() < 80 && !game->IsCheckMate() && !game->IsStalemate()) {
+						const QString move = QString::fromStdString(player.FindMove(game->GetGameRecord()));
+						moves << move;
+						game = GameRecord::play(moves);
+						Assert::IsTrue(game != nullptr, (c.name() + ": " + moves.join(' ')).toStdWString().c_str());
+						castled += game->GetGameRecord().back().IsCastlingMove();
+					}
+					openings.insert(moves.mid(0, 10).join(' '));
+					Logger::WriteMessage((c.name() + ": " + moves.join(' ')).toStdWString().c_str());
+				}
+				player.KillEngine();
+				Assert::IsTrue(openings.size() >= 3, L"its games are the same");
+				Assert::IsTrue(castled > 0, L"it never castled");
+				++played;
+			}
+			Assert::IsTrue(played > 0, L"no Maia network in the folder");
 		}
 	};
 }

@@ -146,6 +146,11 @@ Item {
             AppSettings.computerCharacter = "ember"
             dialogs.computer.openNew(false)
         }
+        if (name === "computer-maia") {   // BL-54 step 3: Maia 1100 picked (its network is there: main.cpp)
+            AppSettings.vsCharacter = true
+            AppSettings.computerCharacter = "maia-1100"
+            dialogs.computer.openNew(false)
+        }
         if (name === "character") {   // BL-54: a game against Ember, the player (White) to move: no engine needed
             ChessConnector.startCharacterGame("ember", 0)
             ChessConnector.applyMoves("e2e4 c7c5 g1f3 d7d6")

@@ -38,6 +38,9 @@ const std::string LimitStrengthOption = "UCI_LimitStrength";
 const std::string EloOption = "UCI_Elo";
 const std::string MultiPvOption = "MultiPV";
 const std::string Chess960Option = "UCI_Chess960";
+const std::string WeightsOption = "WeightsFile";
+const std::string MoveStatsOption = "VerboseMoveStats";
+const std::string PolicyTemperatureOption = "PolicyTemperature";
 
 // Stockfish's UCI_Elo range: used when an engine gives none.
 constexpr int DefaultMinElo = 1320, DefaultMaxElo = 3190;
@@ -49,6 +52,7 @@ const std::regex IdAuthorRegex("id author (.*)");
 const std::regex OptionNameRegex("option name (.*) type (.*)");
 const std::regex BestMoveRegex("bestmove (\\S+) ponder (\\S+)");
 const std::regex BestMoveRegex1("bestmove (\\S+)");
+const std::regex PolicyRegex("info string ([a-h][1-8][a-h][1-8][nbrq]?) .*\\(P: *([0-9.]+)%\\).*");
 
 // Write one UCI command line to the engine's stdin.
 static void sendLine(QProcess* proc, const std::string& text)
@@ -134,6 +138,14 @@ UciInfoLine::UciInfoLine(const std::string& line)
 		}
 	}
 	_isResult = hasScore && !bound && !_move.empty();
+}
+
+std::optional<PolicyMove> PolicyMove::FromInfoLine(const std::string& line)
+{
+	std::smatch m;
+	if (line.rfind("info string ", 0) != 0 || !std::regex_match(line, m, PolicyRegex))
+		return std::nullopt;
+	return PolicyMove(m[1], std::strtod(m[2].str().c_str(), nullptr));
 }
 
 UciConnector::UciConnector(std::string enginePath)
@@ -277,13 +289,19 @@ std::string UciConnector::ProcessCommand(const Command& comm, std::vector<std::s
 		line = readLineBlocking(_uciEngine.get(), comm.TimeoutMs);
 		if (line.empty())
 			break;
-		if (line.rfind("info depth", 0) == 0) {
+		if (line.rfind("info depth", 0) == 0 || PolicyMove::FromInfoLine(line)) {
 			lastSearchInfo = line;
 			++searchInfoCount;
 		}
 		else {
 			traceSearchInfo();
 			Trace("<< " + line);
+		}
+		if (comm.IsSearch && line.rfind("error ", 0) == 0) {
+			// It may have said so more than once (Lc0: for "position" too): what is left up to "readyok" is
+			// read now, or the next search would take it for its own.
+			CheckReady();
+			throw EngineError(line.substr(6));
 		}
 		if (line.find(comm.Response) != std::string::npos)
 			break;
@@ -535,7 +553,7 @@ EngineMoveResponse UciConnector::GetEngineMove(const StartPosMoveRequest& req,
 	auto moveMs = static_cast<int>(moveTime.count());
 	// The move comes after its time: a line may be that long coming (an engine that prints no info).
 	return ParseBestMove(ProcessCommand({ "go movetime " + std::to_string(moveMs), BestMoveCommand,
-	                                      DefaultReadTimeoutMs + moveMs }));
+	                                      DefaultReadTimeoutMs + moveMs, true }));
 }
 
 std::vector<EngineCandidate> UciConnector::GetCandidateMoves(const StartPosMoveRequest& req,
@@ -553,7 +571,7 @@ std::vector<EngineCandidate> UciConnector::GetCandidateMoves(const StartPosMoveR
 	std::string go = "go depth " + std::to_string(depth);
 	if (capMs > 0)
 		go += " movetime " + std::to_string(capMs);
-	auto best = ParseBestMove(ProcessCommand({ go, BestMoveCommand, DefaultReadTimeoutMs + capMs }, &info));
+	auto best = ParseBestMove(ProcessCommand({ go, BestMoveCommand, DefaultReadTimeoutMs + capMs, true }, &info));
 
 	// Each depth reports every MultiPV line again; later lines overwrite earlier ones,
 	// so what is left is the deepest result for each rank (Stockfish's order of fields or Lc0's).
@@ -570,6 +588,71 @@ std::vector<EngineCandidate> UciConnector::GetCandidateMoves(const StartPosMoveR
 	if (res.empty())
 		res.push_back({ best.BestMove, 0 });
 	return res;
+}
+
+bool UciConnector::TakesNetworks() const
+{
+	return HasOption(WeightsOption) && HasOption(MoveStatsOption) && HasOption(PolicyTemperatureOption);
+}
+
+// A file's path as an engine can open it: Lc0 reads it in the system's code page, so a folder like "Łukasz"
+// or "Загрузки" sent as UTF-8 isn't found. One the code page can't write goes as its short (8.3) name.
+std::string UciConnector::PathForEngine(const std::string& path)
+{
+	const QString text = QString::fromStdString(path);
+#ifdef Q_OS_WIN
+	if (QString::fromLocal8Bit(text.toLocal8Bit()) != text) {
+		wchar_t shortPath[MAX_PATH] = {};
+		const DWORD length = GetShortPathNameW(reinterpret_cast<LPCWSTR>(text.utf16()), shortPath, MAX_PATH);
+		if (length > 0 && length < MAX_PATH)
+			return QString::fromWCharArray(shortPath).toLocal8Bit().toStdString();
+	}
+#endif
+	return text.toLocal8Bit().toStdString();
+}
+
+void UciConnector::SetNetwork(const std::string& path)
+{
+	if (!TakesNetworks())
+		throw std::runtime_error("The chess engine doesn't play with a network file");
+	SetOption(WeightsOption, PathForEngine(path));
+	SetOption(PolicyTemperatureOption, "1.0");
+}
+
+std::vector<PolicyMove> UciConnector::GetPolicyMoves(const StartPosMoveRequest& req)
+{
+	if (HasOption(MoveStatsOption) && GetOption(MoveStatsOption) != "true")
+		SetOption(MoveStatsOption, "true");
+
+	ProcessCommand({ PositionCommand(req), "" });
+
+	// The first one waits for the network to load, as "isready" does for an engine's own.
+	std::vector<std::string> info;
+	const auto best = ParseBestMove(ProcessCommand({ "go nodes 1", BestMoveCommand, ReadyTimeoutMs, true }, &info));
+
+	std::vector<PolicyMove> moves;
+	for (const auto& line : info)
+		if (const auto move = PolicyMove::FromInfoLine(line))
+			moves.push_back(*move);
+	std::stable_sort(moves.begin(), moves.end(),
+		[](const PolicyMove& a, const PolicyMove& b) { return a.Percent() > b.Percent(); });
+	if (moves.empty())
+		moves.emplace_back(best.BestMove, 0);
+	return moves;
+}
+
+std::string PickByPolicy(const std::vector<PolicyMove>& moves, double minPercent, std::mt19937& rng)
+{
+	if (moves.empty())
+		throw std::invalid_argument("PickByPolicy: no moves");
+	std::vector<double> weights;
+	for (const auto& move : moves)
+		weights.push_back(move.Percent() >= minPercent ? move.Percent() : 0);
+	if (std::all_of(weights.begin(), weights.end(), [](double w) { return w <= 0; }))
+		return std::max_element(moves.begin(), moves.end(),
+			[](const PolicyMove& a, const PolicyMove& b) { return a.Percent() < b.Percent(); })->Move();
+	std::discrete_distribution<size_t> pick(weights.begin(), weights.end());
+	return moves[pick(rng)].Move();
 }
 
 std::string PickWeakMove(const std::vector<EngineCandidate>& candidates, int temperatureCp,

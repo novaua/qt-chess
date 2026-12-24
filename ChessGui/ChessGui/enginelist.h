@@ -20,7 +20,9 @@
 //
 // Kept in <data>/engines.json, written with AppConfig::writeFileAtomically:
 //   { "version": 1, "chosen": "lc0-1", "engines": [ { "id", "path", "origin": "added", "name", "author",
-//     "check": EngineCheckResult::toJson } ] }
+//     "check": EngineCheckResult::toJson, "networks": [ { "name", "path", "check" } ] } ] }
+// networks (BL-54): the network files added to an engine that plays with them (Lc0's WeightsFile), known by their
+// file's name (a character asks for "maia-1100.pb.gz"); only a character's game uses one, else the engine's own.
 // The bundled engine isn't stored. No file is ever copied or deleted.
 class EngineList : public QAbstractListModel
 {
@@ -84,6 +86,8 @@ public:
 		AbilitiesRole, // EngineCheckResult::abilities()
 		IsDefaultRole,
 		InUseRole,     // the robot and the analysis use it now
+		TakesNetworksRole, // BL-54: network files can be added to it
+		NetworksRole,  // [{ name, path, state, error }], the states as the engine's
 	};
 
 	explicit EngineList(QObject* parent = nullptr);
@@ -125,7 +129,7 @@ public:
 	// A kept game's engine (it has no path: matched by its name and author): the bundled one for a bundled
 	// engine, else the first usable one of that name; "" when none is.
 	QString idOf(const QString& name, const QString& author, bool bundled) const;
-	// { engineId, name, bundled, isDefault, playsChess960, hasStrengthLimit } ("" or an id not listed: the
+	// { engineId, name, bundled, isDefault, playsChess960, hasStrengthLimit, takesNetworks } ("" or an id not listed: the
 	// engine used now): the setup dialog, the levels help.
 	Q_INVOKABLE QVariantMap engineInfo(const QString& id) const;
 
@@ -135,6 +139,15 @@ public:
 	Q_INVOKABLE void remove(const QString& id);       // from the list only; the bundled one stays
 	Q_INVOKABLE bool choose(const QString& id);       // the default; only one whose check passed
 	Q_INVOKABLE void check(const QString& id);        // Check again (the bundled one: its quick look)
+	// BL-54: an engine's network files. addNetwork: added once the engine has played a move with it, told by
+	// addFinished as add() is; false (nothing started) for an engine that takes none or isn't usable, a name it has
+	// already, a file that isn't there, or while something is added. removeNetwork: from the list only.
+	Q_INVOKABLE bool addNetwork(const QString& engineId, const QString& pathOrUrl);
+	Q_INVOKABLE void removeNetwork(const QString& engineId, const QString& name);
+	Q_INVOKABLE void checkNetwork(const QString& engineId, const QString& name);
+	// Its file, "" unless both the engine and the network can be used now.
+	QString networkPath(const QString& engineId, const QString& name) const;
+
 	// Looks again while the engine used now is missing (Settings, a game page's moves panel: AppInfo).
 	Q_INVOKABLE void probe();
 
@@ -158,6 +171,11 @@ signals:
 	void findFinished(int found, const QString& message); // found: the engines listed in foundEngines
 
 private:
+	struct Network
+	{
+		QString name, path, state, error; // state "ok", "checking", "failed", "missing"
+		EngineCheckResult check;
+	};
 	struct Entry
 	{
 		QString id, path, origin; // origin "bundled" or "added"
@@ -165,6 +183,13 @@ private:
 		QString state = QStringLiteral("checking");
 		QString error;
 		EngineCheckResult check;
+		QList<Network> networks;
+	};
+	// A full check waiting or running: an engine's, or one of its networks'.
+	struct CheckJob
+	{
+		QString engineId, network;
+		bool operator==(const CheckJob&) const = default;
 	};
 
 	static QString entryName(const Entry& e); // its `id name`, else its file's name
@@ -182,6 +207,10 @@ private:
 	void rowChanged(int row);
 	void onCheckFinished(const QString& path, const EngineCheckResult& result);
 	void onAddChecked(const QString& path, const EngineCheckResult& result);
+	void onNetworkAddChecked(const QString& engineId, const QString& path, const EngineCheckResult& result);
+	Network* findNetwork(const QString& engineId, const QString& name); // null when there is none
+	static Network networkFromJson(const QJsonObject& o);
+	static QString localPath(const QString& pathOrUrl); // absolute, native; "" for ""
 	QString newId(const QString& path) const;
 	void logUsed() const;
 	void onSearchFinished(const QStringList& paths);
@@ -194,8 +223,9 @@ private:
 	QString _addingPath;
 	QStringList _bundledCandidates; // not tried yet
 	bool _probingBundled = false;
-	QStringList _toCheck;           // ids waiting for their full check
-	QString _checkingId;
+	QList<CheckJob> _toCheck;
+	CheckJob _checking;             // no engineId: none
+	QString _addingTo;              // addNetwork(): the engine's id
 	EngineCheck* _checker;          // Check again, a changed file
 	EngineCheck* _adder;            // add()
 	mutable int _lastUsed = -1;     // what logUsed() said last

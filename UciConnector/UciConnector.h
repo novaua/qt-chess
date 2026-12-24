@@ -6,7 +6,9 @@
 #include <deque>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 class QProcess;
@@ -18,6 +20,15 @@ struct Command
 	std::string Request;
 	std::string Response;
 	int TimeoutMs = DefaultReadTimeoutMs; // the longest wait for one line of the answer
+	bool IsSearch = false;                // an "error …" line of the engine ends it: EngineError
+};
+
+// What the engine itself said was wrong ("error The file is truncated.": Lc0 with a broken network, which
+// then never answers with a bestmove; BL-54).
+class EngineError : public std::runtime_error
+{
+public:
+	using std::runtime_error::runtime_error;
 };
 
 // One "option name … type …" line of the engine's answer to "uci": its type and, as given, its default and range.
@@ -83,6 +94,26 @@ public:
 	const std::string& Move() const { return _move; }
 };
 
+// A legal move and how likely the engine's network takes it (its policy), before any search (BL-54): Lc0's
+// "info string e2e4  (322 ) N:       0 (+ 0) (P: 66.09%) …" with VerboseMoveStats. A castling is written there as
+// the king onto its own rook ("e1h1"), in standard chess too.
+class PolicyMove
+{
+	std::string _move;
+	double _percent = 0;
+
+public:
+	PolicyMove(std::string move, double percent) : _move(std::move(move)), _percent(percent) {}
+	static std::optional<PolicyMove> FromInfoLine(const std::string& line); // none: another line
+
+	const std::string& Move() const { return _move; }
+	double Percent() const { return _percent; } // 0-100; 0 when the engine didn't say
+};
+
+// Picks one of the moves at random, each as often as its policy says, among those with minPercent or more;
+// the likeliest one when none has as much.
+std::string PickByPolicy(const std::vector<PolicyMove>& moves, double minPercent, std::mt19937& rng);
+
 // Picks one of the candidates at random, weighting each by exp(-loss / temperatureCp), where
 // loss is how many centipawns it is worse than the best one. A forced mate counts as only a
 // fixed margin better than the best ordinary move, so a weak player can still miss it.
@@ -111,6 +142,7 @@ class UciConnector
 	void CloseProcessHandle(); // takes the lock; the handle is closed inside `operator()`
 
 	void Trace(const std::string& line);
+	static std::string PathForEngine(const std::string& path);
 
 protected:
 	// Lines received before the expected response are appended to 'lines' when it is given.
@@ -156,6 +188,16 @@ public:
 	// For a finished game it returns the single "(none)" move, like GetEngineMove().
 	std::vector<EngineCandidate> GetCandidateMoves(const StartPosMoveRequest& req, int count, int depth,
 	                                               std::chrono::milliseconds maxTime = {});
+	// The engine plays from a network file and says what the network makes of each move (Lc0; BL-54):
+	// WeightsFile, VerboseMoveStats and PolicyTemperature.
+	bool TakesNetworks() const;
+	// The network file it plays with from now on, its policy as the network gives it (PolicyTemperature 1: Lc0's
+	// own 1.359 flattens it). It loads with the next search, and a broken file is an EngineError only then.
+	// Throws for an engine that doesn't take networks.
+	void SetNetwork(const std::string& path);
+	// The network's own choice, without a search ("go nodes 1"): every legal move, the likeliest first. An engine
+	// that doesn't tell: its best move alone, at 0 %.
+	std::vector<PolicyMove> GetPolicyMoves(const StartPosMoveRequest& req);
 	void Kill();
 
 	// Multi-line, human-readable engine state for bug reports: executable, process state /

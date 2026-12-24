@@ -64,6 +64,45 @@
         "elo": { "value": 2000, "moveTimeMs": 1500 },
         "opening": { "plies": 10, "candidates": 5, "depth": 12, "temperatureCp": 30 }
       }
+    },
+    {
+      "id": "maia-1100",
+      "name": "Maia 1100",
+      "avatar": "penguin",
+      "strength": "Human-like",
+      "bio": "Learned from the games of Lichess players rated about 1100.",
+      "engine": "Lc0",
+      "network": "maia-1100.pb.gz",
+      "level": 2,
+      "style": {
+        "policy": { "plies": 10, "minPercent": 5 }
+      }
+    },
+    {
+      "id": "maia-1500",
+      "name": "Maia 1500",
+      "avatar": "cat",
+      "strength": "Human-like",
+      "bio": "Learned from the games of Lichess players rated about 1500.",
+      "engine": "Lc0",
+      "network": "maia-1500.pb.gz",
+      "level": 3,
+      "style": {
+        "policy": { "plies": 10, "minPercent": 5 }
+      }
+    },
+    {
+      "id": "maia-1900",
+      "name": "Maia 1900",
+      "avatar": "ninja",
+      "strength": "Human-like",
+      "bio": "Learned from the games of Lichess players rated about 1900.",
+      "engine": "Lc0",
+      "network": "maia-1900.pb.gz",
+      "level": 4,
+      "style": {
+        "policy": { "plies": 10, "minPercent": 5 }
+      }
     }
   ]
 }

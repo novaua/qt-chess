@@ -75,6 +75,8 @@ public:
 	// BL-06: FakeUci copied as another engine, <data>/test-engines/<its name>/<exeName>, with its own modes
 	// (fakeuci.env: "FAKEUCI_NAME=Lc0 v0.32.1 (fake)", "FAKEUCI_WITHOUT=UCI_Elo …"); its native path.
 	Q_INVOKABLE QString copyFakeEngine(const QString& exeName, const QStringList& settings);
+	// BL-54: a text file in the data folder (a network for a FAKEUCI_NETWORKS=1 copy); its native path.
+	Q_INVOKABLE QString writeTestFile(const QString& name, const QString& text) const;
 	// A file gone (an engine's exe: a drive unplugged); false while it can't be (a process still has it).
 	Q_INVOKABLE bool removeFile(const QString& path) const;
 
