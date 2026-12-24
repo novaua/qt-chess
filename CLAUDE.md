@@ -59,7 +59,7 @@ scripts\Take-Screenshot.ps1 -Scene all      # screenshots of the app's views (in
 ```
 ChessGui: QML pages → ChessConnector (the game), UserManager, GameLibrary, Online (OnlineHub), …
   ├─ ChessCore: Game → Board, MoveGeneration, GameChecks, StartPosition
-  ├─ UciConnector ← ChessEnginePlayer / EngineWorker (the robot), GameAnalyzer (the analysis)
+  ├─ UciConnector ← ChessEnginePlayer / EngineWorker / RobotSeat (the robot), GameAnalyzer (the analysis)
   └─ OnlineCore: OnlineHub → OnlineClient → OnlineStream, OnlineServer ⇠ plugins LichessServer, RookrelayServer
 FakeUci, ChessTests → ChessCore;   ChessQtTests, ChessGuiTests → all five above (+ FakeUci)
 ```

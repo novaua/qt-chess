@@ -170,7 +170,7 @@ void GameAnalyzer::cancel()
 	emit runningChanged();
 }
 
-// Never waits (as ChessConnector::stopEngineThread): the worker is deleted on its thread once that
+// Never waits (as RobotSeat::stop): the worker is deleted on its thread once that
 // finishes, then the thread here.
 void GameAnalyzer::stopThread()
 {

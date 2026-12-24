@@ -104,6 +104,9 @@
     <ClCompile Include="engineworker.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="robotseat.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="chessconnector.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -170,6 +173,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <QtMoc Include="engineworker.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="robotseat.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <ClInclude Include="..\..\ChessCore\stdafx.h">
