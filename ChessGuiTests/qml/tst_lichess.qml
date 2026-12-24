@@ -337,7 +337,8 @@ TestCase {
     function test_11_challengeCardFits() {
         app.click("onlineCard")
         app.waitForPage("online", 5000)
-        app.scrollIntoView("challengeTimeType")   // under Quick pairing (LI-09)
+        app.openChallengeCard()
+        app.scrollIntoView("challengeTimeType")
         app.clickIn("online", "challengeTimeType_2")
         app.scrollIntoView("challengeDays")
         app.clickIn("online", "challengeDays_6")
@@ -367,6 +368,7 @@ TestCase {
         const opens = () => FakeLichess.requests.filter(r => r === "POST /api/challenge/open").length
         app.click("onlineCard")
         app.waitForPage("online", 5000)
+        app.openChallengeCard()
         app.scrollIntoView("challengeTimeType")
         compare(app.item("challengeTimeType").checkedIndex, 1, "Real time")
         verify(app.item("challengeRated").visible, "the choice with a clock")
@@ -376,6 +378,7 @@ TestCase {
         verify(!app.item("challengeRated").visible, "Unlimited: casual, no choice")
         app.clickIn("online", "challengeTimeType_1")
         verify(app.item("challengeRated").visible)
+        app.scrollIntoView("challengeRated")
         app.clickIn("online", "challengeRated_0")
         compare(AppSettings.challengeRated, true, "Rated remembered")
 
@@ -451,7 +454,60 @@ TestCase {
         app.waitForPage("home", 5000)
     }
 
-    // LI-09: quick pairing on the Online page. Bullet and Blitz greyed (lichess.org only), no rating on
+    // BL-64: the Online page's order: the player's games before Quick pairing, only when there are any, one row
+    // and "Show all"; "Challenge a friend" last, folded at each opening, its title folds it again.
+    function test_12b_gamesFirst() {
+        const fen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+        const ids = ["bl64gam1", "bl64gam2", "bl64gam3"]
+        const before = Online.current.ongoingGames.length
+        for (const id of ids)
+            FakeLichess.addOngoingGame(id, "Rival" + id.slice(-1), "white", "e2e4", fen)
+        Online.current.refreshOngoingGames()
+        tryVerify(() => Online.current.ongoingGames.length === before + 3, 3000, "the games listed")
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        app.laidOut()
+        const games = app.item("yourGamesCard"), quick = app.item("quickPairingCard"), challenge = app.item("challengeCard")
+        const shown = () => Online.current.ongoingGames.filter(g => app.find("ongoingGame_" + g.gameId) !== null).length
+        verify(games.visible)
+        verify(games.y < quick.y && quick.y < challenge.y, "the games, Quick pairing, Challenge a friend")
+        tryVerify(() => shown() === 2, 3000, "one row: " + shown())
+        compare(app.item("showAllGamesButton").text, "Show all " + (before + 3))
+        app.click("showAllGamesButton")
+        tryVerify(() => shown() === before + 3, 3000, "all of them")
+        app.scrollIntoView("showAllGamesButton")
+        app.click("showAllGamesButton")
+        tryVerify(() => shown() === 2, 3000, "one row again")
+
+        verify(!challenge.expanded, "folded at first")
+        verify(!app.item("challengeOpponent").visible)
+        const foldedHeight = challenge.height
+        const width = app.window.width, height = app.window.height
+        app.window.width = app.window.minimumWidth
+        app.window.height = app.window.minimumHeight
+        app.laidOut()
+        app.openChallengeCard()
+        verify(app.item("challengeOpponent").visible)
+        verify(challenge.height > foldedHeight)
+        const top = challenge.mapToItem(app.page().contentItem, 0, 0).y
+        verify(top >= 0 && top < 40, "scrolled to its title in the smallest window: " + top)
+        app.window.width = width
+        app.window.height = height
+        app.laidOut()
+        app.scrollIntoView("challengeCard")
+        app.clickIn("challengeCard", "foldButton")
+        verify(!challenge.expanded, "folded again")
+
+        for (const g of Online.current.ongoingGames)
+            FakeLichess.endGame(g.gameId, "aborted", "")
+        Online.current.refreshOngoingGames()
+        tryVerify(() => Online.current.ongoingGames.length === 0, 3000, "no games left")
+        verify(!games.visible, "no games, no card")
+        keyClick(Qt.Key_Escape)   // Back
+        app.waitForPage("home", 5000)
+    }
+
+    // LI-09: quick pairing on the Online page. No Bullet and Blitz tiles (lichess.org only: a link, BL-64), no rating on
     // the tiles (the owner's hand tests). 10+0: a rated Standard seek, its tile and the line under the grid wait; Cancel
     // closes the seek's request. A refusal shows Lichess's reason. 15+10 Casual: someone takes it, the
     // game page opens with them; Resign ends it.
@@ -461,8 +517,10 @@ TestCase {
         const grid = app.item("quickPairingGrid")
         const tile = label => app.item("quickTile_" + label)
         app.scrollIntoView("quickPairingGrid")
-        verify(tile("3+0").opacity < 1, "Blitz greyed")
-        verify(tile("1+0").opacity < 1, "Bullet greyed")
+        verify(app.find("quickTile_3+0") === null, "no Blitz")
+        verify(app.find("quickTile_1+0") === null, "no Bullet")
+        compare(app.item("fastOnWebButton").text, "Bullet and Blitz on lichess.org")
+        verify(app.item("fastOnWebButton").visible)
         compare(tile("10+0").opacity, 1)
         verify(tile("10+0").rating === undefined, "no rating on a tile, as lichess.org's")
         compare(AppSettings.quickRated, true, "rated by default")
@@ -470,7 +528,7 @@ TestCase {
         app.click("quickTile_10+0")
         tryVerify(() => FakeLichess.seekOpen, 3000, "the seek's request open")
         compare(FakeLichess.bodyOf("POST /api/board/seek"), "time=10&increment=0&rated=true&variant=standard")
-        compare(grid.seekingIndex, 6, "10+0 waits")
+        compare(grid.seekingIndex, 0, "10+0 waits")
         verify(tile("10+0").isSeeking)
         verify(!tile("15+10").usable, "one seek at a time")
         verify(app.item("quickWaiting").visible, "Looking for an opponent…")
@@ -540,7 +598,7 @@ TestCase {
         // Back to the page and Back again, the same seek: its tile still waits, nothing said again.
         app.click("onlineCard")
         app.waitForPage("online", 5000)
-        compare(app.item("quickPairingGrid").seekingIndex, 6, "10+0 still waits")
+        compare(app.item("quickPairingGrid").seekingIndex, 0, "10+0 still waits")
         keyClick(Qt.Key_Escape)
         app.waitForPage("home", 5000)
         compare(app.recentMessages().filter(m => m === told).length, 1, "said once a seek")
@@ -623,7 +681,7 @@ TestCase {
         app.waitClosed(dialog)
         tryVerify(() => FakeLichess.seekOpen, 3000, "the seek's request open")
         compare(FakeLichess.bodyOf("POST /api/board/seek"), "time=0.5&increment=12&rated=true&variant=standard")
-        compare(grid.seekingIndex, 11, "the Custom tile waits")
+        compare(grid.seekingIndex, 5, "the Custom tile waits")
         compare(findChild(custom, "quickTileLabel").text, "½+12", "with its clock")
         verify(app.item("quickWaiting").visible)
         const closedBefore = closed()
@@ -639,7 +697,7 @@ TestCase {
         app.clickIn("seekDialog", "seekButton")
         app.waitClosed(dialog)
         tryVerify(() => FakeLichess.seekOpen, 3000)
-        compare(grid.seekingIndex, 11, "on Custom, not on 10+0")
+        compare(grid.seekingIndex, 5, "on Custom, not on 10+0")
         compare(findChild(custom, "quickTileLabel").text, "10+0")
         // While a seek waits the dialog can't send another (the state may change while it is open).
         dialog.openWith(true, false)
@@ -680,7 +738,7 @@ TestCase {
         app.click("quickTile_10+0")   // a new seek: the old message goes
         tryVerify(() => FakeLichess.seekOpen, 3000)
         verify(!sentBar.visible)
-        compare(grid.seekingIndex, 6, "a tile's seek on its tile")
+        compare(grid.seekingIndex, 0, "a tile's seek on its tile")
         app.click("quickCancelButton")
         tryVerify(() => closed() === closedBefore + 3, 3000)
 
@@ -731,6 +789,7 @@ TestCase {
         }
         app.click("onlineCard")
         app.waitForPage("online", 5000)
+        app.openChallengeCard()
         app.scrollIntoView("challengeTimeType")
         app.clickIn("online", "challengeTimeType_0")
         app.item("challengeOpponent").text = "Olga"

@@ -93,14 +93,15 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - `OnlinePage.qml` — pushed by "Play online" (`onlineCard`): with two server plugins or more, "Play on" and the
   server switch first (`serverSwitch`: `Online.setCurrent`, remembered in `AppSettings.onlineServer`; LI-18 step
   5b); the challenges to the player with Accept and
-  Decline… with Lichess's reasons; Quick pairing (`QuickPairingGrid`, lichess.org's tiles: Rapid and Classical
-  seek a random opponent (`Online.current.startSeek`), Bullet and Blitz greyed, Custom: `SeekDialog`; Rated /
+  Decline… with Lichess's reasons; the server's unfinished games (`yourGamesCard`, only when there are any or they
+  couldn't be loaded) as `OngoingGameCard`s, one row until `showAllGamesButton`, and `OngoingGamesRefresh`; Quick
+  pairing (`QuickPairingGrid`, lichess.org's tiles that can be played here: a click seeks a random opponent
+  (`Online.current.startSeek`); without `fastSpeeds` no Bullet and Blitz but a link, `fastOnWebButton`; Custom: `SeekDialog`; Rated /
   Casual, `AppSettings.quickRated`, `quickChess960`); the seek goes on when the page is left, shown in every
-  command bar (`SeekIndicator`). A new challenge (a link, or to a named Lichess player, the only way to play
+  command bar (`SeekIndicator`); join by link; last, folded at each opening, a new challenge (`challengeCard`; a link, or to a named Lichess player, the only way to play
   Blitz; its Variant row, `AppSettings.onlineChess960`, apart from the local dialogs', and the Chess960 rating
   when chosen; LI-27: Rated / Casual, `challengeRated`, `AppSettings.challengeRated` (casual by default), only
-  with a clock or days and where `_ratedAllowed`); join by link; last the unfinished Lichess games as `OngoingGameCard`s with Continue and
-  `OngoingGamesRefresh`. `timecontrols.js`: the clock presets, shared with `TimeControlPicker`; `lichess.js`:
+  with a clock or days and where `_ratedAllowed`). `timecontrols.js`: the clock presets, shared with `TimeControlPicker`; `lichess.js`:
   Lichess's words for a game, shared with the Continue list.
 - `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (LI-26: while an
   online game waits for a first move, the side to move's card shows its time left there, `firstMoveCountdown` from
@@ -160,7 +161,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 
 ## Shared components
 - `Theme.qml` (also `levelColor(level, count)`: the computer levels' colours), `AppSettings.qml` (singletons), `SettingRow`, `AppDialog`, `ConfirmDialog`, `InfoBar`,
-  `IconButton`, `HomeCard`, `BoardPreview`, `ChoiceRow`, `SectionCard`, `AvatarPicker`, `FocusRing` (keyboard
+  `IconButton`, `HomeCard`, `BoardPreview`, `ChoiceRow`, `SectionCard` (`foldable`: its title, `foldButton`, folds it; its user hides the content by `expanded`), `AvatarPicker`, `FocusRing` (keyboard
   focus outline for custom-drawn items).
 - Piece images only through `Theme.piece(key, set)` ("N" White's knight, "n" Black's; `set` left out: the chosen
   one, `AppSettings.pieceSet`, so every binding follows a change at once). A piece `Image` sets `sourceSize` to

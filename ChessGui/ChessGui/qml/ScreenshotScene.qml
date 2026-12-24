@@ -87,6 +87,9 @@ Item {
                 Online.current.startSeek(600, 0, 0, true, "standard")
                 Online.current.fixSeekWaited(12)   // the tile's, the line's and the command bar's
             }
+            // BL-64: "Challenge a friend" is folded until it is opened.
+            if (["online-blitz", "online-challenge", "online-960", "online-days"].includes(name))
+                findItem(pages.currentItem, "challengeCard").expanded = true
             // LI-09 D2: the Custom seek: 20+0 Rapid; 5+3 Blitz (Seek off, the reason); 3 days per move.
             if (name.startsWith("seek-dialog")) {
                 dialogs.seek.openWith(true, false)
@@ -106,6 +109,7 @@ Item {
                 findItem(pages.currentItem, "challengeOpponent").text = "Friend"
             }
             if (name === "online-game-menu") {   // LI-10: the Blitz game's menu (it can't be played here)
+                findItem(pages.currentItem, "yourGamesCard").showAll = true
                 Qt.callLater(() => {
                     const card = findItem(pages.currentItem, "ongoingGame_TiGeHdSm")
                     if (!card) {
@@ -115,8 +119,9 @@ Item {
                     let flick = card.parent
                     while (flick && flick.contentY === undefined)
                         flick = flick.parent
-                    if (flick)   // the card in view (Your games is last on the page), its menu over it
-                        flick.contentY = Math.max(0, flick.contentHeight - flick.height)
+                    if (flick)   // the card in view, its menu over it
+                        flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height,
+                                                              card.mapToItem(flick.contentItem, 0, 0).y - flick.height / 3))
                     // Opened once the scroll is laid out: the menu stays where it opens.
                     Qt.callLater(() => card.openMenu())
                 })

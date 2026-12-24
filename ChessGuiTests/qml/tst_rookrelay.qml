@@ -79,7 +79,11 @@ TestCase {
         verify(!app.item("quickRated").visible, "no Rated choice for a guest")
         verify(app.item("guestCasual").visible)
         verify(app.item("challengeCard").visible, "the challenge card")
+        app.openChallengeCard()
+        verify(app.item("challengeButton").visible)
         verify(!app.item("challengeRated").visible, "nor in Challenge a friend (LI-27: rookrelay refuses a guest's)")
+        app.scrollIntoView("quickPairingGrid")
+        verify(!app.item("fastOnWebButton").visible, "every speed here")
         compare(app.item("quickTile_1+0").opacity, 1, "Bullet, as any tile")
         compare(app.item("quickTile_3+0").opacity, 1, "Blitz")
     }
@@ -99,6 +103,7 @@ TestCase {
     function test_3a_nameInAnotherAlphabet() {
         const name = "\u041E\u043B\u044C\u0433\u0430"   // Olga in Cyrillic
         verify(!Online.client("lichess").isUsername(name), "not on Lichess")
+        app.openChallengeCard()
         app.scrollIntoView("challengeTimeType")
         app.clickIn("online", "challengeTimeType_0")   // Unlimited
         const field = app.item("challengeOpponent")

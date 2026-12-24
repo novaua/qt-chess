@@ -51,3 +51,12 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
 - Checked (Release): all 23 UI test runs, the setup's tests changed for the folded line, `test_01b` (all of it fits the smallest window)
   and `test_01c` new; every screenshot, light and dark.
 - Left: BL-52 step 4 next (Q5), then the plan's PRs 3 to 7.
+
+### 2026-12-24 — PR 3, the Online page (branch: features/onlinePage_241226)
+
+- Done (A2, A3): the order is now Challenges to you, Your games, Quick pairing, Join a game, Challenge a friend. Your games only when there
+  are any (or they couldn't be loaded): one row, the most urgent first, then "Show all N". Quick pairing on Lichess: Rapid, Classical
+  and Custom, and one link "Bullet and Blitz on lichess.org" (LI-09's D1 replaced); Viger Chess keeps all twelve tiles. Challenge a friend
+  is folded to its title at each opening (`SectionCard.foldable`), scrolls to its title when unfolded, the username first.
+- Checked (Release): all 23 UI test runs, `test_12b_gamesFirst` new; every screenshot made without an error, the Online page looked at light, dark and small.
+- Left: the plan's PRs 4 to 7.

@@ -226,6 +226,7 @@ TestCase {
         app.click("quickCancelButton")
         tryVerify(() => FakeLichess.closedByApp("POST /api/board/seek") === 1, 3000, "the seek closed")
 
+        app.openChallengeCard()
         app.scrollIntoView("challengeRating")
         app.clickIn("online", "variantChoice_1")
         tryCompare(app.item("challengeRating"), "text", "Your Chess960 rating: 1480?", 2000)
