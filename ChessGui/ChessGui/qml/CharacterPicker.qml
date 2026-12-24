@@ -3,12 +3,13 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import ChessPlusPlus
 
-// The robot's characters to choose from (BL-54, Characters.available): avatar, name, strength in words, bio;
+// The robot's characters to choose from (BL-54, of Characters.available): avatar, name, strength in words, bio;
 // `selected` is the chosen one's id. One Tab stop, like a group of radio buttons: the arrow keys pick the next.
 ColumnLayout {
     id: picker
 
     property string selected
+    property var characters: Characters.available   // those offered
 
     spacing: Theme.s1
     activeFocusOnTab: true
@@ -16,7 +17,7 @@ ColumnLayout {
     Accessible.name: "Character"
 
     function _step(delta) {
-        const all = Characters.available
+        const all = characters
         const next = all.findIndex(c => c.characterId === selected) + delta
         if (next >= 0 && next < all.length)
             selected = all[next].characterId
@@ -25,7 +26,7 @@ ColumnLayout {
     Keys.onDownPressed: _step(1)
 
     Repeater {
-        model: Characters.available
+        model: picker.characters
 
         Rectangle {
             id: row

@@ -630,6 +630,7 @@ private:
 	// The robot of a new game: `_character`, or lastLevel; its engine is `engineId`.
 	void startRobotGame(const std::optional<RobotCharacter>& character, int level, const QString& engineId, int side,
 	                    int limitSec, int incSec, int chess960);
+	int goneCharactersLevel() const; // for rematch(); 0: it can play
 	void startEngineThread(); // playing as `_character`, or at lastLevel
 	// Stops the robot without waiting for it (BL-16): its thread, a child of this connector, finishes on
 	// its own and is deleted then. Only the app's exit waits for the stopped ones (waitForStoppedEngines).

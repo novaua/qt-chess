@@ -11,6 +11,8 @@ import ChessPlusPlus
 // no file is deleted). Find engines (step 4): known engines' names in the engines folders and on PATH, or in a
 // folder picked (Look in a folder…); those that answered `uci` are listed under "Found", each with Add; a find
 // that found any scrolls the list to them.
+// An engine that plays with network files (Lc0; BL-54) has its Networks under it: Add network… (a file dialog; it
+// is added once the engine played a move with it), Check again, Remove.
 // SettingsPage owns it.
 AppDialog {
     id: dialog
@@ -97,6 +99,8 @@ AppDialog {
                         required property string abilities
                         required property bool isDefault
                         required property bool inUse
+                        required property bool takesNetworks
+                        required property var networks
 
                         objectName: "engine_" + engineId
                         Layout.fillWidth: true
@@ -168,6 +172,100 @@ AppDialog {
                                     color: row.state === "failed" || row.state === "missing" ? Theme.critical : Theme.textSecondary
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
+                                }
+
+                                RowLayout {
+                                    objectName: "networks_" + row.engineId
+                                    visible: row.takesNetworks || row.networks.length > 0
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: Theme.s1
+                                    Label {
+                                        text: "Networks"
+                                        font: Theme.bodyStrong
+                                        Layout.fillWidth: true
+                                    }
+                                    Button {
+                                        objectName: "addNetwork_" + row.engineId
+                                        flat: true
+                                        text: "Add network…"
+                                        font: Theme.caption
+                                        enabled: row.takesNetworks && row.state === "ok" && !Engines.adding
+                                        onClicked: {
+                                            networkDialog.engineId = row.engineId
+                                            networkDialog.open()
+                                        }
+                                    }
+                                }
+                                Label {
+                                    visible: row.takesNetworks && row.networks.length === 0
+                                    text: "maia-1100.pb.gz, maia-1500.pb.gz and maia-1900.pb.gz (github.com/CSSLab/maia-chess) "
+                                          + "each bring a character that plays like a human."
+                                    font: Theme.caption
+                                    color: Theme.textSecondary
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
+                                }
+                                Repeater {
+                                    model: row.networks
+
+                                    ColumnLayout {
+                                        id: network
+                                        required property var modelData
+                                        readonly property bool bad: modelData.state === "failed" || modelData.state === "missing"
+                                        objectName: "network_" + modelData.name
+                                        spacing: 0
+                                        Layout.fillWidth: true
+
+                                        RowLayout {
+                                            spacing: 0
+                                            Layout.fillWidth: true
+                                            Label {
+                                                text: network.modelData.name
+                                                font: Theme.caption
+                                                elide: Text.ElideMiddle
+                                                Layout.fillWidth: true
+                                                HoverHandler { id: nameHover }
+                                                ToolTip.visible: nameHover.hovered
+                                                ToolTip.text: network.modelData.path
+                                                ToolTip.delay: 400
+                                            }
+                                            Label {
+                                                objectName: "networkState_" + network.modelData.name
+                                                text: network.modelData.state === "ok" ? "Checked"
+                                                    : network.modelData.state === "checking" ? "Checking…"
+                                                    : network.modelData.state === "missing" ? "Missing" : "Failed"
+                                                font: Theme.caption
+                                                color: network.bad ? Theme.critical : Theme.textSecondary
+                                            }
+                                            Button {
+                                                objectName: "networkCheck_" + network.modelData.name
+                                                visible: network.bad   // one that is fine needs none
+                                                flat: true
+                                                text: "Check again"
+                                                font: Theme.caption
+                                                enabled: row.state === "ok"
+                                                onClicked: Engines.checkNetwork(row.engineId, network.modelData.name)
+                                            }
+                                            Button {
+                                                objectName: "networkRemove_" + network.modelData.name
+                                                flat: true
+                                                text: "Remove"
+                                                font: Theme.caption
+                                                onClicked: Engines.removeNetwork(row.engineId, network.modelData.name)
+                                                ToolTip.visible: hovered
+                                                ToolTip.text: "From the list only: the file stays where it is"
+                                                ToolTip.delay: 400
+                                            }
+                                        }
+                                        Label {
+                                            visible: network.bad
+                                            text: network.modelData.error
+                                            font: Theme.caption
+                                            color: Theme.critical
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
                                 }
                             }
 
@@ -361,6 +459,16 @@ AppDialog {
         nameFilters: ["Programs (*.exe)", "All files (*)"]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
         onAccepted: Engines.add(selectedFile.toString())
+    }
+
+    FileDialog {
+        id: networkDialog
+        property string engineId
+        title: "Add a network"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Networks (*.pb.gz *.pb)", "All files (*)"]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+        onAccepted: Engines.addNetwork(engineId, selectedFile.toString())
     }
 
     FolderDialog {

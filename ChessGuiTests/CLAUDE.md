@@ -40,7 +40,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   LI-14), `addDamagedGame`, `addEditedGame`, `addGoneCharacterGame` (BL-54: a kept game whose character isn't there any more),
   `editRatingFile`, `setEngine`, `readTextFile`, `clipboardText`, `filesIn`, `qmlCachePath`; BL-06:
   `copyFakeEngine(exeName, ["FAKEUCI_NAME=…", …])` (FakeUci copied into the data folder as another engine, with its
-  `fakeuci.env`; the test gives its path to `Engines.add`, no native file dialog) and `removeFile` (its drive
+  `fakeuci.env`; the test gives its path to `Engines.add`, no native file dialog), `writeTestFile` (BL-54: a network for a `FAKEUCI_NETWORKS=1` copy, `tst_maia`) and `removeFile` (its drive
   unplugged: `tst_engines`, two runs).
 - The tests' compiled QML is in a cache folder of their own (`AppConfig::useOwnQmlCache()`, BL-39), never the
   app's: a run can't rewrite the QML of an app running beside it (`tst_firstRun` test 3).

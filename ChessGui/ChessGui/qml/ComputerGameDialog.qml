@@ -23,11 +23,13 @@ AppDialog {
     }
 
     // BL-54: against a character of Characters.available (its engine comes with it), or at a level.
-    readonly property bool vsCharacter: opponents.checkedIndex === 1 && Characters.available.length > 0
-    readonly property var character: Characters.available.find(c => c.characterId === characters.selected)
+    // A Chess960 game goes on only against one that plays it (Maia doesn't).
+    readonly property var _characters: Characters.available.filter(c => c.playsChess960 || !from.chess960)
+    readonly property bool vsCharacter: opponents.checkedIndex === 1 && _characters.length > 0
+    readonly property var character: _characters.find(c => c.characterId === characters.selected)
     function _pickCharacter(id) {
-        characters.selected = Characters.available.some(c => c.characterId === id) ? id
-                            : Characters.available.length > 0 ? Characters.available[0].characterId : ""
+        characters.selected = _characters.some(c => c.characterId === id) ? id
+                            : _characters.length > 0 ? _characters[0].characterId : ""
     }
 
     signal levelsHelpRequested()
@@ -115,7 +117,7 @@ AppDialog {
             ChoiceRow {
                 id: opponents
                 objectName: "computerOpponents"
-                visible: Characters.available.length > 0
+                visible: dialog._characters.length > 0
                 options: [{ label: "Levels" }, { label: "Characters" }]
                 Layout.bottomMargin: Theme.s1
             }
@@ -136,6 +138,7 @@ AppDialog {
             CharacterPicker {
                 id: characters
                 objectName: "characterPicker"
+                characters: dialog._characters
                 visible: dialog.vsCharacter
                 Layout.fillWidth: true
             }
@@ -143,6 +146,17 @@ AppDialog {
                 objectName: "characterNote"
                 visible: dialog.vsCharacter
                 text: dialog.character ? "Plays on " + dialog.character.engineName + ". Games against characters aren't rated." : ""
+                font: Theme.caption
+                color: Theme.textSecondary
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+
+            Label {   // Lc0 is there, no Maia network is
+                objectName: "networkHint"
+                visible: dialog.vsCharacter && Characters.engineWithoutNetwork !== "" && !dialog.from.chess960
+                text: Characters.engineWithoutNetwork + " can play like a human with a Maia network. "
+                      + "Add one in Settings → Computer → Change…"
                 font: Theme.caption
                 color: Theme.textSecondary
                 wrapMode: Text.WordWrap

@@ -40,7 +40,7 @@ Names, avatars and texts are proposals. The avatars are ones the app has.
 | Bruno | bear | Stockfish | picker, about level 2; likes quiet moves, castles early | In no hurry. Waits for your mistake. |
 | Foxy | fox | Stockfish | picker, between levels 2 and 3; quick moves, varied openings | Never the same game twice. |
 | Merlin | wizard | Stockfish | `UCI_Elo` about 2000, varied openings | Has seen it all before. |
-| Maia 1100, 1500, 1900 | to choose | Lc0 and its network | the network's own choice, no search | Learned from the games of Lichess players rated about 1100 (1500, 1900). |
+| Maia 1100, 1500, 1900 | penguin, cat, ninja | Lc0 and its network | the network's own choice, no search | Learned from the games of Lichess players rated about 1100 (1500, 1900). |
 
 The cards give the strength **in words** (Beginner, Casual, Club player, Strong), not as an Elo: nobody has measured
 it. Maia's number is the rating of the players it learned from, and its card says so. Its authors say that the networks

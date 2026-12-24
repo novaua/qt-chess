@@ -19,6 +19,9 @@ every time. The engine is `fakeengine.h/.cpp`; `main.cpp` only reads the environ
   it is sent), `FAKEUCI_NAME` (its `id name`), `FAKEUCI_AUTHOR` (its `id author`, else `Chess++`), `FAKEUCI_BREAK` (`nouciok`: never says `uciok`; `illegal`: every move
   `e2e5`; the engine check's failures), `FAKEUCI_INFO=lc0` (its `info` lines in Lc0's order: `score … multipv N pv …`,
   no `multipv` with MultiPV 1).
+- `FAKEUCI_NETWORKS=1` (BL-54): plays with network files as Lc0 (`WeightsFile`, …): with `VerboseMoveStats` each move's
+  policy, its own move 90 %, the others 0.5 %, castling as the king onto its rook. A file that isn't there, or begins
+  with `broken`: `error …` for each `position` and `go`, no bestmove.
 - `MultiPV` above 1 (`setoption name MultiPV value N`): its move first, then other legal moves as lines 2..N scored
   -20000, so the robot's picker still plays the scripted move.
 - `fakeuci.env` beside the exe (`NAME=value` lines) overrides the environment: a copy is another engine with its

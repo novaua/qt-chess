@@ -16,6 +16,7 @@
 #include "UserManager.h"
 #include "OnlineClient.h"
 #include "OnlineHub.h"
+#include "enginelist.h"
 #include "gamelibrary.h"
 #include "gameanalysis.h"
 
@@ -26,6 +27,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
@@ -201,6 +203,35 @@ static void playPremoveScene(ChessConnector* connector, OnlineClient* lichess, c
 		else if (*step == 2 && scene != "premove" && scene != "premove-capture")
 			emit connector->screenshotSceneReady();
 	});
+}
+
+// Scenes "engines-networks" and "computer-maia" (BL-54): Lc0 in the engines' list with two Maia networks, one of
+// them changed since its check. Placeholder files, never run (only the default engine is looked at at start), in
+// a folder of the same name each time: the dialog shows it.
+static void seedScreenshotEngines(const QString& scene)
+{
+	if (scene != "engines-networks" && scene != "computer-maia")
+		return;
+	const QString folder = QDir::tempPath() + "/chesspp-scene-lc0/";
+	QDir().mkpath(folder);
+	const auto checked = [&folder](const QString& name, bool changed) {
+		QFile file(folder + name);
+		if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+			file.write("placeholder");
+		file.close();
+		const QFileInfo info(folder + name);
+		return QJsonObject{ { "ok", true }, { "size", info.size() + (changed ? 1 : 0) },
+			{ "modified", info.lastModified().toUTC().toString(Qt::ISODateWithMs) },
+			{ "chess960", true }, { "multiPv", true }, { "takesNetworks", true }, { "startMs", 200 }, { "firstMoveMs", 300 } };
+	};
+	const auto network = [&](const QString& name, bool changed) {
+		return QJsonObject{ { "name", name }, { "path", folder + name }, { "check", checked(name, changed) } };
+	};
+	const QJsonObject lc0{ { "id", "lc0-1" }, { "path", folder + "lc0.exe" }, { "origin", "added" }, { "name", "Lc0 v0.32.1" },
+		{ "author", "The LCZero Authors." }, { "check", checked("lc0.exe", false) },
+		{ "networks", QJsonArray{ network("maia-1100.pb.gz", false), network("maia-1900.pb.gz", true) } } };
+	AppConfig::writeFileAtomically(EngineList::filePath(),
+		QJsonDocument(QJsonObject{ { "version", 1 }, { "engines", QJsonArray{ lc0 } } }).toJson());
 }
 
 // Scenes "games" and "games-filter" (BL-19): the Games page with kept games of Tester (Bob and Alice
@@ -569,7 +600,7 @@ int main(int argc, char* argv[])
 	// "login", "menu" and "board" are the older names of "profiles", "home" and "game".
 	static const QStringList screenshotScenes = {
 		"welcome", "create-user", "profiles", "home", "continue", "continue-online", "continue-list", "continue-list-online",
-		"continue-list-robot", "continue-list-starting", "continue-starting", "challenge-accepting", "starting", "game", "leave-online", "drag-off", "settings", "about", "restore", "engines", "engines-failed", "engines-find", "levels",
+		"continue-list-robot", "continue-list-starting", "continue-starting", "challenge-accepting", "starting", "game", "leave-online", "drag-off", "settings", "about", "restore", "engines", "engines-failed", "engines-find", "engines-networks", "levels",
 		"profile", "profile-local", "profile-expired", "import", "online", "online-game-menu", "online-empty", "online-disconnected",
 		"computer", "players", "review", "result", "ended", "moves", "select", "drag", "robot", "login", "menu", "board", "slides",
 		"takeback", "clock", "clock-low", "clock-flag", "clock-flag-draw", "clock-promotion", "clock-continue", "stalemate", "players-many", "clock-online", "clock-correspondence", "online-blitz", "online-challenge", "online-960", "online-days",
@@ -577,7 +608,7 @@ int main(int argc, char* argv[])
 		"challenge", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline", "captures", "check",
 		"draw-offer", "messages", "home-message", "opponent-left", "opponent-left-claim", "opponent-left-turn",
 		"opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "chat-badge", "chat-open", "chat-open-ended", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
-		"chess960", "chess960-select", "chess960-castled", "computer-960", "computer-characters", "character", "capture", "capture-ep",
+		"chess960", "chess960-select", "chess960-castled", "computer-960", "computer-characters", "computer-maia", "character", "capture", "capture-ep",
 		"quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days",
 		"pieces", "game-chessnut", "game-obsidian"
 	};
@@ -669,6 +700,7 @@ int main(int argc, char* argv[])
 			sceneMap["height"] = size[1].toInt();
 		}
 		seedScreenshotProfiles(userManager, lichessClient, sceneMap);
+		seedScreenshotEngines(scene);
 		connector->setScreenshotScene(sceneMap);
 
 		const int delay = qMax(0, parser.value(delayOption).toInt());

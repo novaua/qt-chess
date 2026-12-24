@@ -28,6 +28,7 @@
 //   FAKEUCI_NAME="Lc0 v0.32.1 (fake)"             its "id name"
 //   FAKEUCI_AUTHOR="The LCZero Authors."          its "id author" (else Chess++)
 //   FAKEUCI_INFO=lc0                              its "info" lines in Lc0's order ("score … multipv N pv …")
+//   FAKEUCI_NETWORKS=1                            plays with network files (WeightsFile) and says its policy, as Lc0
 // A file fakeuci.env beside the exe (NAME=value lines) sets these for that copy alone, over the
 // environment: a UI test adds a copy that is another engine than the app's FakeUci.
 static std::map<std::string, std::string> FileSettings()
@@ -85,6 +86,8 @@ int main()
 	engine.SetName(Env("FAKEUCI_NAME"));
 	engine.SetAuthor(Env("FAKEUCI_AUTHOR"));
 	engine.SetLc0Info(Env("FAKEUCI_INFO") == "lc0");
+
+	engine.SetTakesNetworks(Env("FAKEUCI_NETWORKS") == "1");
 
 	std::ofstream log;
 	const std::string logPath = Env("FAKEUCI_LOG");
