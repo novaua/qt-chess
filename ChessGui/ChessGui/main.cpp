@@ -630,7 +630,7 @@ int main(int argc, char* argv[])
 	// light/dark colour scheme, so the Fluent controls would get the wrong palette.
 	// "login", "menu" and "board" are the older names of "profiles", "home" and "game".
 	static const QStringList screenshotScenes = {
-		"welcome", "create-user", "profiles", "home", "continue", "continue-online", "continue-list", "continue-list-online",
+		"welcome", "welcome-servers", "create-user", "profiles", "home", "continue", "continue-online", "continue-list", "continue-list-online",
 		"continue-list-robot", "continue-list-starting", "continue-starting", "challenge-accepting", "starting", "game", "leave-online", "drag-off", "settings", "about", "shortcuts", "restore", "engines", "engines-failed", "engines-find", "engines-networks", "levels",
 		"profile", "profile-local", "profile-expired", "import", "online", "online-game-menu", "online-empty", "online-disconnected",
 		"computer", "players", "review", "result", "ended", "moves", "select", "drag", "robot", "login", "menu", "board", "slides",

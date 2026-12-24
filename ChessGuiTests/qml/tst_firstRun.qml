@@ -15,10 +15,38 @@ TestCase {
     function cleanup() { app.afterTest() }
     function cleanupTestCase() { app.stop() }
 
+    function inView(name) {
+        const item = app.find(name)
+        if (!item?.visible) return false
+        const top = item.mapToItem(null, 0, 0).y
+        return top >= 0 && top + item.height <= app.window.height
+    }
+
     function test_1_welcome() {
         app.waitForPage("welcome")
         compare(UserManager.hasUsers, false)
         verify(app.item("createLocalProfile").visible)
+        verify(app.item("continueWith_lichess").visible)
+        // The other servers only when asked for (BL-64).
+        compare(app.find("continueWith_rookrelay"), null)
+        app.click("otherServersButton")
+        tryVerify(() => app.find("continueWith_rookrelay") !== null, 3000, "rookrelay, as a guest")
+        verify(app.item("welcomeAddress_rookrelay").visible)
+        app.click("otherServersButton")
+        // In the smallest window they, and an error above them, come into view by themselves.
+        app.window.width = app.window.minimumWidth
+        app.window.height = app.window.minimumHeight
+        app.laidOut()
+        app.scrollIntoView("otherServersButton")
+        app.click("otherServersButton")
+        tryVerify(() => inView("welcomeAddress_rookrelay"), 3000, "the address in view")
+        UserManager.linkFailed("rookrelay", "no answer")
+        tryVerify(() => inView("welcomeError"), 3000, "the error in view")
+        app.window.width = 1400
+        app.window.height = 900
+        app.laidOut()
+        app.click("otherServersButton")
+        tryVerify(() => app.find("continueWith_rookrelay") === null, 3000, "folded again")
     }
 
     function test_2_createProfile() {

@@ -85,3 +85,15 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
   on both cards; a "?" as large as the other icons beside the level; Refresh in the Continue page's command bar; 640 and 960 the only widths.
 - Checked (Release): all 23 UI test files, `ChessQtTests`' 38 challenge tests; 20 affected scenes taken, 5 of them dark too, the changed views looked at.
 - Left: the plan's PRs 6 and 7.
+
+### 2026-12-25 — PR 6, first run and profile (branch: features/firstRunProfile_251226)
+
+- Done (B2): Welcome has two main buttons, "Continue with Lichess" and "Create local profile"; the servers that only take guests, with their address,
+  are behind "Other servers…" (there only with such a plugin); the page scrolls when it is taller than the window.
+- Done (B3): in the profile a server that isn't linked is one line with "Connect…"; the avatars show after a click on the player's own.
+- Checked (Release): all 23 UI test files (`tst_firstRun`, `tst_profiles`, `tst_rookrelay` changed); the Welcome, profile and Online account scenes
+  taken, three dark too; new scene `welcome-servers`.
+- Code review (medium) of PRs 5 and 6: seven findings, all fixed: a failed sign-in's message hidden on the folded row; what is typed in the Online
+  page's account card lost on another account's news; a name cut beside its detail; Welcome in a small window scrolls to what a click shows, and to an
+  error; a card's side said twice to a screen reader; two comments.
+- Left: the plan's PR 7.

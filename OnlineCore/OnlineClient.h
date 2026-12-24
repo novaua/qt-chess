@@ -117,7 +117,7 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	Q_PROPERTY(QString ongoingGamesError READ ongoingGamesError NOTIFY ongoingGamesChanged) // the last refresh failed
 	// BL-10: the challenges to the player waiting on Lichess, oldest first: id, url, challengerId,
 	// challengerName, challengerRating (0: none), challengerProvisional, challengerTitle,
-	// challengerText ("FM Speedy (2105?)"), timeControlText ("10+5", "3 days per move", "Unlimited"),
+	// challengerText ("FM Speedy (2105?)"), timeControlText ("10+5", "3 days per move", "No clock"),
 	// speed, rated, variant, variantName, ourSide ("white", "black", "random"), sideText ("You play Black",
 	// "Random side"), canPlayHere (the Board API can play it), rematchOf.
 	Q_PROPERTY(QVariantList incomingChallenges READ incomingChallenges NOTIFY incomingChallengesChanged)

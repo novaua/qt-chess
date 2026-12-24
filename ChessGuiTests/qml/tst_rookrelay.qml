@@ -39,7 +39,12 @@ TestCase {
         const row = app.item("account-rookrelay")
         verify(row.visible)
         verify(!app.item("link-rookrelay").visible, "no browser sign-in on rookrelay")
-        verify(app.item("link-lichess").visible, "Lichess's still there")
+        // Each a line until Connect… is clicked (BL-64).
+        verify(app.item("connect-lichess").visible && !app.item("link-lichess").visible, "Lichess's still there")
+        verify(!app.item("address-rookrelay").visible && !app.item("guest-rookrelay").visible, "folded")
+        app.scrollIntoView("connect-rookrelay")
+        app.click("connect-rookrelay")
+        app.laidOut()
         const address = app.item("address-rookrelay")
         verify(address.visible, "its address asked for")
         compare(address.text, "http://127.0.0.1:3000", "the plugin's default")
@@ -435,6 +440,11 @@ TestCase {
         compare(AppSettings.onlineServer, "lichess")
         verify(!UserManager.currentAccount.connected, "Lichess isn't linked")
         tryVerify(() => app.find("link-lichess")?.visible ?? false, 3000, "Link Lichess account on the page itself")
+        // Another account's news (its ratings, its sign-in) doesn't drop what is typed here.
+        app.item("token-lichess").text = "half-typed"
+        UserManager.accountsChanged()
+        wait(50)
+        compare(app.item("token-lichess").text, "half-typed")
         app.click("onlineBackButton")
         app.waitForPage("home")
     }

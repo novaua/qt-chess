@@ -78,9 +78,44 @@ Page {
                     spacing: Theme.s3
                     Layout.fillWidth: true
 
-                    Image {
-                        source: "qrc:/app/pics/avatars/" + UserManager.activeUserAvatar + ".png"
-                        sourceSize.width: 56; sourceSize.height: 56
+                    // The avatar opens the choice of them, and closes it (BL-64).
+                    AbstractButton {
+                        id: avatarButton
+                        objectName: "avatarButton"
+                        implicitWidth: 64; implicitHeight: 64
+                        checkable: true
+                        hoverEnabled: true
+                        Accessible.name: "Change avatar"
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Change avatar"
+                        ToolTip.delay: 400
+                        background: Rectangle {
+                            radius: Theme.radiusCard
+                            color: avatarButton.hovered || avatarButton.checked ? Theme.cardBgHover : "transparent"
+                            border.color: Theme.cardStroke
+                            FocusRing { visible: avatarButton.visualFocus }
+                        }
+                        contentItem: Item {
+                            Image {
+                                anchors.centerIn: parent
+                                width: 52; height: 52
+                                source: "qrc:/app/pics/avatars/" + UserManager.activeUserAvatar + ".png"
+                                sourceSize: Qt.size(104, 104)
+                            }
+                            Rectangle {   // the pencil: it can be changed
+                                anchors { right: parent.right; bottom: parent.bottom }
+                                width: 22; height: 22; radius: 11
+                                color: Theme.cardBg
+                                border.color: Theme.cardStroke
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    source: Theme.icon("edit")
+                                    sourceSize: Qt.size(14, 14)
+                                    color: Theme.textSecondary
+                                }
+                            }
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                     }
                     TextField {
                         id: nameField
@@ -97,6 +132,8 @@ Page {
                     }
                 }
                 AvatarPicker {
+                    objectName: "avatarPicker"
+                    visible: avatarButton.checked
                     columns: Math.max(5, Math.min(10, Math.floor((content.width - 2 * Theme.s4 + spacing) / (cellSize + spacing))))
                     cellSize: 48
                     selected: UserManager.activeUserAvatar
@@ -119,6 +156,7 @@ Page {
                         objectName: "account-" + modelData.id
                         server: Online.client(modelData.id).server
                         ratingPools: page._ratingPools
+                        foldable: true
                         Layout.fillWidth: true
                         onDisconnectRequested: (serverId, serverName, username) =>
                             page.disconnectAccountRequested(serverId, serverName, username)

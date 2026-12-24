@@ -116,7 +116,23 @@ TestCase {
         app.waitClosed(confirm)
         tryVerify(() => !UserManager.currentAccount.linked, 3000, "the account gone")
         compare(UserManager.accounts.length, 0)
+        // A sign-in begun elsewhere (the Online page) that fails is said here too, on the folded row.
+        UserManager.linkFailed("lichess", "refused")
+        tryVerify(() => app.item("linkError-lichess").visible, 3000, "the error shows")
+        app.click("profileBackButton")
+        app.waitForPage("home")
+        app.chooseFromMenu("accountButton", "profileItem")
+        app.waitForPage("profile")
+        app.scrollIntoView("connect-lichess")
+        app.click("connect-lichess")
         verify(app.item("link-lichess").visible, "Link again")
+        // The avatars: shown by a click on the player's own (BL-64).
+        verify(!app.item("avatarPicker").visible)
+        app.scrollIntoView("avatarButton")
+        app.click("avatarButton")
+        verify(app.item("avatarPicker").visible)
+        app.click("avatarButton")
+        verify(!app.item("avatarPicker").visible)
         keyClick(Qt.Key_Escape)   // Back
         app.waitForPage("home")
     }

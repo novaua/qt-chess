@@ -170,7 +170,7 @@ Rectangle {
         }
         FlairImage { id: rowFlair }
         DetailLabel {
-            visible: text !== "" && nameRow.width >= Math.ceil(implicitWidth) + Math.ceil(rowName.implicitWidth) + nameRow.spacing
+            visible: text !== "" && nameRow.width >= Math.ceil(implicitWidth) + Math.ceil(rowName.implicitWidth) + 2 * nameRow.spacing   // the filler's too
                      + (rowTitle.visible ? rowTitle.implicitWidth + nameRow.spacing : 0)
                      + (rowFlair.visible ? 16 + nameRow.spacing : 0)
         }

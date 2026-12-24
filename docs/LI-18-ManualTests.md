@@ -32,7 +32,7 @@ reach lichess.org and the other way round: the profile can hold both accounts.
 
 1. **The server, with `curl`** (connection doc, section 4): `/x/health`, two guests, a game without a clock, a move each,
    resign. Every POST answers `{"ok":true}`.
-2. **Link:** a new profile, Profile page → the address field (`http://u-mac-10.local`), "Advanced: use an API token",
+2. **Link:** a new profile, Profile page → rookrelay's "Connect…" → the address field (`http://u-mac-10.local`), "Advanced: use an API token",
    paste, Link; or "Play as a guest". The account row names the server.
 3. **The Online page's "Play on" switch** shows both servers when both accounts are linked, and remembers the choice after
    a restart. Quick pairing's tiles, the clock picker and the challenge card show only what rookrelay allows (no

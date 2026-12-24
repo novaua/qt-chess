@@ -14,6 +14,7 @@ ColumnLayout {
 
     required property var server            // an OnlineServer: id, name, webHost, apiUrl, profileUrl(), tokenHint, traits
     property var ratingPools: []             // [{ key, name }]: the ratings shown, in this order
+    property bool foldable: false            // one line with "Connect…" until it is clicked, while not linked (BL-64)
     signal disconnectRequested(string serverId, string serverName, string username)
 
     // The profile's account on this server, every field there when it has none.
@@ -29,6 +30,8 @@ ColumnLayout {
     readonly property string _profileUrl: account.username !== "" && account.kind !== "guest" ? server.profileUrl(account.username) : ""
     property string _linkError
     property bool   _showToken: false
+    property bool   _opened: false
+    readonly property bool _shown: !foldable || account.linked || _opened || _linking || _linkError !== ""   // all of it
     readonly property var  _traits: server.traits
     // Where it signs in: the address typed, for a server whose address is the player's; else its own.
     readonly property string _address: _traits.serverAddress ? addressField.text.trim() : ""
@@ -39,7 +42,7 @@ ColumnLayout {
     Connections {
         target: UserManager
         function onLinkFailed(serverId, error) { if (serverId === row.server.id) row._linkError = error }
-        function onAccountsChanged() { if (row.account.connected) row._linkError = "" }
+        function onAccountsChanged() { if (row.account.connected) { row._linkError = ""; row._opened = false } }
     }
 
     // The server, and who is linked there.
@@ -76,9 +79,16 @@ ColumnLayout {
             color: Theme.success
             font: Theme.caption
         }
+        Button {
+            objectName: "connect-" + row.server.id
+            visible: !row._shown
+            text: "Connect…"
+            Accessible.name: "Connect to " + row.server.name
+            onClicked: row._opened = true
+        }
     }
     Label {
-        visible: !row.account.linked
+        visible: row._shown && !row.account.linked
         text: "Link your " + row.server.name + " account to play online" + (row._traits.guestSignIn ? ", or play as a guest" : "")
               + ". The app can then create challenges and play your moves."
         font: Theme.caption
@@ -164,7 +174,7 @@ ColumnLayout {
 
     // Not linked: the server's address first, where it is the player's (LI-18 step 5b).
     ColumnLayout {
-        visible: row._traits.serverAddress && !row.account.connected && !row._linking
+        visible: row._shown && row._traits.serverAddress && !row.account.connected && !row._linking
         spacing: Theme.s1
         Layout.fillWidth: true
         Label {
@@ -191,7 +201,7 @@ ColumnLayout {
     // Then in the browser, as a guest, or with a personal API token (behind Advanced where the browser is offered).
     Button {
         objectName: "link-" + row.server.id
-        visible: !row.account.linked && row._traits.browserSignIn
+        visible: row._shown && !row.account.linked && row._traits.browserSignIn
         text: row._linking ? "Waiting for the browser…" : "Link " + row.server.name + " account"
         icon.source: Theme.icon("globe")
         highlighted: true
@@ -201,7 +211,7 @@ ColumnLayout {
 
     Button {
         objectName: "guest-" + row.server.id
-        visible: row._traits.guestSignIn && !row.account.connected && !row._linking
+        visible: row._shown && row._traits.guestSignIn && !row.account.connected && !row._linking
         text: "Play as a guest"
         icon.source: Theme.icon("person")
         highlighted: !row._traits.browserSignIn
@@ -233,6 +243,7 @@ ColumnLayout {
     }
 
     Label {
+        objectName: "linkError-" + row.server.id
         visible: row._linkError !== "" && !row._linking
         text: "Couldn't link the account: " + row._linkError
         color: Theme.critical
@@ -242,7 +253,7 @@ ColumnLayout {
     }
 
     ColumnLayout {
-        visible: row._traits.tokenSignIn && !row.account.connected && !row._linking
+        visible: row._shown && row._traits.tokenSignIn && !row.account.connected && !row._linking
         spacing: Theme.s2
         Layout.fillWidth: true
 
