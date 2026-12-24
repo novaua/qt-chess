@@ -4,7 +4,7 @@ import ChessPlusPlus
 import ChessGuiTests
 import "qrc:/qml"   // AppSettings
 
-// BL-06 step 2: other UCI engines. Run 1: Settings → Computer → Change… lists the bundled engine (FakeUci
+// BL-06 step 2: other UCI engines. Run 1: Settings → Computer → Manage… lists the bundled engine (FakeUci
 // here); an engine added by its path (a FakeUci copy that is "Lc0": no UCI_Elo, no Chess960) is checked,
 // chosen, and the robot plays it at level 3 with the picker; its game names it and isn't rated; the setup
 // dialog hides Chess960. Then its file goes. Run 2, the next start: the robot plays the bundled engine, the
@@ -12,7 +12,7 @@ import "qrc:/qml"   // AppSettings
 // Step 3: the setup dialog's Engine box (the default first, the last one picked remembered); a game against the
 // bundled engine while Lc0 is the default, and its Rematch keeps it. Run 2: Continue of the Lc0 game, its engine
 // gone, asks first, then the bundled engine goes on and the record names both.
-// Step 4: Find engines; three found scroll the list to them (BL-56).
+// Step 4: Find engines; five found scroll the list to them (BL-56).
 // ui-test-runs: 2
 TestCase {
     id: test
@@ -36,8 +36,8 @@ TestCase {
     function openEngines() {
         app.click("settingsButton")
         app.waitForPage("settings")
-        app.scrollIntoView("changeEngineButton")
-        app.click("changeEngineButton")
+        app.scrollIntoView("manageEnginesButton")
+        app.click("manageEnginesButton")
         const dialog = app.item("enginesDialog")
         tryVerify(() => dialog.opened, 3000, "the Engines dialog open")
         return dialog
@@ -93,11 +93,23 @@ TestCase {
         const dialog = app.item("enginesDialog")
         app.clickIn("enginesDialog", "enginesDoneButton")
         app.waitClosed(dialog)
-        compare(app.item("engineRow").title, lc0Name)
-        verify(app.item("engineRow").description.indexOf("lc0\\FakeUci.exe") >= 0, app.item("engineRow").description)
+        compare(app.item("engineRow").description, lc0Name + " · in use")
+        app.scrollIntoView("aboutButton")
+        app.click("aboutButton")
+        const aboutDialog = app.item("aboutDialog")
+        tryVerify(() => aboutDialog.opened, 3000, "the About dialog open")
         // BL-57: About's sentence goes on after the author: not "The LCZero Authors., which".
         const about = app.item("aboutEngines").text
         verify(about.indexOf(" The robot now plays " + lc0Name + " by The LCZero Authors, which you added.") > 0, about)
+        app.clickIn("aboutDialog", "aboutDoneButton")
+        app.waitClosed(aboutDialog)
+        // BL-64: the shortcuts in a dialog of their own; Esc closes it, not the page.
+        app.click("shortcutsButton")
+        const shortcuts = app.item("shortcutsDialog")
+        tryVerify(() => shortcuts.opened, 3000, "the shortcuts open")
+        keyClick(Qt.Key_Escape)
+        app.waitClosed(shortcuts)
+        compare(app.item("settings").visible, true)
         app.click("backButton")
         app.waitForPage("home")
     }
@@ -131,11 +143,13 @@ TestCase {
         closeEngines()
     }
 
-    // BL-56: three found under two engines are more than the list's view holds; the find scrolls it to them.
+    // BL-56: five found under two engines are more than the list's view holds; the find scrolls it to them.
     function test_2c_run1_aFindScrollsToTheFound() {
         onlyInRun(1)
         const ethereal = TestRun.copyFakeEngine("ethereal", ["FAKEUCI_NAME=Ethereal 14 (fake)"])
         TestRun.copyFakeEngine("igel", ["FAKEUCI_NAME=Igel 3 (fake)"])
+        TestRun.copyFakeEngine("koivisto", ["FAKEUCI_NAME=Koivisto 9 (fake)"])
+        TestRun.copyFakeEngine("rubichess", ["FAKEUCI_NAME=RubiChess 2024 (fake)"])
         let folder = ethereal.substring(0, ethereal.lastIndexOf("\\"))
         folder = folder.substring(0, folder.lastIndexOf("\\"))   // berserk (removed from the list) there too
         openEngines()
@@ -143,7 +157,7 @@ TestCase {
         compare(flick.contentY, 0)
         Engines.find(folder)
         tryCompare(Engines, "finding", false, 20000)
-        compare(Engines.foundEngines.length, 3, Engines.findStatus)
+        compare(Engines.foundEngines.length, 5, Engines.findStatus)
         // The new rows are placed over the next frames (late on a slow PC), and the scroll follows them.
         tryVerify(() => flick.contentHeight > flick.height, 3000, "the list overflows its view")
         const title = app.item("foundTitle")

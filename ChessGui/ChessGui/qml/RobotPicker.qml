@@ -80,7 +80,7 @@ ColumnLayout {
         objectName: "networkHint"
         visible: picker.vsCharacter && Characters.engineWithoutNetwork !== "" && !picker.chess960Only
         text: Characters.engineWithoutNetwork + " can play like a human with a Maia network. "
-              + "Add one in Settings → Computer → Change…"
+              + "Add one in Settings → Computer → Manage…"
         font: Theme.caption
         color: Theme.textSecondary
         wrapMode: Text.WordWrap

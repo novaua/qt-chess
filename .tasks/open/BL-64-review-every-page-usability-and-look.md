@@ -60,3 +60,14 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
   is folded to its title at each opening (`SectionCard.foldable`), scrolls to its title when unfolded, the username first.
 - Checked (Release): all 23 UI test runs, `test_12b_gamesFirst` new; every screenshot made without an error, the Online page looked at light, dark and small.
 - Left: the plan's PRs 4 to 7.
+
+### 2026-12-24 — PR 4, Settings and engines (branch: features/settingsEngines_241226)
+
+- Done (A4): About and Keyboard shortcuts are one row each, opening `AboutDialog` and `ShortcutsDialog`; the row "Chess engines", "Stockfish 19 · in
+  use", Manage…; Nudge in Gameplay; "Show levels" and the Advanced card gone, its two rows in Computer and Data; the texts one line each. The page is
+  about 1600 px now (it was over 2300; the plan guessed 1300).
+- Done (B7): real buttons, Add engine…, Find engines and Look in a folder… together under the list, the path and the author as the name's tooltip,
+  one opening sentence; the dialog fits the smallest window. The found engines too show their path only as a tooltip.
+- Checked (Release): all 23 UI test runs, `tst_engines` changed (five found engines to overflow the shorter list; About and the shortcuts opened); the 15 scenes of
+  Settings, its dialogs and their neighbours, 4 of them dark too, looked at. Not every screenshot: the full run was stopped, the PC was low on memory.
+- Left: the plan's PRs 5 to 7.

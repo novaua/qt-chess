@@ -486,6 +486,8 @@
   </ItemGroup>
   <ItemGroup>
     <Image Include="pics\app-icon.png" />
+    <None Include="qml\AboutDialog.qml" />
+    <None Include="qml\ShortcutsDialog.qml" />
     <None Include="qml\AppDialog.qml" />
     <None Include="qml\ApplyMovesDialog.qml" />
     <None Include="qml\EnginesDialog.qml" />

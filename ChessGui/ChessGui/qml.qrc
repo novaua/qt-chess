@@ -3,6 +3,8 @@
         <file>qml/qmldir</file>
         <file>qml/Theme.qml</file>
         <file>qml/AppSettings.qml</file>
+        <file>qml/AboutDialog.qml</file>
+        <file>qml/ShortcutsDialog.qml</file>
         <file>qml/AppDialog.qml</file>
         <file>qml/IconButton.qml</file>
         <file>qml/CommandBar.qml</file>
