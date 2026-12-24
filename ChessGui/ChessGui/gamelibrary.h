@@ -233,6 +233,9 @@ struct GameRecord
 	int  plyCount() const { return (int)moves.size(); }
 	bool whiteToMove() const { return moves.size() % 2 == 0; }
 	bool playerToMove() const { return whiteToMove() == playerPlaysWhite; }
+	// How it ended, for the Games page's filter (BL-62): "checkmate", "time", "resignation" (or left the game),
+	// "draw" (on time too); "" while unfinished or unknown. Read from resultText, so older records have it too.
+	QString ending() const;
 	QString lastMove() const { return moves.isEmpty() ? QString() : moves.last(); }
 	// Its result can be rated (step 5): vs the robot, finished, no takeback, not begun from another game,
 	// and both sides moved (as lichess.org: a game resigned or left before that is aborted, not rated).
@@ -256,7 +259,7 @@ struct GameRecord
 
 	QJsonObject toJson() const;
 	static GameRecord fromJson(const QJsonObject& o);
-	// For QML: the fields above plus plyCount, playerToMove, lastMove; an online game's server, serverName,
+	// For QML: the fields above plus plyCount, playerToMove, lastMove, ending; an online game's server, serverName,
 	// gameUrl, gameHost, onlineRated, onlineSpeed, onlineDays, opponentTitle and opponentRating ("1523?").
 	QVariantMap toVariant() const;
 };

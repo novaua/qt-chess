@@ -68,13 +68,14 @@ TestCase {
         app.click("gamesFilter_2")   // Two players
         tryVerify(() => shown().length === 2 && shown().every(g => g.kind === "local"), 2000)
 
-        app.click("gamesFilter_3")   // Lichess (LI-14): none kept yet
+        app.click("gamesFilter_3")   // Online (LI-14): none kept yet
         tryVerify(() => shown().length === 0, 2000)
         verify(app.item("gamesFilterEmpty").visible)
-        compare(app.item("gamesFilterEmpty").text, "No Lichess games yet. A Lichess game you finish here is kept.")
+        compare(app.item("gamesFilterEmpty").text, "No online games yet. An online game you finish here is kept.")
 
         app.click("gamesFilter_4")   // Unfinished
         tryVerify(() => shown().length === 2 && shown().every(g => !g.finished), 2000)
+        tryVerify(() => app.find("gameCard_0") !== null, 2000, "its card")
         compare(app.item("gameCard_0").actionText, "Continue")
         verify(!app.item("gamesFilterEmpty").visible)
 
@@ -351,7 +352,7 @@ TestCase {
         app.leaveToHome()
     }
 
-    // LI-14: a kept Lichess game. The Lichess filter, its card's words and its menu (the link copied; the
+    // LI-14: a kept Lichess game. The Online filter, its card's words and its menu (the link copied; the
     // game and its analysis on lichess.org). Open replays it with the Lichess players, as it was played:
     // names, title, ratings; More has lichess.org and Analyse; no Play from here.
     function test_10_keptLichessGame() {
@@ -359,8 +360,10 @@ TestCase {
         app.laidOut()
         keyClick(Qt.Key_O, Qt.ControlModifier)
         app.waitForPage("library", 5000)
-        app.click("gamesFilter_3")   // Lichess
+        app.click("gamesFilter_3")   // Online
         tryVerify(() => app.page()._games.length === 1, 2000, "the Lichess game only")
+        app.laidOut()
+        tryVerify(() => app.find("gameCard_0")?.title === "GM Magnus (2850)", 2000, "its card")
         const card = app.item("gameCard_0")
         compare(card.title, "GM Magnus (2850)")
         compare(card.details, "Rapid 10+5 · Rated · you play White · 20 Nov 2026 · 3 moves")
@@ -370,11 +373,11 @@ TestCase {
         app.laidOut()   // the filtered card placed in the grid (a raw click doesn't wait for it)
         tryVerify(() => card.width > 0, 2000, "the card laid out")
         mouseClick(card, card.width / 2, card.height / 2, Qt.RightButton)
-        const copy = findChild(card, "gameMenuCopyLink")
+        const copy = findChild(app.page(), "gameMenuCopyLink")
         verify(copy !== null, "its Copy link")
         tryVerify(() => copy.menu.opened, 3000, "the card's menu")
-        verify(findChild(card, "gameMenuOpen").visible)
-        verify(findChild(card, "gameMenuAnalysis").visible)
+        verify(findChild(app.page(), "gameMenuOpen").visible)
+        verify(findChild(app.page(), "gameMenuAnalysis").visible)
         // GitHub's Windows runner sometimes leaves the clipboard empty after the click (another process holding it,
         // or the click lost): the click is tried again, with the menu opened anew, up to three times.
         const link = "https://lichess.org/kept0001"
@@ -411,5 +414,92 @@ TestCase {
         verify(!ChessConnector.continueGame("lichess-kept0001"), "never continued")
         app.leaveToHome()
         compare(ChessConnector.OnlineGameUrl, "", "gone with the replay")
+    }
+
+    // The cards made now, by their numbers.
+    function cardsMade() {
+        const made = []
+        for (let i = 0; i < app.page()._games.length; ++i)
+            if (app.find("gameCard_" + i) !== null)
+                made.push(i)
+        return made
+    }
+    function choose(boxName, row) {
+        const box = app.item(boxName)
+        app.click(boxName)
+        tryVerify(() => box.popup.opened, 3000, "the list open")
+        mouseClick(box.popup.contentItem.itemAtIndex(row))
+        tryVerify(() => !box.popup.visible, 3000)
+    }
+
+    // BL-61: with over 50 games kept only the cards in and near the view are made; the last ones come when
+    // scrolled to, and a game deleted there leaves the page where it was.
+    function test_11_onlyTheCardsInView() {
+        verify(GameLibrary.count > 50, "many games")
+        app.laidOut()
+        keyClick(Qt.Key_O, Qt.ControlModifier)
+        app.waitForPage("library", 5000)
+        tryVerify(() => app.find("gameCard_0") !== null, 3000)
+        verify(cardsMade().length <= 24, "cards made: " + cardsMade().length)
+
+        const list = app.item("gamesList"), last = GameLibrary.count - 1
+        const wide = app.window.width
+        const atTop = () => Math.abs(list.contentY - list.originY) < 1 && list.headerItem.height === -list.originY
+        verify(atTop(), "opened at its top")
+        const header = list.headerItem.height
+        app.window.width = 640   // the filters wrap: the header grows
+        tryVerify(() => list.headerItem.height > header && atTop(), 2000, "still at its top")
+        app.window.width = wide
+        tryVerify(() => list.headerItem.height === header && atTop(), 2000, "and wide again")
+        list.positionViewAtEnd()
+        app.laidOut()
+        tryVerify(() => app.find("gameCard_" + last) !== null, 3000, "the last card")
+        tryVerify(() => app.find("gameCard_0") === null, 2000, "the first ones gone")
+        list.contentY -= 100
+        app.laidOut()
+        const y = list.contentY, id = GameLibrary.games[last].id
+        GameLibrary.remove(id)
+        app.laidOut()
+        verify(!GameLibrary.games.some(g => g.id === id))
+        tryVerify(() => app.find("gameCard_" + last) === null, 2000, "its card gone")
+        verify(Math.abs(list.contentY - y) < list.height, "still near the end: " + list.contentY + ", was " + y)
+        list.positionViewAtBeginning()
+        app.laidOut()
+    }
+
+    // BL-62: the ending's filter, with the kind's; not for unfinished games; oldest first.
+    function test_12_endingAndOrder() {
+        const shown = () => app.page()._games
+        const all = shown().length
+        const mates = GameLibrary.games.filter(g => g.ending === "checkmate").length
+        verify(mates > 0 && mates < all)
+        choose("gamesEnding", 1)   // Checkmate
+        compare(shown().length, mates)
+        verify(shown().every(g => g.resultText.endsWith("wins by checkmate")))
+        choose("gamesEnding", 3)   // Resigned or left: test 6's and the Lichess game
+        compare(shown().length, 2)
+        verify(shown().some(g => g.id === resignedId))
+        app.click("gamesFilter_3")   // Online
+        tryVerify(() => shown().length === 1 && shown()[0].kind === "online", 2000, "both filters")
+        choose("gamesEnding", 2)   // Out of time
+        compare(shown().length, 0)
+        compare(app.item("gamesFilterEmpty").text, "No games here with this ending.")
+
+        app.click("gamesFilter_4")   // Unfinished
+        verify(!app.item("gamesEnding").enabled, "they haven't ended")
+        compare(shown().length, GameLibrary.unfinishedCount)
+
+        app.click("gamesFilter_0")
+        choose("gamesEnding", 0)
+        compare(shown().length, all)
+        const newest = shown()[0].id, oldest = shown()[all - 1].id
+        choose("gamesOrder", 1)
+        compare(shown()[0].id, oldest)
+        compare(shown()[all - 1].id, newest)
+        tryVerify(() => app.find("gameCard_0")?.modelData.id === oldest, 2000, "its card first")
+        choose("gamesOrder", 0)
+        compare(shown()[0].id, newest)
+        app.clickIn("library", "backButton")
+        app.waitForPage("home", 5000)
     }
 }

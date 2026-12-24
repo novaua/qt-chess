@@ -783,6 +783,25 @@ namespace GameLibraryTests
 
 		// BL-54: who the game was begun against, kept and read back; never rated, not even by its engine and level,
 		// nor once a level goes on without them.
+		TEST_METHOD(HowAGameEnded)
+		{
+			auto ending = [](const char* result, const QString& text, bool finished = true) {
+				GameRecord r = makeRecord("local", finished, { "e2e4" });
+				r.result = QString::fromLatin1(result);
+				r.resultText = text;
+				return r.toVariant().value("ending").toString();
+			};
+			Assert::AreEqual(QStringLiteral("checkmate"), ending("1-0", "Alice wins by checkmate"));
+			Assert::AreEqual(QStringLiteral("time"), ending("0-1", "Alice ran out of time"));
+			Assert::AreEqual(QStringLiteral("time"), ending("0-1", "Alice didn't move"));
+			Assert::AreEqual(QStringLiteral("resignation"), ending("0-1", "Alice resigned"));
+			Assert::AreEqual(QStringLiteral("resignation"), ending("0-1", "Alice left the game"));
+			Assert::AreEqual(QStringLiteral("draw"), ending("1/2-1/2", "Draw by stalemate"));
+			Assert::AreEqual(QStringLiteral("draw"), ending("1/2-1/2", "Draw: Alice ran out of time"));
+			Assert::AreEqual(QString(), ending("1-0", "Alice wins"), L"not known");
+			Assert::AreEqual(QString(), ending("", "", false), L"unfinished");
+		}
+
 		TEST_METHOD(TheRobotsCharacterIsKept_NeverRated)
 		{
 			addUser("Alice");
