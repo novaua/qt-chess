@@ -113,14 +113,14 @@ namespace EngineListTests
 
 		TEST_METHOD(AnEngineIsAddedChosenAndKept)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			lc0.SetForThisCopy("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength UCI_Chess960");
 			QString id;
 			{
 				auto list = started();
 				id = added(*list, lc0);
 				Assert::AreEqual(2, list->count());
-				Assert::AreEqual(QStringLiteral("lc0-1"), id);
+				Assert::AreEqual(QStringLiteral("fakeuci-1"), id);
 				Assert::AreEqual(QStringLiteral("ok"), roleOf(*list, 1, EngineList::StateRole));
 				Assert::IsTrue(list->bundled(), L"added is not chosen");
 				Assert::IsTrue(list->choose(id));
@@ -152,7 +152,7 @@ namespace EngineListTests
 		TEST_METHOD(AFailingOrRepeatedEngineIsntAdded)
 		{
 			auto list = started();
-			FakeUciRun broken(QStringLiteral("broken.exe"));
+			FakeUciRun broken;
 			broken.SetForThisCopy("FAKEUCI_BREAK", "illegal");
 			QSignalSpy finished(list.get(), &EngineList::addFinished);
 			Assert::IsTrue(list->add(QString::fromStdString(broken.Exe())));
@@ -176,7 +176,7 @@ namespace EngineListTests
 		{
 			QString id, path;
 			{
-				FakeUciRun lc0(QStringLiteral("lc0.exe"));
+				FakeUciRun lc0;
 				auto list = started();
 				id = added(*list, lc0);
 				Assert::IsTrue(list->choose(id));
@@ -197,7 +197,7 @@ namespace EngineListTests
 		// An engine updated in place is checked again before it is used.
 		TEST_METHOD(AChangedDefaultIsCheckedAgain)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			QString id;
 			{
 				auto list = started();
@@ -219,7 +219,7 @@ namespace EngineListTests
 		// BL-54: network files added to an engine that takes them, kept with it; a gone or changed one can't be used.
 		TEST_METHOD(ANetworkIsAddedAndKept)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe")), plain(QStringLiteral("other.exe"));
+			FakeUciRun lc0, plain;
 			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
 			const QString net = QString::fromStdString(lc0.WriteNetwork("maia-1100.pb.gz"));
 			auto list = started();
@@ -273,7 +273,7 @@ namespace EngineListTests
 		// Removed with its network's check running: nothing comes of it.
 		TEST_METHOD(AnEngineRemovedWhileItsNetworkIsChecked)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
 			auto list = started();
 			const QString id = added(*list, lc0);
@@ -288,7 +288,7 @@ namespace EngineListTests
 
 		TEST_METHOD(RemovingTheDefaultKeepsTheFile)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			auto list = started();
 			const QString id = added(*list, lc0);
 			Assert::IsTrue(list->choose(id));
@@ -307,7 +307,7 @@ namespace EngineListTests
 		// found again by its name.
 		TEST_METHOD(TheEnginesForAGame)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			lc0.SetForThisCopy("FAKEUCI_NAME", "Lc0 v0.32.1");
 			lc0.SetForThisCopy("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength UCI_Chess960");
 			auto list = started();

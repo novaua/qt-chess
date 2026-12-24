@@ -3,6 +3,7 @@
 #include "AppConfig.h"
 #include "appservices.h"
 #include "crashdump.h"
+#include "enginesearch.h"
 #include "fakelichessserver.h"
 #include "gamelibrary.h"
 #include "OnlineClient.h"
@@ -26,12 +27,6 @@ TestSetup::TestSetup()
 	, _watched(qEnvironmentVariableIntValue("CHESS_UI_TEST_WATCHED") != 0)
 	, _run(qMax(1, qEnvironmentVariableIntValue("CHESS_UI_TEST_RUN")))
 {
-	// A test file that runs twice (a restart) gets its folder from Run-UiTests.ps1, the same for both.
-	_dataDir = qEnvironmentVariable("CHESS_UI_TEST_DATA_DIR");
-	if (_dataDir.isEmpty())
-		_dataDir = _tempDataDir.path();
-	else
-		QDir().mkpath(_dataDir);
 }
 TestSetup::~TestSetup() = default;
 
@@ -39,12 +34,24 @@ TestSetup::~TestSetup() = default;
 // then the services, which read it.
 void TestSetup::applicationAvailable()
 {
+	// A test file that runs twice (a restart) gets its folder from Run-UiTests.ps1, the same for both. Else one
+	// beside the tests, not in %TEMP%: Windows Defender takes a copy of FakeUci started there for a trojan.
+	_dataDir = qEnvironmentVariable("CHESS_UI_TEST_DATA_DIR");
+	if (_dataDir.isEmpty()) {
+		const QString base = QCoreApplication::applicationDirPath() + QStringLiteral("/test-data");
+		QDir().mkpath(base);
+		_tempDataDir = std::make_unique<QTemporaryDir>(base + QStringLiteral("/ui-XXXXXX"));
+		_dataDir = _tempDataDir->path();
+	} else
+		QDir().mkpath(_dataDir);
+
 	// The robot is FakeUci, built next to the tests: never Stockfish, which may not be there (GitHub)
 	// and doesn't play the same moves twice. An empty one counts as none (BL-37: a shell can hold it empty,
 	// and the app then looks for its own engine, Stockfish).
 	if (qEnvironmentVariableIsEmpty("CHESS_ENGINE_PATH"))
 		qputenv("CHESS_ENGINE_PATH", QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + "/FakeUci.exe").toUtf8());
 	setEngine({});
+	EngineSearch::setExtraNames({ QStringLiteral("fakeuci*") }); // its copies are found under its own name
 
 	// BL-39: the tests' compiled QML apart from the app's (the same names): never rewritten under a running app.
 	_qmlCachePath = AppConfig::useOwnQmlCache();
@@ -233,11 +240,11 @@ void TestSetup::qmlEngineAvailable(QQmlEngine*)
 	std::exit(3);
 }
 
-QString TestSetup::copyFakeEngine(const QString& exeName, const QStringList& settings)
+QString TestSetup::copyFakeEngine(const QString& folderName, const QStringList& settings)
 {
-	const QString folder = _dataDir + QStringLiteral("/test-engines/") + QFileInfo(exeName).completeBaseName();
+	const QString folder = _dataDir + QStringLiteral("/test-engines/") + folderName;
 	QDir().mkpath(folder);
-	const QString exe = folder + QLatin1Char('/') + exeName;
+	const QString exe = folder + QStringLiteral("/FakeUci.exe");
 	QFile::remove(exe);
 	QFile::copy(QCoreApplication::applicationDirPath() + QStringLiteral("/FakeUci.exe"), exe);
 	QFile env(folder + QStringLiteral("/fakeuci.env"));

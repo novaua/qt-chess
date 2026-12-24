@@ -16,7 +16,7 @@
 // test sets them first.
 class FakeUciRun
 {
-	QTemporaryDir _dir;
+	QTemporaryDir _dir{ DirTemplate() };
 	QString _exe;
 	QString _log;
 	QStringList _set;
@@ -32,9 +32,9 @@ class FakeUciRun
 	}
 
 public:
-	explicit FakeUciRun(const QString& exeName = QStringLiteral("FakeUci.exe"))
+	FakeUciRun()
 	{
-		_exe = _dir.filePath(exeName);
+		_exe = _dir.filePath(QStringLiteral("FakeUci.exe")); // never renamed: Windows Defender distrusts that
 		QFile::copy(QDir(TestDllFolder()).filePath(QStringLiteral("FakeUci.exe")), _exe);
 		_log = _dir.filePath(QStringLiteral("fakeuci.log"));
 		Set("FAKEUCI_LOG", QDir::toNativeSeparators(_log));
@@ -49,6 +49,14 @@ public:
 	FakeUciRun& operator=(const FakeUciRun&) = delete;
 
 	// FakeUci.exe as built, beside the test DLL: a test that lays out a folder of engines copies it.
+	// Folders for its copies are made beside the test DLL, not in %TEMP%: Windows Defender takes a copy started
+	// there for a trojan. For a QTemporaryDir.
+	static QString DirTemplate()
+	{
+		const QString base = TestDllFolder() + QStringLiteral("/test-data");
+		QDir().mkpath(base);
+		return base + QStringLiteral("/engine-XXXXXX");
+	}
 	static QString Source() { return QDir(TestDllFolder()).filePath(QStringLiteral("FakeUci.exe")); }
 
 	bool IsReady() const { return _dir.isValid() && QFileInfo::exists(_exe); }

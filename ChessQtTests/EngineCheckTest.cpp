@@ -177,7 +177,7 @@ namespace EngineCheckTests
 		// BL-54: a network file, checked by playing a move with it.
 		TEST_METHOD(ANetworkIsChecked)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
 			const QString engine = QString::fromStdString(lc0.Exe());
 			const auto good = EngineCheck::runNetwork(engine, QString::fromStdString(lc0.WriteNetwork("good.pb.gz")));
@@ -267,7 +267,7 @@ namespace EngineCheckTests
 			Assert::AreEqual(3190, r.eloMax());
 			Assert::IsFalse(fake.ReceivedAnyStartingWith("go"), L"no move: only uci");
 
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			lc0.SetForThisCopy("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength UCI_Chess960");
 			r = handshake(QString::fromStdString(lc0.Exe()));
 			Assert::IsTrue(r.ok(), text(r));

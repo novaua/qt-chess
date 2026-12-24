@@ -160,7 +160,7 @@ TestCase {
 
     // Black on an engine of its own, whose file goes away before its first move.
     function test_08_anEngineThatFailsPausesTheGame() {
-        otherPath = TestRun.copyFakeEngine("other.exe", ["FAKEUCI_NAME=Other 1 (fake)"])
+        otherPath = TestRun.copyFakeEngine("other", ["FAKEUCI_NAME=Other 1 (fake)"])
         verify(Engines.add(otherPath))
         tryVerify(() => Engines.gameEngines.length === 2, 15000, "added")
         const other = Engines.gameEngines.find(e => e.name === "Other 1 (fake)").engineId
@@ -174,7 +174,7 @@ TestCase {
         compare(refused.count, 1)
         compare(refused.signalArguments[0][0], "Other 1 (fake) level 3 doesn't answer: the game is paused.")
 
-        TestRun.copyFakeEngine("other.exe", ["FAKEUCI_NAME=Other 1 (fake)"])
+        TestRun.copyFakeEngine("other", ["FAKEUCI_NAME=Other 1 (fake)"])
         ChessConnector.pauseRobots(false)
         tryVerify(() => ChessConnector.MoveCount >= 3, 20000, "started again")
         app.leaveToHome()

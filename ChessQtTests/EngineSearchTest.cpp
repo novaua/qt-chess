@@ -48,10 +48,19 @@ namespace EngineSearchTests
 		std::unique_ptr<FakeUciRun> _bundled;
 		QByteArray _path;
 
-		// FakeUci copied to <tools>/<relative>, its modes for that copy alone (`fakeuci.env` beside it).
+		// An empty file, for a search by name alone: nothing is run.
+		static void fileAt(const QString& path)
+		{
+			QDir().mkpath(QFileInfo(path).absolutePath());
+			QFile file(path);
+			Assert::IsTrue(file.open(QIODevice::WriteOnly), path.toStdWString().c_str());
+		}
+
+		// FakeUci copied to <tools>/<folder>/FakeUci.exe (never renamed; setExtraNames makes it a known engine),
+		// its modes for that copy alone (`fakeuci.env` beside it).
 		QString engineAt(const QString& relative, const QByteArray& env = {})
 		{
-			const QString file = _tools->filePath(relative);
+			const QString file = _tools->filePath(relative + QStringLiteral("/FakeUci.exe"));
 			QDir().mkpath(QFileInfo(file).absolutePath());
 			Assert::IsTrue(QFile::copy(FakeUciRun::Source(), file), relative.toStdWString().c_str());
 			if (!env.isEmpty()) {
@@ -83,16 +92,18 @@ namespace EngineSearchTests
 		TEST_METHOD_INITIALIZE(SetUp)
 		{
 			_data = std::make_unique<QTemporaryDir>();
-			_tools = std::make_unique<QTemporaryDir>();
+			_tools = std::make_unique<QTemporaryDir>(FakeUciRun::DirTemplate());
 			AppConfig::setAppDataDir(_data->path());
 			_bundled = std::make_unique<FakeUciRun>();
 			_bundled->UseAsTheEngine();
 			_path = qgetenv("PATH");
+			EngineSearch::setExtraNames({ QStringLiteral("fakeuci*") });
 		}
 
 		TEST_METHOD_CLEANUP(TearDown)
 		{
 			qputenv("PATH", _path);
+			EngineSearch::setExtraNames({});
 			_bundled.reset();
 			AppConfig::setAppDataDir({});
 			_tools.reset();
@@ -113,11 +124,11 @@ namespace EngineSearchTests
 
 		TEST_METHOD(AFolderIsSearchedTwoLevelsDown)
 		{
-			engineAt(QStringLiteral("lc0-v0.32.1-windows-cpu-dnnl/lc0.exe"));
-			engineAt(QStringLiteral("stockfish-windows-x86-64-avx2.exe"));
-			engineAt(QStringLiteral("notes.exe"));
-			engineAt(QStringLiteral("a/b/berserk.exe"));
-			engineAt(QStringLiteral("a/b/c/ethereal.exe")); // three down: not looked at
+			fileAt(_tools->filePath(QStringLiteral("lc0-v0.32.1-windows-cpu-dnnl/lc0.exe")));
+			fileAt(_tools->filePath(QStringLiteral("stockfish-windows-x86-64-avx2.exe")));
+			fileAt(_tools->filePath(QStringLiteral("notes.exe")));
+			fileAt(_tools->filePath(QStringLiteral("a/b/berserk.exe")));
+			fileAt(_tools->filePath(QStringLiteral("a/b/c/ethereal.exe"))); // three down: not looked at
 			const QStringList found = EngineSearch::search({ EngineSearch::Place(_tools->path(), EngineSearch::FolderDepth) },
 			                                               EngineSearch::knownNames());
 			Assert::AreEqual(QStringLiteral("stockfish-windows-x86-64-avx2.exe,berserk.exe,lc0.exe"), fileNames(found).join(','));
@@ -126,10 +137,9 @@ namespace EngineSearchTests
 
 		TEST_METHOD(TheUsualPlacesArePathAndTheEnginesFolders)
 		{
-			engineAt(QStringLiteral("onpath/stockfish-windows-x86-64-avx2.exe"));
-			engineAt(QStringLiteral("onpath/sub/lc0.exe")); // PATH's folders aren't looked into
-			QDir().mkpath(_data->filePath(QStringLiteral("engines/berserk-13")));
-			Assert::IsTrue(QFile::copy(FakeUciRun::Source(), _data->filePath(QStringLiteral("engines/berserk-13/berserk.exe"))));
+			fileAt(_tools->filePath(QStringLiteral("onpath/stockfish-windows-x86-64-avx2.exe")));
+			fileAt(_tools->filePath(QStringLiteral("onpath/sub/lc0.exe"))); // PATH's folders aren't looked into
+			fileAt(_data->filePath(QStringLiteral("engines/berserk-13/berserk.exe")));
 			const QString onPath = QDir::toNativeSeparators(_tools->filePath(QStringLiteral("onpath")));
 			qputenv("PATH", (onPath + QDir::listSeparator() + onPath).toLocal8Bit()); // twice: listed once
 			const QStringList found = EngineSearch::search(EngineSearch::usualPlaces(), EngineSearch::knownNames());
@@ -138,10 +148,10 @@ namespace EngineSearchTests
 
 		TEST_METHOD(FoundEnginesAreLookedAtThenAdded)
 		{
-			const QString lc0 = engineAt(QStringLiteral("lc0-v0.32.1/lc0.exe"), "FAKEUCI_NAME=Lc0 v0.32.1");
-			engineAt(QStringLiteral("berserk/berserk.exe"), "FAKEUCI_BREAK=nouciok"); // found, but no answer
-			const QString weiss = engineAt(QStringLiteral("weiss/weiss.exe"), "FAKEUCI_NAME=Weiss 2.0");
-			engineAt(QStringLiteral("notes.exe"));
+			const QString lc0 = engineAt(QStringLiteral("lc0-v0.32.1"), "FAKEUCI_NAME=Lc0 v0.32.1");
+			engineAt(QStringLiteral("berserk"), "FAKEUCI_BREAK=nouciok"); // found, but no answer
+			const QString weiss = engineAt(QStringLiteral("weiss"), "FAKEUCI_NAME=Weiss 2.0");
+			fileAt(_tools->filePath(QStringLiteral("notes.exe")));
 			auto list = started();
 			QSignalSpy added(list.get(), &EngineList::addFinished);
 			Assert::IsTrue(list->add(weiss));
@@ -172,7 +182,7 @@ namespace EngineSearchTests
 
 		TEST_METHOD(NothingFoundSaysWhere)
 		{
-			engineAt(QStringLiteral("notes.exe"));
+			fileAt(_tools->filePath(QStringLiteral("notes.exe")));
 			auto list = started();
 			foundAll(*list, _tools->path());
 			Assert::AreEqual(0, (int)list->foundEngines().size());
@@ -182,7 +192,7 @@ namespace EngineSearchTests
 
 		TEST_METHOD(ANewFindStopsTheOneRunning)
 		{
-			engineAt(QStringLiteral("lc0/lc0.exe"), "FAKEUCI_NAME=Lc0 v0.32.1");
+			engineAt(QStringLiteral("lc0"), "FAKEUCI_NAME=Lc0 v0.32.1");
 			QTemporaryDir empty;
 			auto list = started();
 			QSignalSpy finished(list.get(), &EngineList::findFinished);

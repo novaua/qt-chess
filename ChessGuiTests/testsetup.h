@@ -72,9 +72,9 @@ public:
 	Q_INVOKABLE QString clipboardText() const;
 	// The names of the files in a folder (BL-39: the compiled QML in qmlCachePath).
 	Q_INVOKABLE QStringList filesIn(const QString& folder) const;
-	// BL-06: FakeUci copied as another engine, <data>/test-engines/<its name>/<exeName>, with its own modes
+	// BL-06: FakeUci copied as another engine, <data>/test-engines/<folder>/FakeUci.exe (never renamed), with its own modes
 	// (fakeuci.env: "FAKEUCI_NAME=Lc0 v0.32.1 (fake)", "FAKEUCI_WITHOUT=UCI_Elo …"); its native path.
-	Q_INVOKABLE QString copyFakeEngine(const QString& exeName, const QStringList& settings);
+	Q_INVOKABLE QString copyFakeEngine(const QString& folderName, const QStringList& settings);
 	// BL-54: a text file in the data folder (a network for a FAKEUCI_NETWORKS=1 copy); its native path.
 	Q_INVOKABLE QString writeTestFile(const QString& name, const QString& text) const;
 	// A file gone (an engine's exe: a drive unplugged); false while it can't be (a process still has it).
@@ -85,7 +85,7 @@ public slots:
 	void qmlEngineAvailable(QQmlEngine* engine);
 
 private:
-	QTemporaryDir _tempDataDir;
+	std::unique_ptr<QTemporaryDir> _tempDataDir;
 	QString _dataDir; // the temporary one, or CHESS_UI_TEST_DATA_DIR (kept from one run to the next)
 	std::unique_ptr<AppServices> _services;
 	FakeLichessServer* _lichess = nullptr; // the app's Lichess in every test file: never lichess.org

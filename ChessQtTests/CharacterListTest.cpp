@@ -143,7 +143,7 @@ namespace CharacterListTests
 		// A character of another engine's family: offered once such an engine is in the list, gone with it.
 		TEST_METHOD(ACharacterIsOfferedOnlyWithItsEngine)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			lc0.SetForThisCopy("FAKEUCI_NAME", "Lc0 v0.32.1");
 			lc0.SetForThisCopy("FAKEUCI_WITHOUT", "UCI_Elo UCI_LimitStrength UCI_Chess960");
 			EngineList engines;
@@ -179,7 +179,7 @@ namespace CharacterListTests
 		// Maia (step 3): offered once Lc0 has its network, each its own; never for Chess960.
 		TEST_METHOD(MaiaNeedsLc0AndItsNetwork)
 		{
-			FakeUciRun lc0(QStringLiteral("lc0.exe"));
+			FakeUciRun lc0;
 			lc0.SetForThisCopy("FAKEUCI_NAME", "Lc0 v0.32.1");
 			lc0.SetForThisCopy("FAKEUCI_NETWORKS", "1");
 			EngineList engines;
