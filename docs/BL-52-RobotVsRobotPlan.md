@@ -1,6 +1,6 @@
 # BL-52 Robot vs robot games: the plan
 
-Status: **proposed, waits for the owner** (Q1-Q5 at the end). Ticket: `.tasks/open/BL-52-robot-vs-robot-games.md`. Comes from
+Status: **proposed, waits for the owner** (Q2-Q5 at the end). Ticket: `.tasks/open/BL-52-robot-vs-robot-games.md`. Comes from
 `docs/BL-06-EnginesPlan.md` (point 6, B: the owner's "bot battles").
 
 ## Goal
@@ -68,7 +68,7 @@ robots' position while they play (Play from here does it once the game is over).
 ## Questions for the owner
 
 - **Q1** Draws (CE-02): at the third repetition and after 50 moves without a capture or a pawn move, should the game end **by
-  itself**? Proposed: yes, in every local game, one against the robot too. The strict rule asks a player to claim it.
+  itself**? **Answered (2026-12-24): yes**, in every local game.
 - **Q2** Where it starts: a card of its own on Home while the setting is on? Proposed: yes.
 - **Q3** Speeds: a move at least every 2 s, 1 s, 0.4 s? Proposed: these, Normal at first.
 - **Q4** Left out of the profile's statistics? Proposed: yes.
