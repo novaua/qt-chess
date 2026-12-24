@@ -50,6 +50,9 @@
     <ClCompile Include="MatingMaterialTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="DrawTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="PremoveTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

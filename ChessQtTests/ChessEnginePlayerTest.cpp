@@ -94,6 +94,25 @@ namespace EnginePlayerTests
 			Assert::AreNotEqual(string(), standard.Fen, L"a standard game keeps its FEN window");
 		}
 
+		// CE-02: the moves since the last capture or pawn move are always sent, so the engine sees a repetition.
+		TEST_METHOD(MakeRequest_FenWindow_SendsTheReversibleMoves_Test)
+		{
+			vector<string> moves = { "e2e4", "e7e5" };
+			for (const char* m : { "g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "b8c6" })
+				moves.push_back(m);
+			moves.push_back("f3g1"); // ply 9: the window alone would send a FEN at ply 8 and this move
+			const auto req = ChessEnginePlayer::MakeRequest(Play(moves), moves.size(), PositionMode::FenWindow);
+			Assert::AreEqual(Play({ "e2e4", "e7e5" }).size(), moves.size() - req.Moves.size(), L"a FEN after 1... e5");
+			Assert::IsTrue(vector<string>(moves.begin() + 2, moves.end()) == req.Moves);
+
+			vector<string> late = LongMateInOne; // its last pawn move is ply 12
+			for (const char* m : { "g1f3", "b8c6", "f3g1", "c6b8", "g1f3" })
+				late.push_back(m);
+			const auto window = ChessEnginePlayer::MakeRequest(Play(late), late.size(), PositionMode::FenWindow);
+			Assert::AreNotEqual(string(), window.Fen);
+			Assert::IsTrue(vector<string>(late.begin() + 12, late.end()) == window.Moves, L"since ply 12, not 16");
+		}
+
 		// The robot in a Chess960 game, a strong level and a weak one (the candidates' picker): its move is
 		// one of ours.
 		TEST_METHOD(FindMove_Chess960_LegalHere_Test)

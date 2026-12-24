@@ -348,6 +348,91 @@ namespace Chess
 		return true;
 	}
 
+	DrawReason Game::FindDraw()
+	{
+		if (_checkMate)
+			return DrawReason::None;
+		if (IsStalemate())
+			return DrawReason::Stalemate;
+		if (!_boardAptr->CanMate(PieceColors::Light) && !_boardAptr->CanMate(PieceColors::Dark))
+			return DrawReason::Material;
+		if (GetRepetitionCount() >= 3)
+			return DrawReason::Repetition;
+		if (GetHalfMovesCount() >= 100)
+			return DrawReason::FiftyMoves;
+		return DrawReason::None;
+	}
+
+	// The game is stepped back on a copy, to the last capture or pawn move: before it no position can be the same.
+	int Game::GetRepetitionCount()
+	{
+		const int reversible = GetHalfMovesCount();
+		if (reversible < 4) // no position comes back sooner
+			return 1;
+
+		const auto side = IsWhiteMove() ? PieceColors::Light : PieceColors::Dark;
+		auto board = std::make_shared<Board>(*_boardAptr);
+		board->BoardChanged = nullptr;
+		auto history = std::make_shared<MovesHistory>(*_historyAptr);
+		const GameState past{ board, history, _boardPositionsCacheAptr, _gameState.Start };
+
+		auto castlingRights = [](const GameState& state) {
+			int rights = 0;
+			for (auto color : { PieceColors::Light, PieceColors::Dark })
+				for (bool kingside : { true, false })
+					rights = rights * 2 + (MoveGeneration::HasCastlingRight(state, color, kingside) ? 1 : 0);
+			return rights;
+		};
+		const int rightsNow = castlingRights(_gameState);
+
+		int count = 1;
+		for (int back = 1; back <= reversible; ++back)
+		{
+			const HistoryMove move = history->back();
+			if (move.From.Piece.IsEmpty())
+				break; // a placeholder (FakeUci after a FEN), not a move
+			history->pop_back();
+			if (move.IsCastlingMove())
+			{
+				const auto c = move.Castling();
+				board->DoCastling(c.KingTo, c.KingFrom, c.RookTo, c.RookFrom);
+			}
+			else
+			{
+				board->Place(move.To.Position, Piece{ PieceTypes::EMPTY, PieceColors::Empty });
+				board->Place(move.From.Position, move.From.Piece);
+			}
+			// Now a capture en passant isn't possible (the last move wasn't a pawn's): it must not have been then.
+			if (back % 2 == 0 && board->piece() == _boardAptr->piece() && board->color() == _boardAptr->color()
+				&& castlingRights(past) == rightsNow && !CanTakeEnPassant(past, side))
+				++count;
+		}
+		return count;
+	}
+
+	bool Game::CanTakeEnPassant(const GameState& state, PieceColors side)
+	{
+		if (state.History->empty())
+			return false;
+		const auto& last = state.History->back();
+		const int from = last.From.Position, to = last.To.Position;
+		if (last.From.Piece.Type != PAWN || std::abs(to - from) != 16)
+			return false;
+		const int target = (from + to) / 2;
+		for (int file : { target % 8 - 1, target % 8 + 1 })
+		{
+			const int square = to / 8 * 8 + file;
+			if (file < 0 || file > 7 || !(state.Board->At(square) == Piece{ PAWN, side }))
+				continue;
+			auto moves = MoveGeneration::GenerateMoves(state, (BoardPosition)square, side);
+			MoveGeneration::ExcludeCheckMoves(state, moves, side);
+			for (const auto& move : moves)
+				if (move.To == target)
+					return true;
+		}
+		return false;
+	}
+
 	bool Game::IsWhiteMove()
 	{
 		auto isEven = GetMoveCount() % 2 == 0;

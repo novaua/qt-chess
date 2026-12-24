@@ -178,4 +178,28 @@ TestCase {
             AppSettings.musicEnabled = soundWasOn
         }
     }
+
+    // CE-02: the start position the third time, by the robot's move: a draw by itself. Undo takes the last two
+    // moves back and the game goes on.
+    function test_9_drawByRepetition() {
+        app.leaveToHome()
+        app.startComputerGame("g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8", 0)
+        for (let i = 0; i < 4; ++i) {
+            compare(ChessConnector.GameResult, "", "not yet a draw after " + 2 * i + " plies")
+            app.clickMove(i % 2 === 0 ? "g1" : "f3", i % 2 === 0 ? "f3" : "g1")
+            tryCompare(ChessConnector, "MoveCount", 2 * i + 2, 5000)
+        }
+        tryCompare(ChessConnector, "ResultText", "Draw by repetition", 3000)
+        verify(ChessConnector.GameResult.startsWith("1/2-1/2"))
+        tryVerify(() => app.find("resultCard")?.visible, 5000, "the result card")
+        compare(GameLibrary.games[0].result, "1/2-1/2")
+        compare(GameLibrary.games[0].ending, "draw", "the Games page's filter")
+        compare(Object.keys(ChessConnector.PlayFromHere).length, 0, "over: nothing to play from")
+
+        ChessConnector.requestTakeback()
+        tryCompare(ChessConnector, "MoveCount", 6, 3000)
+        compare(ChessConnector.GameResult, "", "it goes on")
+        verify(!GameLibrary.games[0].finished)
+        app.leaveToHome()
+    }
 }

@@ -38,7 +38,8 @@ namespace Chess {
 		// from the start position. maxMoveTime: the robot's clock caps the style's thinking time (0: no cap).
 		std::string FindMove(const MovesHistory& history, std::chrono::milliseconds maxMoveTime = {});
 		// What the engine is told for the position after the first `plies` moves of `history`, in `mode`
-		// (FenWindow: a FEN every FenWindowSize plies and the moves since). The analysis asks the same way.
+		// (FenWindow: a FEN every FenWindowSize plies and the moves since, at least those since the last capture or
+		// pawn move). The analysis asks the same way.
 		// A Chess960 game is always its start FEN and every move since, whatever the mode (LI-01A): the
 		// engine then knows the castling rooks from the start, never from a FEN's castling field.
 		static StartPosMoveRequest MakeRequest(const MovesHistory& history, size_t plies, PositionMode mode,

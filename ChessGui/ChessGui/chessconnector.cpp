@@ -420,16 +420,33 @@ void ChessConnector::onHumanMoveDone()
 		askEngineMove();
 }
 
+// The result card's words for a draw; "" for none.
+static QString drawText(DrawReason reason)
+{
+	switch (reason) {
+	case DrawReason::Stalemate:  return QStringLiteral("Draw by stalemate");
+	case DrawReason::Material:   return QStringLiteral("Draw: not enough pieces to checkmate");
+	case DrawReason::Repetition: return QStringLiteral("Draw by repetition");
+	case DrawReason::FiftyMoves: return QStringLiteral("Draw by the 50-move rule");
+	case DrawReason::None:       break;
+	}
+	return {};
+}
+
 // Before the robot is asked: its clock runs while it thinks. A Lichess game: our move switches the
 // clock at once, and Lichess's next state brings the exact times.
 void ChessConnector::moveOnBoard()
 {
 	if (_gameOver)
 		return;
-	if (!isOnlineGame() && _game->IsStalemate()) { // Game only reports a mate
-		recordResult(0);
-		setResult(QStringLiteral("1/2-1/2 Draw by stalemate"), QStringLiteral("Draw by stalemate"));
-		return;
+	// Game only reports a mate. A draw ends a local game by itself (CE-02: nobody has to claim it); the server
+	// ends an online one.
+	if (!isOnlineGame()) {
+		if (const QString draw = drawText(_game->FindDraw()); !draw.isEmpty()) {
+			recordResult(0);
+			setResult(QStringLiteral("1/2-1/2 ") + draw, draw);
+			return;
+		}
 	}
 	_clock->moveMade(!_game->IsWhiteMove(), clockPly());
 }
@@ -3183,7 +3200,7 @@ std::optional<ChessConnector::StartFrom> ChessConnector::startFrom(const QString
 		return std::nullopt;
 	const QStringList moves = rec->moves.mid(0, ply);
 	const auto game = rec->replay(ply);
-	if (!game || game->IsCheckMate() || game->IsStalemate())
+	if (!game || game->IsCheckMate() || game->FindDraw() != DrawReason::None)
 		return std::nullopt;
 	return StartFrom{ rec->id, ply, moves, rec->startPosition() };
 }

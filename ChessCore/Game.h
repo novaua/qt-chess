@@ -19,6 +19,16 @@ namespace Chess
 	typedef std::list<BoardChangesListener> BoardChangesListeners;
 	typedef std::list<GameActionListener> GameActionListeners;
 
+	// Why a position is a draw by itself, nobody asking for it (CE-02).
+	enum class DrawReason
+	{
+		None,
+		Stalemate,
+		Material,   // neither side can mate (Board::CanMate)
+		Repetition, // the position is there for the third time
+		FiftyMoves, // 50 moves by each side without a capture or a pawn move
+	};
+
 	class Game : public std::enable_shared_from_this < Game >
 	{
 		const char *SaveGameHeader = "com.chess.0.1";
@@ -87,8 +97,14 @@ namespace Chess
 		bool IsCheckMate() const { return _checkMate; } // the last move mated
 		bool IsInCheck();                               // the side to move is in check
 		bool IsStalemate();                             // the side to move isn't in check and has no legal move
+		// Whether the position on the board is a draw, and why. Never after a mate, which comes first. The game
+		// doesn't end itself: its owner asks after each move (a kept or online game may go on past one).
+		DrawReason FindDraw();
+		// How often the position on the board has been there, this time included: the same pieces, side to
+		// move, castling rights and en passant (only when the pawn can really be taken, as FIDE has it).
+		int GetRepetitionCount();
 		int GetMoveCount();
-		int GetHalfMovesCount();
+		int GetHalfMovesCount(); // plies since the last capture or pawn move
 
 		BoardPosition ElPasantPosition();
 
@@ -100,6 +116,7 @@ namespace Chess
 
 		~Game();
 	private:
+		static bool CanTakeEnPassant(const GameState& state, PieceColors side); // legally: the side to move
 		std::string CastlingFen() const; // FEN's castling field: "KQkq" (X-FEN), "-" when none
 
 		void AssureMove(BoardPosition from, BoardPosition to);
