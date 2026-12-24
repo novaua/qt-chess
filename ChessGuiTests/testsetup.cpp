@@ -2,6 +2,7 @@
 
 #include "AppConfig.h"
 #include "appservices.h"
+#include "crashdump.h"
 #include "fakelichessserver.h"
 #include "gamelibrary.h"
 #include "OnlineClient.h"
@@ -222,8 +223,11 @@ QStringList TestSetup::filesIn(const QString& folder) const
 // profile and game: stop, instead of tests that pass or fail by the order they ran in.
 void TestSetup::qmlEngineAvailable(QQmlEngine*)
 {
-	if (++_engines == 1)
+	if (++_engines == 1) {
+		// BL-60: a crash leaves a dump. Here, not earlier: Qt Test has set its own crash handler by now.
+		CrashDump::install(qEnvironmentVariable("CHESS_UI_TEST_DUMP").toStdWString());
 		return;
+	}
 	qCritical() << "ChessGuiTests: one test file per process: -input qml\\tst_<name>.qml"
 	               " (scripts\\Run-UiTests.ps1 runs them all that way).";
 	std::exit(3);
