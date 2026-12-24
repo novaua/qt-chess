@@ -9,7 +9,7 @@
 The automated tests add copies of FakeUci, the tests' stand-in engine, and play it. Only a real engine shows
 that its check passes in a sensible time, that the robot plays it at each level and that the analysis works
 with it. Write the result in the last line of each scenario: **OK**, or what happened instead (and the time,
-so the app log can be found: *Settings → Advanced → Log files*; this step's lines start `Engines:`, `[Robot]`
+so the app log can be found: *Settings → Data → Log files*; this step's lines start `Engines:`, `[Robot]`
 and `[Analysis]`).
 
 **You need** Lc0 for the CPU (a release zip from GitHub, unpacked to a folder of its own, with its network
@@ -31,13 +31,13 @@ test file and script are in the live harness (outside the repo), not committed.
 
 ## 1. Add Lc0 by its path
 
-1. *Settings → Computer → Change…*. The list has **Stockfish … (bundled)**, "In use".
+1. *Settings → Computer → Manage…*. The list has **Stockfish … (bundled)**, "In use".
 2. **Add engine…**, pick `lc0.exe`.
    - **Expected**: "Checking …\lc0.exe…" with a spinner, then "Lc0 v… was added." in green. Its row says
-     "Checked", its path, and "strength limit" is **not** among what it can do. The check takes at most
+     "Checked" (its path on hover over the name), and "strength limit" is **not** among what it can do. The check takes at most
      about 15 s (Lc0 loads its network first).
 3. Click Lc0's round button.
-   - **Expected**: Lc0 "In use", Stockfish "Checked". Done: the Computer row names Lc0 and its path. *About*
+   - **Expected**: Lc0 "In use", Stockfish "Checked". Done: the Computer row says "Lc0 v0.32.1 · in use". *About*
      says "The robot now plays Lc0 … by …, which you added."
 
 Result: OK (live run, 2026-12-23): "Checking …\lc0.exe…", then "Lc0 v0.32.1 was added." after 0.8–0.9 s; its
@@ -76,12 +76,12 @@ Result: OK (2026-12-23): with Lc0 as the default, the analysis worked and looked
 1. Close the app. Rename Lc0's folder (`lc0` → `lc0-old`). Start the app.
    - **Expected**: soon after the window opens, a caution message: "Lc0 … wasn't found at …; the robot plays
      Stockfish …". A robot game plays Stockfish (rated again).
-   - *Change…*: Lc0 "Missing" in red, its round button still set (the choice stays), Stockfish "In use".
+   - *Manage…*: Lc0 "Missing" in red, its round button still set (the choice stays), Stockfish "In use".
 2. Close the app, rename the folder back, start it again.
    - **Expected**: no message; the robot plays Lc0 again.
 
 Result: OK (live run, 2026-12-23): the message "Lc0 v0.32.1 wasn't found at …\lc0.exe; the robot plays …" at
-start; *Change…*: Lc0 "Missing", its round button still set, the bundled one "In use"; the setup has no Engine box;
+start; *Manage…*: Lc0 "Missing", its round button still set, the bundled one "In use"; the setup has no Engine box;
 a robot game plays the bundled engine and is rated. Renamed back: no message, Lc0 in use and playing again
 (answer 1.2 s).
 
@@ -90,7 +90,7 @@ a robot game plays the bundled engine and is rated. Renamed back: no message, Lc
 1. Copy Lc0's folder to a USB stick, add that `lc0.exe` (*Add engine…*) and choose it.
 2. Close the app, unplug the stick, start the app.
    - **Expected**: as scenario 4: the message, Stockfish plays, Lc0 "Missing".
-3. *Change…* → Lc0's **Remove**. **Expected**: gone from the list, Stockfish chosen; the files on the stick
+3. *Manage…* → Lc0's **Remove**. **Expected**: gone from the list, Stockfish chosen; the files on the stick
    untouched.
 
 Result: OK (live run, 2026-12-23; the stick: a second copy of the folder, moved away while the app was closed):
@@ -100,7 +100,7 @@ the moved folder's files the same (names, sizes, times).
 ## 6. A changed file
 
 1. With Lc0 chosen, close the app and replace `lc0.exe` by another build (or any other `.exe`). Start the app.
-   - **Expected**: the chosen engine is checked again at start ("Checking…" in *Change…*). Another Lc0 passes
+   - **Expected**: the chosen engine is checked again at start ("Checking…" in *Manage…*). Another Lc0 passes
      and is used; a program that isn't an engine fails ("…didn't pass its check (…); the robot plays
      Stockfish …").
 
@@ -149,11 +149,11 @@ another Lc0 game continued without a question.
 
 ## 10. Look in a folder (step 4)
 
-1. Remove Lc0 from the list if it is there (*Change…* → **Remove**). Put Lc0's folder inside another one, e.g.
+1. Remove Lc0 from the list if it is there (*Manage…* → **Remove**). Put Lc0's folder inside another one, e.g.
    `D:\Tools\lc0-v0.32.1-windows-cpu-dnnl\lc0.exe`.
-2. *Change…* → **Look in a folder…**, pick `D:\Tools`.
-   - **Expected**: a ring and "Checking lc0.exe…" for a moment, then under **Found**: "Lc0 v0.32.1", its path,
-     what it can do; the line beside the buttons: "Found 1 engine." Nothing was added to the list yet.
+2. *Manage…* → **Look in a folder…**, pick `D:\Tools`.
+   - **Expected**: a ring and "Checking lc0.exe…" for a moment, then under **Found**: "Lc0 v0.32.1" (its path on
+     hover), what it can do; the line below the buttons: "Found 1 engine." Nothing was added to the list yet.
 3. Its **Add**. **Expected**: "Checking …" while the full check runs (a few seconds), then "Lc0 v0.32.1 was added.";
    it is in the list (Checked), gone from Found; Stockfish is still the default.
 4. **Look in a folder…** of `D:\Tools` again. **Expected**: nothing under Found; "No new engine was found in
@@ -167,7 +167,7 @@ row was below the dialog's list (470 px of 420 shown): it had to be scrolled to 
 
 ## 11. Find engines on PATH (step 4)
 
-1. With the Stockfish download's folder on `PATH` (start the app after setting it), *Change…* → **Find engines**.
+1. With the Stockfish download's folder on `PATH` (start the app after setting it), *Manage…* → **Find engines**.
    - **Expected**: under Found, "Stockfish …" at the long-named file's path (today's start lookup misses that
      name). The bundled one (`engines\stockfish.exe`) isn't offered again. *Add* adds it as in scenario 10.
 2. Without any known engine on `PATH` or in the engines folders: "No new engine was found in the engines folders

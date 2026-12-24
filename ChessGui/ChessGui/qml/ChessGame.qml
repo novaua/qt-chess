@@ -378,7 +378,6 @@ ApplicationWindow {
         id: settingsPage
         SettingsPage {
             onBackRequested:        root.closeSettings()
-            onLevelsHelpRequested:  levelsHelp.open()
             onExportRequested:      userId => profileFiles.exportProfile(userId)
             onImportRequested:      profileFiles.openImport()
             onRestoreRequested:     restoreBackupDialog.open()

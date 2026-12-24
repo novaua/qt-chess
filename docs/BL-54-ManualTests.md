@@ -25,12 +25,12 @@ and is never rated; only a person can tell whether it feels like its bio. The nu
 
 Needs Lc0 in the engine list and the authors' networks `maia-1100.pb.gz`, `maia-1500.pb.gz`, `maia-1900.pb.gz`
 (github.com/CSSLab/maia-chess, folder `maia_weights`). An Lc0 added before this step: **Check again** first
-(Settings → Computer → Change…), or its Networks don't show.
+(Settings → Computer → Manage…), or its Networks don't show.
 
 | # | Do | Look for | Result |
 |---|---|---|---|
 | 10 | Play vs computer → Characters, before adding a network | The line "Lc0 … can play like a human with a Maia network…" | |
-| 11 | Settings → Computer → Change… → Add network…, one Maia file | "was added", its row says Checked; the character is offered, the line is gone | |
+| 11 | Settings → Computer → Manage… → Add network…, one Maia file | "was added", its row says Checked; the character is offered, the line is gone | |
 | 12 | Add a file that isn't a network | Refused, with Lc0's reason | |
 | 13 | Two games or more against each Maia | It plays like a person of about that strength, mistakes too; the games open differently; 1100, 1500, 1900 in the right order | |
 | 14 | The speed | It answers at once: is that all right, or should it take its time as a person does? | |

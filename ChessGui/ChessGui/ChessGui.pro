@@ -115,6 +115,8 @@ HEADERS += \
     UserManager.h
 
 DISTFILES += \
+    qml/AboutDialog.qml \
+    qml/ShortcutsDialog.qml \
     qml/AppDialog.qml \
     qml/ApplyMovesDialog.qml \
     qml/CapturedStrip.qml \

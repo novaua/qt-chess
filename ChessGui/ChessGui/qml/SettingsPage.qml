@@ -4,15 +4,14 @@ import QtQuick.Controls.impl
 import QtQuick.Layouts
 import ChessPlusPlus
 
-// Settings: appearance, sound, gameplay, the computer, data, advanced and About. Pushed over Home or
-// the game like the Profile page; Back or Esc pops it. Changes apply at once (AppSettings, or
+// Settings: appearance, sound, gameplay, the computer, data, and About (its
+// details and the keyboard shortcuts are dialogs, BL-64). Pushed over Home or the game like the Profile page; Back or Esc pops it. Changes apply at once (AppSettings, or
 // config.json through ChessConnector for the engine protocol).
 Page {
     id: page
     objectName: "settings"
 
     signal backRequested()
-    signal levelsHelpRequested()
     signal exportRequested(string userId)
     signal importRequested()
     signal restoreRequested()
@@ -20,32 +19,18 @@ Page {
 
     // The page's own dialog is open: the window's shortcuts wait (ChessGame._dialogOpen).
     readonly property bool dialogOpen: gamesKeptConfirm.visible || enginesDialog.visible
+                                       || aboutDialog.visible || shortcutsDialog.visible
 
     property string _backupMessage
 
     readonly property var _backups: UserManager.backups
-    readonly property string _repository: "https://github.com/novaua/qt-chess"
 
-    // Computer → Change… (the "engines" screenshot scenes).
+    // The page's dialogs: its buttons' and the screenshot scenes'.
     function openEngines() { enginesDialog.open() }
-
-    // The About card at the top of the view (the "about" screenshot scene).
-    function showAbout() {
-        flick.contentY = Math.max(0, Math.min(aboutCard.y + content.y - Theme.s5,
-                                              flick.contentHeight - flick.height))
-    }
+    function openAbout() { aboutDialog.open() }
+    function openShortcuts() { shortcutsDialog.open() }
 
     Component.onCompleted: AppInfo.probeEngine()   // found at start (AppServices); looks again if it wasn't
-
-    // A text with links in it (opened in the browser).
-    component LinkLabel: Label {
-        textFormat: Text.StyledText
-        linkColor: Theme.accent
-        wrapMode: Text.WordWrap
-        Layout.fillWidth: true
-        onLinkActivated: link => Qt.openUrlExternally(link)
-        HoverHandler { cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor }
-    }
 
     background: Rectangle { color: Theme.windowBg }
 
@@ -100,18 +85,7 @@ Page {
                     spacing: Theme.s2
                     Layout.fillWidth: true
 
-                    ColumnLayout {
-                        spacing: 2
-                        Layout.fillWidth: true
-                        Label { text: "Pieces"; Layout.fillWidth: true }
-                        Label {
-                            text: "How the pieces look on the board, in the move list and everywhere else."
-                            font: Theme.caption
-                            color: Theme.textSecondary
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                    }
+                    Label { text: "Pieces"; Layout.fillWidth: true }
                     PieceSetPicker {
                         objectName: "pieceSetPicker"
                         Layout.fillWidth: true
@@ -119,7 +93,7 @@ Page {
                 }
                 SettingRow {
                     title: "Board coordinates"
-                    description: "The files (a–h) and ranks (1–8): around the board, or in the corners of the squares for a bigger board."
+                    description: "On the squares, the board is bigger."
                     ComboBox {
                         model: ["Around the board", "On the squares"]
                         currentIndex: AppSettings.coordinatesInside ? 1 : 0
@@ -132,22 +106,12 @@ Page {
                     title: "Reduce animations"
                     description: AppInfo.windowsAnimationsOff
                                  ? "On, because animation effects are off in Windows (Accessibility → Visual effects)."
-                                 : "The board turns at once, pages and pieces appear without sliding or fading in, and nothing pulses."
+                                 : "Nothing slides, fades, turns or pulses."
                     Switch {
                         checked: AppSettings.reduceMotion || AppInfo.windowsAnimationsOff
                         enabled: !AppInfo.windowsAnimationsOff
                         onToggled: AppSettings.reduceMotion = checked
                         Accessible.name: "Reduce animations"
-                    }
-                }
-                SettingRow {
-                    title: "Nudge before my first move"
-                    description: "When you play White and haven't moved for a while, the pieces that can move wiggle, with a sound, and the taskbar button flashes if the window isn't in front. Reduce animations leaves the sound and the flash."
-                    Switch {
-                        objectName: "nudgeFirstMoveSwitch"
-                        checked: AppSettings.nudgeFirstMove
-                        onToggled: AppSettings.nudgeFirstMove = checked
-                        Accessible.name: "Nudge before my first move"
                     }
                 }
             }
@@ -159,7 +123,7 @@ Page {
 
                 SettingRow {
                     title: "Sound effects"
-                    description: "Moves, check, checkmate and a win."
+                    description: "Moves, check, the end of a game, low time, challenges and chat."
                     Switch {
                         checked: AppSettings.musicEnabled
                         onToggled: AppSettings.musicEnabled = checked
@@ -192,7 +156,6 @@ Page {
 
                 SettingRow {
                     title: "Confirm before resigning"
-                    description: "Ask before the game is given up."
                     Switch {
                         checked: AppSettings.confirmResign
                         onToggled: AppSettings.confirmResign = checked
@@ -210,7 +173,6 @@ Page {
                 }
                 SettingRow {
                     title: "Highlight the last move"
-                    description: "Tint the squares the last move came from and went to."
                     Switch {
                         objectName: "highlightLastMoveSwitch"
                         checked: AppSettings.highlightLastMove
@@ -220,12 +182,22 @@ Page {
                 }
                 SettingRow {
                     title: "Rematch swaps colours"
-                    description: "A rematch against the computer or between two players gives each side the other colour. Online rematches always do."
+                    description: "Online rematches always do."
                     Switch {
                         objectName: "rematchSwapsColoursSwitch"
                         checked: AppSettings.rematchSwapsColours
                         onToggled: AppSettings.rematchSwapsColours = checked
                         Accessible.name: "Rematch swaps colours"
+                    }
+                }
+                SettingRow {
+                    title: "Nudge before my first move"
+                    description: "When you take long, your pieces wiggle, a sound plays and the taskbar button flashes."
+                    Switch {
+                        objectName: "nudgeFirstMoveSwitch"
+                        checked: AppSettings.nudgeFirstMove
+                        onToggled: AppSettings.nudgeFirstMove = checked
+                        Accessible.name: "Nudge before my first move"
                     }
                 }
             }
@@ -235,34 +207,24 @@ Page {
                 title: "Computer"
                 Layout.fillWidth: true
 
-                // BL-06: the engine the robot and the analysis use; Change… opens the list.
+                // BL-06: the engine the robot and the analysis use; Manage… opens the list.
                 SettingRow {
                     objectName: "engineRow"
-                    title: AppInfo.engineFound ? AppInfo.engineName
-                         : AppInfo.engineState === "checking" ? "Looking for the chess engine…"
-                         : "Chess engine not found"
+                    title: "Chess engines"
                     description: Engines.fallbackMessage !== "" ? Engines.fallbackMessage
-                        : AppInfo.engineState === "missing"
-                        ? "The robot needs a chess engine. Reinstall Chess++ to get Stockfish back, or add one with Change…"
+                        : AppInfo.engineFound ? AppInfo.engineName + " · in use"
+                        : AppInfo.engineState === "checking" ? "Looking for the chess engine…"
+                        : "No engine found, and the robot needs one. Reinstall Chess++ to get Stockfish back, or add one with Manage…"
                           + (AppInfo.enginePath !== "" ? " " + AppInfo.enginePath + " didn't answer." : "")
-                        : AppInfo.enginePath
                     Button {
-                        objectName: "changeEngineButton"
-                        text: "Change…"
-                        onClicked: enginesDialog.open()
-                    }
-                }
-                SettingRow {
-                    title: "Computer levels"
-                    description: "How each level of the robot plays, from beginner to full strength."
-                    Button {
-                        text: "Show levels"
-                        onClicked: page.levelsHelpRequested()
+                        objectName: "manageEnginesButton"
+                        text: "Manage…"
+                        onClicked: page.openEngines()
                     }
                 }
                 SettingRow {
                     title: "Analysis depth"
-                    description: "How deep the engine looks at each position when it analyses a game. Deeper finds more, and takes longer."
+                    description: "Deeper finds more, and takes longer."
                     ComboBox {
                         objectName: "analysisDepthBox"
                         readonly property var depths: [10, 14, 18]
@@ -277,7 +239,7 @@ Page {
                 }
                 SettingRow {
                     title: "Robot vs robot games"
-                    description: "Two robots play each other and you watch: Home gets a card for it."
+                    description: "You watch two robots play: Home gets a card for it."
                     Switch {
                         objectName: "robotGamesSwitch"
                         checked: AppSettings.robotGames
@@ -285,18 +247,29 @@ Page {
                         Accessible.name: "Robot vs robot games"
                     }
                 }
+                SettingRow {
+                    title: "Send the game to the engine as"
+                    description: "Try the moves only if an engine plays strangely."
+                    ComboBox {
+                        model: ["Position (FEN)", "Start position and moves"]
+                        currentIndex: ChessConnector.UseFen ? 0 : 1
+                        onActivated: index => ChessConnector.UseFen = index === 0
+                        Accessible.name: "Send the game to the engine as"
+                        Layout.preferredWidth: 200
+                    }
+                }
             }
 
             // ── Data ──
             SectionCard {
                 title: "Data"
-                subtitle: "Backups hold your profiles and statistics. One is made when the app starts after a change, and the last 3 are kept. "
-                          + "Your games aren't in backups: export a profile to keep them too."
+                subtitle: "Backups of your profiles and statistics are made by themselves, and the last 3 are kept. "
+                          + "Your games aren't in them: export a profile to keep those too."
                 Layout.fillWidth: true
 
                 SettingRow {
                     title: "Games kept"
-                    description: "Every game you play here is kept in Games. When there are more finished games than this, the oldest goes. Unfinished games always stay."
+                    description: "Beyond this the oldest finished game goes. Unfinished ones stay."
                     ComboBox {
                         id: gamesKeptBox
                         objectName: "gamesKeptBox"
@@ -329,7 +302,7 @@ Page {
                 SettingRow {
                     title: "Restore from a backup"
                     description: ChessConnector.InGame ? "Leave the game to restore a backup."
-                               : "Your profiles now are backed up first, so a restore can be undone."
+                               : "Your profiles now are backed up first."
                     Button {
                         text: "Restore…"
                         enabled: page._backups.length > 0 && !ChessConnector.InGame
@@ -338,7 +311,7 @@ Page {
                 }
                 SettingRow {
                     title: "Profiles"
-                    description: "One file per profile with its statistics and games, for another PC or as a copy. Never your online sign-ins."
+                    description: "One file with statistics and games, without your online sign-ins."
                     Button {
                         text: "Export…"
                         icon.source: Theme.icon("export")
@@ -360,24 +333,6 @@ Page {
                         onClicked: Qt.openUrlExternally(AppInfo.dataFolder)
                     }
                 }
-            }
-
-            // ── Advanced ──
-            SectionCard {
-                title: "Advanced"
-                Layout.fillWidth: true
-
-                SettingRow {
-                    title: "Send the game to the engine as"
-                    description: "A position (FEN) is shortest. Try the move list only if another engine plays strange moves."
-                    ComboBox {
-                        model: ["Position (FEN)", "Start position and moves"]
-                        currentIndex: ChessConnector.UseFen ? 0 : 1
-                        onActivated: index => ChessConnector.UseFen = index === 0
-                        Accessible.name: "Send the game to the engine as"
-                        Layout.preferredWidth: 200
-                    }
-                }
                 SettingRow {
                     title: "Log files"
                     description: "Attach them to a problem report."
@@ -391,111 +346,24 @@ Page {
 
             // ── About ──
             SectionCard {
-                id: aboutCard
+                title: "About"
                 Layout.fillWidth: true
 
-                RowLayout {
-                    spacing: Theme.s3
-                    Layout.fillWidth: true
-                    Image {
-                        source: "qrc:/app/pics/app-icon.png"
-                        mipmap: true
-                        Layout.preferredWidth: 48; Layout.preferredHeight: 48
-                    }
-                    ColumnLayout {
-                        spacing: 2
-                        Layout.fillWidth: true
-                        Label { text: "Chess++"; font: Theme.subtitle }
-                        Label {
-                            text: "Version " + AppInfo.version + " · " + AppInfo.buildInfo
-                            font: Theme.caption
-                            color: Theme.textSecondary
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                    }
-                }
-                RowLayout {
-                    spacing: Theme.s2
+                SettingRow {
+                    title: "Chess++ " + AppInfo.version
+                    description: "Licences, source code and how to report a problem."
                     Button {
-                        text: "Source code on GitHub"
-                        icon.source: Theme.icon("link")
-                        flat: true
-                        onClicked: Qt.openUrlExternally(page._repository)
+                        objectName: "aboutButton"
+                        text: "Details…"
+                        onClicked: page.openAbout()
                     }
+                }
+                SettingRow {
+                    title: "Keyboard shortcuts"
                     Button {
-                        text: "Report a problem"
-                        icon.source: Theme.icon("link")
-                        flat: true
-                        onClicked: Qt.openUrlExternally(page._repository + "/issues")
-                    }
-                }
-
-                Label { text: "Licences"; font: Theme.bodyStrong }
-                LinkLabel {
-                    text: "Chess++ is free software under the "
-                          + "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License v3</a>."
-                }
-                LinkLabel {
-                    text: "Built with Qt " + AppInfo.qtVersion + " by The Qt Company, used under the "
-                          + "<a href=\"https://www.gnu.org/licenses/lgpl-3.0.html\">GNU Lesser General Public License v3</a>. "
-                          + "<a href=\"https://download.qt.io/official_releases/qt/\">Qt source code</a>."
-                }
-                LinkLabel {
-                    objectName: "aboutEngines"
-                    text: "The bundled engine is Stockfish by the Stockfish developers, under the "
-                          + "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License v3</a>. "
-                          + "<a href=\"https://github.com/official-stockfish/Stockfish\">Stockfish source code</a>."
-                          + (Engines.bundled ? "" : " The robot now plays " + Engines.name
-                                                    + (_author !== "" ? " by " + _author : "") + ", which you added.")
-                    // The sentence goes on after it: no author's own full stop ("The LCZero Authors.") before the comma.
-                    readonly property string _author: Engines.author.trim().replace(/\.+$/, "")
-                }
-                LinkLabel {   // BL-43: its LICENSE.txt is installed beside the app (licenses\)
-                    text: "The Chessnut pieces are by Alexis Luengas, under the "
-                          + "<a href=\"https://www.apache.org/licenses/LICENSE-2.0\">Apache License 2.0</a>. "
-                          + "<a href=\"https://github.com/LexLuengas/chessnut-pieces\">Chessnut source</a>."
-                }
-
-                Label { text: "Keyboard shortcuts"; font: Theme.bodyStrong }
-                GridLayout {
-                    columns: 2
-                    columnSpacing: Theme.s4
-                    rowSpacing: Theme.s1
-                    Layout.fillWidth: true
-
-                    Repeater {
-                        model: [
-                            ["Ctrl+N", "New game vs the computer; after a game, a new one like it"],
-                            ["Ctrl+O", "Your games (Home)"],
-                            ["Tab  Space", "Move between buttons and cards, and press one"],
-                            ["Esc", "Back; in a game, close the move sheet or go Home"],
-                            ["← →", "Previous or next move"],
-                            ["Home  End", "First move or the live position"],
-                            ["F", "Turn the board around"],
-                            ["Ctrl+Z", "Take back a move"],
-                            ["P", "Pause a robot vs robot game, or go on"],
-                            ["Ctrl+S", "Export the game as PGN"],
-                            ["F1", "Computer levels"],
-                            ["Ctrl+M", "Recent messages"],
-                            ["Ctrl+,", "Settings"],
-                            ["Alt+S", "Type in moves (two-player game)"],
-                            ["Enter  Esc", "In a dialog: the main button, or Cancel"],
-                        ]
-                        delegate: Repeater {
-                            required property var modelData
-                            model: modelData
-                            Label {
-                                required property string modelData
-                                required property int index
-                                text: modelData
-                                font: index === 0 ? Theme.bodyStrong : Theme.body
-                                color: index === 0 ? Theme.textPrimary : Theme.textSecondary
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: index === 1
-                                Layout.preferredWidth: index === 0 ? 96 : -1
-                            }
-                        }
+                        objectName: "shortcutsButton"
+                        text: "Show…"
+                        onClicked: page.openShortcuts()
                     }
                 }
             }
@@ -523,7 +391,9 @@ Page {
         gamesKeptConfirm.open()
     }
 
-    EnginesDialog { id: enginesDialog }   // BL-06: Computer → Change…
+    EnginesDialog { id: enginesDialog }   // BL-06: Computer → Manage…
+    AboutDialog { id: aboutDialog }
+    ShortcutsDialog { id: shortcutsDialog }
 
     ConfirmDialog {
         id: gamesKeptConfirm

@@ -130,7 +130,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (`robotsSpeedButton` with its menu, `AppSettings.robotsSpeed`) and Pause / Go on (`robotsPauseButton`, the window's `P`)
   until the game is over; the cards are `ChessConnector.Robots`' two (a level: the engine's name, "Level 3 · …" beside it).
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run, "Who's playing?", the profile,
-  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; its "Nudge before my first move" switch, LI-28). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
+  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; Gameplay's "Nudge before my first move" switch, LI-28; About's two rows open `AboutDialog` and `ShortcutsDialog`, which are the page's own). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
   ratings, its public page from `server.profileUrl`, `openProfile-<id>`, not a guest's: LI-32, Disconnect… → the window's `disconnectAccountConfirm`), its
   sign-in expired (Reconnect), or what its traits offer (step 5b): Link in the browser, a token
@@ -215,12 +215,13 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - Profiles: `CreateUserDialog`, `ImportConflictDialog` (in `ProfileFiles`), `RestoreBackupDialog`.
 - Others: `LevelsHelpDialog` (the five computer levels: F1, the robot's avatar; an engine without a strength limit
   gets the picker's hints, `hintWithoutElo`), `ApplyMovesDialog` (moves typed in UCI: `ChessConnector.applyMoves`),
-  `EnginesDialog` (BL-06, Settings → Computer → Change…, in `SettingsPage`: `Engines`' rows `engine_<id>` with
-  `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`; Add engine… is a `FileDialog`, then
+  `EnginesDialog` (BL-06, Settings → Computer → Manage…, in `SettingsPage`: `Engines`' rows `engine_<id>` with
+  `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`, the path and the author as the name's tooltip, the path also under it when two share a name or a check failed; Add engine… is a `FileDialog`, then
   `Engines.add`; step 4: `findEnginesButton` → `Engines.find("")`, `lookInFolderButton` → a `FolderDialog`, then
   `Engines.find(folder)`, `findStatus`, the found rows `found_<n>` with `foundAdd_<n>` → `Engines.add`; a find that
-  found any scrolls the list, `enginesScroll`, to its `foundTitle`: BL-56). About's engine line (`aboutEngines`)
-  drops the author's own trailing full stop, as its sentence goes on (BL-57). `ComputerGameDialog`'s **Engine** box (`computerEngine`, rows `computerEngine_<id>`; BL-06 step
+  found any scrolls the list, `enginesScroll`, to its `foundTitle`: BL-56), `AboutDialog` (version, links, licences; its engine line, `aboutEngines`,
+  drops the author's own trailing full stop, as its sentence goes on: BL-57), `ShortcutsDialog` (every key: a new shortcut goes into
+  its list). `ComputerGameDialog`'s **Engine** box (`computerEngine`, rows `computerEngine_<id>`; BL-06 step
   3): `Engines.gameEngines`, shown with two or more; the last one picked (`AppSettings.computerEngine`), Play from
   here's game's (`PlayFromHere.engineId`); the dialog's `engine` (`engineInfo`) drives its note
   `computerEngineNote` ("…aren't rated", a non-bundled one), its Variant row (`playsChess960`), the level's hint

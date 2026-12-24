@@ -59,8 +59,8 @@ Item {
             UserManager.login(me)
         }
 
-        if (name === "settings" || name === "about" || name === "restore" || name.startsWith("engines")) window.openSettings()
-        // BL-06: Settings → Computer → Change…: the engines (the bundled one); engines-failed: an Add that failed;
+        if (name === "settings" || name === "about" || name === "shortcuts" || name === "restore" || name.startsWith("engines")) window.openSettings()
+        // BL-06: Settings → Computer → Manage…: the engines (the bundled one); engines-failed: an Add that failed;
         // engines-find: Look in a folder… of a folder that isn't there (step 4: the Find row and what it came to).
         if (name.startsWith("engines")) {
             pages.currentItem.openEngines()
@@ -70,7 +70,8 @@ Item {
                 Engines.find("C:/Engines")              // not there: nothing found
         }
         if (name === "restore")  dialogs.restoreBackup.open()
-        if (name === "about")    pages.currentItem.showAbout()
+        if (name === "about")    pages.currentItem.openAbout()
+        if (name === "shortcuts") pages.currentItem.openShortcuts()
         if (name === "levels")   dialogs.levels.open()
         if (name.startsWith("profile") && name !== "profiles") window.openProfile()
         if (name === "quick-pairing-indicator") {   // LI-09 D5: Home while a 10+0 seek waits 0:42, its menu open

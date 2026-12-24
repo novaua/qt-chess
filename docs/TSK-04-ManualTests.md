@@ -14,7 +14,7 @@ not show: it needs a **browser** (an opponent without an account, or someone cli
 or the app closed on purpose.
 
 Write the result in the last line of each scenario: **OK**, or what happened instead, with the time so the app log
-can be found (*Settings → Advanced → Log files → Open*).
+can be found (*Settings → Data → Log files → Open*).
 
 **You need:**
 - **A**, linked to the app's profile;
@@ -71,7 +71,7 @@ challenge or rematch), fixed. To look at again, with LI-37's build:
 - Parts 1 and 2 as expected: close TSK-04.
 - 1.2 showed nothing: that is an answer too (the plan's §6 risk, first point). File a ticket for it (the app can't show a
   rematch offered on the website), then close TSK-04. 1.3 to 1.5 don't count then.
-- Anything else that differs: a bug ticket with the time and the app log (*Settings → Advanced → Log files → Open*); TSK-04 stays
+- Anything else that differs: a bug ticket with the time and the app log (*Settings → Data → Log files → Open*); TSK-04 stays
   open until it is fixed and that step is run again.
 
 | Step | Result (OK, or what happened, with the time) |

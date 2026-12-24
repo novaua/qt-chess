@@ -63,8 +63,8 @@ TestCase {
     function test_2_theEnginesDialogAddsOne() {
         app.click("settingsButton")
         app.waitForPage("settings")
-        app.scrollIntoView("changeEngineButton")
-        app.click("changeEngineButton")
+        app.scrollIntoView("manageEnginesButton")
+        app.click("manageEnginesButton")
         const dialog = app.item("enginesDialog")
         tryVerify(() => dialog.opened, 3000, "the Engines dialog open")
         compare(app.item("networks_bundled").visible, false)

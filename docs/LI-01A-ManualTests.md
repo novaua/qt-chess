@@ -140,7 +140,7 @@ Result: **OK** (2026-11-18; lichess.org imports the PGN)
 
 ## 8. The engine setting "Send the game to the engine as"
 
-1. Settings → Advanced → **Send the game to the engine as: Start position and moves** (the other one than now).
+1. Settings → Computer → **Send the game to the engine as: Start position and moves** (the other one than now).
    Play a Chess960 robot game past a castling (yours and, if it comes, the robot's).
    - **Expected**: the same as in scenario 2: legal moves only. (A Chess960 game is always sent as its start and
      every move, whatever this setting says.)

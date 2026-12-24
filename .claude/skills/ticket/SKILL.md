@@ -33,6 +33,13 @@ asked.
 - A ticket done in steps stays in `open/`: append its `### <YYYY-MM-DD> — <step> (branch: <branch>)` entry to
   `## Resolution` (done, checked, what is left).
 - Overwrite `PROGRESS.md` (the root's Session Handover: under 15 lines).
+- **Code review** (the owner's rule, 2026-12-24): `/code-review medium` after every 2-5 commits on `develop` (one per PR), by
+  their size: once some 36-60 files have changed since the last review. `PROGRESS.md`'s **Last code review** says where
+  that was; count from it, the PR at hand included:
+  ```powershell
+  git diff --shortstat <last reviewed commit> HEAD
+  ```
+  Review that whole range before the PR is opened; the fixes are a commit of their own. Then update the line.
 
 ## Closing it
 1. Only when built, tested and, where the ticket has hand tests (`docs/<ID>-ManualTests.md`), the owner says

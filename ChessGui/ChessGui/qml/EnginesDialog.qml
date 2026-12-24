@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import QtCore
 import ChessPlusPlus
 
-// Settings → Computer → Change… (BL-06): the chess engines, `Engines` (EngineList). The bundled Stockfish
+// Settings → Computer → Manage… (BL-06): the chess engines, `Engines` (EngineList). The bundled Stockfish
 // first, then the engines added by their path; choose the default (only one whose check passed), Add
 // engine… (a file dialog; the full check runs before it is added), Check again, Remove (from the list only:
 // no file is deleted). Find engines (step 4): known engines' names in the engines folders and on PATH, or in a
@@ -13,7 +13,8 @@ import ChessPlusPlus
 // that found any scrolls the list to them.
 // An engine that plays with network files (Lc0; BL-54) has its Networks under it: Add network… (a file dialog; it
 // is added once the engine played a move with it), Check again, Remove.
-// SettingsPage owns it.
+// An engine's path and author are its name's tooltip (EngineName); its path shows under it too when another
+// has the same name, or its check failed. SettingsPage owns it.
 AppDialog {
     id: dialog
     objectName: "enginesDialog"
@@ -23,6 +24,25 @@ AppDialog {
 
     title: "Chess engines"
     width: Math.min(600, parent ? parent.width - 2 * Theme.s5 : 600)
+    height: Math.min(implicitHeight, (parent?.height ?? 0) - 2 * Theme.s3)
+
+    // Another usable or found engine has this name too: only the path tells them apart.
+    function sharesName(name) {
+        return [...Engines.gameEngines, ...Engines.foundEngines].filter(e => e.name === name).length > 1
+    }
+
+    // An engine's name; where it is and who made it on hover.
+    component EngineName: Label {
+        property string path
+        property string author
+        font: Theme.bodyStrong
+        elide: Text.ElideRight
+        Layout.fillWidth: true
+        HoverHandler { id: nameHover }
+        ToolTip.visible: nameHover.hovered && ToolTip.text !== ""
+        ToolTip.text: path + (author !== "" ? (path !== "" ? "\n" : "") + "by " + author : "")
+        ToolTip.delay: 400
+    }
 
     onAboutToShow: _message = ""   // at open(), so an Add right after it keeps its message
 
@@ -62,9 +82,8 @@ AppDialog {
         spacing: Theme.s2
 
         Label {
-            text: "The robot and the analysis use the default engine once its check passed, from the next game "
-                  + "or analysis on. An engine stays where it is: nothing is copied. Only games against the "
-                  + "bundled Stockfish are rated."
+            text: "The robot and the analysis use the chosen engine from the next game on; only games against "
+                  + "the bundled Stockfish are rated."
             color: Theme.textSecondary
             font: Theme.caption
             wrapMode: Text.WordWrap
@@ -75,6 +94,7 @@ AppDialog {
             id: scroll
             objectName: "enginesScroll"
             Layout.fillWidth: true
+            Layout.fillHeight: true   // less in a low window
             Layout.preferredHeight: Math.min(list.implicitHeight, 420)
             contentWidth: availableWidth
             clip: true
@@ -102,6 +122,8 @@ AppDialog {
                         required property bool takesNetworks
                         required property var networks
 
+                        readonly property bool bad: state === "failed" || state === "missing"
+
                         objectName: "engine_" + engineId
                         Layout.fillWidth: true
                         implicitHeight: rowContent.implicitHeight + 2 * Theme.s2
@@ -125,6 +147,8 @@ AppDialog {
                                         checked = Qt.binding(() => row.isDefault)
                                 }
                                 Accessible.name: "Use " + row.name
+                                Accessible.description: row.path
+                                Layout.preferredWidth: 32   // no text: only its circle
                                 Layout.alignment: Qt.AlignTop
                             }
 
@@ -136,11 +160,10 @@ AppDialog {
                                 RowLayout {
                                     spacing: Theme.s2
                                     Layout.fillWidth: true
-                                    Label {
+                                    EngineName {
                                         text: row.name + (row.bundled ? " (bundled)" : "")
-                                        font: Theme.bodyStrong
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
+                                        path: row.path
+                                        author: row.author
                                     }
                                     BusyRing {
                                         visible: row.state === "checking"
@@ -157,7 +180,10 @@ AppDialog {
                                         font: Theme.caption
                                     }
                                 }
-                                Label {
+                                Label {   // two of one name: which is which
+                                    objectName: "enginePath_" + row.engineId
+                                    visible: dialog.sharesName(row.name)
+                                             || (row.bad && row.error.indexOf(row.path) < 0)
                                     text: row.path
                                     font: Theme.caption
                                     color: Theme.textSecondary
@@ -166,10 +192,9 @@ AppDialog {
                                 }
                                 Label {
                                     visible: text !== ""
-                                    text: row.state === "failed" || row.state === "missing" ? row.error
-                                        : row.abilities + (row.author !== "" ? " · by " + row.author : "")
+                                    text: row.bad ? row.error : row.abilities
                                     font: Theme.caption
-                                    color: row.state === "failed" || row.state === "missing" ? Theme.critical : Theme.textSecondary
+                                    color: row.bad ? Theme.critical : Theme.textSecondary
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
                                 }
@@ -186,7 +211,6 @@ AppDialog {
                                     }
                                     Button {
                                         objectName: "addNetwork_" + row.engineId
-                                        flat: true
                                         text: "Add network…"
                                         font: Theme.caption
                                         enabled: row.takesNetworks && row.state === "ok" && !Engines.adding
@@ -217,7 +241,7 @@ AppDialog {
                                         Layout.fillWidth: true
 
                                         RowLayout {
-                                            spacing: 0
+                                            spacing: Theme.s2
                                             Layout.fillWidth: true
                                             Label {
                                                 text: network.modelData.name
@@ -240,7 +264,6 @@ AppDialog {
                                             Button {
                                                 objectName: "networkCheck_" + network.modelData.name
                                                 visible: network.bad   // one that is fine needs none
-                                                flat: true
                                                 text: "Check again"
                                                 font: Theme.caption
                                                 enabled: row.state === "ok"
@@ -248,7 +271,6 @@ AppDialog {
                                             }
                                             Button {
                                                 objectName: "networkRemove_" + network.modelData.name
-                                                flat: true
                                                 text: "Remove"
                                                 font: Theme.caption
                                                 onClicked: Engines.removeNetwork(row.engineId, network.modelData.name)
@@ -270,13 +292,12 @@ AppDialog {
                             }
 
                             ColumnLayout {
-                                spacing: 0
+                                spacing: Theme.s1
                                 Layout.alignment: Qt.AlignTop
                                 Layout.fillWidth: false   // its buttons fill it, not the row
                                 Layout.minimumWidth: implicitWidth
                                 Button {
                                     objectName: "engineCheck_" + row.engineId
-                                    flat: true
                                     text: "Check again"
                                     font: Theme.caption
                                     enabled: row.state !== "checking"
@@ -286,7 +307,6 @@ AppDialog {
                                 Button {
                                     objectName: "engineRemove_" + row.engineId
                                     visible: !row.bundled
-                                    flat: true
                                     text: "Remove"
                                     font: Theme.caption
                                     onClicked: Engines.remove(row.engineId)
@@ -334,13 +354,14 @@ AppDialog {
                                 spacing: 2
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
-                                Label {
+                                EngineName {
                                     text: foundRow.modelData.name
-                                    font: Theme.bodyStrong
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
+                                    path: foundRow.modelData.path
+                                    author: foundRow.modelData.author
                                 }
-                                Label {
+                                Label {   // two of one name: which is which
+                                    objectName: "foundPath_" + foundRow.index
+                                    visible: dialog.sharesName(foundRow.modelData.name)
                                     text: foundRow.modelData.path
                                     font: Theme.caption
                                     color: Theme.textSecondary
@@ -350,7 +371,6 @@ AppDialog {
                                 Label {
                                     visible: text !== ""
                                     text: foundRow.modelData.abilities
-                                          + (foundRow.modelData.author !== "" ? " · by " + foundRow.modelData.author : "")
                                     font: Theme.caption
                                     color: Theme.textSecondary
                                     wrapMode: Text.WordWrap
@@ -360,6 +380,8 @@ AppDialog {
                             Button {
                                 objectName: "foundAdd_" + foundRow.index
                                 text: "Add"
+                                Accessible.name: "Add " + foundRow.modelData.name
+                                Accessible.description: foundRow.modelData.path
                                 enabled: !Engines.adding
                                 onClicked: Engines.add(foundRow.modelData.path)
                                 ToolTip.visible: hovered
@@ -373,9 +395,16 @@ AppDialog {
             }
         }
 
-        RowLayout {
+        // The three ways to add one.
+        Flow {
             spacing: Theme.s2
             Layout.fillWidth: true
+            Button {
+                objectName: "addEngineButton"
+                text: "Add engine…"
+                enabled: !Engines.adding
+                onClicked: fileDialog.open()
+            }
             Button {
                 objectName: "findEnginesButton"
                 text: "Find engines"
@@ -391,6 +420,11 @@ AppDialog {
                 enabled: !Engines.finding
                 onClicked: folderDialog.open()
             }
+        }
+        RowLayout {
+            visible: Engines.finding || Engines.findStatus !== ""
+            spacing: Theme.s2
+            Layout.fillWidth: true
             BusyRing {
                 visible: Engines.finding
                 Layout.preferredWidth: Theme.iconSizeDense
@@ -437,13 +471,6 @@ AppDialog {
 
     footer: DialogButtonBox {
         defaultButton: doneButton // highlighted (the box sets it, Qt 6.11+)
-        Button {
-            objectName: "addEngineButton"
-            text: "Add engine…"
-            enabled: !Engines.adding
-            DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
-            onClicked: fileDialog.open()
-        }
         Button {
             id: doneButton
             objectName: "enginesDoneButton"
