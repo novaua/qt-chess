@@ -193,6 +193,7 @@
     <None Include="qml\tst_maia.qml" />
     <None Include="qml\tst_engines.qml" />
     <None Include="qml\tst_robot.qml" />
+    <None Include="qml\tst_robots.qml" />
     <None Include="qml\tst_board.qml" />
     <None Include="qml\tst_promotion.qml" />
     <None Include="qml\tst_pieceSets.qml" />

@@ -119,7 +119,7 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   the board can slide it.
 - `MoveListModel` (`ChessConnector.MoveHistory`): one row per move number; a move changes only its row. The
   analysis's `wMark` / `bMark`.
-- `MoveGate`: holds the moves from outside (the robot's answer, the Lichess opponent's) and releases them one at a
+- `MoveGate`: `setRobotPace` / `setPaused` are robot vs robot's (BL-52). It holds the moves from outside (the robot's answer, the Lichess opponent's) and releases them one at a
   time when the board is idle; a Lichess resync of more than two: all at once; in a real-time Lichess game the
   opponent's moves wait only for the page, not the board (`setHoldOnline`, LI-06). `GamePage` reports the board
   settled and the slide time.
@@ -132,8 +132,15 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   `RobotEngines`, its `EngineWorker` and that one's thread. `sit` + `beginGame` (a new game) or `resumeGame` (a kept one),
   then `start`, `ask(moves, maxMoveMs)` → `moveFound` / `moveFailed` (only the last question's), `answerDone` once the
   move is on the board (`isThinking` until then), `dropAnswer` (a takeback), `stop` (never waits, BL-16; `waitForStopped`
-  only at the app's exit). It never sees the `Game`. `ChessConnector` has one (`_robot`); `robotToMove()`: it, on its
-  turn, else null.
+  only at the app's exit). It never sees the `Game`. `ChessConnector` has two: `_robot` (the player's opponent; Black in
+  a robot vs robot game) and `_whiteRobot`; `robotToMove()`: the one whose turn it is, else null.
+- **Robot vs robot** (BL-52, plan `docs/BL-52-RobotVsRobotPlan.md`; no UI yet, step 4): `startRobotsGame(white, black, …)`,
+  each `{ characterId }` or `{ level, engineId }`; `GameMode` `"robots"`, White at the bottom, `PlayerName` and the player's
+  avatar are White's (`resetRobots` gives the avatar back). Watched only: no moves, takeback, resignation. `RobotsPaused` /
+  `pauseRobots(on)`, `RobotsSpeed` (`SlowRobots` 2 s, `NormalRobots` 1 s, `FastRobots` 0.4 s between moves:
+  `MoveGate::setRobotPace`). Paused or reviewing (`updateRobotsHold`): the answer waits in the gate, nobody is asked, the
+  clock stands. An engine that fails pauses the game (`gameActionFailed`); going on starts it again. Once it is over both
+  engines stop. Rematch swaps the seats; Continue goes on paused.
 - `ChessEnginePlayer` wraps `UciConnector` to produce computer moves (`PositionMode`, `MakeRequest`:
   always with every move since the last capture or pawn move, so the engine sees a repetition);
   `EngineLevel.h`: levels 1–2 pick among the best moves at full strength (`PickWeakMove`), 3–5 use `UCI_Elo`.
@@ -212,6 +219,9 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   `QT_LOGGING_RULES="chess.engine.debug=true"`.
 
 ## Kept games, the rating, the analysis
+- **A robot vs robot game** (BL-52): `kind: "robots"`, `white` and `black` a `RobotSide` each (level, character, engines;
+  `name()`: "Ember", "Stockfish 17.1 level 3"; QML `whiteName`, `blackName`); `playerPlaysWhite` true, `playerAvatar` is
+  White's. `robotSides()`: the robots of any record. The last `RobotsKeepCount` (20) finished ones are kept, apart from `keepCount`.
 - `GameRecord` and `GameLibrary` (QML singleton `GameLibrary`; BL-19, BL-20): every local game (vs the robot, two
   players) kept from its first move, finished or left, newest first. It follows the active profile. `games`,
   `unfinishedGames`, `count`, `unfinishedCount`, `finishedCount`, `remove(id)`.
@@ -362,6 +372,8 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
 - Only a Maia character's game uses an added network: the levels and the analysis on Lc0 keep its own (BL-54). Removing games never changes the rating.
 - A rated game copied from another profile doesn't move the rating.
 - Unfinished kept games are never removed on their own.
+- A robot vs robot game (BL-52) is never rated or in anybody's statistics, and never pushes a player's game out of the kept ones.
+- In a robot vs robot game a clock runs only while its robot thinks: not in the pause between moves, a pause or a review.
 - Only finished online games have a record (`kind: "online"`, id `<server>-<id>`; LI-14, the owner's decision):
   never rated, continued or Played from here; it carries its server's name and its page, so it needs no plugin.
 - No analysis of the game going on (no hints): `CanAnalyse` is false while it is played; `GameAnalyzer`

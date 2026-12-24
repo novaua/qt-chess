@@ -865,7 +865,7 @@ QMap<QString, UserManager::Record> UserManager::statisticsFromGames(const QStrin
         else if (score < 0.5) r.losses++;
         else                  r.draws++;
     };
-    auto counted = [](const GameRecord& r) { return r.finished && r.resultRecorded && !r.result.isEmpty(); };
+    auto counted = [](const GameRecord& r) { return !r.isRobots() && r.finished && r.resultRecorded && !r.result.isEmpty(); };
     for (const GameRecord& r : keptOf(userId)) {
         if (!counted(r))
             continue;

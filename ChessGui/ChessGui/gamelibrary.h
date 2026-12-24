@@ -175,6 +175,29 @@ private:
 	int _untilPly = -1;
 };
 
+// One robot of a kept game: its level (0 while a character plays), its character when it began as one, its engines.
+// A robot vs robot game (BL-52) has two; a game vs the robot has the same facts as fields of its own.
+class RobotSide
+{
+public:
+	RobotSide() = default;
+	RobotSide(int level, const GameCharacter& character, const RobotEngines& engines)
+		: _level(level), _character(character), _engines(engines) {}
+
+	int level() const { return _level; }
+	const GameCharacter& character() const { return _character; }
+	const RobotEngines& engines() const { return _engines; }
+	QString name() const; // "Ember", "Stockfish 17.1 level 3"
+
+	QJsonObject toJson() const;
+	static RobotSide fromJson(const QJsonObject& o);
+
+private:
+	int _level = 0;
+	GameCharacter _character;
+	RobotEngines _engines;
+};
+
 // One game of the active profile, as the games library keeps it (BL-19): who, when, the moves in UCI, the
 // result, the clock as it was left. Every game vs the robot or between two players is kept from its first
 // move, finished or left, so Continue, the Games page, the rating and the analysis all read from here; a
@@ -183,7 +206,8 @@ private:
 struct GameRecord
 {
 	QString   id;                 // a uuid; an online game's: onlineRecordId(its server, its id there)
-	// "computer" (vs the robot), "local" (two players on this computer) or "online" (LI-14: a finished
+	// "computer" (vs the robot), "local" (two players on this computer), "robots" (BL-52: robot vs robot, nobody
+	// plays: never rated or in the statistics, White's avatar is playerAvatar) or "online" (LI-14: a finished
 	// online game, never rated, continued or Played from here; "lichess" before LI-18 step 4, read as one).
 	QString   kind;
 	bool      finished = false;   // false: Continue offers it
@@ -195,6 +219,7 @@ struct GameRecord
 	int       level = 0;          // the robot's level (computer only; 0 while a character plays)
 	GameCharacter character;      // who it was begun against, when not a level (computer only, BL-54): never rated
 	RobotEngines engines;         // the robot's engine (computer only, BL-06), a stretch each if it changed (step 3)
+	RobotSide white, black;       // robots only (BL-52): the two at the board
 	QString   playerAvatar;       // AvatarProvider raw names, as the save info kept them
 	QString   opponentAvatar;
 	int       clockLimitSec = 0;  // the time control; 0 and 0: no clock
@@ -226,6 +251,8 @@ struct GameRecord
 	// never kept twice.
 	static QString onlineRecordId(const QString& server, const QString& gameId) { return server + QLatin1Char('-') + gameId; }
 	bool isOnline() const { return kind == QLatin1String("online"); }
+	bool isRobots() const { return kind == QLatin1String("robots"); }
+	QList<RobotSide> robotSides() const; // those that play: one vs the robot, two in a robot vs robot game, else none
 	bool chess960() const { return !startFen.isEmpty() || !start; }
 	// The standard one unless startFen is a Chess960 start (also for one that can't be read: replay() fails then).
 	Chess::StartPosition startPosition() const { return start.value_or(Chess::StartPosition()); }
@@ -289,7 +316,7 @@ class GameLibrary : public QObject
 	Q_PROPERTY(int unfinishedCount READ unfinishedCount NOTIFY gamesChanged)
 	// The finished ones: those beyond keepCount go (Settings asks before a smaller keepCount removes some).
 	Q_PROPERTY(int finishedCount READ finishedCount NOTIFY gamesChanged)
-	// How many finished games are kept per profile (Settings → Data; AppSettings.gamesKept binds it).
+	// How many finished games are kept per profile, robot vs robot ones apart (Settings → Data; AppSettings.gamesKept binds it).
 	Q_PROPERTY(int keepCount READ keepCount WRITE setKeepCount NOTIFY keepCountChanged)
 	// The player's rating vs the robot (LocalRating): Home's header, the Profile page, PGN's Elo.
 	Q_PROPERTY(int rating READ rating NOTIFY ratingChanged)
@@ -305,6 +332,7 @@ class GameLibrary : public QObject
 
 public:
 	static constexpr int DefaultKeepCount = 100;
+	static constexpr int RobotsKeepCount = 20;    // BL-52: robot vs robot games, apart from keepCount (the owner's choice)
 	static constexpr int FormatVersion = 1;       // games.json (BL-19): read only to migrate it
 	static constexpr int RatingFormatVersion = 1; // rating.json
 
@@ -342,7 +370,7 @@ public:
 	// the current event is done (a move and the result it brings: one write); flush() writes it now.
 	QString put(GameRecord record);
 	void flush();
-	Q_INVOKABLE bool remove(const QString& id);
+	Q_INVOKABLE bool remove(QString id); // a copy: the caller's may be the removed record's own
 	// The engine's analysis of a kept game (GameAnalyzer), made for these moves: false (nothing kept)
 	// when there is no such game or its moves aren't these any more.
 	bool setAnalysis(const QString& id, const QStringList& moves, const GameAnalysis& analysis);

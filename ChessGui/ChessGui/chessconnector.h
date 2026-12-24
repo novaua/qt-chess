@@ -79,6 +79,10 @@ class ChessConnector : public QObject
 		Q_PROPERTY(QStringList CapturedByLight READ capturedByLight NOTIFY capturedChanged)
 		Q_PROPERTY(int MaterialBalance READ materialBalance NOTIFY capturedChanged) // White minus Black, in pawns
 		Q_PROPERTY(bool EngineThinking    READ engineThinking    NOTIFY engineThinkingChanged)
+		// BL-52, robot vs robot (GameMode "robots"): nobody plays, White is at the bottom; PlayerName and the player's
+		// avatar are White's. Paused: no move until pauseRobots(false); also after Continue and when an engine fails.
+		Q_PROPERTY(bool RobotsPaused READ robotsPaused NOTIFY robotsPausedChanged)
+		Q_PROPERTY(int  RobotsSpeed  READ robotsSpeed WRITE setRobotsSpeed NOTIFY robotsSpeedChanged) // RobotsPace
 		Q_PROPERTY(bool UseFen            READ useFen            WRITE setUseFen NOTIFY useFenChanged)
 		Q_PROPERTY(bool PlayerPlaysWhite  READ playerPlaysWhite  NOTIFY playerPlaysWhiteChanged)
 		// One row per move number: { n, wPly, wPiece, wText, bPly, bPiece, bText } (MoveListModel);
@@ -105,7 +109,7 @@ class ChessConnector : public QObject
 		Q_PROPERTY(bool RematchSwapsColours READ rematchSwapsColours WRITE setRematchSwapsColours NOTIFY rematchSwapsColoursChanged)
 		Q_PROPERTY(int  FlaggedKing   READ flaggedKing   NOTIFY flaggedKingChanged) // square of a king that resigned / lost on time, or -1
 		Q_PROPERTY(int  CheckedKing   READ checkedKing   NOTIFY lastMoveChanged)    // square of the king in check on the board, or -1
-		// The game on screen: "" (none: Home), "computer", "local" (two players), "replay" (a kept game, BL-19), "online"
+		// The game on screen: "" (none: Home), "computer", "local" (two players), "robots" (BL-52), "replay" (a kept game, BL-19), "online"
 		Q_PROPERTY(bool    InGame    READ inGame    NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString GameMode  READ gameMode  NOTIFY gameInfoChanged)
 		Q_PROPERTY(QString GameTitle READ gameTitle NOTIFY gameInfoChanged) // e.g. "vs Robot · Level 3", "vs Ember", "Alice vs Bob"
@@ -208,8 +212,8 @@ public:
 	void setOnlineHub(OnlineHub* hub);
 	void setGameLibrary(GameLibrary* library); // BL-19: where the local games are kept
 	// BL-06: the engines; a robot game or an analysis takes the engine used now when it starts.
-	void setEngines(EngineList* engines) { _engines = engines; _robot->setEngines(engines); }
-	void setCharacters(CharacterList* characters) { _characters = characters; _robot->setCharacters(characters); } // BL-54
+	void setEngines(EngineList* engines) { _engines = engines; _robot->setEngines(engines); _whiteRobot->setEngines(engines); }
+	void setCharacters(CharacterList* characters) { _characters = characters; _robot->setCharacters(characters); _whiteRobot->setCharacters(characters); } // BL-54
 	QVariantMap character() const;
 	QString robotEngineName() const { return _robot->engines().shownName(); }
 	bool robotEngineBundled() const { return _robot->engines().bundled(); }
@@ -223,11 +227,16 @@ public:
 	QVariantList levels()  const; // computer levels 1-5: { level, name, elo, eloEstimated, rating, hint, hintWithoutElo }
 	int  lastMoveFrom()   const;
 	int  lastMoveTo()     const;
-	bool engineThinking()    const { return _robot->isThinking(); }
+	bool engineThinking()    const { return _robot->isThinking() || _whiteRobot->isThinking(); }
 	// startComputerGame / startLocalGame's start (LI-01A): these, or a Chess960 position's number (0-959).
 	// QML: ChessConnector.StandardGame, ChessConnector.RandomChess960.
 	enum StartChoice { StandardGame = -2, RandomChess960 = -1 };
 	Q_ENUM(StartChoice)
+	enum RobotsPace { SlowRobots, NormalRobots, FastRobots }; // a move at least every 2 s, 1 s, 0.4 s
+	Q_ENUM(RobotsPace)
+	bool robotsPaused() const { return _robotsPaused; }
+	int  robotsSpeed()  const { return _robotsSpeed; }
+	void setRobotsSpeed(int speed);
 	bool chess960() const { return _game->GetStartPosition().IsChess960(); }
 	int  startPositionNumber() const { return chess960() ? _game->GetStartPosition().Number() : -1; }
 	bool useFen()            const { return _config.useFen; }
@@ -338,6 +347,8 @@ signals:
 	void resignAndLeaveStopped();           // LI-13: resignAndLeave()'s resign failed: the game stays on the board
 	void lastLevelChanged();
 	void robotEngineChanged();
+	void robotsPausedChanged();
+	void robotsSpeedChanged();
 
 	void checkNotify();
 	void checkMateNotify();
@@ -421,6 +432,12 @@ public slots:
 	                                    int chess960 = StandardGame);
 	Q_INVOKABLE void startLocalGame(bool playerPlaysWhite, const QString& opponentUserId, int limitSec = 0, int incSec = 0,
 	                                int chess960 = StandardGame); // "" = Guest
+	// BL-52: two robots, each { characterId } or { level, engineId } (as above). Watched only: no moves, takeback or
+	// resignation; kept as "robots", never rated or in the statistics. False (no game) when one can't play now, or
+	// not that Chess960 start. Rematch swaps their colours (RematchSwapsColours); Continue goes on paused.
+	Q_INVOKABLE bool startRobotsGame(const QVariantMap& white, const QVariantMap& black, int limitSec = 0, int incSec = 0,
+	                                 int chess960 = StandardGame);
+	Q_INVOKABLE void pauseRobots(bool on); // false: go on; one that failed is started again
 	// BL-19: a kept game (GameLibrary). continueGame: an unfinished one goes on, vs the robot at its
 	// level or between two players (the opponent's profile, or Guest when it is gone), with its clock
 	// as it was left. openGame: any kept game as a replay ("replay" mode: ‹ › step through its moves).
@@ -545,7 +562,7 @@ public slots:
 
 private slots:
 	void onEngineMoveFound(const QString& move);
-	void onEngineMoveError(const QString& message, const QString& details);
+	void onEngineMoveError(RobotSeat* seat, const QString& message, const QString& details);
 	void onOnlinePlayersChanged(); // LI-11: the players' flairs came
 	void onOnlineGameStarted(const QString& gameId, bool playingAsWhite, const QString& opponentName,
 		const QString& opponentAvatar, const QStringList& moves, const QString& variant, const QString& startFen);
@@ -632,6 +649,18 @@ private:
 	void startRobot(); // the engine of who sits at `_robot`, for the game on the board
 	void stopRobot();  // without waiting for it (BL-16); also its answer the gate holds
 	RobotSeat* robotToMove() const; // the robot whose turn it is; none: a person's, or no robot plays
+	void stopSeats();  // the engines alone: what the gate holds stays
+	// BL-52, robot vs robot
+	struct RobotChoice { std::optional<RobotCharacter> character; int level = 0; QString engineId; };
+	std::optional<RobotChoice> robotChoice(const QVariantMap& robot, bool chess960) const; // none: it can't play
+	void startRobots(int whiteLevel, int blackLevel);
+	void seatRobots();
+	void showRobotAvatars();
+	void resetRobots();      // no robot vs robot game any more: the pace, the pause, the player's own avatar
+	int  robotPaceMs() const;
+	void updateRobotsHold(); // after a pause, a review, or their end
+	void askNextRobot();     // the next question, unless paused, reviewing or already asked
+	bool replaceGoneCharacter(RobotSeat* seat); // rematch: a character that can't play any more; true: a level sits there now
 	void askRobot(); // the robot's turn: it looks for a move on a copy of the moves
 	void beginGame(bool online); // resets per-game end state; online: rematch goes to Lichess
 	void setFlaggedKing(int square);
@@ -678,6 +707,13 @@ private:
 	void updateChatPoll();            // runs while the game is over and chat is on
 	void pollChat();
 	QString chatGroup() const;        // "start" while the game goes on, "end" once it is over
+	RobotSeat* _whiteRobot = nullptr; // BL-52: White in a robot vs robot game (_robot is Black then); else unused
+	bool _robotsGame = false;         // a robot vs robot game is on the board
+	bool _robotsPaused = false;
+	int  _robotsSpeed = NormalRobots;
+	RobotSeat* _failedRobot = nullptr; // its engine failed: started again with the next question
+	std::optional<std::pair<RobotSide, RobotSide>> _replayRobots; // a replayed one's White and Black
+	bool _playerAvatarLent = false;   // the player's avatar shows White's robot: given back with resetRobots()
 	RobotSeat* _robot = nullptr; // the robot of a game vs the computer: who it is, its engine, its thread (BL-52)
 	MoveGate* _gate = nullptr; // holds the robot's and the Lichess opponent's moves until the board is idle (BL-14)
 	GameClock* _clock = nullptr;
@@ -696,8 +732,10 @@ private:
 	CharacterList* _characters = nullptr;     // BL-54
 	// The engine a kept robot game goes on with, in `Engines`: its character's while one plays, else its own; ""
 	// when it can't go on as it was (the engine or the character isn't there any more), and the question then.
-	QString keptEngineId(const GameRecord& rec) const;
-	void askContinueWithoutEngine(const GameRecord& rec);
+	QString keptEngineId(const RobotSide& robot) const;
+	std::optional<RobotSide> goneRobot(const GameRecord& rec) const; // the first of its robots that can't go on; none: all can
+	void askContinueWithoutEngine(const GameRecord& rec, const RobotSide& gone);
+	void resumeSeat(RobotSeat* seat, const RobotSide& robot, int ply); // a kept game's robot, or what replaces it
 	GameAnalyzer* _analyzer = nullptr; // a child: made in the constructor
 	GameAnalysis _boardAnalysis;       // of the game on the board, for its moves now (refreshBoardAnalysis)
 	QStringList  _analysisMoves;       // the moves it is of

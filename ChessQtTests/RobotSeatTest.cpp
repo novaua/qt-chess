@@ -76,7 +76,7 @@ namespace RobotSeatTests
 
 		TEST_METHOD(StoppedWhileThinking_AtOnceAndSilent)
 		{
-			_engine->Set("FAKEUCI_DELAY", "5000");
+			_engine->Set("FAKEUCI_DELAY_MS", "5000");
 			RobotSeat seat;
 			QSignalSpy found(&seat, &RobotSeat::moveFound);
 			QSignalSpy failed(&seat, &RobotSeat::moveFailed);

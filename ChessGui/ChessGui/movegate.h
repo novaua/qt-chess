@@ -31,6 +31,10 @@ public:
 	// LI-06: false in a real-time Lichess game, where our clock runs on Lichess while a move waits:
 	// the opponent's moves then don't wait for the board (only for the page, setStageReady).
 	void setHoldOnline(bool hold);
+	// BL-52, robot vs robot: each move at least `ms` after the one before (0: a game with a player, robotMinMs), and
+	// nothing is let through while paused (also a review).
+	void setRobotPace(int ms);
+	void setPaused(bool paused);
 	void setStageReady(bool ready);       // the page has settled and the board isn't turning
 	void moveShown(bool byRobot = false); // a move was played, or the pieces slide (a takeback): the board is busy for slideMs + pauseMs
 	void playerMoveShown();               // the player's own move: as moveShown(), but a real-time opponent's reply needn't wait for it
@@ -71,4 +75,6 @@ private:
 	bool _stageReady = false;
 	bool _holdOnline = true;
 	bool _wasIdle = false;
+	bool _paused = false;
+	int  _robotPaceMs = 0;
 };

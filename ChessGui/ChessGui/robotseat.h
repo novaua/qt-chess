@@ -39,6 +39,7 @@ public:
 	const std::optional<RobotCharacter>& character() const { return _character; }
 	const GameCharacter& gameCharacter() const { return _gameCharacter; }
 	const RobotEngines& engines() const { return _engines; }
+	RobotSide side() const { return RobotSide(_character ? 0 : _level, _gameCharacter, _engines); } // for the record
 	QString engineId() const { return _engineId; }
 	// The character's when its engine or its network was taken off the list during the game; 0: it can play.
 	int replacingLevel() const;

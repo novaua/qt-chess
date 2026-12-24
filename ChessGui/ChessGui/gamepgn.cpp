@@ -42,7 +42,9 @@ std::optional<GamePgn> GamePgn::ofRecord(const GameRecord& record, const QString
 			pgn.setCharacter(record.character, !record.playerPlaysWhite, record.engines);
 		if (record.rated)
 			pgn.setPlayerElo(record.ratingBefore, record.playerPlaysWhite);
-	} else
+	} else if (record.isRobots())
+		pgn.setRobots(record.white, record.black);
+	else
 		pgn.setTwoPlayers();
 	pgn.setTimeControl(record.clockLimitSec, record.clockIncSec);
 	return pgn;
@@ -65,6 +67,22 @@ void GamePgn::setCharacter(const GameCharacter& character, bool robotPlaysWhite,
 	_event = QStringLiteral("Casual game vs %1").arg(character.name());
 	(robotPlaysWhite ? _white : _black) = QStringLiteral("%1 (%2)").arg(character.name(), engine.shownName());
 	_whiteElo = _blackElo = 0; // nobody has measured it
+}
+
+void GamePgn::setRobots(const RobotSide& white, const RobotSide& black)
+{
+	_event = QStringLiteral("Casual robot vs robot game");
+	auto name = [](const RobotSide& side) {
+		return side.character().isNone() ? side.name()
+			: QStringLiteral("%1 (%2)").arg(side.character().name(), side.engines().shownName());
+	};
+	auto elo = [](const RobotSide& side) {
+		return side.character().isNone() && side.engines().bundled() ? Chess::EngineLevel(side.level()).DisplayElo() : 0;
+	};
+	_white = name(white);
+	_black = name(black);
+	_whiteElo = elo(white);
+	_blackElo = elo(black);
 }
 
 void GamePgn::setPlayerElo(int elo, bool playerPlaysWhite)
