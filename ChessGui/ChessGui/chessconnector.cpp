@@ -2115,6 +2115,7 @@ QVariantList ChessConnector::robots() const
 			{ QStringLiteral("level"),         plays ? 0 : side.level() },
 			{ QStringLiteral("engineName"),    engine },
 			{ QStringLiteral("engineBundled"), side.engines().bundled() },
+			{ QStringLiteral("engineId"),      keptEngineId(side) },
 			{ QStringLiteral("strength"),      character ? character->strength() : QString() },
 			{ QStringLiteral("bio"),           character ? character->bio() : QString() },
 		};

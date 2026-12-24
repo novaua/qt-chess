@@ -111,6 +111,8 @@ public:
 	Q_INVOKABLE bool pairSeek(const QString& gameId, const QString& opponent);
 	// The next seeks are refused with this HTTP status and Lichess's {"error": message}; 0: taken again.
 	Q_INVOKABLE void refuseSeeks(int status, const QString& message = {});
+	// The list of unfinished games is refused with this HTTP status; 0: given again.
+	Q_INVOKABLE void refuseGamesList(int status) { _gamesListRefusal = status; }
 	// LI-13: the next game actions (resign, abort, draw, takeback; not a move) are refused with this HTTP status
 	// and Lichess's {"error": message}; 0: taken again.
 	Q_INVOKABLE void refuseGameActions(int status, const QString& message = {});
@@ -199,6 +201,7 @@ private:
 	QPointer<QTcpSocket> _seek;   // the open real-time seek's request
 	int _seekRefusal = 0;         // refuseSeeks()
 	QString _seekRefusalMessage;
+	int _gamesListRefusal = 0;    // refuseGamesList()
 	int _actionRefusal = 0;       // refuseGameActions()
 	QString _actionRefusalMessage;
 	QTimer _keepAlive;

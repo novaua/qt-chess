@@ -19,6 +19,12 @@ ColumnLayout {
     readonly property var engine: Engines.gameEngines.find(e => e.engineId === engineId) ?? Engines.gameEngines[0]
 
     readonly property var characters: Characters.available.filter(c => c.playsChess960 || !chess960Only)
+    // The chosen one is gone (its engine or network failed) while the dialog is open: `character` falls back to the
+    // first, and its tile shows it.
+    onCharactersChanged: {
+        if (characters.length > 0 && !characters.some(c => c.characterId === tiles.selected))
+            tiles.selected = characters[0].characterId
+    }
     readonly property bool vsCharacter: opponents.checkedIndex === 1 && characters.length > 0
     readonly property var character: characters.find(c => c.characterId === tiles.selected) ?? characters[0]
 

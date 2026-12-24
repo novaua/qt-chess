@@ -26,6 +26,7 @@ RowLayout {
     }
 
     Button {
+        objectName: "refreshGamesButton"
         text: "Refresh"
         flat: true
         enabled: Online.available && !parent._loading

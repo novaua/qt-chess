@@ -94,7 +94,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   server switch first (`serverSwitch`: `Online.setCurrent`, remembered in `AppSettings.onlineServer`; LI-18 step
   5b); the challenges to the player with Accept and
   Decline… with Lichess's reasons; the server's unfinished games (`yourGamesCard`, only when there are any or they
-  couldn't be loaded) as `OngoingGameCard`s, one row until `showAllGamesButton`, and `OngoingGamesRefresh`; Quick
+  couldn't be loaded; without any `noGamesRow`, a line with Refresh) as `OngoingGameCard`s, one row until `showAllGamesButton`, and `OngoingGamesRefresh`; Quick
   pairing (`QuickPairingGrid`, lichess.org's tiles that can be played here: a click seeks a random opponent
   (`Online.current.startSeek`); without `fastSpeeds` no Bullet and Blitz but a link, `fastOnWebButton`; Custom: `SeekDialog`; Rated /
   Casual, `AppSettings.quickRated`, `quickChess960`); the seek goes on when the page is left, shown in every

@@ -57,7 +57,8 @@ AppDialog {
     onAccepted: {
         rules.clock.remember()
         if (!_fromHere) {
-            rules.variant.remember()
+            if (rules.hasVariant)                          // else the last choice stays: this opponent has no Chess960
+                rules.variant.remember()
             AppSettings.computerSide = side.checkedIndex   // not from Play from here: the side to move chose it
             AppSettings.vsCharacter = vsCharacter          // ditto: the game's opponent was offered there
             if (vsCharacter)

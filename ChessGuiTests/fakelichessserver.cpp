@@ -287,8 +287,11 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 		return FakeLichess::answer(socket, 401, "Unauthorized");
 	if (get && path == QLatin1String("/api/account"))
 		return FakeLichess::json(socket, account());
-	if (get && path == QLatin1String("/api/account/playing"))
+	if (get && path == QLatin1String("/api/account/playing")) {
+		if (_gamesListRefusal != 0)
+			return FakeLichess::json(socket, R"({"error":"Out of order"})", _gamesListRefusal);
 		return FakeLichess::json(socket, playing());
+	}
 	if (get && path == QLatin1String("/api/stream/event")) {
 		FakeLichess::startStream(socket);
 		_eventStreams << socket;
