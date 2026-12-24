@@ -216,7 +216,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 - Others: `LevelsHelpDialog` (the five computer levels: F1, the robot's avatar; an engine without a strength limit
   gets the picker's hints, `hintWithoutElo`), `ApplyMovesDialog` (moves typed in UCI: `ChessConnector.applyMoves`),
   `EnginesDialog` (BL-06, Settings → Computer → Manage…, in `SettingsPage`: `Engines`' rows `engine_<id>` with
-  `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`, the path and the author as the name's tooltip; Add engine… is a `FileDialog`, then
+  `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`, the path and the author as the name's tooltip, the path also under it when two share a name or a check failed; Add engine… is a `FileDialog`, then
   `Engines.add`; step 4: `findEnginesButton` → `Engines.find("")`, `lookInFolderButton` → a `FolderDialog`, then
   `Engines.find(folder)`, `findStatus`, the found rows `found_<n>` with `foundAdd_<n>` → `Engines.add`; a find that
   found any scrolls the list, `enginesScroll`, to its `foundTitle`: BL-56), `AboutDialog` (version, links, licences; its engine line, `aboutEngines`,

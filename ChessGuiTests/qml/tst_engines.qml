@@ -149,7 +149,7 @@ TestCase {
         const ethereal = TestRun.copyFakeEngine("ethereal", ["FAKEUCI_NAME=Ethereal 14 (fake)"])
         TestRun.copyFakeEngine("igel", ["FAKEUCI_NAME=Igel 3 (fake)"])
         TestRun.copyFakeEngine("koivisto", ["FAKEUCI_NAME=Koivisto 9 (fake)"])
-        TestRun.copyFakeEngine("rubichess", ["FAKEUCI_NAME=RubiChess 2024 (fake)"])
+        TestRun.copyFakeEngine("rubichess", ["FAKEUCI_NAME=Koivisto 9 (fake)"])   // the same name
         let folder = ethereal.substring(0, ethereal.lastIndexOf("\\"))
         folder = folder.substring(0, folder.lastIndexOf("\\"))   // berserk (removed from the list) there too
         openEngines()
@@ -160,6 +160,12 @@ TestCase {
         compare(Engines.foundEngines.length, 5, Engines.findStatus)
         // The new rows are placed over the next frames (late on a slow PC), and the scroll follows them.
         tryVerify(() => flick.contentHeight > flick.height, 3000, "the list overflows its view")
+        // Two of one name show their paths; the others only on hover.
+        for (let i = 0; i < 5; ++i) {
+            const found = Engines.foundEngines[i]
+            compare(app.item("foundPath_" + i).visible, found.name === "Koivisto 9 (fake)", found.path)
+        }
+        compare(app.item("enginePath_bundled").visible, false)
         const title = app.item("foundTitle")
         const top = () => title.mapToItem(app.item("enginesScroll"), 0, 0).y
         tryVerify(() => flick.contentY > 0 && top() >= 0 && top() + title.height <= flick.height, 3000,

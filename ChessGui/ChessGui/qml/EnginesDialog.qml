@@ -13,7 +13,8 @@ import ChessPlusPlus
 // that found any scrolls the list to them.
 // An engine that plays with network files (Lc0; BL-54) has its Networks under it: Add network… (a file dialog; it
 // is added once the engine played a move with it), Check again, Remove.
-// An engine's path and author are its name's tooltip (EngineName). SettingsPage owns it.
+// An engine's path and author are its name's tooltip (EngineName); its path shows under it too when another
+// has the same name, or its check failed. SettingsPage owns it.
 AppDialog {
     id: dialog
     objectName: "enginesDialog"
@@ -24,6 +25,11 @@ AppDialog {
     title: "Chess engines"
     width: Math.min(600, parent ? parent.width - 2 * Theme.s5 : 600)
     height: Math.min(implicitHeight, (parent?.height ?? 0) - 2 * Theme.s3)
+
+    // Another usable or found engine has this name too: only the path tells them apart.
+    function sharesName(name) {
+        return [...Engines.gameEngines, ...Engines.foundEngines].filter(e => e.name === name).length > 1
+    }
 
     // An engine's name; where it is and who made it on hover.
     component EngineName: Label {
@@ -116,6 +122,8 @@ AppDialog {
                         required property bool takesNetworks
                         required property var networks
 
+                        readonly property bool bad: state === "failed" || state === "missing"
+
                         objectName: "engine_" + engineId
                         Layout.fillWidth: true
                         implicitHeight: rowContent.implicitHeight + 2 * Theme.s2
@@ -172,11 +180,21 @@ AppDialog {
                                         font: Theme.caption
                                     }
                                 }
+                                Label {   // two of one name: which is which
+                                    objectName: "enginePath_" + row.engineId
+                                    visible: dialog.sharesName(row.name)
+                                             || (row.bad && row.error.indexOf(row.path) < 0)
+                                    text: row.path
+                                    font: Theme.caption
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideMiddle
+                                    Layout.fillWidth: true
+                                }
                                 Label {
                                     visible: text !== ""
-                                    text: row.state === "failed" || row.state === "missing" ? row.error : row.abilities
+                                    text: row.bad ? row.error : row.abilities
                                     font: Theme.caption
-                                    color: row.state === "failed" || row.state === "missing" ? Theme.critical : Theme.textSecondary
+                                    color: row.bad ? Theme.critical : Theme.textSecondary
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
                                 }
@@ -341,6 +359,15 @@ AppDialog {
                                     path: foundRow.modelData.path
                                     author: foundRow.modelData.author
                                 }
+                                Label {   // two of one name: which is which
+                                    objectName: "foundPath_" + foundRow.index
+                                    visible: dialog.sharesName(foundRow.modelData.name)
+                                    text: foundRow.modelData.path
+                                    font: Theme.caption
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideMiddle
+                                    Layout.fillWidth: true
+                                }
                                 Label {
                                     visible: text !== ""
                                     text: foundRow.modelData.abilities
@@ -353,6 +380,8 @@ AppDialog {
                             Button {
                                 objectName: "foundAdd_" + foundRow.index
                                 text: "Add"
+                                Accessible.name: "Add " + foundRow.modelData.name
+                                Accessible.description: foundRow.modelData.path
                                 enabled: !Engines.adding
                                 onClicked: Engines.add(foundRow.modelData.path)
                                 ToolTip.visible: hovered

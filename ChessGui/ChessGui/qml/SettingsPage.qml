@@ -25,10 +25,8 @@ Page {
 
     readonly property var _backups: UserManager.backups
 
-    // Computer → Manage… (the "engines" screenshot scenes).
+    // The page's dialogs: its buttons' and the screenshot scenes'.
     function openEngines() { enginesDialog.open() }
-
-    // The "about" and "shortcuts" scenes.
     function openAbout() { aboutDialog.open() }
     function openShortcuts() { shortcutsDialog.open() }
 
@@ -221,7 +219,7 @@ Page {
                     Button {
                         objectName: "manageEnginesButton"
                         text: "Manage…"
-                        onClicked: enginesDialog.open()
+                        onClicked: page.openEngines()
                     }
                 }
                 SettingRow {
@@ -357,7 +355,7 @@ Page {
                     Button {
                         objectName: "aboutButton"
                         text: "Details…"
-                        onClicked: aboutDialog.open()
+                        onClicked: page.openAbout()
                     }
                 }
                 SettingRow {
@@ -365,7 +363,7 @@ Page {
                     Button {
                         objectName: "shortcutsButton"
                         text: "Show…"
-                        onClicked: shortcutsDialog.open()
+                        onClicked: page.openShortcuts()
                     }
                 }
             }

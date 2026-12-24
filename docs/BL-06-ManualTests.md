@@ -34,7 +34,7 @@ test file and script are in the live harness (outside the repo), not committed.
 1. *Settings → Computer → Manage…*. The list has **Stockfish … (bundled)**, "In use".
 2. **Add engine…**, pick `lc0.exe`.
    - **Expected**: "Checking …\lc0.exe…" with a spinner, then "Lc0 v… was added." in green. Its row says
-     "Checked", its path, and "strength limit" is **not** among what it can do. The check takes at most
+     "Checked" (its path on hover over the name), and "strength limit" is **not** among what it can do. The check takes at most
      about 15 s (Lc0 loads its network first).
 3. Click Lc0's round button.
    - **Expected**: Lc0 "In use", Stockfish "Checked". Done: the Computer row says "Lc0 v0.32.1 · in use". *About*
@@ -152,8 +152,8 @@ another Lc0 game continued without a question.
 1. Remove Lc0 from the list if it is there (*Manage…* → **Remove**). Put Lc0's folder inside another one, e.g.
    `D:\Tools\lc0-v0.32.1-windows-cpu-dnnl\lc0.exe`.
 2. *Manage…* → **Look in a folder…**, pick `D:\Tools`.
-   - **Expected**: a ring and "Checking lc0.exe…" for a moment, then under **Found**: "Lc0 v0.32.1", its path,
-     what it can do; the line beside the buttons: "Found 1 engine." Nothing was added to the list yet.
+   - **Expected**: a ring and "Checking lc0.exe…" for a moment, then under **Found**: "Lc0 v0.32.1" (its path on
+     hover), what it can do; the line below the buttons: "Found 1 engine." Nothing was added to the list yet.
 3. Its **Add**. **Expected**: "Checking …" while the full check runs (a few seconds), then "Lc0 v0.32.1 was added.";
    it is in the list (Checked), gone from Found; Stockfish is still the default.
 4. **Look in a folder…** of `D:\Tools` again. **Expected**: nothing under Found; "No new engine was found in

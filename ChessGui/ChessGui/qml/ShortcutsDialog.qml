@@ -33,6 +33,7 @@ AppDialog {
                     ["← →", "Previous or next move"],
                     ["Home  End", "First move or the live position"],
                     ["F", "Turn the board around"],
+                    ["C", "Open the chat (online game)"],
                     ["Ctrl+Z", "Take back a move"],
                     ["P", "Pause a robot vs robot game, or go on"],
                     ["Ctrl+S", "Export the game as PGN"],
