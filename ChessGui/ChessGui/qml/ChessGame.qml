@@ -833,6 +833,7 @@ ApplicationWindow {
     // is highlighted.
     LevelsHelpDialog {
         id: levelsHelp
+        objectName: "levelsHelp"
         property bool fromSetup: false
         selectable: fromSetup
         // BL-06 step 3: the setup's engine, or the robot game's on the board (RobotEngineId "": not listed, or

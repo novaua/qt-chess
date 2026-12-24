@@ -4,9 +4,10 @@ import QtQuick.Layouts
 import ChessPlusPlus
 import "games.js" as Games
 
-// New game against the robot: the player's side, the engine (BL-06 step 3: with more than one that can play),
-// the level, the variant (LI-01A) and the clock. Play from here (BL-19): openFrom() starts it from a position of
-// a kept game instead (ChessConnector.PlayFromHere), whose start it keeps (no Variant row), its engine offered.
+// New game against the robot: the opponent (the engine, BL-06 step 3: with more than one that can play, and the
+// level), the player's side, then the variant (LI-01A) and the clock folded into one line (GameRules).
+// Play from here (BL-19): openFrom() starts it from a position of a kept game instead
+// (ChessConnector.PlayFromHere), whose start it keeps (no Variant row), its engine offered.
 // The game keeps its engine: Rematch takes the same one, and there is no change during the game.
 // BL-54: Levels | Characters at the top: a character (CharacterPicker) instead of the engine and the level.
 AppDialog {
@@ -44,8 +45,9 @@ AppDialog {
         _pickEngine(AppSettings.computerEngine)
         _pickCharacter(AppSettings.computerCharacter)
         opponents.checkedIndex = AppSettings.vsCharacter ? 1 : 0
-        variant.choose(chess960 ?? AppSettings.chess960)
-        clock.restore()
+        rules.variant.choose(chess960 ?? AppSettings.chess960)
+        rules.clock.restore()
+        rules.fold()
         open()
     }
     // From the position `position` (PlayFromHere): the player takes the side to move.
@@ -57,7 +59,8 @@ AppDialog {
         // BL-54: the game's character, a level for a game against one, else (two players) the last choice.
         _pickCharacter(position.characterId || AppSettings.computerCharacter)
         opponents.checkedIndex = position.characterId || (!position.engineId && AppSettings.vsCharacter) ? 1 : 0
-        clock.restore()
+        rules.clock.restore()
+        rules.fold()
         open()
     }
 
@@ -69,9 +72,9 @@ AppDialog {
     onAboutToShow: body.contentItem.contentY = 0
 
     onAccepted: {
-        clock.remember()
+        rules.clock.remember()
         if (!_fromHere) {
-            variant.remember()
+            rules.variant.remember()
             AppSettings.computerSide = side.checkedIndex   // not from Play from here: the side to move chose it
             AppSettings.vsCharacter = vsCharacter          // ditto: the game's opponent was offered there
             if (vsCharacter)
@@ -81,16 +84,16 @@ AppDialog {
         }
         if (vsCharacter && _fromHere) {
             ChessConnector.startCharacterGameFrom(from.gameId, from.ply, character.characterId, side.checkedIndex,
-                                                  clock.limitSec, clock.incSec)
+                                                  rules.clock.limitSec, rules.clock.incSec)
         } else if (vsCharacter) {
-            ChessConnector.startCharacterGame(character.characterId, side.checkedIndex, clock.limitSec, clock.incSec,
-                                              variant.startPosition)
+            ChessConnector.startCharacterGame(character.characterId, side.checkedIndex, rules.clock.limitSec, rules.clock.incSec,
+                                              rules.variant.startPosition)
         } else if (_fromHere) {
-            ChessConnector.startComputerGameFrom(from.gameId, from.ply, Math.round(levelSlider.value), side.checkedIndex, clock.limitSec, clock.incSec,
+            ChessConnector.startComputerGameFrom(from.gameId, from.ply, Math.round(levelSlider.value), side.checkedIndex, rules.clock.limitSec, rules.clock.incSec,
                                                  engine.engineId)
         } else {
-            ChessConnector.startComputerGame(Math.round(levelSlider.value), side.checkedIndex, clock.limitSec, clock.incSec,
-                                             variant.startPosition, engine.engineId)
+            ChessConnector.startComputerGame(Math.round(levelSlider.value), side.checkedIndex, rules.clock.limitSec, rules.clock.incSec,
+                                             rules.variant.startPosition, engine.engineId)
         }
     }
 
@@ -122,24 +125,12 @@ AppDialog {
                 Layout.bottomMargin: Theme.s1
             }
 
-            Label { text: "You play"; color: Theme.textSecondary; font: Theme.caption }
-            ChoiceRow {
-                id: side
-                objectName: "computerSide"
-                options: [{ label: "White" }, { label: "Black" }, { label: "Random" }]
-            }
-
-            Label {
-                visible: dialog.vsCharacter
-                text: "Opponent"
-                color: Theme.textSecondary; font: Theme.caption
-                Layout.topMargin: Theme.s2
-            }
             CharacterPicker {
                 id: characters
                 objectName: "characterPicker"
                 characters: dialog._characters
                 visible: dialog.vsCharacter
+                onConfirmed: dialog.accept()
                 Layout.fillWidth: true
             }
             Label {
@@ -245,25 +236,23 @@ AppDialog {
                 Layout.fillWidth: true
             }
 
-            VariantPicker {
-                id: variant
-                objectName: "computerVariant"
-                allowed: dialog.vsCharacter ? dialog.character?.playsChess960 ?? false
-                                            : dialog.engine.playsChess960   // BL-06: an engine without UCI_Chess960 plays standard chess only
-                visible: !dialog._fromHere && allowed
-                rateable: !dialog.vsCharacter   // the characters' note says it already
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.s2
+            Label { text: "You play"; color: Theme.textSecondary; font: Theme.caption; Layout.topMargin: Theme.s2 }
+            ChoiceRow {
+                id: side
+                objectName: "computerSide"
+                options: [{ label: "White" }, { label: "Black" }, { label: "Random" }]
             }
 
-            Label {
-                text: "Clock"
-                color: Theme.textSecondary; font: Theme.caption
-                Layout.topMargin: Theme.s2
-            }
-            TimeControlPicker {
-                id: clock
+            GameRules {
+                id: rules
+                objectName: "computerRules"
+                flick: body.contentItem
+                // BL-06: an engine without UCI_Chess960 plays standard chess only; nor does a Maia play it.
+                hasVariant: !dialog._fromHere && (dialog.vsCharacter ? dialog.character?.playsChess960 ?? false
+                                                                     : dialog.engine.playsChess960)
+                rateable: !dialog.vsCharacter   // the characters' note says it already
                 Layout.fillWidth: true
+                Layout.topMargin: Theme.s3
             }
         }
     }

@@ -43,17 +43,19 @@ TestCase {
         compare(Characters.available.length, 5)
         compare(dialog.character.characterId, "pip", "the first one until one is picked")
         verify(app.item("characterNote").text.indexOf("aren't rated") > 0, app.item("characterNote").text)
-        verify(app.item("computerVariant").visible, "a Stockfish character plays Chess960")
+        verify(app.item("computerRules").hasVariant, "a Stockfish character plays Chess960")
 
         app.clickIn("characterPicker", "character_ember")
         compare(dialog.character.name, "Ember")
+        compare(app.item("characterStrength").text, "· Casual")
+        verify(app.item("characterBio").text.indexOf("Attacks first") === 0)
         dialog.reject()
         app.waitClosed(dialog)
         compare(AppSettings.vsCharacter, false, "cancelled: nothing remembered")
     }
 
-    // The smallest window: the dialog scrolls, so the clock can still be reached.
-    function test_01b_theDialogScrollsInASmallWindow() {
+    // The smallest window (BL-64): all of it fits; the variant and the clock unfolded, it scrolls to them.
+    function test_01b_theDialogInASmallWindow() {
         const window = app.window
         const width = window.width, height = window.height
         window.width = window.minimumWidth
@@ -61,11 +63,47 @@ TestCase {
         const dialog = openDialog()
         app.clickIn("computerOpponents", "computerOpponents_1")
         const flick = app.item("computerDialogBody").contentItem
-        tryVerify(() => flick.contentHeight > flick.height, 3000, "taller than its view")
+        app.laidOut()
+        tryVerify(() => flick.contentHeight <= flick.height, 3000,
+                  "fits: " + flick.contentHeight + " in " + flick.height)
         verify(dialog.height <= window.height, "inside the window: " + dialog.height)
-        app.scrollIntoView("character_merlin")
         app.clickIn("characterPicker", "character_merlin")
         compare(dialog.character.name, "Merlin")
+
+        const rules = app.item("computerRules")
+        app.clickIn("computerRules", "rulesLine")
+        verify(rules.expanded)
+        const clock = app.item("rulesClock")   // a dialog's items: the last one, the clock, in view
+        const bottom = () => clock.mapToItem(flick, 0, clock.height).y
+        tryVerify(() => clock.visible && clock.height > 0 && bottom() <= flick.height + 1, 3000, "scrolled to the clock: " + bottom())
+        verify(dialog.height <= window.height, "still inside the window: " + dialog.height)
+        app.clickIn("computerRules", "rulesLine")
+        verify(!rules.expanded, "folded again")
+        dialog.reject()
+        app.waitClosed(dialog)
+        window.width = width
+        window.height = height
+    }
+
+    // BL-66: the levels help scrolls there too: its last text can be reached.
+    function test_01c_theLevelsHelpInASmallWindow() {
+        const window = app.window
+        const width = window.width, height = window.height
+        window.width = window.minimumWidth
+        window.height = window.minimumHeight
+        const dialog = openDialog()
+        app.clickIn("computerOpponents", "computerOpponents_0")
+        dialog.levelsHelpRequested()
+        const help = app.item("levelsHelp")
+        tryVerify(() => help.opened, 3000, "the levels help open")   // Esc does nothing while it fades in
+        const body = app.item("levelsHelpBody")
+        tryVerify(() => body.visible && body.contentItem.contentHeight > body.contentItem.height, 3000, "taller than its view")
+        const last = app.item("levelsHelpNote")
+        const flick = body.contentItem
+        flick.contentY = flick.contentHeight - flick.height
+        verify(last.mapToItem(flick, 0, last.height).y <= flick.height + 1, "the last text in view")
+        keyClick(Qt.Key_Escape)
+        tryVerify(() => dialog.opened, 3000, "back in the setup")
         dialog.reject()
         app.waitClosed(dialog)
         window.width = width

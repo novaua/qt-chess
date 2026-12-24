@@ -1,17 +1,15 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.impl
 import QtQuick.Layouts
 import ChessPlusPlus
 import "games.js" as Games
 
-// New game for two players on this computer: the player's side, the opponent (another profile or a
-// Guest), the variant (LI-01A) and the clock. Play from here (BL-19): openFrom() starts it from a position
-// of a kept game, whose start it keeps (no Variant row).
+// New game for two players on this computer: the opponent (another profile or a Guest), the player's side, then
+// the variant (LI-01A) and the clock folded into one line (GameRules).
+// Play from here (BL-19): openFrom() starts it from a position of a kept game, whose start it keeps (no Variant row).
 AppDialog {
     id: dialog
 
-    property string _opponentId: ""   // a profile's id; "" = Guest
     property var from: ({})           // Play from here: ChessConnector.PlayFromHere; {} = a new game
     readonly property bool _fromHere: from.gameId !== undefined
 
@@ -19,7 +17,7 @@ AppDialog {
     // last one chosen.
     function openNew(chess960) {
         from = ({})
-        variant.choose(chess960 ?? AppSettings.chess960)
+        rules.variant.choose(chess960 ?? AppSettings.chess960)
         open()
     }
     // From the position `position` (PlayFromHere): the player takes the side to move.
@@ -34,25 +32,27 @@ AppDialog {
 
     title: _fromHere ? "Play from here, two players" : "Two players"
     width: 420
-    height: Math.min(implicitHeight, parent ? parent.height : implicitHeight)
+    height: Math.min(implicitHeight, (parent?.height ?? 0) - 2 * Theme.s3)
 
-    onOpened: {
-        _opponentId = ""
+    onAboutToShow: {
+        body.contentItem.contentY = 0
+        rules.fold()
+        opponents.selected = ""   // Guest
         // A new game: the side chosen here last time, not the last game's (a rematch may have swapped that, #193).
         side.checkedIndex = _fromHere ? (from.whiteToMove ? 0 : 1)
                           : AppSettings.twoPlayerSide >= 0 ? AppSettings.twoPlayerSide : ChessConnector.PlayerPlaysWhite ? 0 : 1
-        clock.restore()
+        rules.clock.restore()
     }
     onClosed: from = ({})   // the next open() is a new game
     onAccepted: {
-        clock.remember()
+        rules.clock.remember()
         if (_fromHere) {
-            ChessConnector.startLocalGameFrom(from.gameId, from.ply, side.checkedIndex === 0, _opponentId, clock.limitSec, clock.incSec)
+            ChessConnector.startLocalGameFrom(from.gameId, from.ply, side.checkedIndex === 0, opponents.selected, rules.clock.limitSec, rules.clock.incSec)
         } else {
-            variant.remember()
+            rules.variant.remember()
             AppSettings.twoPlayerSide = side.checkedIndex
-            ChessConnector.startLocalGame(side.checkedIndex === 0, _opponentId, clock.limitSec, clock.incSec,
-                                          variant.startPosition)
+            ChessConnector.startLocalGame(side.checkedIndex === 0, opponents.selected, rules.clock.limitSec, rules.clock.incSec,
+                                          rules.variant.startPosition)
         }
     }
 
@@ -74,115 +74,28 @@ AppDialog {
                 Layout.fillWidth: true
                 Layout.bottomMargin: Theme.s2
             }
-            Label { text: "You play"; color: Theme.textSecondary; font: Theme.caption }
+            Label { text: "Opponent"; color: Theme.textSecondary; font: Theme.caption }
+            OpponentTiles {
+                id: opponents
+                opponents: dialog._opponents
+                onConfirmed: dialog.accept()
+                Layout.fillWidth: true
+            }
+
+            Label { text: "You play"; color: Theme.textSecondary; font: Theme.caption; Layout.topMargin: Theme.s2 }
             ChoiceRow {
                 id: side
                 objectName: "twoPlayerSide"
                 options: [{ label: "White" }, { label: "Black" }]
             }
 
-            Label {
-                text: "Opponent"
-                color: Theme.textSecondary; font: Theme.caption
-                Layout.topMargin: Theme.s2
-            }
-            // One Tab stop, like radio buttons: ← → pick the opponent.
-            Flow {
-                id: opponents
+            GameRules {
+                id: rules
+                objectName: "playersRules"
+                flick: body.contentItem
+                hasVariant: !dialog._fromHere
                 Layout.fillWidth: true
-                spacing: Theme.s2
-                activeFocusOnTab: true
-                Accessible.role: Accessible.List
-                Accessible.name: "Opponent"
-
-                function step(delta) {
-                    var list = dialog._opponents
-                    var next = list.findIndex(o => o.id === dialog._opponentId) + delta
-                    if (next >= 0 && next < list.length)
-                        dialog._opponentId = list[next].id
-                }
-                Keys.onLeftPressed:  step(-1)
-                Keys.onRightPressed: step(1)
-
-                Repeater {
-                    model: dialog._opponents
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property bool isSelected: dialog._opponentId === modelData.id
-
-                        width: 80; height: 100
-                        radius: Theme.radiusCard
-                        color: isSelected ? Theme.selectedBg
-                             : cardMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg
-                        border.color: isSelected ? Theme.accent : Theme.cardStroke
-                        border.width: isSelected ? 2 : 1
-
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.name: modelData.name
-                        Accessible.checked: isSelected
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: Theme.s1
-
-                            Item {
-                                width: 52; height: 52
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                Image {
-                                    anchors.fill: parent
-                                    visible: modelData.avatarUrl !== ""
-                                    source: modelData.avatarUrl
-                                    fillMode: Image.PreserveAspectFit
-                                }
-                                IconImage {   // a Guest has no avatar
-                                    anchors.centerIn: parent
-                                    visible: modelData.avatarUrl === ""
-                                    source: Theme.icon("person")
-                                    sourceSize.width: 32; sourceSize.height: 32
-                                    color: Theme.textSecondary
-                                }
-                            }
-                            Text {
-                                text: modelData.name
-                                color: Theme.textPrimary
-                                font: Theme.caption
-                                width: 72
-                                elide: Text.ElideRight
-                                horizontalAlignment: Text.AlignHCenter
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
-                        }
-
-                        FocusRing { visible: opponents.activeFocus && isSelected }
-
-                        MouseArea {
-                            id: cardMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: dialog._opponentId = modelData.id
-                            onDoubleClicked: dialog.accept()
-                        }
-                    }
-                }
-            }
-
-            VariantPicker {
-                id: variant
-                objectName: "playersVariant"
-                visible: !dialog._fromHere
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.s2
-            }
-
-            Label {
-                text: "Clock"
-                color: Theme.textSecondary; font: Theme.caption
-                Layout.topMargin: Theme.s2
-            }
-            TimeControlPicker {
-                id: clock
-                Layout.fillWidth: true
+                Layout.topMargin: Theme.s3
             }
         }
     }
