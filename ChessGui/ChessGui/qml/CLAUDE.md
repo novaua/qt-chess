@@ -82,8 +82,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (`GameLibrary.unfinishedGames`), then every server's (`Online.ongoingGames`) as `OngoingGameCard`s, and
   `OngoingGamesRefresh { allServers: true }`.
 - `GamesPage.qml` — the games library, objectName `library`: every kept game as a `GameCard`, Open (a replay) or
-  Continue, Export PGN, Delete; the filters All · vs Robot · Two players · Lichess (the server's name when the profile
-  uses only one: its kept games', its accounts', else the current; else "Online": `kind === "online"`) · Unfinished. A kept online game (LI-14) is only opened: its card's
+  Continue, Export PGN, Delete; a `ListView` of rows of cards, so only those in view are made (BL-61: never a `Repeater`
+  over all games); the filters All · vs Robot · Two players · Online (`kind === "online"`, every server's) · Unfinished, how it
+  ended (`GameRecord::ending()`) and newest or oldest first (BL-62). A kept online game (LI-14) is only opened: its card's
   menu (a right click, the Menu key) has Open on <its host>, Open the analysis there and Copy link, as
   `OngoingGameCard`'s. `games.js`: the words for a kept game (a Lichess one:
   "GM Magnus (2850)", "Rapid 10+5 · Rated · you play White · …"), shared with Home and the Continue list.

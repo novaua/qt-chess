@@ -337,6 +337,22 @@ bool GameRecord::setMoves(const QStringList& uciMoves)
 	return true;
 }
 
+// The texts are ChessConnector's (endGameWithLoser, onOnlineGameEnded, onClockFlagged), a name before each.
+QString GameRecord::ending() const
+{
+	if (!finished)
+		return {};
+	if (result == QLatin1String("1/2-1/2"))
+		return QStringLiteral("draw");
+	if (resultText.endsWith(QLatin1String(" wins by checkmate")))
+		return QStringLiteral("checkmate");
+	if (resultText.endsWith(QLatin1String(" ran out of time")) || resultText.endsWith(QLatin1String(" didn't move")))
+		return QStringLiteral("time");
+	if (resultText.endsWith(QLatin1String(" resigned")) || resultText.endsWith(QLatin1String(" left the game")))
+		return QStringLiteral("resignation");
+	return {};
+}
+
 QVariantMap GameRecord::toVariant() const
 {
 	return QVariantMap{
@@ -365,6 +381,7 @@ QVariantMap GameRecord::toVariant() const
 		{ QStringLiteral("fen"),              fen },
 		{ QStringLiteral("result"),           result },
 		{ QStringLiteral("resultText"),       resultText },
+		{ QStringLiteral("ending"),           ending() },
 		{ QStringLiteral("undoCount"),        undoCount },
 		{ QStringLiteral("forkOfId"),         forkOfId },
 		{ QStringLiteral("forkPly"),          forkPly },

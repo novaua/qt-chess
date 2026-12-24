@@ -60,7 +60,7 @@ TestCase {
         app.laidOut()
         keyClick(Qt.Key_O, Qt.ControlModifier)
         app.waitForPage("library", 5000)
-        app.click("gamesFilter_3")   // Lichess
+        app.click("gamesFilter_3")   // Online
         tryVerify(() => app.page()._games.length === 1, 2000, "the Lichess game")
         app.laidOut()
         app.click("gameCard_0")   // Open
