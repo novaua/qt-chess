@@ -70,4 +70,6 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
   one opening sentence; the dialog fits the smallest window. The found engines too show their path only as a tooltip.
 - Checked (Release): all 23 UI test runs, `tst_engines` changed (five found engines to overflow the shorter list; About and the shortcuts opened); the 15 scenes of
   Settings, its dialogs and their neighbours, 4 of them dark too, looked at. Not every screenshot: the full run was stopped, the PC was low on memory.
+- Code review (medium): five findings, all fixed: `C` was missing from the shortcuts; engines of one name show their paths (a failed one too); the page's
+  dialog functions are its buttons' as well; hand tests that named Advanced or the old rows.
 - Left: the plan's PRs 5 to 7.
