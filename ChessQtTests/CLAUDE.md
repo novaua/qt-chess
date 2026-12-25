@@ -21,7 +21,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
 - One test file per class under test (`<Class>Test.cpp`): `AppLogTest.cpp`, `GuiWatchdogTest.cpp`, `BoardPiecesTest.cpp`,
   `MoveListModelTest.cpp`, `ChatModelTest.cpp` (LI-08), `MoveGateTest.cpp`, `GameClockTest.cpp`, `ClaimWinTest.cpp`, `FirstMoveTimerTest.cpp` (LI-26), `UserManagerTest.cpp`,
   `GameLibraryTest.cpp` (the games library, BL-19; its signed files, BL-20), `GameSignatureTest.cpp` (BL-20: the
-  signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `GameAnalysisTest.cpp`
+  signature, key 1 pinned, a game file read back), `GamePgnTest.cpp` (a kept game's PGN), `BroadcastServerTest.cpp` (BL-22; the network's rules only with `setLoopbackOnly`: listening outside brings up Windows' firewall), `GameAnalysisTest.cpp`
   (the engine's analysis of a kept game), `EngineCheckTest.cpp` and `EngineListTest.cpp` (BL-06: an engine's check
   and quick look, `RealEnginesPass` with the engines in `CHESS_TEST_ENGINES`, exe paths separated by `;`, set
   only in the command that runs it, else skipped; the engines' list, `engines.json`, the start's fallback), `CharacterListTest.cpp` (BL-54: characters.json whole, offered only with their engine; one test plays them on Stockfish; `Maia_RealLc0` plays the Maia ones with the real Lc0, `CHESS_TEST_LC0`, and the networks in the folder `CHESS_TEST_NETWORKS`, set only in the command that runs it), `EngineSearchTest.cpp` (step 4: the

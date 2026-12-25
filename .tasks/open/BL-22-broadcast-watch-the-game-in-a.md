@@ -2,7 +2,7 @@
 id: BL-22
 title: "Broadcast: watch the game in a browser, like a chess TV"
 type: task
-status: open
+status: in_progress
 priority: medium
 ---
 
@@ -46,3 +46,15 @@ priority: medium
     - a UI test that turns it on and reads `/fen`;
     - the viewer page checked by hand in Edge and on a phone in the same network;
     - a screenshot of the Settings section.
+
+## Resolution
+
+### 2026-12-25 — built, with default decisions (branch: features/broadcast_251226)
+
+- Plan, decisions and hand tests: `docs/BL-22-BroadcastPlan.md`. In short: a server of our own, off by default, this computer or the
+  local network (with a random code); an online game under way isn't shown.
+- `BroadcastServer`, `ChessConnector::broadcastState`, `BroadcastCard` in Settings, the page in `ChessGui/ChessGui/broadcast/`, the
+  scene `broadcast`.
+- Checked: ChessTests 180 of 180, ChessQtTests 572 of 572 (Debug), all 25 UI test files (Release); the scene `broadcast`; the page in
+  headless Edge (dark), wide and narrow: from the app without a game, and with a position from a stand-in server.
+- Left: the owner's hand tests (a phone on the network, Windows' firewall, a real Lichess game).

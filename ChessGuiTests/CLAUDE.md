@@ -56,6 +56,8 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   what the app asked (`received("POST /api/…")`, `bodyOf`, `moves(gameId)`). See `tst_lichess.qml`.
   What it doesn't serve (the player's own challenges) a test gives as the client's answer, calling its
   signal (`Online.current.challengeDeclined("Friend")`, `tst_lichess` test 16).
+- **The broadcast** (BL-22, `tst_broadcast`) runs on `AppSettings.broadcastPort = 0`, any free port, this computer only; the test
+  reads `Broadcast.url` with an `XMLHttpRequest`.
 - **GitHub is `FakeDownloads`** (BL-53, `fakedownloads.h`): `setStockfish(version)` (a release whose zip holds FakeUci), `setOnline`,
   `setBroken`, `hold` / `release` (the zip stops half-way), `zipRequests`; `TestRun.useDownloadedEngine()` takes `CHESS_ENGINE_PATH`
   away, so the downloaded one is the app's engine: only where there is one, or a real Stockfish is found (`tst_engineDownload`).

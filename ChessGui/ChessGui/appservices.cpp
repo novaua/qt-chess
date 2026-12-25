@@ -6,15 +6,18 @@
 #include "AvatarProvider.h"
 #include "OnlineHub.h"
 #include "UserManager.h"
+#include "broadcastserver.h"
 #include "characterlist.h"
 #include "chessconnector.h"
 #include "enginedownloads.h"
 #include "enginelist.h"
+#include "gameclock.h"
 #include "gamelibrary.h"
 #include "layoutgate.h"
 
 #include <QCoreApplication>
 #include <QTimer>
+#include <utility>
 #include <QtQml/qqml.h>
 
 AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
@@ -27,8 +30,10 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	, _engines(new EngineList(owner))
 	, _engineDownloads(new EngineDownloads(_engines, owner))
 	, _characters(new CharacterList(_engines, owner))
+	, _broadcast(new BroadcastServer([connector = _connector]() { return connector->broadcastState(); }, owner))
 {
 	_engineDownloads->setOffline(offline);
+	wireBroadcast();
 	_appInfo->setEngines(_engines);   // BL-06: the engine the robot uses now
 	_connector->setEngines(_engines); // a robot game or an analysis takes it when it starts
 	_connector->setCharacters(_characters);
@@ -56,6 +61,22 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	QObject::connect(_onlineHub, &OnlineHub::currentChanged, _userManager, [hub = _onlineHub, um = _userManager]() {
 		um->setCurrentServer(hub->current() ? hub->current()->server().id() : QString());
 	});
+}
+
+// Whatever changes what the board shows, or who plays. The clock only when it starts, stops or changes sides: a
+// viewer's page counts by itself.
+void AppServices::wireBroadcast()
+{
+	for (auto signal : { &ChessConnector::moveHistoryChanged, &ChessConnector::gameResultChanged, &ChessConnector::gameInfoChanged,
+	                     &ChessConnector::lastMoveChanged, &ChessConnector::reviewStateChanged, &ChessConnector::playerPlaysWhiteChanged,
+	                     &ChessConnector::isOnlineGameChanged })
+		QObject::connect(_connector, signal, _broadcast, &BroadcastServer::update);
+	QObject::connect(_connector->clock(), &GameClock::changed, _broadcast,
+		[clock = _connector->clock(), broadcast = _broadcast, before = 0]() mutable {
+			const int now = !clock->enabled() ? 0 : clock->whiteRunning() ? 1 : clock->blackRunning() ? 2 : 3;
+			if (std::exchange(before, now) != now)
+				broadcast->update();
+		});
 }
 
 // static
@@ -121,6 +142,7 @@ void AppServices::registerQmlTypes() const
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Engines", _engines);         // BL-06
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "EngineDownloads", _engineDownloads); // BL-53
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Characters", _characters);   // BL-54
+	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Broadcast", _broadcast);     // BL-22
 	qmlRegisterType<LayoutGate>("ChessPlusPlus", 1, 0, "LayoutGate"); // BL-11
 }
 

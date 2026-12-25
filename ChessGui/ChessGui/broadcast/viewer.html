@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Chess++</title>
+<link rel="icon" href="piece/wN.png">
+<link rel="stylesheet" href="viewer.css">
+<script src="viewer.js" defer></script>
+</head>
+<body>
+<main>
+  <section class="game">
+    <div class="player" id="top"><span class="name"></span><span class="clock"></span></div>
+    <div id="board" role="img" aria-label="Chess board"></div>
+    <div class="player" id="bottom"><span class="name"></span><span class="clock"></span></div>
+  </section>
+  <aside>
+    <p id="status" role="status">Connecting…</p>
+    <ol id="moves"></ol>
+    <p class="links"><button id="flip" type="button">Flip board</button> <a href="fen">FEN</a> <a href="pgn">PGN</a></p>
+  </aside>
+</main>
+</body>
+</html>

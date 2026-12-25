@@ -71,6 +71,7 @@
         <file>qml/ChatButton.qml</file>
         <file>qml/ChatPopup.qml</file>
         <file>qml/GameSounds.qml</file>
+        <file>qml/BroadcastCard.qml</file>
         <file>qml/StartNotice.qml</file>
         <file>qml/MessageCenter.qml</file>
         <file>qml/LichessChallenges.qml</file>

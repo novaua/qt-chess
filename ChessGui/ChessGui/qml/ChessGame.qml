@@ -922,6 +922,11 @@ ApplicationWindow {
     // Settings → Data "Games kept" (BL-19; SettingsPage asks first when games would go).
     Binding { target: GameLibrary; property: "keepCount"; value: AppSettings.gamesKept }
 
+    // Settings → Broadcast (BL-22)
+    Binding { target: Broadcast; property: "port"; value: AppSettings.broadcastPort }
+    Binding { target: Broadcast; property: "network"; value: AppSettings.broadcastNetwork }
+    Binding { target: Broadcast; property: "enabled"; value: AppSettings.broadcast }
+
     // BL-20: what a profile's load found set aside or restored (DataCheckNotices.qml).
     DataCheckNotices {
         id: dataCheckNotices

@@ -362,6 +362,7 @@
     <ClCompile Include="movegate.cpp" />
     <ClCompile Include="claimwin.cpp" />
     <ClCompile Include="firstmovetimer.cpp" />
+    <ClCompile Include="broadcastserver.cpp" />
     <ClCompile Include="layoutgate.cpp" />
     <ClCompile Include="sceneinput.cpp" />
     <ClCompile Include="gameclock.cpp" />
@@ -408,6 +409,7 @@
     <QtMoc Include="movegate.h" />
     <QtMoc Include="claimwin.h" />
     <QtMoc Include="firstmovetimer.h" />
+    <QtMoc Include="broadcastserver.h" />
     <QtMoc Include="layoutgate.h" />
     <QtMoc Include="sceneinput.h" />
     <QtMoc Include="gameclock.h" />
@@ -509,6 +511,7 @@
     <None Include="qml\ChatButton.qml" />
     <None Include="qml\ChatPopup.qml" />
     <None Include="qml\GameSounds.qml" />
+    <None Include="qml\BroadcastCard.qml" />
     <None Include="qml\StartNotice.qml" />
     <None Include="qml\MessageCenter.qml" />
     <None Include="qml\LichessChallenges.qml" />
@@ -574,6 +577,10 @@
     <None Include="qml\ImportConflictDialog.qml" />
     <QtRcc Include="qml.qrc" />
     <QtRcc Include="engines.qrc" />
+    <QtRcc Include="broadcast.qrc" />
+    <None Include="broadcast\viewer.html" />
+    <None Include="broadcast\viewer.css" />
+    <None Include="broadcast\viewer.js" />
     <None Include="characters.json" />
     <None Include="downloads.json" />
     <None Include="known-engines.txt" />
