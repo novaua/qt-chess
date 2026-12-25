@@ -374,6 +374,9 @@
     <ClCompile Include="characterlist.cpp" />
     <ClCompile Include="enginelist.cpp" />
     <ClCompile Include="enginesearch.cpp" />
+    <ClCompile Include="enginecatalog.cpp" />
+    <ClCompile Include="engineinstaller.cpp" />
+    <ClCompile Include="filedownload.cpp" />
     <ClCompile Include="robotcharacter.cpp" />
     <ClCompile Include="applog.cpp" />
     <ClCompile Include="guiwatchdog.cpp" />
@@ -413,6 +416,9 @@
     <QtMoc Include="characterlist.h" />
     <QtMoc Include="enginelist.h" />
     <QtMoc Include="enginesearch.h" />
+    <QtMoc Include="enginecatalog.h" />
+    <QtMoc Include="engineinstaller.h" />
+    <QtMoc Include="filedownload.h" />
     <ClInclude Include="applog.h" />
     <ClInclude Include="guiwatchdog.h" />
     <QtMoc Include="engineworker.h" />
@@ -567,6 +573,7 @@
     <QtRcc Include="qml.qrc" />
     <QtRcc Include="engines.qrc" />
     <None Include="characters.json" />
+    <None Include="downloads.json" />
     <None Include="known-engines.txt" />
     <ResourceCompile Include="ChessGui.rc" />
   </ItemGroup>

@@ -5,6 +5,7 @@
 #include "UciConnector.h"
 #include <QCoreApplication>
 #include <QDebug>
+#include <QDir>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
@@ -247,6 +248,8 @@ void UciConnector::Init()
 		}
 	}
 
+	if (_uciEngine->state() == QProcess::Running)
+		NameOwnNetwork();
 	_initOk = CheckReady();
 }
 
@@ -595,17 +598,47 @@ bool UciConnector::TakesNetworks() const
 	return HasOption(WeightsOption) && HasOption(MoveStatsOption) && HasOption(PolicyTemperatureOption);
 }
 
+// The system's code page has every letter of `text` (it writes the others as "?" or as a letter like them).
+bool UciConnector::InCodePage(const QString& text)
+{
+	return QString::fromLocal8Bit(text.toLocal8Bit()) == text;
+}
+
+// Lc0 looks for the network beside its exe by its own path, which it reads in the code page: in a folder with other
+// letters ("Łukasz" on a western Windows) it finds none and can't play. There it is told the file's name, as it runs in
+// that folder (BL-53).
+void UciConnector::NameOwnNetwork()
+{
+	const QDir folder(_uciEngine->workingDirectory());
+	if (!TakesNetworks() || InCodePage(folder.absolutePath()))
+		return;
+	for (const QString& name : folder.entryList({ QStringLiteral("*.pb.gz"), QStringLiteral("*.pb") }, QDir::Files, QDir::Time)) {
+		if (InCodePage(name)) {
+			// Not SetOption(), which throws without a readyok: Init()'s own isready comes next.
+			const std::string value = name.toLocal8Bit().toStdString();
+			ProcessCommand({ std::string("setoption name ") + WeightsOption + " value " + value, "" });
+			_opt[WeightsOption] = value;
+			return;
+		}
+	}
+}
+
 // A file's path as an engine can open it: Lc0 reads it in the system's code page, so a folder like "Łukasz"
-// or "Загрузки" sent as UTF-8 isn't found. One the code page can't write goes as its short (8.3) name.
-std::string UciConnector::PathForEngine(const std::string& path)
+// or "Загрузки" sent as UTF-8 isn't found. One the code page can't write goes as its short (8.3) name,
+// or, on a drive without those, relative to the engine's folder, where it runs: a downloaded engine and its networks
+// are both under <data>/engines (BL-53), and only the way there has such letters.
+std::string UciConnector::PathForEngine(const std::string& path, const QString& engineFolder)
 {
 	const QString text = QString::fromStdString(path);
 #ifdef Q_OS_WIN
-	if (QString::fromLocal8Bit(text.toLocal8Bit()) != text) {
+	if (!InCodePage(text)) {
 		wchar_t shortPath[MAX_PATH] = {};
 		const DWORD length = GetShortPathNameW(reinterpret_cast<LPCWSTR>(text.utf16()), shortPath, MAX_PATH);
-		if (length > 0 && length < MAX_PATH)
+		if (length > 0 && length < MAX_PATH && InCodePage(QString::fromWCharArray(shortPath)))
 			return QString::fromWCharArray(shortPath).toLocal8Bit().toStdString();
+		const QString relative = QDir::toNativeSeparators(QDir(engineFolder).relativeFilePath(QDir::fromNativeSeparators(text)));
+		if (InCodePage(relative))
+			return relative.toLocal8Bit().toStdString();
 	}
 #endif
 	return text.toLocal8Bit().toStdString();
@@ -615,7 +648,7 @@ void UciConnector::SetNetwork(const std::string& path)
 {
 	if (!TakesNetworks())
 		throw std::runtime_error("The chess engine doesn't play with a network file");
-	SetOption(WeightsOption, PathForEngine(path));
+	SetOption(WeightsOption, PathForEngine(path, _uciEngine->workingDirectory()));
 	SetOption(PolicyTemperatureOption, "1.0");
 }
 

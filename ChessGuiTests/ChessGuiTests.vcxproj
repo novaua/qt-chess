@@ -147,6 +147,9 @@
     <ClCompile Include="..\ChessGui\ChessGui\characterlist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginecatalog.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\engineinstaller.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\filedownload.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\guiwatchdog.cpp" />
@@ -176,6 +179,9 @@
     <QtMoc Include="..\ChessGui\ChessGui\characterlist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginesearch.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginecatalog.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\engineinstaller.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\filedownload.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
     <QtMoc Include="..\ChessGui\ChessGui\robotseat.h" />
     <ClInclude Include="..\ChessGui\ChessGui\appservices.h" />

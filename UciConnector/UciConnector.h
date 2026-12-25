@@ -12,6 +12,7 @@
 #include <vector>
 
 class QProcess;
+class QString;
 
 constexpr int DefaultReadTimeoutMs = 10000;
 
@@ -142,7 +143,9 @@ class UciConnector
 	void CloseProcessHandle(); // takes the lock; the handle is closed inside `operator()`
 
 	void Trace(const std::string& line);
-	static std::string PathForEngine(const std::string& path);
+	static bool InCodePage(const QString& text);
+	void NameOwnNetwork(); // Lc0's, in a folder whose letters it can't read
+	static std::string PathForEngine(const std::string& path, const QString& engineFolder);
 
 protected:
 	// Lines received before the expected response are appended to 'lines' when it is given.

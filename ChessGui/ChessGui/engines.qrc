@@ -2,5 +2,6 @@
     <qresource prefix="/engines">
         <file>known-engines.txt</file>
         <file>characters.json</file>
+        <file>downloads.json</file>
     </qresource>
 </RCC>

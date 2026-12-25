@@ -166,8 +166,12 @@
     <ClCompile Include="..\ChessGui\ChessGui\characterlist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginelist.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginesearch.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\enginecatalog.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\engineinstaller.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\filedownload.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="EngineSearchTest.cpp" />
+    <ClCompile Include="EngineDownloadTest.cpp" />
     <ClCompile Include="RobotSeatTest.cpp" />
     <!-- The engine player and its thread worker -->
     <ClCompile Include="..\ChessGui\ChessGui\ChessEnginePlayer.cpp" />
@@ -205,6 +209,9 @@
     <QtMoc Include="..\ChessGui\ChessGui\characterlist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginelist.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginesearch.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\enginecatalog.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\engineinstaller.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\filedownload.h" />
   </ItemGroup>
   <ItemGroup>
     <!-- The known engines' names (EngineSearch) -->

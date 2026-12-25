@@ -483,6 +483,30 @@ namespace ConnectorTests
 			Assert::IsTrue(fake.Received("go nodes 1"));
 		}
 
+		// BL-53: Lc0 doesn't find the network beside it in a folder whose letters the code page lacks: it is named.
+		TEST_METHOD(OwnNetwork_NamedOnlyInAFolderTheEngineCantRead)
+		{
+			FakeUciRun fake;
+			fake.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			fake.WriteNetwork("own.pb.gz");
+			UciConnector plain(fake.Exe());
+			plain.Init();
+			Assert::IsTrue(plain.IsInitialized());
+			Assert::IsFalse(fake.ReceivedAnyStartingWith("setoption name WeightsFile"));
+
+			// An e with an acute and a Cyrillic letter: no code page but UTF-8 has both.
+			const QString folder = fake.Folder() + QStringLiteral("/net ") + QChar(u'\u00e9') + QChar(u'\u0436');
+			QDir().mkpath(folder);
+			for (const char* file : { "FakeUci.exe", "fakeuci.env", "own.pb.gz" })
+				Assert::IsTrue(QFile::copy(fake.Folder() + "/" + file, folder + "/" + file));
+			UciConnector there(QDir::toNativeSeparators(folder + "/FakeUci.exe").toStdString());
+			there.Init();
+			Assert::IsTrue(there.IsInitialized());
+			if (GetACP() != CP_UTF8)
+				Assert::IsTrue(fake.Received("setoption name WeightsFile value own.pb.gz"));
+			Assert::IsFalse(there.GetPolicyMoves({}).empty());
+		}
+
 		// A folder that isn't ASCII: the engine opens the file by the path as it gets it, in the code page.
 		TEST_METHOD(SetNetwork_AFolderThatIsntAscii)
 		{

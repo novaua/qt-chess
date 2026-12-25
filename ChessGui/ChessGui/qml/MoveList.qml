@@ -23,6 +23,7 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     onShownPlyChanged: Qt.callLater(_showCurrent)
     onCountChanged:    Qt.callLater(_showCurrent)
+    onHeightChanged:   Qt.callLater(_showCurrent)   // the result's card comes above it after the last move
 
     ScrollBar.vertical: ScrollBar {}
 
