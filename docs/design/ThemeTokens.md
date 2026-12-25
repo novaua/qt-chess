@@ -215,7 +215,8 @@ Chess's. The values and the reasons are in [`SeasonThemes.md`](SeasonThemes.md) 
   `accent` (so `selectedBg` and `focusStroke` too), and the board: `squareLight`, `squareDark`, `lastMove`, `selected`,
   `dropSquare`, `legalMoveDot`, `premove`, `premoveDot`, `bestMoveArrow`. The status colours don't.
 - **New tokens:** `lastMoveFromOpacity` (0.7 in Classic, 1 in the others: the last move's first square) and
-  `arrowOutline` (none in Classic: a thin dark line around the analysis's arrows).
+  `arrowOutline` (none in Classic: a thin dark line around the analysis's arrows);
+  `ribbonRed` and `ribbonGold`, the Christmas ribbon's (BL-69, `Ribbon.qml`), beside `accent`.
 - **Dialogs, menus, drop-down lists** (BL-70): the Fluent style's own surfaces are neutral, so `AppDialog` sets
   `palette.window` to `windowBg` (the style paints the button row from it, and in dark the body; in light the body is white, as the
   looks' `cardBg` nearly is), and `AppMenu` and `AppComboBox`

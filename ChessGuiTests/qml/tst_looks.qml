@@ -144,6 +144,43 @@ TestCase {
         tryVerify(() => !menu.visible, 3000, "the menu closed")
     }
 
+    // BL-69: only at Christmas, over every page, and a click on it reaches what lies under it.
+    Component { id: probe; MouseArea { property int clicks: 0; z: 1; width: 200; height: 40; onClicked: ++clicks } }
+    function test_5a_ribbon() {
+        const ribbon = app.item("ribbon"), content = app.window.contentItem
+        for (const look of ["classic", "icy"]) {
+            AppSettings.look = look
+            verify(!ribbon.visible, look)
+        }
+        AppSettings.look = "christmas"
+        verify(ribbon.visible)
+        compare(ribbon.mapToItem(content, 0, 0), Qt.point(0, 0))
+        compare(ribbon.width, content.width)
+        compare(ribbon.height, 3)
+
+        app.waitForPage("home", 5000)
+        const under = probe.createObject(content)   // over the page, under the ribbon
+        for (const y of [0, 2, 3])
+            mouseClick(content, 50, y)
+        compare(under.clicks, 3, "clicks up to the window's edge")
+        under.visible = false   // destroy() waits, and it covers the back button
+        under.destroy()
+
+        app.click("settingsButton")
+        app.waitForPage("settings", 5000)
+        verify(ribbon.visible, "over a page with a background of its own")
+        const picture = grabImage(content)
+        verify(Qt.colorEqual(picture.pixel(10, 1), Theme.ribbonRed), "red " + picture.pixel(10, 1))
+        verify(Qt.colorEqual(picture.pixel(35, 1), Theme.ribbonGold), "gold " + picture.pixel(35, 1))
+        verify(Qt.colorEqual(picture.pixel(50, 1), Theme.accent), "the accent " + picture.pixel(50, 1))
+        verify(Qt.colorEqual(picture.pixel(87, 1), Theme.ribbonRed), "again after 77 px " + picture.pixel(87, 1))
+        Theme.forceHighContrast = true
+        verify(!ribbon.visible, "high contrast wins")
+        Theme.forceHighContrast = false
+        app.click("backButton")
+        app.waitForPage("home", 5000)
+    }
+
     // BL-68: Automatic is Christmas from 1 December to 14 January, and never touches a look chosen by hand.
     function test_6_christmasByItselfInTheSeason() {
         const at = (year, month, day) => Theme.clock = () => new Date(year, month - 1, day, 12)

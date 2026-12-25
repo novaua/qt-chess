@@ -374,6 +374,9 @@
     <None Include="qml\PopupTint.qml">
       <Filter>Source Files\Qml</Filter>
     </None>
+    <None Include="qml\Ribbon.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
     <None Include="qml\AppComboBox.qml">
       <Filter>Source Files\Qml</Filter>
     </None>

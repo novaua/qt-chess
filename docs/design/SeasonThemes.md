@@ -132,6 +132,8 @@ This was checked with Qt 6.12 and FluentWinUI3 in a small test window, not in Ch
 
 ### T3. The ribbon (Christmas only)
 
+**Built (BL-69):** `Ribbon.qml`.
+
 A strip along the top edge of the window's content, over the pages, 3 px high. It takes no room and no clicks. It repeats every 77 px:
 
 | From | To | Colour |

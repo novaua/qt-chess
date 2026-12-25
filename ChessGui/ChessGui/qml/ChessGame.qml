@@ -353,6 +353,13 @@ ApplicationWindow {
         }
     }
 
+    // The Christmas look's ribbon, over every page and the messages (z 10, 11).
+    Ribbon {
+        objectName: "ribbon"
+        anchors { top: parent.top; left: parent.left; right: parent.right }
+        z: 12
+    }
+
     // BL-16: "Starting the game…" while the game page is built (route()), over the popups too.
     StartNotice {
         objectName: "startNotice"
