@@ -39,7 +39,8 @@ OnlineTraits LichessServer::traits() const
 		.setCorrespondence(true)
 		.setGamePage(true, true)
 		.setRematchOffers(true)
-		.setChat(true);
+		.setChat(true)
+		.setRecentGames(true);
 }
 
 bool LichessServer::canPlay(const QString& speed, const QString& source, const QString& variant) const

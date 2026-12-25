@@ -151,6 +151,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\enginecatalog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineinstaller.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginedownloads.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\recentgames.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\filedownload.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
@@ -185,6 +186,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\enginecatalog.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineinstaller.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginedownloads.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\recentgames.h" />
     <QtMoc Include="..\ChessGui\ChessGui\filedownload.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
     <QtMoc Include="..\ChessGui\ChessGui\robotseat.h" />

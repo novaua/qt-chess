@@ -38,6 +38,7 @@
 
 class CharacterList;
 class EngineList;
+class RecentGames;
 
 class ChessConnector : public QObject
 {
@@ -215,6 +216,7 @@ public:
 	// ignored (step 5b).
 	void setOnlineHub(OnlineHub* hub);
 	void setGameLibrary(GameLibrary* library); // BL-19: where the local games are kept
+	void setRecentGames(const RecentGames* games) { _recentGames = games; } // LI-15: openRecentGame's
 	// BL-06: the engines; a robot game or an analysis takes the engine used now when it starts.
 	void setEngines(EngineList* engines) { _engines = engines; _robot->setEngines(engines); _whiteRobot->setEngines(engines); }
 	void setCharacters(CharacterList* characters) { _characters = characters; _robot->setCharacters(characters); _whiteRobot->setCharacters(characters); } // BL-54
@@ -452,6 +454,9 @@ public slots:
 	// bundled engine then goes on at the level that replaces it.
 	Q_INVOKABLE bool continueGame(const QString& gameId, bool withoutItsEngine = false);
 	Q_INVOKABLE bool openGame(const QString& gameId);
+	// LI-15: a finished game of the player's on the server (RecentGames.games' id), as a replay. It isn't kept here by
+	// that (Analyse keeps it); one that is kept opens as openGame does.
+	Q_INVOKABLE bool openRecentGame(const QString& recordId);
 	// BL-19 step 4, Play from here: a new game from the position shown while reviewing a kept game (a
 	// replay, or the local game on the board stepped back once it is over; step 4b). playFromHere() (the
 	// PlayFromHere property): { gameId, ply, move ("12. Nf3"), whiteToMove, engineId (BL-06 step 3: the game's
@@ -762,7 +767,11 @@ private:
 	void applyStartFrom();    // a new game just restarted: the fork's first moves on the board
 	int  clockPly() const;    // the moves of this game the clock counts (a fork's first ones aren't)
 	QString   _replayResult;  // the kept game's result while it is replayed (the PGN's Result tag)
-	OnlineGameInfo _keptOnlineGame; // LI-14: a kept online game being replayed; empty otherwise
+	OnlineGameInfo _keptOnlineGame; // LI-14: a kept online game being replayed (or an unkept one); empty otherwise
+	bool openRecord(const GameRecord& record, bool kept);
+	bool keepOpenedGame();
+	std::optional<GameRecord> _unkeptGame; // LI-15: the server's game being replayed, not in the library (_recordId is "")
+	const RecentGames* _recentGames = nullptr;
 	bool      _loadingRecord = false; // openGame replays the moves: the mate at their end isn't a game end now
 	bool _wasVsComputer = false;
 	bool _resuming = false; // Continue replays the saved moves: their checks were heard already

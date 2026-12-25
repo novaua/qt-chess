@@ -212,6 +212,12 @@ void OnlineClient::setToken(const QString& decryptedToken)
         endSeek(true);       // the seek was the other account's (LI-09)
         setOngoingGames({}); // another account (or none): its games are not ours
         _ongoingGamesLoaded = false; // and this account's haven't come yet
+        cancelRecentGames();
+        _recentGames.clear();
+        _moreRecentGames = false;
+        _recentGamesLoaded = false; // all of it before the signal: QML asks again when it sees false
+        _recentGamesError.clear();
+        emit recentGamesChanged();
         _eventStream->close(); // its events too; main.cpp opens it again for a new token
         _eventStreamRetry.stop();
         _challengesSettle.stop();
@@ -307,6 +313,88 @@ void OnlineClient::setOngoingGames(const QVariantList& games)
     _ongoingGamesLoaded = true;
     _ongoingGamesError.clear();
     emit ongoingGamesChanged();
+}
+
+void OnlineClient::cancelRecentGames()
+{
+    if (auto* old = std::exchange(_recentGamesReply, nullptr)) // before abort(): its finished handler runs inside abort()
+        old->abort();
+}
+
+void OnlineClient::setRecentGames(const QList<QJsonObject>& games, bool more)
+{
+    cancelRecentGames();
+    _recentGames = games;
+    _moreRecentGames = more;
+    _recentGamesLoaded = true;
+    _recentGamesError.clear();
+    emit recentGamesChanged();
+}
+
+void OnlineClient::loadRecentGames()
+{
+    requestRecentGames(false);
+}
+
+void OnlineClient::loadMoreRecentGames()
+{
+    if (_moreRecentGames && !_recentGamesReply)
+        requestRecentGames(true);
+}
+
+void OnlineClient::requestRecentGames(bool more)
+{
+    if (_token.isEmpty() || _username.isEmpty() || _offline)
+        return;
+    cancelRecentGames();
+    _recentGamesError.clear();
+    if (!more)
+        _gameEndedMeanwhile = false;
+
+    QString path = QStringLiteral("/api/games/user/%1?max=%2&finished=true&moves=true&tags=false&lastFen=true")
+        .arg(QString::fromLatin1(QUrl::toPercentEncoding(_username))).arg(RecentGamesPage);
+    if (more && !_recentGames.isEmpty())
+        path += QStringLiteral("&until=%1").arg(_recentGames.last().value(QStringLiteral("createdAt")).toInteger() - 1);
+    QNetworkRequest req = makeRequest(path);
+    req.setRawHeader("Accept", "application/x-ndjson");
+    auto* reply = _nam.get(req);
+    _recentGamesReply = reply;
+    emit recentGamesChanged();
+    connect(reply, &QNetworkReply::finished, this, [this, reply, more]() {
+        reply->deleteLater();
+        if (reply != _recentGamesReply)
+            return; // replaced by a newer one, or the account changed
+        _recentGamesReply = nullptr;
+
+        const QByteArray raw = reply->readAll();
+        QList<QJsonObject> page;
+        bool valid = true;
+        for (const QByteArray& line : raw.split('\n')) {
+            if (line.trimmed().isEmpty())
+                continue;
+            const auto game = QJsonDocument::fromJson(line);
+            if (game.isObject() && game.object().contains(QStringLiteral("createdAt")))
+                page.append(game.object());
+            else
+                valid = false;
+        }
+        if (reply->error() != QNetworkReply::NoError || (!valid && page.isEmpty())) {
+            // The list is kept. A 401 is reported by checkAuthExpired, as for the ongoing games.
+            const bool unauthorized = reply->property("authExpiredReported").toBool()
+                || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 401;
+            _recentGamesError = unauthorized ? signInExpiredMessage()
+                : reply->error() != QNetworkReply::NoError ? errorMessage(raw, reply)
+                : QStringLiteral("Invalid response");
+            qDebug() << "OnlineClient: recent games failed:" << _recentGamesError;
+        } else {
+            _recentGames = more ? _recentGames + page : page;
+            _moreRecentGames = page.size() == RecentGamesPage; // a full page: there may be older ones
+            if (!more) // the older ones don't make a list whole that lacks the newest
+                _recentGamesLoaded = !_gameEndedMeanwhile;
+            qDebug() << "OnlineClient: recent games:" << page.size() << "of" << _recentGames.size();
+        }
+        emit recentGamesChanged();
+    });
 }
 
 bool OnlineClient::isOngoingGame(const QString& gameId) const
@@ -734,6 +822,11 @@ void OnlineClient::handleEventStreamLine(const QByteArray& line)
         const QString gameId = game.contains(QStringLiteral("gameId"))
             ? game.value(QStringLiteral("gameId")).toString() : game.value(QStringLiteral("id")).toString();
         qDebug() << "OnlineClient: event stream" << type << gameId << "| waiting for:" << _waitForGameId;
+        if (type == QLatin1String("gameFinish")) { // LI-15: the list lacks this one now, maybe the answer under way too
+            _gameEndedMeanwhile = true;
+            if (std::exchange(_recentGamesLoaded, false))
+                emit recentGamesChanged();
+        }
         if (type == QLatin1String("gameStart")) {
             // An accepted challenge's game has its id. The one being accepted stays listed until its
             // game is on the board (its Accept shows "Accepting…"; BL-16): setAcceptingId removes it.
