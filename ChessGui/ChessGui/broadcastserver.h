@@ -56,6 +56,7 @@ public:
 
 public slots:
 	void update(); // the game changed: the viewers get the state once things settle (all changes of one move together)
+	void updateAtOnce(); // a result: told now, as the game may be left before things settle (Resign and leave)
 
 signals:
 	void changed();

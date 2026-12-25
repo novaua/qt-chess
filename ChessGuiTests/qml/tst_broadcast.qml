@@ -122,7 +122,28 @@ TestCase {
         app.leaveToHome()
     }
 
-    function test_5_off() {
+    // Resign and leave: the game goes right after its result, and is shown all the same.
+    function test_5_onlineResignedAndLeft() {
+        const id = "live0002"
+        FakeLichess.addOngoingGame(id, "Friend", "white", "d2d4 d7d5", "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2")
+        Online.current.refreshOngoingGames()
+        tryVerify(() => Online.current.ongoingGames.length === 1, 3000)
+        ChessConnector.continueOnlineGame(id)
+        app.waitForPage("game", 10000)
+        tryVerify(() => ChessConnector.IsOnlineGame, 3000)
+        verify(game().hidden)
+        app.click("homeButton")
+        tryVerify(() => app.item("leaveOnlineDialog").opened, 3000, "Leave the game? asked")
+        app.clickIn("leaveOnlineDialog", "resignButton")
+        app.waitForPage("home", 5000)
+        tryVerify(() => !game().onBoard, 3000, "left: told once things settle")
+        const now = game()
+        verify(!now.hidden)
+        compare(now.moves.join(" "), "d4 d5")
+        compare(now.result, "0-1")
+    }
+
+    function test_6_off() {
         const url = Broadcast.url
         AppSettings.broadcast = false
         tryCompare(Broadcast, "url", "", 1000)
