@@ -24,7 +24,7 @@ and is never rated; only a person can tell whether it feels like its bio. The nu
 ## Step 3: Maia
 
 Needs Lc0 in the engine list and the authors' networks `maia-1100.pb.gz`, `maia-1500.pb.gz`, `maia-1900.pb.gz`
-(github.com/CSSLab/maia-chess, folder `maia_weights`). An Lc0 added before this step: **Check again** first
+(Settings → Computer → Manage… downloads both, BL-53; or github.com/CSSLab/maia-chess, folder `maia_weights`). An Lc0 added before this step: **Check again** first
 (Settings → Computer → Manage…), or its Networks don't show.
 
 | # | Do | Look for | Result |
