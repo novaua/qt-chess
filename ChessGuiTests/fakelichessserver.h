@@ -132,6 +132,7 @@ public:
 	Q_INVOKABLE QString moves(const QString& gameId) const;
 	Q_INVOKABLE QString status(const QString& gameId) const;
 	Q_INVOKABLE bool received(const QString& request) const { return _server.requests.contains(request); }
+	Q_INVOKABLE int timesReceived(const QString& request) const { return _server.count(request); }
 	// The body of the last request made as `request` ("reason=generic"), "" if none.
 	Q_INVOKABLE QString bodyOf(const QString& request) const;
 

@@ -176,6 +176,32 @@ bool EngineInstaller::removeDownload(const QString& folder)
 	return true;
 }
 
+// static
+QString EngineInstaller::downloadedNetwork(const QString& path)
+{
+	const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(path));
+	const QString name = QDir(networksDir()).relativeFilePath(clean);
+	if (name.isEmpty() || name.startsWith(QLatin1Char('.')) || name.contains(QLatin1Char('/')) || name.contains(QLatin1Char(':')))
+		return {};
+	return QDir::cleanPath(QDir::fromNativeSeparators(networksDir())) + QLatin1Char('/') + name;
+}
+
+// static
+bool EngineInstaller::removeNetwork(const QString& path)
+{
+	const QString file = downloadedNetwork(path);
+	return !file.isEmpty() && !QFileInfo(file).isDir() && (!QFileInfo::exists(file) || QFile::remove(file));
+}
+
+// static
+qint64 EngineInstaller::folderSize(const QString& folder)
+{
+	qint64 size = 0;
+	for (QDirIterator it(folder, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories); it.hasNext();)
+		size += it.nextFileInfo().size();
+	return size;
+}
+
 // ── A job ────────────────────────────────────────────────────────────────────
 
 bool EngineInstaller::install(const EngineDownload& download, const QString& enginePath)

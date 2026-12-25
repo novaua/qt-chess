@@ -1676,8 +1676,10 @@ bool ChessConnector::analyseGame(const QString& gameId)
 	if (id.isEmpty())
 		return false;
 	_analyzer->setPositionMode(_config.useFen ? Chess::PositionMode::FenWindow : Chess::PositionMode::StartPos);
-	if (_engines) // BL-06: the engine used now (the default once its check passed, else the bundled one)
+	if (_engines) { // BL-06: the engine used now (the default once its check passed, else the bundled one)
 		_analyzer->setEngine(_engines->enginePathForGame(), _engines->name());
+		_engines->keepForThisRun(_engines->enginePathForGame());
+	}
 	return _analyzer->start(id);
 }
 

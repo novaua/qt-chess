@@ -731,7 +731,7 @@ void FakeLichessServer::sendState(Game& game)
 	if (game.status != QLatin1String("started")) { // over: Lichess closes the stream
 		for (const auto& socket : game.streams)
 			if (socket)
-				socket->disconnectFromHost();
+				FakeLichess::close(socket);
 		game.streams.clear();
 	}
 }

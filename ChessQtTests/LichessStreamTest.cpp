@@ -57,7 +57,7 @@ namespace LichessTests
 				FakeLichess::line(socket, "a");
 				FakeLichess::line(socket, "");
 				FakeLichess::line(socket, "b");
-				socket->disconnectFromHost();
+				FakeLichess::close(socket);
 			};
 			OnlineStream stream(_nam, "event stream");
 			stream.setTiming(5000, 100);
@@ -80,7 +80,7 @@ namespace LichessTests
 				FakeLichess::startStream(socket);
 				FakeLichess::line(socket, lichess.count(Events) == 1 ? "first" : "second");
 				if (lichess.count(Events) == 1)
-					socket->disconnectFromHost();
+					FakeLichess::close(socket);
 			};
 			OnlineStream stream(_nam, "event stream");
 			stream.setTiming(5000, 100);
@@ -148,7 +148,7 @@ namespace LichessTests
 					if (lichess.count(Events) == 1) {
 						FakeLichess::startStream(socket);
 						FakeLichess::line(socket, "hello");
-						socket->disconnectFromHost();
+						FakeLichess::close(socket);
 					}
 					else {
 						FakeLichess::answer(socket, status, status == 401 ? "Unauthorized" : "Not Found");
@@ -188,7 +188,7 @@ namespace LichessTests
 				FakeLichess::startStream(socket);
 				FakeLichess::line(socket, "hello");
 				if (n == 1)
-					socket->disconnectFromHost();
+					FakeLichess::close(socket);
 			};
 			OnlineStream stream(_nam, "event stream");
 			stream.setTiming(5000, 100);
@@ -214,7 +214,7 @@ namespace LichessTests
 				FakeLichess::startStream(socket);
 				if (at.size() == 1)
 					FakeLichess::line(socket, "hello");
-				socket->disconnectFromHost();
+				FakeLichess::close(socket);
 			};
 			OnlineStream stream(_nam, "event stream");
 			stream.setTiming(5000, 100);
@@ -262,7 +262,7 @@ namespace LichessTests
 			lichess.onRequest = [](QTcpSocket* socket, const QString&, const QString&) {
 				FakeLichess::startStream(socket);
 				FakeLichess::line(socket, "hello");
-				socket->disconnectFromHost();
+				FakeLichess::close(socket);
 			};
 			OnlineStream stream(_nam, "event stream");
 			stream.setTiming(5000, 200);
@@ -287,7 +287,7 @@ namespace LichessTests
 			FakeLichess lichess;
 			lichess.onRequest = [](QTcpSocket* socket, const QString&, const QString&) {
 				FakeLichess::startStream(socket);
-				socket->write("a\nend\nb\n");
+				FakeLichess::line(socket, "a\nend\nb");
 				socket->flush();
 			};
 			OnlineStream stream(_nam, "stream");

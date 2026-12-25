@@ -1252,7 +1252,7 @@ namespace LichessTests
 				FakeLichess::startStream(socket);
 				FakeLichess::line(socket, FakeLichess::gameFull("f2f3 e7e5 g2g4"));
 				FakeLichess::line(socket, R"({"type":"gameState","moves":"f2f3 e7e5 g2g4 d8h4","status":"mate","winner":"black"})");
-				socket->disconnectFromHost();
+				FakeLichess::close(socket);
 			};
 			LichessClient client;
 			setUp(client, lichess);
@@ -1313,11 +1313,10 @@ namespace LichessTests
 				if (lichess.count(Stream) == 1) {
 					FakeLichess::startStream(socket);
 					FakeLichess::line(socket, FakeLichess::gameFull("e2e4"));
-					socket->disconnectFromHost();
+					FakeLichess::close(socket);
 					return;
 				}
-				socket->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-				socket->disconnectFromHost();
+				FakeLichess::answer(socket, 404, "Not Found");
 			};
 			LichessClient client;
 			setUp(client, lichess);
@@ -1340,14 +1339,13 @@ namespace LichessTests
 			lichess.onRequest = [&](QTcpSocket* socket, const QString&, const QString&) {
 				const int n = lichess.count(Stream);
 				if (n == 2) {
-					socket->write("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-					socket->disconnectFromHost();
+					FakeLichess::answer(socket, 503, "Service Unavailable");
 					return;
 				}
 				FakeLichess::startStream(socket);
 				FakeLichess::line(socket, FakeLichess::gameFull("e2e4"));
 				if (n == 1)
-					socket->disconnectFromHost();
+					FakeLichess::close(socket);
 			};
 			LichessClient client;
 			setUp(client, lichess);
@@ -1368,7 +1366,7 @@ namespace LichessTests
 			lichess.onRequest = [&](QTcpSocket* socket, const QString&, const QString&) {
 				FakeLichess::startStream(socket);
 				FakeLichess::line(socket, FakeLichess::gameFull("e2e4"));
-				socket->disconnectFromHost();
+				FakeLichess::close(socket);
 			};
 			LichessClient client;
 			setUp(client, lichess);

@@ -239,7 +239,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   level. The dialog scrolls in a low window (`computerDialogBody`). In the game the robot's card has the character's
   name, avatar and strength, and its avatar only a tooltip (no levels help). Step 3: `networkHint` (Lc0 is there, no Maia
   network is), and in `EnginesDialog` an engine's **Networks** (`networks_<id>`, `addNetwork_<id>` → a `FileDialog`, then
-  `Engines.addNetwork`; rows `network_<file>` with `networkState_`, `networkCheck_` (a bad one's), `networkRemove_`).
+  `Engines.addNetwork`; rows `network_<file>` with `networkState_`, `networkCheck_` (a bad one's), `networkRemove_`; BL-53: `getMaia_<id>` while it lacks a Maia network → `downloadConfirm`, then `EngineDownloads.downloadNetworks`, `maiaText_`, `cancelMaia_`).
 
 ## Tooling
 - `ScreenshotScene` — the `--screenshot` scenes (the `run-chess-app` skill); `SceneInput` plays them with the
