@@ -32,7 +32,7 @@ Already checked by the tests and the screenshot scenes, no need to look again:
 
 1. Home → **Play online** → a Rapid tile (e.g. **10+0**), Casual. Wait for the game.
 2. Play it to its end (or resign).
-3. The result card shows **Rematch**, **New opponent**, **Review moves**, **Analyse**; no **New game**.
+3. The result card shows **Rematch**, **New opponent**, **Review**, **Analyse** (a narrow window; in a wide one the last two are the moves panel's own); no **New game**.
 4. Click **New opponent**. It says "Looking for an opponent…" and can't be clicked again; the game page stays,
    with the seek icon in the command bar. Its menu says what is sought: the same clock and Casual.
 5. While waiting: **Review moves** and **Analyse** still work on the finished game.

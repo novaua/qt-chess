@@ -136,6 +136,9 @@ TestCase {
         verify(ChessConnector.ResultText.indexOf("checkmate") >= 0, ChessConnector.ResultText)
         tryVerify(() => app.find("resultCard")?.visible, 5000, "the result card")
         compare(ChessConnector.PlayerPlaysWhite, true)
+        compare(app.item("resultHeadline").text, "You lost")
+        compare(app.item("resultDetail").text, ChessConnector.ResultText)
+        verify(app.item("resultIcon").source.toString().indexOf("trophy") < 0, "no trophy for a loss")
 
         app.click("rematchButton")
         tryCompare(ChessConnector, "PlayerPlaysWhite", false, 5000, "the player plays Black now")
@@ -192,6 +195,8 @@ TestCase {
         tryCompare(ChessConnector, "ResultText", "Draw by repetition", 3000)
         verify(ChessConnector.GameResult.startsWith("1/2-1/2"))
         tryVerify(() => app.find("resultCard")?.visible, 5000, "the result card")
+        compare(app.item("resultHeadline").text, "Draw by repetition")
+        verify(!app.item("resultDetail").visible, "said once")
         compare(GameLibrary.games[0].result, "1/2-1/2")
         compare(GameLibrary.games[0].ending, "draw", "the Games page's filter")
         compare(Object.keys(ChessConnector.PlayFromHere).length, 0, "over: nothing to play from")

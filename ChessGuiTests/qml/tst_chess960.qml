@@ -226,7 +226,7 @@ TestCase {
         compare(AppSettings.chess960, true, "remembered")
 
         ChessConnector.resignGame()
-        tryVerify(() => app.item("resultCard").visible, 5000, "the result card")
+        tryVerify(() => app.find("resultCard")?.visible, 5000, "the result card")
         app.click("newGameButton")
         tryVerify(() => dialog.opened, 3000, "the dialog again")
         compare(variant.chess960, true, "New game: Chess960 again")

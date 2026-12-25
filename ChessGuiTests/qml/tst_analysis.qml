@@ -31,9 +31,9 @@ TestCase {
     }
     function analysed() { return ChessConnector.Analysis.depth !== undefined }
 
-    // Two players: the result card's Analyse; "Analysing… N of 8" while it runs, then the summary, the
+    // Two players: the moves panel's Analyse, under the result; "Analysing… N of 8" while it runs, then the summary, the
     // marks and the eval bar; each position's eval and judgement as it is reviewed.
-    function test_1_analyseFromTheResultCard() {
+    function test_1_analyse() {
         TestRun.setEngine(scholarsMate, 150)   // slow enough to see it under way
         app.startTwoPlayerGame()
         playScholarsMate()
@@ -44,9 +44,9 @@ TestCase {
         // full run, on a busy machine it took longer than the game): a failure says which it was.
         tryVerify(() => AppInfo.engineState !== "checking", 15000, "the engine check over")
         compare(AppInfo.engineState, "ok", "the engine check found FakeUci")
-        app.click("analyseResultButton")
+        app.click("analyseButton")
         tryVerify(() => ChessConnector.AnalysingThisGame, 3000)
-        verify(!app.item("resultCard").visible, "the card goes: the progress is in the moves panel")
+        verify(app.item("resultCard").visible, "the result stays over the moves (BL-64)")
         tryVerify(() => app.item("analysisProgress").visible, 3000)
         compare(ChessConnector.AnalysisTotal, 8, "the start and seven positions")
         verify(!ChessConnector.CanAnalyse, "not twice at once")
@@ -135,7 +135,7 @@ TestCase {
         app.leaveToHome()
     }
 
-    // The moves panel's Analyse closes the result card as the card's own does; a rematch while it runs:
+    // The narrow window's card: its Analyse closes it and opens the sheet; a rematch while it runs:
     // the new game shows no progress of the old one's analysis, which goes on and is kept (review of
     // #167-#170).
     function test_5_panelButtonAndRematch() {
@@ -145,9 +145,17 @@ TestCase {
             app.clickMove(from, to)
         tryVerify(() => app.find("resultCard")?.visible, 5000, "the result card")
         const foolsMate = GameLibrary.games[0].id
-        app.click("analyseButton")   // the moves panel's, beside the card
+        const width = app.window.width, height = app.window.height
+        app.window.width = 640
+        app.window.height = 560
+        tryVerify(() => app.find("analyseResultButton")?.visible, 3000, "narrow: Analyse on the card")
+        app.click("analyseResultButton")
         tryVerify(() => ChessConnector.AnalysingThisGame, 3000)
-        verify(!app.item("resultCard").visible, "the card goes, as with its own Analyse")
+        tryVerify(() => !app.find("resultCard"), 3000, "the card goes: the progress is in the sheet")
+        verify(app.page().sheetOpen)
+        app.window.width = width
+        app.window.height = height
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "wide again: the result in the moves panel")
 
         ChessConnector.rematch()
         tryCompare(ChessConnector, "MoveCount", 0, 5000, "the rematch: a new game")

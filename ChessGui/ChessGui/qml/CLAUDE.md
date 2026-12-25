@@ -112,12 +112,14 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `firstMoveNudge`: the window's low-time sound and taskbar flash; all off with Settings' "Nudge before my first
   move", `AppSettings.nudgeFirstMove`, on by default) (in a wide
   window where that gives a bigger board, the cards go `stacked` in a column left of the board, `area.side`: the name in up to two lines, the detail under it; in a row the detail shows whole or not at all); the
-  moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard` over the board (a rated
+  moves (`MovesPanel` + `MoveList`) beside the board or in a bottom sheet; `ResultCard`, never over the board (BL-64): in a wide window at
+  the top of the moves panel (`inPanel`: Rematch and New game; Analyse and the review buttons are the panel's), in a narrow one a low card over the bottom player card and the sheet's handle (Review,
+  Analyse and Close too; closed, the handle's Result, `showResultButton`, brings it back; it waits while the sheet is open), "You won" / "You lost" only where one player is at the board (`_outcome`), the trophy not for a loss (a rated
   online game's "Rating 1531 +8" once the server told it: `ChessConnector.PlayerRatingChange`, LI-20); `EvalBar`
-  and `AnalysisSummary` (the moves panel; "Best was …" in green) for an analysed game; Analyse on the result card
+  and `AnalysisSummary` (the moves panel; "Best was …" in green) for an analysed game; Analyse in the moves panel, on the narrow window's card
   and in More. A Lichess game from Quick pairing (`ChessConnector.CanSeekAgain`, LI-16) has **New opponent** in
-  New game's place, on the result card and in the moves panel (`ChessConnector.newOpponent()`; busy "Looking for
-  an opponent…" while `Online.current.seeking`; the page stays until the seek's game replaces it; Ctrl+N too). LI-08: an online
+  New game's place on `ResultCard` (`ChessConnector.newOpponent()`; busy "Looking for
+  an opponent…", on the narrow card "Seeking…", while `Online.current.seeking`; the page stays until the seek's game replaces it; Ctrl+N too). LI-08: an online
   game with chat (`ChessConnector.ChatAvailable`, finished too) has a 56 px **strip for the chat button** that the layout
   reserves, so nothing is covered (`chatStrip`: at the right in a wide window, and in a narrow one when the width
   allows; else above the moves sheet's handle; the button follows the sheet), `ChatButton` (objectName `chatButton`,

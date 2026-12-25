@@ -48,10 +48,11 @@ TestCase {
 
             tryVerify(() => ChessConnector.GameResult !== "", 3000, "the game over")
             verify(ChessConnector.ResultText.indexOf("checkmate") >= 0, ChessConnector.ResultText)
-            const card = app.item("resultCard")
-            tryVerify(() => card.visible, 5000, "the result card")
+            tryVerify(() => app.find("resultCard")?.visible, 5000, "the result")
+            compare(app.item("resultHeadline").text, ChessConnector.ResultText, "two at the board: no You won")
             verify(app.item("newGameButton").visible)
-            verify(app.item("reviewButton").visible)
+            verify(!app.item("reviewButton").visible, "wide: the panel's own review buttons")
+            verify(!overlaps(app.item("resultCard"), app.grid()), "wide: beside the board, not over it")
 
             tryVerify(() => heard.some(h => h.startsWith("checkmate@")), 3000, "the mate's sound: " + heard)
             const moveSounds = heard.filter(h => h.startsWith("move"))
@@ -72,7 +73,39 @@ TestCase {
         }
     }
 
-    // New game from the result card, then 1. e4 dragged: the pawn on e4, the last move marked,
+    function overlaps(a, b) {
+        const p = a.mapToItem(null, 0, 0), q = b.mapToItem(null, 0, 0)
+        return p.x < q.x + b.width && q.x < p.x + a.width && p.y < q.y + b.height && q.y < p.y + a.height
+    }
+
+    // BL-64: the same end in the smallest window: a card at the bottom, clear of the whole board. Its close button, the
+    // handle's Result, and Review (the sheet opens at the start position). Then the wide window again.
+    function test_1b_resultInANarrowWindow() {
+        const width = app.window.width, height = app.window.height
+        app.window.width = app.window.minimumWidth
+        app.window.height = app.window.minimumHeight
+        tryVerify(() => app.find("resultCard")?.visible && !app.item("resultCard").inPanel, 3000, "the card")
+        app.laidOut()
+        const card = app.item("resultCard")
+        const cardTop = card.mapToItem(null, 0, 0).y, gridTop = app.grid().mapToItem(null, 0, 0).y
+        verify(cardTop >= gridTop + app.grid().height, "the card's top " + cardTop + ", the board from " + gridTop)
+        verify(card.mapToItem(null, 0, card.height).y <= app.window.height, "inside the window")
+        app.click("resultCloseButton")
+        tryVerify(() => !app.find("resultCard"), 3000, "closed")
+        app.click("showResultButton")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the handle's Result")
+        app.click("reviewButton")
+        tryCompare(ChessConnector, "ShownPly", 0, 3000)
+        verify(app.page().sheetOpen, "the moves in the sheet")
+        tryVerify(() => !app.find("resultCard"), 3000, "the card gone")
+        ChessConnector.reviewLast()
+        app.window.width = width
+        app.window.height = height
+        tryVerify(() => app.find("resultCard")?.inPanel, 3000, "wide: in the moves panel")
+        app.laidOut()
+    }
+
+    // New game from the result, then 1. e4 dragged: the pawn on e4, the last move marked,
     // "e4" in the move list, Black to move.
     function test_2_newGameAndDrag() {
         app.click("newGameButton")
