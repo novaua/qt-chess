@@ -42,5 +42,5 @@ Related: LI-14, LI-16, LI-04 (unfinished games), LI-10 (a card's link menu).
   (dark, offscreen) looked at.
 - Code review (medium): four findings, fixed: the list after another sign-in, after a game that ends during a request and after a
   server switch; the PGN of a game not kept (its ratings, clock and link).
-- Left: the hand tests with a real account. The first matters most: the request was never answered by lichess.org with a sign-in, and
-  without one it answered 404 (the plan has the details).
+- Left: the hand tests with a real account: the request was never answered by lichess.org with a sign-in. Without one `curl` got a
+  404, which Lichess gives that tool by its name (the plan has the details).

@@ -23,9 +23,9 @@ Built with the default decisions below (the owner reviews them with the PR).
 `until=<the last one's createdAt - 1>`. Unlike `gameFull`: the clock is in seconds, a player's name is in `user`, the moves are
 SAN (`Chess::SanReader` reads them, only when a game is opened).
 
-**Not proven against lichess.org yet.** On 2026-12-25 the call without a token answered 404 `{"error":"Not found"}` for two
-accounts that exist, though Lichess's API document allows anonymous calls. The app always sends the player's token; whether that
-is enough is hand test 1.
+**Not run against lichess.org yet** (hand test 1). On 2026-12-25 a call with `curl` and no token answered 404 for two accounts that
+exist. Lichess's source says why: this export refuses crawlers and http tools by their name (`curl` among them, `HttpFilter`), but
+never a call with a token (`CtrlFilters.NoCrawlers`). The app always sends the player's.
 
 ## Hand tests (a real Lichess account)
 
