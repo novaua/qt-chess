@@ -206,7 +206,9 @@ A look is a set of colours beside light and dark: Classic (everything above), Ic
 Chess's. The values and the reasons are in [`SeasonThemes.md`](SeasonThemes.md) §3.
 
 - **Setting:** `AppSettings.look`: `auto` (the default) or an id of `Theme.looks`. `Theme.look` is the look that
-  shows: Classic for `auto` (until BL-68), for an unknown name and in high contrast, which wins over every look.
+  shows: Classic in high contrast, which wins over every look. An unknown name counts as `auto`.
+- **Automatic** (BL-68): Christmas from 1 December to 14 January (`Theme.christmasSeason`), else Classic, by the computer's
+  date, read at the start and each minute while it is chosen. The date comes from `Theme.clock`, which the UI tests set.
 - **Table:** `Theme._lookColors`, per look `light`, `dark` and `board`. A role asks it first and keeps its own
   expression for Classic, which has no table. A new look needs a table and a row in `Theme.looks`.
 - **Follow the look:** `windowBg`, `layerBg`, `cardBg`, `cardBgHover`, `cardStroke`, `divider`, the three text roles,

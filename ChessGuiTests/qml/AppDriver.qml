@@ -17,6 +17,7 @@ QtObject {
     // The window at a fixed size, Reduce animations on (as in the screenshot scenes), its first page up.
     // For the whole test file (initTestCase): its test functions go on from where the last one left.
     function start(width, height) {
+        Theme.clock = () => new Date(2026, 5, 1)   // out of the Christmas season, whatever the day of the run (BL-68)
         const component = Qt.createComponent("qrc:/qml/ChessGame.qml")
         test.verify(component.status === Component.Ready, "ChessGame.qml: " + component.errorString())
         window = component.createObject(test)

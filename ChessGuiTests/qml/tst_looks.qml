@@ -5,8 +5,8 @@ import QtCore
 import ChessPlusPlus
 import "qrc:/qml"   // AppSettings, Theme
 
-// BL-67: Settings → Appearance → Look. Classic without a choice; a look changes the surfaces, the board and the
-// Fluent controls' accent at once; Classic comes back to the system's accent; high contrast wins over every look.
+// BL-67: Settings → Appearance → Look. Automatic without a choice (BL-68): Classic, as the driver sets a day out of the
+// Christmas season; a look changes the surfaces, the board and the Fluent controls' accent at once; Classic comes back to the system's accent; high contrast wins over every look.
 // (Offscreen the scheme is always dark: the light colours are checked with the screenshots.)
 TestCase {
     id: test
@@ -58,27 +58,27 @@ TestCase {
         verify(Qt.colorEqual(app.window.palette.disabled.accent, disabledAccent), "disabled " + app.window.palette.disabled.accent)
     }
 
-    function test_1_classicWithoutAChoice() {
+    function test_1_automaticWithoutAChoice() {
         openSettings()
         compare(Theme.look, "classic")
-        compare(app.item("lookBox").displayText, "Classic")
+        compare(app.item("lookBox").displayText, "Automatic")
         verify(Qt.colorEqual(Theme.squareDark, "#2F4F4F"))
         verify(Qt.colorEqual(Theme.windowBg, Theme.dark ? "#202020" : "#F3F3F3"))
         verifyAccent(Theme.systemAccent)
         AppSettings.look = "easter"   // of another version
         compare(Theme.look, "classic")
-        compare(app.item("lookBox").displayText, "Classic")
+        compare(app.item("lookBox").displayText, "Automatic")
     }
 
     function test_2_aLookChangesAtOnce() {
-        choose(2)
+        choose(3)
         compare(AppSettings.look, "christmas")
         compare(Theme.look, "christmas")
         verify(Qt.colorEqual(app.window.color, Theme.dark ? "#0C1B13" : "#F3F7F1"), "the window " + app.window.color)
         verify(Qt.colorEqual(Theme.squareDark, "#5C9270"))
         compare(Theme.lastMoveFromOpacity, 1)
         verifyAccent(Theme.dark ? "#EFBB4C" : "#1B6440")
-        choose(1)
+        choose(2)
         compare(AppSettings.look, "icy")
         verifyAccent(Theme.dark ? "#6CC3EE" : "#0B6799")
         tryVerify(() => {   // Settings writes a little later
@@ -99,7 +99,7 @@ TestCase {
     }
 
     function test_4_classicComesBack() {
-        choose(0)
+        choose(1)
         compare(AppSettings.look, "classic")
         verifyAccent(Theme.systemAccent)
         compare(Theme.lastMoveFromOpacity, 0.7)
@@ -120,7 +120,7 @@ TestCase {
         }
         verifyList(false)
         verify(Qt.colorEqual(about.palette.window, Theme.dark ? "#202020" : "#F3F3F3"), "Classic " + about.palette.window)
-        choose(2)
+        choose(3)
         verifyList(true)
         app.scrollIntoView("aboutButton")
         app.click("aboutButton")
@@ -142,5 +142,40 @@ TestCase {
         verify(!menu._tint.visible, "Classic: the style's own")
         menu.close()
         tryVerify(() => !menu.visible, 3000, "the menu closed")
+    }
+
+    // BL-68: Automatic is Christmas from 1 December to 14 January, and never touches a look chosen by hand.
+    function test_6_christmasByItselfInTheSeason() {
+        const at = (year, month, day) => Theme.clock = () => new Date(year, month - 1, day, 12)
+        AppSettings.look = "auto"
+        for (const day of [[2026, 11, 30, "classic"], [2026, 12, 1, "christmas"], [2026, 12, 31, "christmas"], [2027, 1, 1, "christmas"],
+                           [2027, 1, 14, "christmas"], [2027, 1, 15, "classic"], [2027, 7, 1, "classic"]]) {
+            at(day[0], day[1], day[2])
+            compare(Theme.look, day[3], day.slice(0, 3).join("-"))
+        }
+        // Midnight while the app runs: the same clock, another day.
+        let now = new Date(2026, 10, 30, 23, 59, 59)
+        Theme.clock = () => now
+        compare(Theme.look, "classic")
+        now = new Date(2026, 11, 1, 0, 0, 0)
+        Theme.readDay()   // what the timer does each minute
+        compare(Theme.look, "christmas")
+        verify(Theme._dayTimer.running)
+        verify(Qt.colorEqual(app.window.palette.accent, Theme.dark ? "#EFBB4C" : "#1B6440"), "the controls too")
+        compare(AppSettings.look, "auto", "the setting stays Automatic")
+
+        AppSettings.look = "easter"   // of another version: as Automatic
+        compare(Theme.look, "christmas")
+        AppSettings.look = "classic"
+        compare(Theme.look, "classic", "chosen by hand")
+        AppSettings.look = "icy"
+        compare(Theme.look, "icy")
+        at(2027, 7, 1)
+        AppSettings.look = "christmas"
+        compare(Theme.look, "christmas", "chosen out of the season")
+        AppSettings.look = "auto"
+        at(2026, 12, 24)
+        Theme.forceHighContrast = true
+        compare(Theme.look, "classic", "high contrast wins")
     }
 }
