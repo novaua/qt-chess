@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QUuid>
@@ -109,6 +110,58 @@ namespace GameLibraryTests
 			_users.reset();
 			AppConfig::setAppDataDir({});
 			_dir.reset();
+		}
+
+		// BL-30: the library's disk work with 500 games, its times in the test log. CHESS_TEST_DATA_DIR: on
+		// another disk (a slow one).
+		TEST_METHOD(DiskWork_500Games_Timing)
+		{
+			std::unique_ptr<QTemporaryDir> elsewhere;
+			if (const QString base = qEnvironmentVariable("CHESS_TEST_DATA_DIR"); !base.isEmpty()) {
+				elsewhere = std::make_unique<QTemporaryDir>(base + "/ChessTest-XXXXXX");
+				Assert::IsTrue(elsewhere->isValid(), L"CHESS_TEST_DATA_DIR can't be written");
+				_library.reset();
+				AppConfig::setAppDataDir(elsewhere->path());
+				makeLibrary();
+			}
+			const QString bob = addUser("Bob");
+			_library->setKeepCount(1000);
+			// A game of 80 half-moves.
+			QStringList moves;
+			for (int n = 0; n < 20; ++n)
+				moves << "g1f3" << "g8f6" << "f3g1" << "f6g8";
+			const QDateTime start = QDateTime::currentDateTime().addDays(-1);
+			for (int n = 0; n < 500; ++n)
+				_library->put(makeRecord("local", true, moves, start.addSecs(n)));
+			_library->flush();
+
+			QElapsedTimer timer;
+			QList<double> saves; // one move of an unfinished game each
+			GameRecord game = makeRecord("local", false, moves);
+			for (int n = 0; n < 40; ++n) {
+				game.moves << moves[n % 4];
+				game.id = _library->put(game);
+				timer.start();
+				_library->flush();
+				saves << timer.nsecsElapsed() / 1e6;
+			}
+			std::sort(saves.begin(), saves.end());
+
+			_users->logout();
+			timer.start();
+			_users->login(bob);
+			const qint64 loadMs = timer.elapsed();
+			Assert::AreEqual(501, _library->count());
+			addUser("Ann");
+			timer.start();
+			Assert::AreEqual(400, _library->finishedBeyond(100));
+			const qint64 countMs = timer.elapsed();
+			Logger::WriteMessage(QStringLiteral("500 games: a move saved in %1 ms (median; slowest %2), loaded in %3 ms, counted in %4 ms\n")
+				.arg(saves[saves.size() / 2], 0, 'f', 1).arg(saves.last(), 0, 'f', 1).arg(loadMs).arg(countMs).toStdWString().c_str());
+			if (elsewhere) { // before its folder goes
+				_library.reset();
+				_users.reset();
+			}
 		}
 
 		TEST_METHOD(NothingIsKeptWithoutAProfile)

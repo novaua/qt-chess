@@ -10,15 +10,45 @@
 
 #include <QDebug>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QTimer>
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
+
+Q_STATIC_LOGGING_CATEGORY(libraryTiming, "chess.timing", QtInfoMsg) // frametrace.h's, without its Qt Quick
+
+namespace
+{
+	// The library's disk work on the GUI thread (BL-30): from SlowMs on (half a frame at 60 Hz) it is told in the log.
+	class DiskWork
+	{
+	public:
+		static constexpr qint64 SlowMs = 8;
+
+		explicit DiskWork(const char* what) : _what(what) { _timer.start(); }
+		~DiskWork()
+		{
+			if (_timer.elapsed() >= SlowMs)
+				qCInfo(libraryTiming).noquote() << QStringLiteral("[Timing] games library: %1, %2 files, %3 ms")
+					.arg(QLatin1String(_what)).arg(_files).arg(_timer.elapsed());
+		}
+		Q_DISABLE_COPY_MOVE(DiskWork)
+
+		void addFiles(int count) { _files += count; }
+
+	private:
+		const char* _what;
+		QElapsedTimer _timer;
+		int _files = 0;
+	};
+}
 
 // ── LocalRating ──────────────────────────────────────────────────────────────
 
@@ -608,6 +638,7 @@ void GameLibrary::readProfile(const QString& userId, ProfileFile& profileFile, b
 	for (const QFileInfo& info : QDir(dir).entryInfoList({ QStringLiteral("*.json") }, QDir::Files)) {
 		ReadFailure why = ReadFailure::None;
 		bool resign = false;
+		++profileFile.files;
 		const auto record = readGameFile(info.filePath(), &why, &resign);
 		if (!record) {
 			if (why == ReadFailure::CantOpen) {
@@ -900,6 +931,7 @@ GameLibrary::FileState GameLibrary::migrateLegacyFile()
 void GameLibrary::reload()
 {
 	flush(); // the profile being left: its last change
+	DiskWork work("load");
 	const QString userId = _userManager && _userManager->isLoggedIn() ? _userManager->activeUserId() : QString();
 	_userId = userId;
 	_legacyPending = false;
@@ -917,6 +949,7 @@ void GameLibrary::reload()
 		const bool legacyTrusted = !hasSignedFiles(_userId);
 		ProfileFile file;
 		readProfile(_userId, file, true);
+		work.addFiles(file.files);
 		if (!legacyTrusted && QFileInfo::exists(legacyFilePathOf(_userId))) {
 			setAsideFile(legacyFilePathOf(_userId), rejectedDirOf(_userId), QStringLiteral("beside signed files: not trusted"));
 			++file.setAside;
@@ -987,8 +1020,10 @@ bool GameLibrary::save()
 			break;
 		}
 	}
+	DiskWork work("save");
 	bool ok = true;
 	bool removeLater = false;
+	work.addFiles((int)(_removed.size() + _changed.size()) + (_ratingChanged ? 1 : 0));
 	for (const QString& id : std::exchange(_removed, {})) {
 		const QString path = gameFilePathOf(_userId, id);
 		if (!QFile::remove(path) && QFileInfo::exists(path)) {
@@ -1053,12 +1088,14 @@ int GameLibrary::finishedBeyond(int keep) const
 		const int finished = (int)std::count_if(records.begin(), records.end(), [](const GameRecord& r) { return r.finished && !r.isRobots(); });
 		return std::max(0, finished - keep);
 	};
+	DiskWork work("count the other profiles' games");
 	int total = beyond(_records);
 	for (const auto& id : profileIds()) {
 		if (id == _userId)
 			continue;
 		ProfileFile file;
 		readProfile(id, file, false);
+		work.addFiles(file.files);
 		total += beyond(file.records);
 	}
 	return total;
@@ -1066,11 +1103,13 @@ int GameLibrary::finishedBeyond(int keep) const
 
 void GameLibrary::trimOtherProfiles()
 {
+	DiskWork work("trim the other profiles");
 	for (const auto& id : profileIds()) {
 		if (id == _userId)
 			continue;
 		ProfileFile file;
 		readProfile(id, file, false); // a failing file stays where it is: that profile sets it aside when it loads
+		work.addFiles(file.files);
 		for (const QString& gameId : trimRecords(file.records, _keepCount))
 			QFile::remove(gameFilePathOf(id, gameId));
 	}

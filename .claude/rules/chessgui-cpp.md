@@ -250,7 +250,8 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   White's. `robotSides()`: the robots of any record. The last `RobotsKeepCount` (20) finished ones are kept, apart from `keepCount`.
 - `GameRecord` and `GameLibrary` (QML singleton `GameLibrary`; BL-19, BL-20): every local game (vs the robot, two
   players) kept from its first move, finished or left, newest first. It follows the active profile. `games`,
-  `unfinishedGames`, `count`, `unfinishedCount`, `finishedCount`, `remove(id)`.
+  `unfinishedGames`, `count`, `unfinishedCount`, `finishedCount`, `remove(id)`. Its disk work is on the GUI thread; from 8 ms on
+  it logs a `[Timing]` line (BL-30).
   - **An online game** (LI-14, plan `docs/LI-14-LichessAnalysisPlan.md`; replayed by `ChessConnector::openGame`
     with the server's players on the cards, `lichessPlayersShown()`, and `OnlineGameUrl` for More's items): only a
     finished one, `kind: "online"`, id `GameRecord::onlineRecordId(<server>, <its id>)` (`lichess-<id>`: never
