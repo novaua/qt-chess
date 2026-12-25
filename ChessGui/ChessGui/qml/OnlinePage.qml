@@ -214,11 +214,16 @@ Page {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {}
 
-        // "Challenge a friend" unfolded: scrolled to its title while the layouts settle, in the next frames.
-        Timer { id: revealTimer; interval: 200 }
+        // A card at the end unfolded: scrolled to its title while the layouts settle, in the next frames.
+        Timer {
+            id: revealTimer
+            property Item card: challengeCard
+            interval: 200
+            function reveal(item) { card = item; restart() }
+        }
         onContentHeightChanged: {
             if (revealTimer.running)
-                contentY = Math.max(0, Math.min(contentHeight - height, content.y + challengeCard.y - Theme.s3))
+                contentY = Math.max(0, Math.min(contentHeight - height, content.y + revealTimer.card.y - Theme.s3))
         }
 
         ColumnLayout {
@@ -545,13 +550,86 @@ Page {
                 }
             }
 
+            // ── LI-15: the finished games on the server, folded: asked for only once it is unfolded (the server
+            // limits the export), then kept until a game ends there or Refresh ──
+            SectionCard {
+                id: recentCard
+                objectName: "recentGamesCard"
+                readonly property var games: RecentGames.games
+                readonly property bool loading: Online.current.recentGamesLoading
+                readonly property bool stale: !Online.current.recentGamesLoaded
+                // Whose list has to be asked for now ("": none): the card was unfolded, a game ended, an account
+                // was linked or another server chosen.
+                readonly property string wanted: visible && expanded && stale && !loading && Online.current.recentGamesError === ""
+                                                 ? page._server.id + "/" + UserManager.currentAccount.username : ""
+                onWantedChanged: Qt.callLater(load)   // once all of it has changed
+                function load() {
+                    if (wanted !== "")
+                        Online.current.loadRecentGames()
+                }
+                foldable: true
+                onExpandedChanged: if (expanded) revealTimer.reveal(recentCard)
+                visible: UserManager.currentAccount.connected && page._traits.recentGames
+                title: "Recent games"
+                subtitle: !expanded ? "Your finished games on " + page._server.name + ", also those played elsewhere."
+                        : Online.current.recentGamesError !== "" ? "Couldn't load your games: " + Online.current.recentGamesError
+                        : games.length > 0 ? "Open replays a game here. Analyse there keeps it in Games."
+                        : loading || stale ? "Loading your games…" : "No finished games on " + page._server.name + " yet."
+                Layout.fillWidth: true
+
+                GridLayout {
+                    id: recentGrid
+                    readonly property real innerWidth: recentCard.contentWidth
+                    readonly property real cardWidth: (innerWidth - (columns - 1) * columnSpacing) / columns
+                    visible: recentCard.expanded && recentCard.games.length > 0
+                    columns: innerWidth >= 440 ? 2 : 1
+                    columnSpacing: Theme.s3
+                    rowSpacing: Theme.s3
+                    Layout.fillWidth: true
+
+                    Repeater {
+                        model: recentCard.expanded ? recentCard.games : []
+                        delegate: RecentGameCard {
+                            required property var modelData
+                            game: modelData
+                            busy: page._starting
+                            Layout.preferredWidth: recentGrid.cardWidth
+                        }
+                    }
+                }
+
+                RowLayout {
+                    visible: recentCard.expanded
+                    spacing: Theme.s2
+                    Button {
+                        objectName: "moreRecentGamesButton"
+                        visible: Online.current.moreRecentGames
+                        enabled: !recentCard.loading
+                        text: "More"
+                        onClicked: Online.current.loadMoreRecentGames()
+                    }
+                    Button {
+                        objectName: "refreshRecentGamesButton"
+                        text: "Refresh"
+                        flat: true
+                        enabled: !recentCard.loading
+                        onClicked: Online.current.loadRecentGames()
+                    }
+                    BusyIndicator {
+                        visible: recentCard.loading
+                        running: visible
+                        Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                    }
+                }
+            }
+
             // ── New game: a challenge with a link for the friend, or to a named player: made now and
             // then, so folded to its title (BL-64). The username first: Blitz depends on it ──
             SectionCard {
                 id: challengeCard
                 objectName: "challengeCard"
                 foldable: true
-                onExpandedChanged: if (expanded) revealTimer.restart()
+                onExpandedChanged: if (expanded) revealTimer.reveal(challengeCard)
                 visible: UserManager.currentAccount.connected
                 title: "Challenge a friend"
                 subtitle: "You get a link to send, or name a " + page._server.name + " player to challenge them directly."

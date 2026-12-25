@@ -136,6 +136,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\movegate.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\claimwin.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\firstmovetimer.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\broadcastserver.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\layoutgate.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\sceneinput.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\gameclock.cpp" />
@@ -151,6 +152,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\enginecatalog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineinstaller.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginedownloads.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\recentgames.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\filedownload.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
@@ -173,6 +175,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\movegate.h" />
     <QtMoc Include="..\ChessGui\ChessGui\claimwin.h" />
     <QtMoc Include="..\ChessGui\ChessGui\firstmovetimer.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\broadcastserver.h" />
     <QtMoc Include="..\ChessGui\ChessGui\layoutgate.h" />
     <QtMoc Include="..\ChessGui\ChessGui\sceneinput.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameclock.h" />
@@ -185,6 +188,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\enginecatalog.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineinstaller.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginedownloads.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\recentgames.h" />
     <QtMoc Include="..\ChessGui\ChessGui\filedownload.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
     <QtMoc Include="..\ChessGui\ChessGui\robotseat.h" />
@@ -194,6 +198,7 @@
   <ItemGroup>
     <QtRcc Include="..\ChessGui\ChessGui\qml.qrc" />
     <QtRcc Include="..\ChessGui\ChessGui\engines.qrc" />
+    <QtRcc Include="..\ChessGui\ChessGui\broadcast.qrc" />
   </ItemGroup>
   <ItemGroup>
     <None Include="qml\AppDriver.qml" />
@@ -203,6 +208,7 @@
     <None Include="qml\tst_maia.qml" />
     <None Include="qml\tst_engines.qml" />
     <None Include="qml\tst_engineDownload.qml" />
+    <None Include="qml\tst_lc0Download.qml" />
     <None Include="qml\tst_robot.qml" />
     <None Include="qml\tst_robots.qml" />
     <None Include="qml\tst_board.qml" />

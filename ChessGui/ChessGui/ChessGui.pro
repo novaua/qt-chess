@@ -26,6 +26,7 @@ SOURCES += main.cpp \
     movegate.cpp \
     claimwin.cpp \
     firstmovetimer.cpp \
+    broadcastserver.cpp \
     layoutgate.cpp \
     sceneinput.cpp \
     gameclock.cpp \
@@ -41,6 +42,7 @@ SOURCES += main.cpp \
     enginecatalog.cpp \
     engineinstaller.cpp \
     enginedownloads.cpp \
+    recentgames.cpp \
     filedownload.cpp \
     robotcharacter.cpp \
     applog.cpp \
@@ -52,7 +54,8 @@ SOURCES += main.cpp \
     UserManager.cpp
 
 RESOURCES += qml.qrc \
-    engines.qrc
+    engines.qrc \
+    broadcast.qrc
 
 CONFIG += c++11
 INCLUDEPATH += ../../ChessCore/ ../../UciConnector/
@@ -94,6 +97,7 @@ HEADERS += \
     movegate.h \
     claimwin.h \
     firstmovetimer.h \
+    broadcastserver.h \
     layoutgate.h \
     sceneinput.h \
     gameclock.h \
@@ -109,6 +113,7 @@ HEADERS += \
     enginecatalog.h \
     engineinstaller.h \
     enginedownloads.h \
+    recentgames.h \
     filedownload.h \
     robotcharacter.h \
     applog.h \
@@ -167,6 +172,7 @@ DISTFILES += \
     qml/GameCard.qml \
     qml/OngoingGameCard.qml \
     qml/OngoingGamesRefresh.qml \
+    qml/RecentGameCard.qml \
     qml/ContinueGamesPage.qml \
     qml/lichess.js \
     qml/timecontrols.js \
@@ -185,6 +191,10 @@ DISTFILES += \
     qml/ChatButton.qml \
     qml/ChatPopup.qml \
     qml/GameSounds.qml \
+    qml/BroadcastCard.qml \
+    broadcast/viewer.html \
+    broadcast/viewer.css \
+    broadcast/viewer.js \
     qml/StartNotice.qml \
     qml/MessageCenter.qml \
     qml/LichessChallenges.qml \

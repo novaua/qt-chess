@@ -57,6 +57,11 @@ Settings {
     property int  robotsLimitSec:     0
     property int  robotsIncSec:       0
 
+    // Broadcast: the game in a browser (BL-22)
+    property bool broadcast:          false
+    property bool broadcastNetwork:   false // the local network too, not only this computer
+    property int  broadcastPort:      8064
+
     // Data
     property int  gamesKept:          100   // finished games kept per profile (GameLibrary.keepCount, BL-19)
 

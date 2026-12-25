@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file>broadcast/viewer.html</file>
+        <file>broadcast/viewer.css</file>
+        <file>broadcast/viewer.js</file>
+    </qresource>
+</RCC>

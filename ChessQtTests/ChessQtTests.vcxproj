@@ -127,6 +127,7 @@
     <ClCompile Include="CharacterListTest.cpp" />
     <ClCompile Include="ChessEnginePlayerTest.cpp" />
     <ClCompile Include="LichessClientTest.cpp" />
+    <ClCompile Include="RecentGamesTest.cpp" />
     <ClCompile Include="LichessStreamTest.cpp" />
     <ClCompile Include="LichessChallengeTest.cpp" />
     <ClCompile Include="LichessSeekTest.cpp" />
@@ -169,6 +170,7 @@
     <ClCompile Include="..\ChessGui\ChessGui\enginecatalog.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\engineinstaller.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\enginedownloads.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\recentgames.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\filedownload.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\robotcharacter.cpp" />
     <ClCompile Include="EngineSearchTest.cpp" />
@@ -187,6 +189,8 @@
     <!-- Claiming the win when the Lichess opponent left -->
     <ClCompile Include="..\ChessGui\ChessGui\claimwin.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\firstmovetimer.cpp" />
+    <ClCompile Include="BroadcastServerTest.cpp" />
+    <ClCompile Include="..\ChessGui\ChessGui\broadcastserver.cpp" />
     <!-- The game clock (LI-02) -->
     <ClCompile Include="..\ChessGui\ChessGui\gameclock.cpp" />
     <ClCompile Include="..\ChessGui\ChessGui\applog.cpp" />
@@ -200,6 +204,7 @@
     <QtMoc Include="..\ChessGui\ChessGui\movegate.h" />
     <QtMoc Include="..\ChessGui\ChessGui\claimwin.h" />
     <QtMoc Include="..\ChessGui\ChessGui\firstmovetimer.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\broadcastserver.h" />
     <QtMoc Include="..\ChessGui\ChessGui\gameclock.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineworker.h" />
     <QtMoc Include="..\ChessGui\ChessGui\robotseat.h" />
@@ -213,11 +218,14 @@
     <QtMoc Include="..\ChessGui\ChessGui\enginecatalog.h" />
     <QtMoc Include="..\ChessGui\ChessGui\engineinstaller.h" />
     <QtMoc Include="..\ChessGui\ChessGui\enginedownloads.h" />
+    <QtMoc Include="..\ChessGui\ChessGui\recentgames.h" />
     <QtMoc Include="..\ChessGui\ChessGui\filedownload.h" />
   </ItemGroup>
   <ItemGroup>
     <!-- The known engines' names (EngineSearch) -->
     <QtRcc Include="..\ChessGui\ChessGui\engines.qrc" />
+    <!-- The broadcast's page (BL-22) -->
+    <QtRcc Include="..\ChessGui\ChessGui\broadcast.qrc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

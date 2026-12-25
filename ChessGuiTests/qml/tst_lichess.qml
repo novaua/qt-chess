@@ -497,9 +497,12 @@ TestCase {
         app.clickIn("challengeCard", "foldButton")
         verify(!challenge.expanded, "folded again")
 
+        // The app asks again by itself after gameFinish: that answer mustn't bring the next game before the click.
+        const list = "GET /api/account/playing?nb=50", asked = FakeLichess.timesReceived(list)
         for (const g of Online.current.ongoingGames)
             FakeLichess.endGame(g.gameId, "aborted", "")
         Online.current.refreshOngoingGames()
+        tryVerify(() => FakeLichess.timesReceived(list) >= asked + 2 && !Online.current.ongoingGamesLoading, 5000)
         tryVerify(() => Online.current.ongoingGames.length === 0, 3000, "no games left")
         verify(!games.visible, "no games, no card")
         // One line keeps Refresh: a game started elsewhere is fetched.

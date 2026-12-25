@@ -216,7 +216,7 @@ Page {
                     objectName: "engineRow"
                     title: "Chess engines"
                     readonly property bool engineMissing: AppInfo.engineState === "missing"
-                    description: EngineDownloads.running && engineMissing ? "Stockfish · " + EngineDownloads.progressText
+                    description: EngineDownloads.running && engineMissing ? EngineDownloads.runningName + " · " + EngineDownloads.progressText
                         : Engines.fallbackMessage !== "" ? Engines.fallbackMessage
                         : AppInfo.engineFound ? AppInfo.engineName + " · in use"
                         : AppInfo.engineState === "checking" ? "Looking for the chess engine…"
@@ -270,6 +270,11 @@ Page {
                         Layout.preferredWidth: 200
                     }
                 }
+            }
+
+            BroadcastCard {   // BL-22
+                objectName: "broadcastCard"
+                Layout.fillWidth: true
             }
 
             // ── Data ──

@@ -50,3 +50,18 @@ build for every CPU, and Lc0's zip holds a network, so the first and third point
 - Checked: ChessQtTests 563 of 563 and ChessTests 180 of 180 (Debug), every UI test file (Release; the new
   `tst_engineDownload`, two runs), the scenes `engines-download`, `-ask`, `engines-downloading`. Not with the real GitHub in the app.
 - Left: step 3 (Lc0 and Maia in the list, Remove, the hand tests).
+
+### 2026-12-25 — step 3: Lc0 and the Maia networks (branch: features/engineDownloadsLc0Maia_251226)
+
+- Done: Lc0's Download and Update in the Engines dialog; it joins the list (origin `downloaded`), not made the default. "Get the
+  Maia networks" under any engine that takes networks and lacks one of the three. Remove deletes what the app downloaded, engine
+  or network, and only that. The hand tests: `docs/BL-53-ManualTests.md`.
+- Decided on the way: an Lc0 added by hand gets no Update (its file is the player's); a failed or cancelled job keeps the networks
+  that came; a download that a game or an analysis of this run was given is deleted at the next start; a kept game goes on with the
+  app's Lc0 after its update, though the version in its name differs.
+- Checked: ChessQtTests 566 of 566 and ChessTests 180 of 180 (Debug), every UI test file (Release; the new `tst_lc0Download`, two
+  runs), the scenes `engines-networks` and `engines-download` (also 640x560); `RealDownloads` with the real Lc0 0.32.1 and networks.
+- Code review (medium, steps 2 and 3): eight findings, fixed: the kept game after an update, an old folder or a network deleted
+  under a game that hadn't started its engine, Remove's tooltip on one's own Lc0, a removed engine that its update brought back,
+  the question that changed while open, an old failure that stayed, an older check over a new network.
+- Left: the owner's hand tests, then it is closed.

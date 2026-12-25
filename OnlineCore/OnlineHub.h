@@ -34,7 +34,7 @@ public:
 	// What a plugin's "coreVersion" must be: raised when OnlineServer or OnlineProviderPlugin change.
 	// 2: OnlineServer's profileUrl, tokenHint (LI-18 step 4); 3: its traits (step 5); 4: OnlineAuth's guests and
 	// kind, servers at the account's address (step 5b); 5: chat (LI-08); 6: OnlineServer's isUsername (LI-34).
-	static constexpr int CoreVersion = 6;
+	static constexpr int CoreVersion = 7;
 
 	explicit OnlineHub(QObject* parent = nullptr);
 	~OnlineHub() override;

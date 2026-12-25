@@ -6,6 +6,7 @@
 
 class AppInfo;
 class AvatarProvider;
+class BroadcastServer;
 class ChessConnector;
 class CharacterList;
 class EngineDownloads;
@@ -13,6 +14,7 @@ class EngineList;
 class GameLibrary;
 class OnlineClient;
 class OnlineHub;
+class RecentGames;
 class UserManager;
 
 // The app's services and how they work together: made once per app (main.cpp) or per test file
@@ -38,6 +40,7 @@ public:
 	EngineList* engines() const { return _engines; }
 	EngineDownloads* engineDownloads() const { return _engineDownloads; }
 	CharacterList* characters() const { return _characters; }
+	BroadcastServer* broadcast() const { return _broadcast; }
 
 	// Each of the active profile's online accounts to its server's client (the token, the account, the
 	// ongoing games, the event stream). After the profiles are loaded (and a screenshot scene's are seeded):
@@ -49,16 +52,19 @@ public:
 
 private:
 	void updateTokens();
+	void wireBroadcast();
 
 	ChessConnector* _connector;
 	AvatarProvider* _avatarProvider;
 	UserManager* _userManager;
 	OnlineHub* _onlineHub; // LI-18: the plugins and their clients
+	RecentGames* _recentGames; // LI-15: the player's finished games on the server (QML: RecentGames)
 	AppInfo* _appInfo;
 	GameLibrary* _gameLibrary; // BL-19: the active profile's kept games
 	EngineList* _engines;      // BL-06: the engines (QML: Engines)
 	EngineDownloads* _engineDownloads; // BL-53: the engines the app can download (QML: EngineDownloads)
 	CharacterList* _characters; // BL-54: the robot's characters (QML: Characters); made from _engines
+	BroadcastServer* _broadcast; // BL-22: the game on the board in a browser (QML: Broadcast); off until Settings turns it on
 	QHash<OnlineClient*, QString> _lastTokens; // what each client was given
 	// The context of the connections that call back into this object: they go when it does (last
 	// member, so first destroyed), while the services, children of the app, live on a little longer.

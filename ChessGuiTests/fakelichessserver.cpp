@@ -292,6 +292,11 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 			return FakeLichess::json(socket, R"({"error":"Out of order"})", _gamesListRefusal);
 		return FakeLichess::json(socket, playing());
 	}
+	if (get && path.toLower() == QLatin1String("/api/games/user/") + username().toLower()) { // LI-15
+		if (_gamesListRefusal != 0)
+			return FakeLichess::json(socket, R"({"error":"Out of order"})", _gamesListRefusal);
+		return FakeLichess::bytes(socket, finishedGames(fullPath.section(QLatin1Char('?'), 1)), "application/x-ndjson");
+	}
 	if (get && path == QLatin1String("/api/stream/event")) {
 		FakeLichess::startStream(socket);
 		_eventStreams << socket;
@@ -617,6 +622,45 @@ void FakeLichessServer::setRatingChange(const QString& gameId, int whiteDiff, in
 
 // LI-20: as lichess.org's JSON export: the players with their ratings from before the game, and each one's
 // ratingDiff once a rated game has ended and its changes are computed.
+void FakeLichessServer::addFinishedGame(const QString& id, const QString& opponent, const QString& playerColor, const QString& sanMoves,
+                                        const QString& lastFen, const QString& status, const QString& winner, int minutesAgo,
+                                        const QString& variant, const QString& startFen)
+{
+	const qint64 created = QDateTime::currentMSecsSinceEpoch() - minutesAgo * 60000LL;
+	auto side = [](const QString& name, int rating) {
+		return QJsonObject{ { "user", QJsonObject{ { "name", name }, { "id", name.toLower() } } }, { "rating", rating } };
+	};
+	const bool white = playerColor == QLatin1String("white");
+	QJsonObject game{
+		{ "id", id }, { "rated", true }, { "variant", variant }, { "speed", "rapid" }, { "perf", "rapid" },
+		{ "createdAt", created }, { "lastMoveAt", created + 30000 }, { "status", status },
+		{ "players", QJsonObject{ { "white", white ? side(username(), 1650) : side(opponent, 1700) },
+		                          { "black", white ? side(opponent, 1700) : side(username(), 1650) } } },
+		{ "moves", sanMoves }, { "lastFen", lastFen },
+		{ "clock", QJsonObject{ { "initial", 600 }, { "increment", 5 }, { "totalTime", 800 } } },
+	};
+	if (!winner.isEmpty())
+		game.insert("winner", winner);
+	if (!startFen.isEmpty())
+		game.insert("initialFen", startFen);
+	_finishedGames.append(game);
+	std::stable_sort(_finishedGames.begin(), _finishedGames.end(), [](const QJsonObject& a, const QJsonObject& b) {
+		return a.value("createdAt").toInteger() > b.value("createdAt").toInteger();
+	});
+}
+
+QByteArray FakeLichessServer::finishedGames(const QString& query) const
+{
+	const QUrlQuery asked(query);
+	const qint64 until = asked.hasQueryItem("until") ? asked.queryItemValue("until").toLongLong() : std::numeric_limits<qint64>::max();
+	int left = asked.queryItemValue("max").toInt();
+	QByteArray lines;
+	for (const QJsonObject& game : _finishedGames)
+		if (game.value("createdAt").toInteger() <= until && left-- > 0)
+			lines += compact(game) + '\n';
+	return lines;
+}
+
 QByteArray FakeLichessServer::gameExport(const Game& game)
 {
 	QJsonObject white = player(game.whiteName);
@@ -687,7 +731,7 @@ void FakeLichessServer::sendState(Game& game)
 	if (game.status != QLatin1String("started")) { // over: Lichess closes the stream
 		for (const auto& socket : game.streams)
 			if (socket)
-				socket->disconnectFromHost();
+				FakeLichess::close(socket);
 		game.streams.clear();
 	}
 }

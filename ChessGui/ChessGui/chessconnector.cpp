@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "chessconnector.h"
+#include "recentgames.h"
 #include "characterlist.h"
 #include "enginelist.h"
 #include "frametrace.h"
@@ -17,6 +18,8 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QQuickWindow>
 #include <QRandomGenerator>
 #include <QRegularExpression>
@@ -606,10 +609,62 @@ int ChessConnector::shownPly() const
 
 // The game on the board as PGN; a kept game shown as a replay is written from its record (the robot's
 // level, the clock), the same as from its card.
+QJsonObject ChessConnector::broadcastState() const
+{
+	if (isOnlineGame() && _gameResult.isEmpty())
+		return { { "onBoard", true }, { "hidden", true } };
+	if (!inGame())
+		return { { "onBoard", false } };
+
+	const bool replay = _gameMode == QLatin1String("replay");
+	const auto game = replay ? shownGame() : _game;
+	const Chess::MovesHistory history = shownHistory();
+	const int ply = replay ? shownPly() : (int)history.size();
+	const auto square = [](int position) {
+		return QStringLiteral("%1%2").arg(QChar('a' + position % 8)).arg(position / 8 + 1);
+	};
+
+	QJsonArray san, uci, lastMove;
+	for (const std::string& move : _sanCache)
+		san.append(QString::fromStdString(move));
+	for (const auto& move : history)
+		uci.append(QString::fromStdString(move.ToUciString()));
+	if (ply > 0 && ply <= (int)history.size())
+		lastMove = { square((int)history[ply - 1].From.Position), square((int)history[ply - 1].To.Position) };
+
+	QJsonObject state{
+		{ "onBoard", true },
+		{ "white", sideName(true) }, { "black", sideName(false) },
+		{ "blackBelow", !_config.playerPlaysWhite },
+		{ "fen", QString::fromStdString(game->MakeFen()) },
+		{ "turn", game->IsWhiteMove() ? "white" : "black" },
+		{ "lastMove", lastMove }, { "moves", san }, { "uci", uci }, { "ply", ply },
+		{ "pgn", boardPgn().text() },
+	};
+	if (game->IsInCheck()) {
+		const auto side = game->IsWhiteMove() ? Chess::PieceColors::Light : Chess::PieceColors::Dark;
+		for (int i = 0; i < 64; ++i)
+			if (const auto piece = game->GetPieceAt(i); piece.Type == Chess::KING && piece.Color == side)
+				state.insert("check", square(i));
+	}
+	if (replay)
+		state.insert("replay", true);
+	else if (!_gameResult.isEmpty()) {
+		state.insert("result", _gameResult.section(' ', 0, 0));
+		state.insert("resultText", _resultText);
+	}
+	if (_clock->enabled() && !replay)
+		state.insert("clock", QJsonObject{
+			{ "whiteMs", _clock->remainingMs(true) }, { "blackMs", _clock->remainingMs(false) },
+			{ "running", _clock->whiteRunning() ? "white" : _clock->blackRunning() ? "black" : "" },
+		});
+	return state;
+}
+
 GamePgn ChessConnector::boardPgn() const
 {
 	if (_gameMode == QLatin1String("replay") && _library) {
-		if (const auto rec = _library->find(_recordId))
+		if (const auto rec = _unkeptGame ? _unkeptGame : _library->find(_recordId)) // LI-15: a server's game, not kept
 			if (auto pgn = GamePgn::ofRecord(*rec, playerName()))
 				return *pgn;
 	}
@@ -1291,44 +1346,23 @@ void ChessConnector::onOnlineGameEnded(const QString& status, const QString& win
 	if (status == QLatin1String("mate") && !_gameResult.isEmpty())
 		return;
 
-	const bool hasWinner = winner == QLatin1String("white") || winner == QLatin1String("black");
-	const bool whiteWon  = winner == QLatin1String("white");
-	// The side that gave up, ran out of time or left.
-	static const QHash<QString, QString> loserText = {
-		{ QStringLiteral("resign"),    QStringLiteral(" resigned") },
-		{ QStringLiteral("outoftime"), OutOfTimeText },
-		{ QStringLiteral("timeout"),   QStringLiteral(" left the game") },
-		{ QStringLiteral("noStart"),   QStringLiteral(" didn't move") },
-	};
-	const bool loserKnown = hasWinner && loserText.contains(status);
-
+	const OnlineGameResult result(status, winner);
+	const bool whiteWon = result.whiteWon();
 	QString text;
 	if (status == QLatin1String("aborted") && _firstMove->expired()) // LI-26: the side to move's first move
 		text = QStringLiteral("Game aborted: %1 didn't move in time").arg(sideName(_firstMove->ply() % 2 == 0));
-	else if (status == QLatin1String("aborted"))
-		text = QStringLiteral("Game aborted");
-	else if (loserKnown)
-		text = sideName(!whiteWon) + loserText.value(status);
-	else if (hasWinner)
-		text = sideName(whiteWon) + (status == QLatin1String("mate") ? QStringLiteral(" wins by checkmate")
-		                                                              : QStringLiteral(" wins"));
-	else if (status == QLatin1String("stalemate"))
-		text = QStringLiteral("Draw by stalemate");
 	else
-		text = QStringLiteral("Draw"); // without a winner, e.g. time ran out against a bare king
+		text = result.text(sideName(true), sideName(false));
 
 	// Like Lichess: a red flag on the king of the side that gave up or ran out of time.
-	if (loserKnown)
+	if (result.loserKnown())
 		flagKing(!whiteWon);
 
-	const QString result = status == QLatin1String("aborted") ? QStringLiteral("*")
-		: hasWinner ? (whiteWon ? QStringLiteral("1-0") : QStringLiteral("0-1"))
-		: QStringLiteral("1/2-1/2");
 	// Counted as the game is kept (LI-14, keepOnlineGame): not aborted, and with a move played, so that
 	// statistics rebuilt from the kept games are the same.
 	if (status != QLatin1String("aborted") && plyCount() > 0)
-		recordResult(hasWinner ? (whiteWon ? 1 : -1) : 0);
-	setResult(result, text);
+		recordResult(result.hasWinner() ? (whiteWon ? 1 : -1) : 0);
+	setResult(result.result(), text);
 }
 
 // LI-20: a rated online game's rating changes came after its end: the result card shows the player's
@@ -1585,7 +1619,7 @@ void ChessConnector::refreshBoardAnalysis()
 				analysis = {};
 		}
 	const bool analysing = kept && _analyzer->running() && _analyzer->gameId() == _recordId;
-	const bool can = kept && plyCount() > 0 && !analysing
+	const bool can = (kept || _unkeptGame) && plyCount() > 0 && !analysing
 		&& (_gameMode == QLatin1String("replay") || !_gameResult.isEmpty()); // not a game going on: no hints
 	const bool changed = !(analysis == _boardAnalysis) || (!analysis.isEmpty() && moves != _analysisMoves);
 	if (!changed && can == _canAnalyse && analysing == _analysingThisGame)
@@ -1690,13 +1724,36 @@ void ChessConnector::setAnalysisDepth(int depth)
 
 bool ChessConnector::analyseGame(const QString& gameId)
 {
+	if (gameId.isEmpty() && _unkeptGame && !keepOpenedGame())
+		return false;
 	const QString id = gameId.isEmpty() ? _recordId : gameId;
 	if (id.isEmpty())
 		return false;
 	_analyzer->setPositionMode(_config.useFen ? Chess::PositionMode::FenWindow : Chess::PositionMode::StartPos);
-	if (_engines) // BL-06: the engine used now (the default once its check passed, else the bundled one)
+	if (_engines) { // BL-06: the engine used now (the default once its check passed, else the bundled one)
 		_analyzer->setEngine(_engines->enginePathForGame(), _engines->name());
+		_engines->keepForThisRun(_engines->enginePathForGame());
+	}
 	return _analyzer->start(id);
+}
+
+// LI-15: the analysis belongs to a record, so a game opened from the server is kept now.
+bool ChessConnector::keepOpenedGame()
+{
+	const GameRecord game = *_unkeptGame;
+	_unkeptGame.reset();
+	_recordId = game.id; // before put(): its gamesChanged refreshes the board's analysis, which looks for it
+	if (_library)
+		_library->put(game);
+	if (_library && _library->find(game.id))
+		return true;
+	// Older than every kept game: it went at once.
+	_recordId.clear();
+	_unkeptGame = game;
+	refreshBoardAnalysis();
+	emit keptGameFailed(QStringLiteral("Only a kept game can be analysed, and this one is older than the %1 that are kept. Settings can keep more.")
+		.arg(_library ? _library->keepCount() : 0));
+	return false;
 }
 
 void ChessConnector::cancelAnalysis()
@@ -1900,6 +1957,7 @@ void ChessConnector::beginGame(bool online)
 	_forkPly = 0;
 	_replayResult.clear();
 	_keptOnlineGame = {};
+	_unkeptGame.reset();
 	setOfferLimits(-1, false); // an online game's own come with its state, after the start
 	if (_lastGameOnline == online) return;
 	_lastGameOnline = online;
@@ -3097,6 +3155,7 @@ void ChessConnector::endGame()
 	_recordId.clear();
 	_replayResult.clear();
 	_keptOnlineGame = {};
+	_unkeptGame.reset();
 	resetRobots();
 	setGameMode({}, {});
 }
@@ -3439,7 +3498,32 @@ int ChessConnector::clockPly() const
 bool ChessConnector::openGame(const QString& gameId)
 {
 	const auto rec = _library ? _library->find(gameId) : std::nullopt;
-	if (!rec || rec->moves.isEmpty())
+	return rec && openRecord(*rec, true);
+}
+
+bool ChessConnector::openRecentGame(const QString& recordId)
+{
+	if (_library && _library->find(recordId))
+		return openGame(recordId); // kept here, perhaps with its analysis
+	const auto game = _recentGames ? _recentGames->find(recordId) : std::nullopt;
+	if (!game)
+		return false;
+	auto rec = game->record();
+	if (!rec) {
+		emit keptGameFailed(QStringLiteral("Couldn't open the game: one of its moves can't be played."));
+		return false;
+	}
+	if (_avatarProvider)
+		rec->playerAvatar = _avatarProvider->playerRawName();
+	return openRecord(*rec, false);
+}
+
+// The record as a replay on the board. kept: it is the library's; else it is only looked at (LI-15).
+bool ChessConnector::openRecord(const GameRecord& record, bool kept)
+{
+	const GameRecord* const rec = &record;
+	const QString gameId = rec->id;
+	if (rec->moves.isEmpty())
 		return false;
 	if (!rec->replay()) {
 		qWarning() << "openGame: a kept move of" << gameId << "can't be played";
@@ -3490,7 +3574,10 @@ bool ChessConnector::openGame(const QString& gameId)
 	_gameDate = rec->startedAt.date();
 	_replayResult = rec->result;
 	_robot->showEngines(rec->engines, rec->kind == QLatin1String("computer") ? keptEngineId(rec->robotSides().first()) : QString());
-	_recordId = rec->id;
+	if (kept)
+		_recordId = rec->id;
+	else
+		_unkeptGame = record;
 	_gameOver = false;
 	_reviewIndex = -1;
 	setFlaggedKing(-1);

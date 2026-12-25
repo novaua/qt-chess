@@ -3,6 +3,7 @@
 
 #include "filedownload.h"
 
+#include <QCryptographicHash>
 #include <QDebug>
 #include <QFile>
 #include <QJsonArray>
@@ -83,6 +84,19 @@ EngineDownload EngineDownload::withRelease(const QJsonObject& release, const QSt
 }
 
 // static
+QString EngineDownload::megabytes(qint64 bytes)
+{
+	return QStringLiteral("%1 MB").arg(qMax<qint64>(1, (bytes + 500000) / 1000000));
+}
+
+void EngineDownload::setContentForTest(const QString& site, const QByteArray& content)
+{
+	_url = QUrl(site + _url.path());
+	_size = content.size();
+	_sha256 = QCryptographicHash::hash(content, QCryptographicHash::Sha256).toHex();
+}
+
+// static
 EngineDownload EngineDownload::forTest(Kind kind, const QString& id, const QString& name, const QString& version,
                                        const QString& exePattern, const QUrl& url, qint64 size, const QByteArray& sha256)
 {
@@ -103,10 +117,12 @@ EngineDownload EngineDownload::forTest(Kind kind, const QString& id, const QStri
 QString EngineCatalog::_api = QStringLiteral("https://api.github.com");
 QString EngineCatalog::_site = QStringLiteral("https://github.com");
 QString EngineCatalog::_testExe;
+QByteArray EngineCatalog::_testNetwork;
 
 // static
-void EngineCatalog::setSitesForTest(const QString& api, const QString& site, const QString& exePattern)
+void EngineCatalog::setSitesForTest(const QString& api, const QString& site, const QString& exePattern, const QByteArray& network)
 {
+	_testNetwork = network;
 	_testExe = exePattern;
 	_api = api;
 	_site = site;
@@ -129,7 +145,9 @@ EngineCatalog::EngineCatalog(QObject* parent)
 			qWarning() << "Engines: a download that can't be used:" << d.id();
 	}
 	for (const QJsonValue& value : root.value(QStringLiteral("networks")).toArray()) {
-		const EngineDownload d(EngineDownload::Kind::Network, value.toObject());
+		EngineDownload d(EngineDownload::Kind::Network, value.toObject());
+		if (!_testNetwork.isEmpty())
+			d.setContentForTest(_site, _testNetwork);
 		if (d.isValid())
 			_networks.append(d);
 		else
