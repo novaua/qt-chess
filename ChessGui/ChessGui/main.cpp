@@ -600,8 +600,8 @@ static void useSilentLichess(OnlineClient* lichess)
 		lichess->setBaseUrl(QStringLiteral("http://127.0.0.1:%1").arg(server->serverPort()));
 }
 
-// Scenes "engines-download…" (BL-53): no engine here, and GitHub is this server: Stockfish 19 is out, and its file stops
-// after 34 of 81 MB. Before the services are made (CHESS_ENGINE_PATH) and asked.
+// Scenes "engines-download…" (BL-53): no engine here, and GitHub is this server: Stockfish 19 and Lc0 0.32.1 are out, and
+// Stockfish's file stops after 34 of 81 MB. Before the services are made (CHESS_ENGINE_PATH) and asked.
 static void useFakeGitHub(QObject* parent)
 {
 	qputenv("CHESS_ENGINE_PATH", "C:\\Chess++\\engines\\stockfish.exe"); // not there
@@ -613,12 +613,15 @@ static void useFakeGitHub(QObject* parent)
 	QObject::connect(server, &QTcpServer::newConnection, server, [server, url, file]() {
 		while (QTcpSocket* socket = server->nextPendingConnection()) {
 			QObject::connect(socket, &QTcpSocket::readyRead, socket, [socket, url, file]() {
-				if (socket->readAll().startsWith("GET " + file.toLatin1())) {
+				const QByteArray request = socket->readAll();
+				if (request.startsWith("GET " + file.toLatin1())) {
 					socket->write("HTTP/1.1 200 OK\r\nContent-Length: 81000000\r\n\r\n" + QByteArray(34000000, '\0'));
 					return;
 				}
-				const QByteArray release = QJsonDocument(QJsonObject{ { "tag_name", "sf_19" }, { "assets", QJsonArray{ QJsonObject{
-					{ "name", file.section('/', -1) }, { "browser_download_url", url + file }, { "size", 81000000 },
+				const bool lc0 = request.contains("LeelaChessZero");
+				const QString asset = lc0 ? QStringLiteral("/LeelaChessZero/lc0/releases/download/v0.32.1/lc0-v0.32.1-windows-cpu-dnnl.zip") : file;
+				const QByteArray release = QJsonDocument(QJsonObject{ { "tag_name", lc0 ? "v0.32.1" : "sf_19" }, { "assets", QJsonArray{ QJsonObject{
+					{ "name", asset.section('/', -1) }, { "browser_download_url", url + asset }, { "size", lc0 ? 24000000 : 81000000 },
 					{ "digest", "sha256:" + QString(64, 'a') } } } } }).toJson();
 				socket->write("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: " + QByteArray::number(release.size()) + "\r\n\r\n" + release);
 				socket->disconnectFromHost();

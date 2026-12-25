@@ -52,7 +52,7 @@ namespace EngineDownloadTests
 	static void redirect(QTcpSocket* socket, const QByteArray& target)
 	{
 		socket->write("HTTP/1.1 302 Found\r\nLocation: " + target + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-		LichessTests::FakeLichess::close(socket);
+		LichessTests::FakeLichess::leaveToClient(socket);
 	}
 
 	// ── The catalog ──────────────────────────────────────────────────────────
@@ -637,6 +637,166 @@ namespace EngineDownloadTests
 			UciConnector::SetOwnEngine({});
 			if (!forced.isEmpty())
 				qputenv("CHESS_ENGINE_PATH", forced);
+		}
+
+		// Step 3: Lc0 joins the list, its networks with it; an update keeps its id, its networks and the choice of it. Remove
+		// deletes what was downloaded, and only that.
+		TEST_METHOD(ADownloadedLc0AndItsNetworks)
+		{
+			FakeUciRun bundled;
+			bundled.UseAsTheEngine();
+			EngineInstaller installer;
+			EngineCheckResult check;
+			QObject::connect(&installer, &EngineInstaller::installed,
+				[&](const EngineDownload&, const QString&, const EngineCheckResult& c) { check = c; });
+			const auto lc0 = [&](const QString& version) {
+				QDir(_source->filePath("lc0")).removeRecursively();
+				return engineZip("lc0", version, "FAKEUCI_NETWORKS=1\nFAKEUCI_NAME=Lc0 v" + version.toUtf8());
+			};
+			const auto network = [&](const QString& name) { return served(Kind::Network, name, name + ".pb.gz", "1.0", {}, "a network"); };
+			const QString networks = EngineInstaller::networksDir();
+			QString old, next, maia, mine = _data->path() + "/mine.pb.gz";
+			write(mine, "a network");
+			{
+				EngineList list;
+				list.start();
+				Assert::IsTrue(waitFor([&] { return list.bundledState() == "ok"; }));
+				Assert::IsFalse(list.hasEngine("Lc0"));
+				Assert::AreEqual(QString(), installed(installer, lc0("0.31"), &old));
+				list.addDownloaded("Lc0", old, check);
+				Assert::AreEqual(2, list.count());
+				Assert::IsTrue(list.hasEngine("Lc0"));
+				Assert::AreEqual(QString("Lc0 v0.31"), list.downloadedIdName("Lc0"));
+				Assert::IsTrue(list.bundled()); // not made the default
+				const QString id = list.data(list.index(1), EngineList::IdRole).toString();
+				Assert::AreEqual(EngineDownload::megabytes(EngineInstaller::folderSize(EngineInstaller::downloadFolder(old))),
+					list.data(list.index(1), EngineList::DownloadRole).toString());
+				Assert::AreEqual(QString(), list.data(list.index(0), EngineList::DownloadRole).toString());
+				Assert::IsTrue(list.choose(id));
+
+				Assert::IsTrue(list.lacksNetwork(id, "maia-1100.pb.gz"));
+				Assert::AreEqual(QString(), installed(installer, network("maia-1100"), &maia, old));
+				Assert::IsTrue(list.addDownloadedNetwork(id, maia, check));
+				Assert::IsFalse(list.lacksNetwork(id, "maia-1100.pb.gz"));
+				Assert::AreEqual(maia, list.networkPath(id, "maia-1100.pb.gz"));
+				Assert::IsFalse(list.addDownloadedNetwork("gone", maia, check));
+				Assert::IsTrue(list.addNetwork(id, mine));
+				Assert::IsTrue(waitFor([&] { return !list.adding(); }));
+
+				Assert::AreEqual(QString(), installed(installer, lc0("0.32"), &next));
+				list.addDownloaded("Lc0", next, check);
+				Assert::AreEqual(2, list.count());
+				Assert::AreEqual(id, list.defaultId());
+				Assert::AreEqual(id, list.idOf("Lc0 v0.31", list.author(), false)); // a game kept before the update goes on with it
+				Assert::AreEqual(QString(), list.idOf("Leela v0.31", list.author(), false));
+				Assert::AreEqual(QString("Lc0 v0.32"), list.name());
+				Assert::AreEqual(next, list.path());
+				Assert::IsTrue(waitFor([&] { return engineFolders() == QStringList{ "lc0-0.32", "networks" }; }));
+				Assert::AreEqual(maia, list.networkPath(id, "maia-1100.pb.gz"));
+			}
+			// The next start: kept, the origins too. Removed while it runs: its files go at the start after.
+			QProcess running;
+			running.setWorkingDirectory(QFileInfo(next).absolutePath());
+			{
+				EngineList list;
+				list.start();
+				Assert::IsTrue(waitFor([&] { return list.bundledState() == "ok" && list.name() == "Lc0 v0.32"; }));
+				Assert::AreEqual(QString("Lc0 v0.32"), list.name());
+				const QVariantList has = list.data(list.index(1), EngineList::NetworksRole).toList();
+				Assert::AreEqual(2, (int)has.size());
+				Assert::AreEqual(QString("1 MB"), has[0].toMap().value("download").toString());
+				Assert::AreEqual(QString(), has[1].toMap().value("download").toString());
+				running.start(next, QStringList());
+				Assert::IsTrue(running.waitForStarted());
+				list.remove(list.defaultId());
+				Assert::AreEqual(1, list.count());
+				Assert::IsTrue(QFileInfo::exists(next));
+				Assert::IsFalse(QFileInfo::exists(maia));
+				Assert::IsTrue(QFileInfo::exists(mine)); // the player's
+			}
+			running.kill();
+			running.waitForFinished();
+			{
+				EngineList list;
+				list.start();
+				Assert::IsTrue(waitFor([&] { return list.bundledState() == "ok"; }));
+				Assert::IsTrue(engineFolders() == QStringList{ "networks" });
+				Assert::IsTrue(QDir(networks).isEmpty());
+			}
+		}
+
+		// Two engines with the same downloaded network: written again it stays good for both, and its file goes with the
+		// last of them. An engine added by hand keeps its file, wherever that is.
+		TEST_METHOD(ANetworkSharedByTwoEngines)
+		{
+			FakeUciRun bundled, own;
+			bundled.UseAsTheEngine();
+			own.SetForThisCopy("FAKEUCI_NETWORKS", "1");
+			own.SetForThisCopy("FAKEUCI_NAME", "Lc0 v0.30");
+			const QString ownExe = QString::fromStdString(own.Exe());
+			EngineInstaller installer;
+			EngineCheckResult check;
+			QObject::connect(&installer, &EngineInstaller::installed,
+				[&](const EngineDownload&, const QString&, const EngineCheckResult& c) { check = c; });
+			QString exe, maia;
+			EngineList list;
+			Assert::IsTrue(list.add(ownExe));
+			Assert::IsTrue(waitFor([&] { return !list.adding(); }));
+			Assert::AreEqual(2, list.count());
+			const QString first = list.data(list.index(1), EngineList::IdRole).toString();
+			Assert::IsTrue(list.hasEngine("Lc0"));
+			Assert::AreEqual(QString(), list.downloadedIdName("Lc0")); // the player's: never updated by the app
+
+			Assert::AreEqual(QString(), installed(installer, engineZip("lc0", "0.32", "FAKEUCI_NETWORKS=1\nFAKEUCI_NAME=Lc0 v0.32"), &exe));
+			list.addDownloaded("Lc0", exe, check);
+			Assert::AreEqual(3, list.count());
+			const QString second = list.data(list.index(2), EngineList::IdRole).toString();
+			const EngineDownload file = served(Kind::Network, "maia-1100", "maia-1100.pb.gz", "1.0", {}, "a network");
+			for (const QString& id : { first, second }) {
+				Assert::AreEqual(QString(), installed(installer, file, &maia, exe));
+				Assert::IsTrue(list.addDownloadedNetwork(id, maia, check));
+				waitFor([] { return false; }, 50); // another time on the file
+			}
+			{
+				EngineList next; // as a start reads it
+				next.start();
+				Assert::AreEqual(maia, next.networkPath(first, "maia-1100.pb.gz"));
+				Assert::AreEqual(maia, next.networkPath(second, "maia-1100.pb.gz"));
+			}
+			// A check of the file that was there before doesn't touch the new one.
+			list.checkNetwork(first, "maia-1100.pb.gz");
+			Assert::IsTrue(list.addDownloadedNetwork(first, maia, check));
+			Assert::AreEqual(maia, list.networkPath(first, "maia-1100.pb.gz"));
+			Assert::AreEqual(second, list.idOf("Lc0 v0.29", {}, false)); // only the app's own is taken for another version
+			list.removeNetwork(second, "maia-1100.pb.gz");
+			Assert::IsTrue(QFileInfo::exists(maia));
+			list.remove(first);
+			Assert::IsFalse(QFileInfo::exists(maia));
+			// One given to a game stays for this run, and goes at the next start.
+			list.keepForThisRun(exe);
+			list.remove(second);
+			waitFor([] { return false; }, 300);
+			Assert::IsTrue(QFileInfo::exists(exe));
+			{
+				EngineList next;
+				next.start();
+				Assert::IsTrue(waitFor([&] { return !QFileInfo::exists(exe); }));
+			}
+			Assert::IsTrue(QFileInfo::exists(ownExe));
+		}
+
+		TEST_METHOD(OnlyADownloadedNetworkIsRemoved)
+		{
+			const QString networks = EngineInstaller::networksDir();
+			QDir().mkpath(networks + "/folder");
+			write(networks + "/maia.pb.gz", "a network");
+			write(_data->path() + "/mine.pb.gz", "a network");
+			for (const QString& other : { QString(), networks, networks + "/folder", networks + "/folder/x", networks + "/../../mine.pb.gz",
+			                              _data->path() + "/mine.pb.gz", QString("Q:/maia.pb.gz") })
+				Assert::IsFalse(EngineInstaller::removeNetwork(other), other.toStdWString().c_str());
+			Assert::IsTrue(QFileInfo::exists(_data->path() + "/mine.pb.gz") && QFileInfo::exists(networks + "/folder"));
+			Assert::IsTrue(EngineInstaller::removeNetwork(QDir::toNativeSeparators(networks + "/maia.pb.gz")));
+			Assert::IsFalse(QFileInfo::exists(networks + "/maia.pb.gz"));
 		}
 
 		// engines.json edited by hand: "replaced" names a folder that isn't a download, or the one in use.
