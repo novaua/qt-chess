@@ -11,6 +11,7 @@ priority: high
 A "look" beside light and dark, with the colours the website Viger Chess has. For the joint Christmas release; the season ends
 on 14 January. The spec, with every colour and the reasons: [`docs/design/SeasonThemes.md`](../../docs/design/SeasonThemes.md), **T1 and T2**, one PR.
 
+- **Classic is the current scheme, kept as it is** (the owner, 2026-12-25): today's colours, the board and the Windows accent.
 - **T1:** `AppSettings.look` (`auto`, `classic`, `icy`, `christmas`; an unknown name counts as `auto`), one table of colours in
   `Theme.qml`, a row "Look" in Settings under "App theme". `auto` shows Classic until BL-68, which also adds "Automatic" to the row.
 - **T1, the board:** the best-move arrow changes colour, the arrows get a thin dark outline in the new looks, and the first square

@@ -13,6 +13,7 @@ Without it nobody sees Christmas without looking for it. The spec: [`docs/design
 Decided by the owner (2026-12-25): a fourth choice in "Look", **Automatic, the default**: Christmas from 1 December to 14 January,
 both days included, by the computer's own date; Classic otherwise. No server is needed.
 
+- The default is for existing players too: in the season they see Christmas until they choose Classic (the owner, 2026-12-25).
 - The date is taken at the start and when the day changes. Scenes and tests can set it.
 - Tests and screenshots must not change with the calendar: they fix the look or the date.
 
