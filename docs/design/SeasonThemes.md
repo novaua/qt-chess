@@ -167,7 +167,7 @@ On Christmas dark the accent is itself gold, so the strip shows red and gold the
 
 ### T5. Christmas by itself
 
-**Decided (the owner, 25.12.26):** a fourth choice in "Look", **Automatic, and it is the default**: Christmas from 1 December to 14 January, both days included, by the computer's own date, and Classic otherwise. So everybody sees Christmas without opening Settings, and it goes away by itself. The app works offline, so this needs no server. Take the date at the start and when the day changes. Scenes and tests must be able to set it.
+**Built (BL-68).** Decided (the owner, 25.12.26): a fourth choice in "Look", **Automatic, and it is the default**: Christmas from 1 December to 14 January, both days included, by the computer's own date, and Classic otherwise. So everybody sees Christmas without opening Settings, and it goes away by itself. The app works offline, so this needs no server. Take the date at the start and when the day changes. Scenes and tests must be able to set it.
 
 The website does the same with the same dates, by Polish time. This is written and goes live with the next version of the site. The site's owner can switch that off there and choose any look for all visitors.
 

@@ -27,7 +27,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (Esc among them) wait while it is open.
 - Every short message goes through `ChessGame.notify()`.
 - An item a UI test needs has an `objectName` (`ChessGuiTests/` finds items by it).
-- Colours from `Theme` (light, dark, high contrast, and the look: `Theme.look`, BL-67); the app's options in `AppSettings` (the QtCore `Settings`).
+- Colours from `Theme` (light, dark, high contrast, and the look: `Theme.look`, BL-67; Automatic by the date, `Theme.clock`, BL-68); the app's options in `AppSettings` (the QtCore `Settings`).
 - `-platform offscreen` (the UI tests, `-Offscreen` screenshots) renders with the software renderer, which has no
   shader effects: an item with `layer.effect` (`MultiEffect`) isn't drawn at all there. Enable such a layer only
   with `GraphicsInfo.api !== GraphicsInfo.Software`, so the item is drawn plain (the move list's and the

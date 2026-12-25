@@ -34,8 +34,31 @@ QtObject {
         { id: "icy",       name: "Icy" },
         { id: "christmas", name: "Christmas" }
     ]
-    // The look that shows, never "auto": that one, and a name this version doesn't have, is Classic (until BL-68).
-    readonly property string look: !highContrast && looks.some(l => l.id === AppSettings.look) ? AppSettings.look : "classic"
+    // What Settings offers: also "auto", the default (BL-68).
+    readonly property var lookChoices: [{ id: "auto", name: "Automatic" }].concat(looks)
+    readonly property bool _lookChosen: looks.some(l => l.id === AppSettings.look)
+    // The look that shows, never "auto": that one, and a name this version doesn't have, is Christmas in its season,
+    // else Classic.
+    readonly property string look: highContrast ? "classic" : _lookChosen ? AppSettings.look
+                                 : christmasSeason ? "christmas" : "classic"
+    // 1 December to 14 January, both days included, by the computer's own date (the website's days too).
+    readonly property bool christmasSeason: _monthDay >= 1201 || _monthDay <= 114
+    property int _monthDay: _readMonthDay()   // 1224: 24 December
+    // Where the date comes from: the UI tests set a day of their own, so they don't change with the calendar.
+    property var clock: () => new Date()
+    onClockChanged: readDay()
+    function _readMonthDay() {
+        const now = clock()
+        return (now.getMonth() + 1) * 100 + now.getDate()
+    }
+    function readDay() { _monthDay = _readMonthDay() }
+    // The day changes while the app runs, or the computer slept through midnight: a look at the date each minute.
+    readonly property Timer _dayTimer: Timer {
+        interval: 60000; repeat: true
+        running: !_lookChosen
+        triggeredOnStart: true
+        onTriggered: readDay()
+    }
     readonly property var _lookColors: ({
         icy: {
             light: { windowBg: "#EAF4FA", layerBg: "#DBEBF5", cardBg: "#FAFDFF", cardBgHover: "#EEF6FA",

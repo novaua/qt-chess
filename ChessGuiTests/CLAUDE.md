@@ -100,5 +100,6 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 
 ## Invariants
 - The tests never reach lichess.org: Lichess is always `FakeLichess`, rookrelay `FakeRookrelay`; nor GitHub: `FakeDownloads`.
+- The same on every day of the year: `app.start()` sets `Theme.clock` to 1 June, out of the Christmas season (BL-68).
 - Never Stockfish: the robot is FakeUci (or no engine at all).
 - Each file starts on a fresh profile; the owner's own data is never touched.

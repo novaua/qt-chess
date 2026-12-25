@@ -84,14 +84,14 @@ Page {
                 }
                 SettingRow {
                     title: "Look"
-                    description: "The colours of the app and the board."
+                    description: "The colours of the app and the board. Automatic is Christmas from 1 December to 14 January, else Classic."
                     AppComboBox {
                         objectName: "lookBox"
-                        model: Theme.looks
+                        model: Theme.lookChoices
                         textRole: "name"
-                        // "auto" and an unknown name show Classic (BL-68 adds "Automatic")
-                        currentIndex: Math.max(0, Theme.looks.findIndex(l => l.id === AppSettings.look))
-                        onActivated: index => AppSettings.look = Theme.looks[index].id
+                        // The first is Automatic, also for a name this version doesn't have
+                        currentIndex: Math.max(0, Theme.lookChoices.findIndex(l => l.id === AppSettings.look))
+                        onActivated: index => AppSettings.look = Theme.lookChoices[index].id
                         Accessible.name: "Look"
                         Layout.preferredWidth: 200
                     }
