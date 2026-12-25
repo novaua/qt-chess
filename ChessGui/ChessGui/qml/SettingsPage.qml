@@ -21,12 +21,15 @@ Page {
     readonly property bool dialogOpen: gamesKeptConfirm.visible || enginesDialog.visible
                                        || aboutDialog.visible || shortcutsDialog.visible
 
+    readonly property bool enginesOpen: enginesDialog.visible
+
     property string _backupMessage
 
     readonly property var _backups: UserManager.backups
 
     // The page's dialogs: its buttons' and the screenshot scenes'.
     function openEngines() { enginesDialog.open() }
+    function downloadStockfish() { enginesDialog.openForDownload("stockfish") }
     function openAbout() { aboutDialog.open() }
     function openShortcuts() { shortcutsDialog.open() }
 
@@ -209,13 +212,22 @@ Page {
 
                 // BL-06: the engine the robot and the analysis use; Manage… opens the list.
                 SettingRow {
+                    id: engineRow
                     objectName: "engineRow"
                     title: "Chess engines"
-                    description: Engines.fallbackMessage !== "" ? Engines.fallbackMessage
+                    readonly property bool engineMissing: AppInfo.engineState === "missing"
+                    description: EngineDownloads.running && engineMissing ? "Stockfish · " + EngineDownloads.progressText
+                        : Engines.fallbackMessage !== "" ? Engines.fallbackMessage
                         : AppInfo.engineFound ? AppInfo.engineName + " · in use"
                         : AppInfo.engineState === "checking" ? "Looking for the chess engine…"
-                        : "No engine found, and the robot needs one. Reinstall Chess++ to get Stockfish back, or add one with Manage…"
+                        : "No engine found, and the robot needs one. Download Stockfish, or add another with Manage…"
                           + (AppInfo.enginePath !== "" ? " " + AppInfo.enginePath + " didn't answer." : "")
+                    Button {   // BL-53
+                        objectName: "downloadStockfishButton"
+                        visible: engineRow.engineMissing && !EngineDownloads.running
+                        text: "Download Stockfish"
+                        onClicked: page.downloadStockfish()
+                    }
                     Button {
                         objectName: "manageEnginesButton"
                         text: "Manage…"

@@ -16,7 +16,10 @@
 #include "UserManager.h"
 #include "OnlineClient.h"
 #include "OnlineHub.h"
+#include "enginecatalog.h"
+#include "enginedownloads.h"
 #include "enginelist.h"
+#include "filedownload.h"
 #include "gamelibrary.h"
 #include "gameanalysis.h"
 
@@ -597,6 +600,35 @@ static void useSilentLichess(OnlineClient* lichess)
 		lichess->setBaseUrl(QStringLiteral("http://127.0.0.1:%1").arg(server->serverPort()));
 }
 
+// Scenes "engines-download…" (BL-53): no engine here, and GitHub is this server: Stockfish 19 is out, and its file stops
+// after 34 of 81 MB. Before the services are made (CHESS_ENGINE_PATH) and asked.
+static void useFakeGitHub(QObject* parent)
+{
+	qputenv("CHESS_ENGINE_PATH", "C:\\Chess++\\engines\\stockfish.exe"); // not there
+	auto* server = new QTcpServer(parent);
+	if (!server->listen(QHostAddress::LocalHost))
+		return;
+	const QString url = QStringLiteral("http://127.0.0.1:%1").arg(server->serverPort());
+	const QString file = QStringLiteral("/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip");
+	QObject::connect(server, &QTcpServer::newConnection, server, [server, url, file]() {
+		while (QTcpSocket* socket = server->nextPendingConnection()) {
+			QObject::connect(socket, &QTcpSocket::readyRead, socket, [socket, url, file]() {
+				if (socket->readAll().startsWith("GET " + file.toLatin1())) {
+					socket->write("HTTP/1.1 200 OK\r\nContent-Length: 81000000\r\n\r\n" + QByteArray(34000000, '\0'));
+					return;
+				}
+				const QByteArray release = QJsonDocument(QJsonObject{ { "tag_name", "sf_19" }, { "assets", QJsonArray{ QJsonObject{
+					{ "name", file.section('/', -1) }, { "browser_download_url", url + file }, { "size", 81000000 },
+					{ "digest", "sha256:" + QString(64, 'a') } } } } }).toJson();
+				socket->write("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: " + QByteArray::number(release.size()) + "\r\n\r\n" + release);
+				socket->disconnectFromHost();
+			});
+		}
+	});
+	EngineCatalog::setSitesForTest(url, url);
+	FileDownload::allowLocalHttpForTest(true);
+}
+
 int main(int argc, char* argv[])
 {
 	// Windows 11 look; follows the system light/dark theme and accent colour (Theme.qml can force one).
@@ -631,7 +663,7 @@ int main(int argc, char* argv[])
 	// "login", "menu" and "board" are the older names of "profiles", "home" and "game".
 	static const QStringList screenshotScenes = {
 		"welcome", "welcome-servers", "create-user", "profiles", "home", "continue", "continue-online", "continue-list", "continue-list-online",
-		"continue-list-robot", "continue-list-starting", "continue-starting", "challenge-accepting", "starting", "game", "leave-online", "drag-off", "settings", "about", "shortcuts", "restore", "engines", "engines-failed", "engines-find", "engines-networks", "levels",
+		"continue-list-robot", "continue-list-starting", "continue-starting", "challenge-accepting", "starting", "game", "leave-online", "drag-off", "settings", "about", "shortcuts", "restore", "engines", "engines-failed", "engines-find", "engines-networks", "engines-download", "engines-download-ask", "engines-downloading", "levels",
 		"profile", "profile-local", "profile-expired", "import", "online", "online-game-menu", "online-empty", "online-disconnected",
 		"computer", "players", "review", "result", "ended", "moves", "select", "drag", "robot", "login", "menu", "board", "slides",
 		"takeback", "clock", "clock-low", "clock-flag", "clock-flag-draw", "clock-promotion", "clock-continue", "stalemate", "players-many", "clock-online", "clock-correspondence", "online-blitz", "online-challenge", "online-960", "online-days",
@@ -701,7 +733,12 @@ int main(int argc, char* argv[])
 	// The QML singletons must outlive the engine: children of the app, not of the engine.
 	// Offline in the scenes: their Lichess token is a placeholder. LI-18: the online servers are the plugins
 	// in the folder "online" beside the executable.
+	const bool downloadScene = screenshotMode && scene.startsWith("engines-download");
+	if (downloadScene)
+		useFakeGitHub(&app);
 	AppServices services(&app, screenshotMode, AppServices::defaultPluginDir());
+	if (downloadScene)
+		services.engineDownloads()->setOffline(false);
 	auto* connector = services.connector();
 	auto* userManager = services.userManager();
 	auto* lichessClient = services.onlineHub()->client(QStringLiteral("lichess")); // the scenes play on Lichess (a fake one)

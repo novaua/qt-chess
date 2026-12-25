@@ -3,7 +3,7 @@ import QtQuick.Controls
 
 // "Are you sure?" before a destructive action: `title`, an explaining `text`, and the action's
 // verb on the accept button (`acceptText`, e.g. "Resign"). An optional second action between
-// them (`actionText`, e.g. "Save and leave") emits actionRequested().
+// them (`actionText`, e.g. "Save and leave") emits actionRequested(). Links in the text open in the browser.
 AppDialog {
     id: dialog
 
@@ -22,6 +22,9 @@ AppDialog {
         anchors.right: parent.right
         wrapMode: Text.WordWrap
         visible: text !== ""
+        linkColor: Theme.accent
+        onLinkActivated: link => Qt.openUrlExternally(link)
+        HoverHandler { cursorShape: message.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor }
     }
 
     footer: DialogButtonBox {

@@ -376,6 +376,7 @@
     <ClCompile Include="enginesearch.cpp" />
     <ClCompile Include="enginecatalog.cpp" />
     <ClCompile Include="engineinstaller.cpp" />
+    <ClCompile Include="enginedownloads.cpp" />
     <ClCompile Include="filedownload.cpp" />
     <ClCompile Include="robotcharacter.cpp" />
     <ClCompile Include="applog.cpp" />
@@ -418,6 +419,7 @@
     <QtMoc Include="enginesearch.h" />
     <QtMoc Include="enginecatalog.h" />
     <QtMoc Include="engineinstaller.h" />
+    <QtMoc Include="enginedownloads.h" />
     <QtMoc Include="filedownload.h" />
     <ClInclude Include="applog.h" />
     <ClInclude Include="guiwatchdog.h" />

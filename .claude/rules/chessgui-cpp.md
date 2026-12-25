@@ -214,7 +214,15 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   out), in `usualPlaces()` (`engines\` beside the app and `<data>\engines\`, one folder down; PATH's folders) or a
   picked folder, `FolderDepth` 2 down; each file once, links followed for files only; `search()` here, `start()`
   on a thread. It runs nothing. `setExtraNames`: the tests' only, so that `FakeUci.exe` is found.
-- **Downloads** (BL-53, plan `docs/BL-53-DownloadEnginesPlan.md`; step 1: no UI yet, nothing in the app makes these):
+- **Downloads** (BL-53, plan `docs/BL-53-DownloadEnginesPlan.md`):
+  - `EngineDownloads` (`enginedownloads.h/cpp`, QML singleton, a list model: a row per engine offered, Stockfish so far):
+    joins the three below with `EngineList`. A row's `state`: "" (nothing to offer, or the version here isn't known), "asking",
+    "unreachable", "none", "offer" (`update`: an older one is here), "running", "failed". `refresh()` (the dialog's opening; not
+    when offline, the scenes), `download(id)`, `cancel()`, `progress`, `progressText`, `finished(ok, message)`.
+  - The downloaded Stockfish is the bundled engine (row 0, rated): `EngineList::setOwnEngine(path, check)`, kept in
+    `engines.json`'s `own` → `UciConnector::SetOwnEngine`, the first candidate; one that doesn't answer leaves the place to the next
+    for that run. The folder it replaces is deleted (`EngineInstaller::removeDownload`: whole or not at all) at once, or at a
+    later start while its engine still runs.
   - `EngineCatalog` (`enginecatalog.h/cpp`): what can be downloaded, from `:/engines/downloads.json`: `engines()` (Stockfish,
     Lc0 for the CPU: GitHub's newest stable release, asked only by `refresh()`; `state(id)`, `error(id)`) and `networks()`
     (the three Maia files, their address and SHA-256 fixed). An `EngineDownload` `isReady()` once its file, size and
@@ -380,7 +388,8 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   never run for a game: the bundled engine plays, the window says so, and the choice stays (BL-06).
 - A robot game keeps its engine (BL-06 step 3): chosen at the setup only, kept by Rematch, never changed during
   the game; a Continue without it asks first, and the record keeps each engine's stretch.
-- An engine's or a network's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only).
+- An engine's or a network's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only), but
+  a folder that the app itself downloaded, once an update replaced it (BL-53).
 - A download starts only on the player's click; nothing of it is unpacked or run before its SHA-256 matched, and it gets its
   place only after its check passed (BL-53).
 - Only a Maia character's game uses an added network: the levels and the analysis on Lc0 keep its own (BL-54). Removing games never changes the rating.

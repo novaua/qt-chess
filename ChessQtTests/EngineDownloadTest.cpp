@@ -14,7 +14,10 @@
 #include <CppUnitTest.h>
 #include "AppConfig.h"
 #include "enginecatalog.h"
+#include "enginedownloads.h"
 #include "engineinstaller.h"
+#include "enginelist.h"
+#include "UciConnector.h"
 #include "enginesearch.h"
 #include "FakeLichess.h"
 #include "FakeUciSupport.h"
@@ -543,6 +546,127 @@ namespace EngineDownloadTests
 			}
 			EngineInstaller::cleanUp();
 			Assert::IsTrue(nothingLeft());
+		}
+
+		// Step 2: a download's folder goes whole, or stays whole while its engine runs; nothing else is ever touched.
+		TEST_METHOD(OnlyADownloadsFolderIsRemoved)
+		{
+			EngineInstaller installer;
+			QString path;
+			Assert::AreEqual(QString(), installed(installer, engineZip("fake", "18"), &path));
+			const QString dir = EngineInstaller::enginesDir(), folder = dir + "/fake-18";
+			Assert::AreEqual(folder, EngineInstaller::downloadFolder(path));
+			for (const QString& other : { QString(), dir, dir + "/engine.exe", dir + "/networks/maia.pb.gz", dir + "/.partial/1/x.exe",
+			                              dir + "/../other/x.exe", QString("Q:/engines/x/x.exe"), FakeUciRun::Source() })
+				Assert::AreEqual(QString(), EngineInstaller::downloadFolder(other), other.toStdWString().c_str());
+			QDir().mkpath(_data->path() + "/mine/deep");
+			for (const QString& other : { QString(), dir, _data->path() + "/mine", dir + "/../mine", folder + "/engine" })
+				Assert::IsFalse(EngineInstaller::removeDownload(other), other.toStdWString().c_str());
+			Assert::IsTrue(QFileInfo::exists(_data->path() + "/mine/deep") && QFileInfo::exists(path));
+
+			QProcess running;
+			running.setWorkingDirectory(QFileInfo(path).absolutePath());
+			running.start(path, QStringList());
+			Assert::IsTrue(running.waitForStarted());
+			Assert::IsFalse(EngineInstaller::removeDownload(folder));
+			Assert::IsTrue(QFileInfo::exists(folder + "/engine/Copying.txt") && QFileInfo::exists(path));
+			running.kill();
+			running.waitForFinished();
+			Assert::IsTrue(waitFor([&] { return EngineInstaller::removeDownload(folder); }));
+			Assert::IsFalse(QFileInfo::exists(folder));
+			Assert::IsTrue(nothingLeft());
+		}
+
+		// The app's own Stockfish: used at once and at the next start; an update replaces it, and the old one goes
+		// at the next start when it still ran.
+		TEST_METHOD(TheDownloadedStockfishIsTheAppsOwn)
+		{
+			const QByteArray forced = qgetenv("CHESS_ENGINE_PATH");
+			qunsetenv("CHESS_ENGINE_PATH");
+			EngineInstaller installer;
+			EngineCheckResult check;
+			QObject::connect(&installer, &EngineInstaller::installed,
+				[&](const EngineDownload&, const QString&, const EngineCheckResult& c) { check = c; });
+			QString old, next;
+			Assert::AreEqual(QString(), installed(installer, engineZip("stockfish", "18"), &old));
+			const auto first = [] { return QString::fromStdString(UciConnector::EngineCandidates().front()); };
+			{
+				EngineList list;
+				QSignalSpy changed(&list, &EngineList::engineChanged);
+				list.setOwnEngine(old, check);
+				Assert::IsTrue(changed.count() > 0);
+				Assert::AreEqual(QString("ok"), list.bundledState());
+				Assert::AreEqual(QString("Downloaded 18"), list.name());
+				Assert::AreEqual(old, list.path());
+				Assert::IsTrue(list.bundled());
+				Assert::AreEqual(old, first());
+			}
+			QProcess running;
+			running.setWorkingDirectory(QFileInfo(old).absolutePath());
+			running.start(old, QStringList());
+			Assert::IsTrue(running.waitForStarted());
+			QDir(_source->filePath("stockfish")).removeRecursively();
+			{
+				EngineList list;
+				list.start();
+				Assert::IsTrue(waitFor([&] { return list.bundledState() == "ok"; }));
+				Assert::AreEqual(QString("Downloaded 18"), list.name());
+				Assert::AreEqual(QString(), installed(installer, engineZip("stockfish", "19"), &next));
+				list.setOwnEngine(next, check);
+				Assert::AreEqual(QString("Downloaded 19"), list.name());
+				Assert::AreEqual(next, first());
+				Assert::IsTrue(QFileInfo::exists(old)); // still runs
+			}
+			running.kill();
+			running.waitForFinished();
+			{
+				EngineList list;
+				list.start();
+				Assert::IsTrue(waitFor([&] { return list.bundledState() == "ok"; }));
+				Assert::AreEqual(next, list.path());
+				Assert::IsTrue(engineFolders() == QStringList{ "stockfish-19" });
+				// CHESS_ENGINE_PATH wins over it.
+				qputenv("CHESS_ENGINE_PATH", "C:\\none.exe");
+				Assert::AreEqual(QString("C:\\none.exe"), first());
+				qunsetenv("CHESS_ENGINE_PATH");
+				// Gone from the disk: the others are tried, as before.
+				Assert::IsTrue(waitFor([&] { return QDir(EngineInstaller::downloadFolder(next)).removeRecursively(); })); // its look may still end
+				for (const std::string& path : UciConnector::EngineCandidates())
+					Assert::AreNotEqual(next.toStdString(), path);
+			}
+			UciConnector::SetOwnEngine({});
+			if (!forced.isEmpty())
+				qputenv("CHESS_ENGINE_PATH", forced);
+		}
+
+		// engines.json edited by hand: "replaced" names a folder that isn't a download, or the one in use.
+		TEST_METHOD(OnlyReplacedDownloadsAreDeletedAtTheStart)
+		{
+			const QString dir = EngineInstaller::enginesDir();
+			for (const char* folder : { "/stockfish-19", "/stockfish-18", "/mine" })
+				QDir().mkpath(dir + folder);
+			QDir().mkpath(_data->path() + "/games");
+			const QJsonArray replaced{ dir + "/stockfish-18", dir + "/stockfish-19", _data->path() + "/games", dir, "" };
+			write(EngineList::filePath(), QJsonDocument(QJsonObject{ { "version", 1 }, { "engines", QJsonArray() },
+				{ "own", QJsonObject{ { "path", dir + "/stockfish-19/stockfish.exe" }, { "replaced", replaced } } } }).toJson());
+			FakeUciRun engine;
+			engine.UseAsTheEngine();
+			EngineList list;
+			list.start();
+			Assert::IsTrue(waitFor([&] { return list.bundledState() == "ok"; }));
+			Assert::IsTrue(engineFolders() == QStringList{ "mine", "stockfish-19" });
+			Assert::IsTrue(QFileInfo::exists(_data->path() + "/games"));
+			UciConnector::SetOwnEngine({});
+		}
+
+		TEST_METHOD(TheVersionInAnEnginesName)
+		{
+			Assert::AreEqual(QString("19"), EngineDownloads::versionOf("Stockfish 19", "Stockfish"));
+			Assert::AreEqual(QString("17.1"), EngineDownloads::versionOf("Stockfish 17.1", "Stockfish"));
+			Assert::AreEqual(QString("0.32.1"), EngineDownloads::versionOf("Lc0 v0.32.1", "Lc0"));
+			Assert::AreEqual(QString(), EngineDownloads::versionOf("Stockfish dev-20261224-abcdef", "Stockfish"));
+			Assert::AreEqual(QString(), EngineDownloads::versionOf("FakeUci (Chess++ tests)", "Stockfish"));
+			Assert::AreEqual(QString(), EngineDownloads::versionOf("", "Stockfish"));
 		}
 
 		// The real ones from GitHub, only when asked for: CHESS_TEST_DOWNLOADS=1 (107 MB).

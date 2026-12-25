@@ -9,7 +9,8 @@
 #include "enginesearch.h"
 
 // The chess engines the robot and the analysis can use (BL-06, docs/BL-06-EnginesPlan.md): QML singleton
-// `Engines`. The bundled Stockfish is always first (`engines\stockfish.exe` beside the app, else one on PATH;
+// `Engines`. The bundled Stockfish is always first (BL-53: the one the app downloaded, `setOwnEngine`; else
+// `engines\stockfish.exe` beside the app, else one on PATH;
 // CHESS_ENGINE_PATH stands in for it in the tests) and can't be removed; the engines the player added by
 // their path follow. One of them is the default, for this computer (not per profile).
 //
@@ -23,7 +24,9 @@
 //     "check": EngineCheckResult::toJson, "networks": [ { "name", "path", "check" } ] } ] }
 // networks (BL-54): the network files added to an engine that plays with them (Lc0's WeightsFile), known by their
 // file's name (a character asks for "maia-1100.pb.gz"); only a character's game uses one, else the engine's own.
-// The bundled engine isn't stored. No file is ever copied or deleted.
+// own (BL-53): the Stockfish that the app downloaded, and the folders of older ones still to be deleted:
+//   "own": { "path": "…/engines/stockfish-19/…exe", "replaced": [ "…/engines/stockfish-18" ] }
+// Otherwise the bundled engine isn't stored. No file is ever copied, and only a folder that the app downloaded deleted.
 class EngineList : public QAbstractListModel
 {
 	Q_OBJECT
@@ -115,6 +118,12 @@ public:
 	bool hasStrengthLimit() const;
 	QString fallbackMessage() const;
 	QString bundledName() const;
+	QString bundledState() const { return _entries[0].state; }
+	QString bundledIdName() const { return _entries[0].check.name(); } // its `id name`, "" until one answered
+
+	// BL-53: the Stockfish that the app downloaded and checked is its bundled one from now on; the one downloaded
+	// before is deleted once nothing runs it (at the next start at the latest).
+	void setOwnEngine(const QString& path, const EngineCheckResult& check);
 
 	// The engine for a robot game or an analysis that starts now: its path for UciConnector, "" for the
 	// bundled one (UciConnector::EngineCandidates, as before BL-06).
@@ -200,6 +209,9 @@ private:
 	void save() const;
 	void probeBundled();
 	void probeBundledNext();
+	void useOwnEngine(bool on);    // UciConnector's first candidate
+	void setBundled(const EngineCheckResult& result);
+	void removeReplaced();
 	void lookAtDefault();          // at start, and when probe() looks again
 	void quickLook(const QString& id);
 	void runChecks();              // the queue of full checks, one at a time
@@ -223,6 +235,9 @@ private:
 	QString _addingPath;
 	QStringList _bundledCandidates; // not tried yet
 	bool _probingBundled = false;
+	int _bundledRequest = 0;        // the answer to a probe that was overtaken is ignored
+	QString _ownPath;               // BL-53: the downloaded Stockfish (native separators), "" none
+	QStringList _replaced;          // the folders of older ones, to be deleted
 	QList<CheckJob> _toCheck;
 	CheckJob _checking;             // no engineId: none
 	QString _addingTo;              // addNetwork(): the engine's id

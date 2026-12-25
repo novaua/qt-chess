@@ -148,6 +148,34 @@ void EngineInstaller::removeFolder(const QString& folder, int tries)
 	QTimer::singleShot(200, qApp, [folder, tries] { removeFolder(folder, tries - 1); });
 }
 
+// static
+QString EngineInstaller::downloadFolder(const QString& path)
+{
+	const QString relative = QDir(enginesDir()).relativeFilePath(QDir::cleanPath(QDir::fromNativeSeparators(path)));
+	const qsizetype slash = relative.indexOf(QLatin1Char('/'));
+	// Not in a folder of its own there ("..", another drive's "D:"), or in one that holds other things.
+	const QString name = relative.left(qMax<qsizetype>(0, slash));
+	if (name.isEmpty() || name.startsWith(QLatin1Char('.')) || name.contains(QLatin1Char(':')) || name == QLatin1String("networks"))
+		return {};
+	return QDir::cleanPath(QDir::fromNativeSeparators(enginesDir())) + QLatin1Char('/') + name;
+}
+
+// Out of its place in one step, which fails while anything in it is open; then deleted, by cleanUp() if not now.
+// static
+bool EngineInstaller::removeDownload(const QString& folder)
+{
+	if (folder.isEmpty() || downloadFolder(folder + QStringLiteral("/x")) != QDir::cleanPath(QDir::fromNativeSeparators(folder)))
+		return false;
+	if (!QFileInfo::exists(folder))
+		return true;
+	QDir().mkpath(partialDir());
+	const QString gone = partialDir() + QStringLiteral("/old-") + QUuid::createUuid().toString(QUuid::Id128).left(8);
+	if (!QDir().rename(folder, gone))
+		return false;
+	removeFolder(gone, MoveTries);
+	return true;
+}
+
 // ── A job ────────────────────────────────────────────────────────────────────
 
 bool EngineInstaller::install(const EngineDownload& download, const QString& enginePath)

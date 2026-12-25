@@ -3,8 +3,11 @@
 #include "AppConfig.h"
 #include "appservices.h"
 #include "crashdump.h"
+#include "enginecatalog.h"
 #include "enginesearch.h"
+#include "fakedownloads.h"
 #include "fakelichessserver.h"
+#include "filedownload.h"
 #include "gamelibrary.h"
 #include "OnlineClient.h"
 #include "OnlineHub.h"
@@ -69,6 +72,10 @@ void TestSetup::applicationAvailable()
 	const QString pluginDir = online ? AppServices::defaultPluginDir() : _dataDir + QStringLiteral("/no-plugins");
 	_lichess = new FakeLichessServer(QCoreApplication::instance());
 	_rookrelay = new FakeLichessServer(QCoreApplication::instance(), true);
+	// BL-53: the Engines dialog asks FakeDownloads for the newest engines, never GitHub.
+	_downloads = new FakeDownloads(QCoreApplication::instance());
+	EngineCatalog::setSitesForTest(_downloads->url(), _downloads->url(), QStringLiteral("FakeUci*.exe"));
+	FileDownload::allowLocalHttpForTest(true);
 	_services = std::make_unique<AppServices>(QCoreApplication::instance(), false, pluginDir);
 	if (OnlineClient* lichess = _services->onlineHub()->client(QStringLiteral("lichess"))) {
 		lichess->setBaseUrl(_lichess->url());
@@ -88,12 +95,18 @@ void TestSetup::applicationAvailable()
 	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "TestRun", this);
 	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "FakeLichess", _lichess);
 	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "FakeRookrelay", _rookrelay);
+	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "FakeDownloads", _downloads);
 }
 
 // The engine process gets this process's environment when it starts.
 void TestSetup::useFakeEngine()
 {
 	qputenv("CHESS_ENGINE_PATH", QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + "/FakeUci.exe").toUtf8());
+}
+
+void TestSetup::useDownloadedEngine()
+{
+	qunsetenv("CHESS_ENGINE_PATH");
 }
 
 void TestSetup::setEngine(const QString& moves, int delayMs)

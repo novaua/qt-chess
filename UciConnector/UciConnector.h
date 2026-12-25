@@ -143,6 +143,8 @@ class UciConnector
 	void CloseProcessHandle(); // takes the lock; the handle is closed inside `operator()`
 
 	void Trace(const std::string& line);
+	static std::mutex _ownEngineMutex; // guards _ownEngine
+	static std::string _ownEngine;
 	static bool InCodePage(const QString& text);
 	void NameOwnNetwork(); // Lc0's, in a folder whose letters it can't read
 	static std::string PathForEngine(const std::string& path, const QString& engineFolder);
@@ -156,6 +158,9 @@ public:
 	explicit UciConnector(std::string enginePath = {});
 	// stockfish.exe paths Init() tries, in order (empty: no engine installed).
 	static std::vector<std::string> EngineCandidates();
+	// The app's own engine (BL-53: the Stockfish it downloaded), the first candidate while its file is there; "" none.
+	// From any thread; an engine already running stays.
+	static void SetOwnEngine(const std::string& path);
 	// Starts the engine in its own folder (an engine may read its network or NNUE file from there) and reads
 	// its options. Also the restart after it exited.
 	void Init();

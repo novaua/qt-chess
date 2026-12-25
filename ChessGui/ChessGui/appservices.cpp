@@ -8,6 +8,7 @@
 #include "UserManager.h"
 #include "characterlist.h"
 #include "chessconnector.h"
+#include "enginedownloads.h"
 #include "enginelist.h"
 #include "gamelibrary.h"
 #include "layoutgate.h"
@@ -24,8 +25,10 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	, _appInfo(new AppInfo(owner))
 	, _gameLibrary(new GameLibrary(owner))
 	, _engines(new EngineList(owner))
+	, _engineDownloads(new EngineDownloads(_engines, owner))
 	, _characters(new CharacterList(_engines, owner))
 {
+	_engineDownloads->setOffline(offline);
 	_appInfo->setEngines(_engines);   // BL-06: the engine the robot uses now
 	_connector->setEngines(_engines); // a robot game or an analysis takes it when it starts
 	_connector->setCharacters(_characters);
@@ -66,6 +69,7 @@ void AppServices::start()
 	// engines.json read now; the engines looked for once the event loop runs (BL-25): the Analyse buttons
 	// are enabled only for one that answered, from the first game page on.
 	_engines->start();
+	_engineDownloads->start(); // deletes what a crash left; asks nothing
 
 	QObject::connect(_userManager, &UserManager::activeUserChanged, &_guard, [this]() {
 		_avatarProvider->setPlayerFromUser(_userManager->activeUserAvatar());
@@ -115,6 +119,7 @@ void AppServices::registerQmlTypes() const
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "AppInfo", _appInfo);
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "GameLibrary", _gameLibrary); // BL-19
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Engines", _engines);         // BL-06
+	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "EngineDownloads", _engineDownloads); // BL-53
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Characters", _characters);   // BL-54
 	qmlRegisterType<LayoutGate>("ChessPlusPlus", 1, 0, "LayoutGate"); // BL-11
 }

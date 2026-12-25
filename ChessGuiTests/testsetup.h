@@ -6,6 +6,7 @@
 #include <memory>
 
 class AppServices;
+class FakeDownloads;
 class FakeLichessServer;
 class QQmlEngine;
 
@@ -45,6 +46,9 @@ public:
 	// From now on the engine is FakeUci, in a file run without one (// ui-test-engine: none): as if it
 	// was found late, e.g. a first start slower than the look at start (BL-25 review).
 	Q_INVOKABLE void useFakeEngine();
+	// BL-53: no engine is named any more (CHESS_ENGINE_PATH), so the one that the app downloaded (FakeDownloads') is its
+	// engine. Only where it is there, or comes next: else the app would find a real Stockfish.
+	Q_INVOKABLE void useDownloadedEngine();
 	// The active profile linked to Lichess as `username` (FakeLichess's player), as the sign-in ends:
 	// the account, the ongoing games and the event stream follow, from FakeLichess. Lichess's sign-in
 	// page itself (LichessAuth) is lichess.org's: not in a test.
@@ -90,6 +94,7 @@ private:
 	std::unique_ptr<AppServices> _services;
 	FakeLichessServer* _lichess = nullptr; // the app's Lichess in every test file: never lichess.org
 	FakeLichessServer* _rookrelay = nullptr; // LI-18 step 5b: a rookrelay server, at the address a test links
+	FakeDownloads* _downloads = nullptr; // BL-53: GitHub, for the engines' downloads
 	int _engines = 0;
 	QString _resultsDir;
 	int _stepDelay = 0;

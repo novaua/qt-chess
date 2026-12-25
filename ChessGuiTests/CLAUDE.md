@@ -56,6 +56,9 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   what the app asked (`received("POST /api/…")`, `bodyOf`, `moves(gameId)`). See `tst_lichess.qml`.
   What it doesn't serve (the player's own challenges) a test gives as the client's answer, calling its
   signal (`Online.current.challengeDeclined("Friend")`, `tst_lichess` test 16).
+- **GitHub is `FakeDownloads`** (BL-53, `fakedownloads.h`): `setStockfish(version)` (a release whose zip holds FakeUci), `setOnline`,
+  `setBroken`, `hold` / `release` (the zip stops half-way), `zipRequests`; `TestRun.useDownloadedEngine()` takes `CHESS_ENGINE_PATH`
+  away, so the downloaded one is the app's engine: only where there is one, or a real Stockfish is found (`tst_engineDownload`).
 - **rookrelay is `FakeRookrelay`** (LI-18 step 5b): the same fake in rookrelay mode (`/x/health`, `/x/guest`, the
   player a guest named "Player"). The rookrelay client plays at the plugin's default address until a test links
   an account at `FakeRookrelay.url` (the Profile page's address field, Play as a guest: `tst_rookrelay`). As Viger
@@ -94,6 +97,6 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 - The Fluent style is always dark.
 
 ## Invariants
-- The tests never reach lichess.org: Lichess is always `FakeLichess`, rookrelay `FakeRookrelay`.
+- The tests never reach lichess.org: Lichess is always `FakeLichess`, rookrelay `FakeRookrelay`; nor GitHub: `FakeDownloads`.
 - Never Stockfish: the robot is FakeUci (or no engine at all).
 - Each file starts on a fresh profile; the owner's own data is never touched.

@@ -226,6 +226,14 @@ ApplicationWindow {
         target: Engines
         function onEngineChanged() { root._tellEngineFallback() }
     }
+    // BL-53: a download that ended while the Engines dialog, which tells it itself, was closed.
+    Connections {
+        target: EngineDownloads
+        function onFinished(ok, message) {
+            if (!(stack.currentItem?.enginesOpen ?? false))
+                root.notify(message, ok ? "success" : "caution", true)
+        }
+    }
 
     // ── --screenshot mode (see main.cpp): ScreenshotScene.qml sets up the scene, then C++ grabs the
     // window. Loaded only when a scene is asked for.
