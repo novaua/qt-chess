@@ -20,5 +20,6 @@ The menus and the open drop-down lists do too.
 - Fix: `AppDialog` sets `palette.window` to `Theme.windowBg`. `AppMenu` and `AppComboBox`, used everywhere now, lay `PopupTint`
   (the look's card colour and stroke) over the picture. In Classic and high contrast the style's own surfaces show.
 - Checked: 16 scenes with dialogs and menus, light and dark: Classic as `develop` taken just before (but for rounding, one step of
-  255, and the day in one title); Christmas and Icy by eye, the open list in Christmas. UI tests: UITESTS
+  255, and the day in one title); Christmas and Icy by eye, the open list in Christmas. every UI test file passes (Release;
+  `tst_looks` test 5 is new).
 - Left neutral: the tooltips and the text fields' right-click menu (Cut, Copy, Paste), which are the style's own.
