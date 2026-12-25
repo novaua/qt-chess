@@ -78,37 +78,47 @@ namespace LichessTests
 
 		static void startStream(QTcpSocket* socket)
 		{
-			socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nConnection: close\r\n\r\n");
+			socket->setProperty("chunked", true); // as lichess.org's
+			socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nTransfer-Encoding: chunked\r\n"
+			              "Connection: close\r\n\r\n");
 		}
 		static void answer(QTcpSocket* socket, int status, const char* reason)
 		{
 			socket->write(QByteArray("HTTP/1.1 ") + QByteArray::number(status) + " " + reason
 			              + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-			close(socket);
+			leaveToClient(socket);
 		}
 		static void json(QTcpSocket* socket, const QByteArray& body, int status = 200)
 		{
 			socket->write("HTTP/1.1 " + QByteArray::number(status) + (status == 200 ? " OK" : " Refused")
 			              + "\r\nContent-Type: application/json\r\nContent-Length: "
 			              + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
-			close(socket);
+			leaveToClient(socket);
 		}
 		// Any other content: an image (LI-11's flair), "image/webp".
 		static void bytes(QTcpSocket* socket, const QByteArray& body, const char* contentType)
 		{
 			socket->write(QByteArray("HTTP/1.1 200 OK\r\nContent-Type: ") + contentType + "\r\nContent-Length: "
 			              + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
-			close(socket);
+			leaveToClient(socket);
 		}
+		// BL-63: Qt sends a GET again, by itself, when it sees the connection closed before it has read any of the answer;
+		// on a busy computer that happens to an answer written and closed at once. So nothing is closed here right after
+		// an answer: it has a length or a last chunk, and the client closes ("Connection: close").
+		static void leaveToClient(QTcpSocket* socket) { socket->setProperty("closedHere", true); }
 		// Lichess ends a stream (a seek taken or expired): not the client's doing.
 		static void close(QTcpSocket* socket)
 		{
-			socket->setProperty("closedHere", true);
-			socket->disconnectFromHost();
+			leaveToClient(socket);
+			if (socket->property("chunked").toBool())
+				socket->write("0\r\n\r\n");
+			else
+				socket->disconnectFromHost();
 		}
 		static void line(QTcpSocket* socket, const QByteArray& json)
 		{
-			socket->write(json + "\n");
+			const QByteArray text = json + '\n';
+			socket->write(socket->property("chunked").toBool() ? QByteArray::number(text.size(), 16) + "\r\n" + text + "\r\n" : text);
 			socket->flush();
 		}
 		static QByteArray gameFull(const char* moves)

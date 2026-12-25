@@ -411,10 +411,7 @@ namespace LichessTests
 				FakeLichess lichess;
 				lichess.onRequest = [status](QTcpSocket* socket, const QString& method, const QString&) {
 					if (method == "POST") {
-						const QByteArray body = R"({"error":"Not allowed"})";
-						socket->write("HTTP/1.1 " + QByteArray::number(status) + " Refused\r\nContent-Type: application/json\r\nContent-Length: "
-						              + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
-						socket->disconnectFromHost();
+						FakeLichess::json(socket, R"({"error":"Not allowed"})", status);
 						return;
 					}
 					FakeLichess::startStream(socket);

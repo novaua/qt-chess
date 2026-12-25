@@ -52,7 +52,7 @@ namespace EngineDownloadTests
 	static void redirect(QTcpSocket* socket, const QByteArray& target)
 	{
 		socket->write("HTTP/1.1 302 Found\r\nLocation: " + target + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-		LichessTests::FakeLichess::close(socket);
+		LichessTests::FakeLichess::leaveToClient(socket);
 	}
 
 	// ── The catalog ──────────────────────────────────────────────────────────
