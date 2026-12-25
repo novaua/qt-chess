@@ -93,7 +93,7 @@ int main()
 	const std::string logPath = Env("FAKEUCI_LOG");
 	if (!logPath.empty()) {
 		log.open(logPath, std::ios::app);
-		log << "cwd " << std::filesystem::current_path().string() << std::endl;
+		log << "cwd " << reinterpret_cast<const char*>(std::filesystem::current_path().u8string().c_str()) << std::endl;
 	}
 	engine.Run(std::cin, std::cout, log.is_open() ? &log : nullptr);
 	return 0;

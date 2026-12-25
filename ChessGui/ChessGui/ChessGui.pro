@@ -1,6 +1,6 @@
 TEMPLATE = app
 
-QT += qml quick widgets multimedia
+QT += network qml quick widgets multimedia
 
 SOURCES += main.cpp \
     AppConfig.cpp \
@@ -38,6 +38,9 @@ SOURCES += main.cpp \
     characterlist.cpp \
     enginelist.cpp \
     enginesearch.cpp \
+    enginecatalog.cpp \
+    engineinstaller.cpp \
+    filedownload.cpp \
     robotcharacter.cpp \
     applog.cpp \
     guiwatchdog.cpp \
@@ -102,6 +105,9 @@ HEADERS += \
     characterlist.h \
     enginelist.h \
     enginesearch.h \
+    enginecatalog.h \
+    engineinstaller.h \
+    filedownload.h \
     robotcharacter.h \
     applog.h \
     guiwatchdog.h \

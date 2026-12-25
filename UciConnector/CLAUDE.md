@@ -17,7 +17,7 @@ on top of it, `ChessEnginePlayer`, and its thread, `EngineWorker`, are in `Chess
   of a spin), `HasOption`, `HasStrengthLimit()` (`UCI_LimitStrength` and `UCI_Elo`: Lc0 has neither),
   `PlaysChess960()`; `Name()` and `Author()` (its `id name`, `id author`). `GetOption` stays the option's type line until it is set, then its value.
 - A network's policy (BL-54, Maia on Lc0): `TakesNetworks()` (`WeightsFile`, `VerboseMoveStats`, `PolicyTemperature`),
-  `SetNetwork(path)` (sent in the system's code page, or as the short 8.3 name: Lc0 doesn't open a UTF-8 path),
+  `SetNetwork(path)` (sent in the system's code page, or as the short 8.3 name, or relative to the engine's folder: Lc0 doesn't open a UTF-8 path),
   `GetPolicyMoves(req)` (`go nodes 1`: every `PolicyMove`, the likeliest first; castling as Lc0 writes it there, the king
   onto its rook, in standard chess too: `ChessEnginePlayer::WithOwnCastling` puts it right), `PickByPolicy`.
 - An engine's `error …` line ends a search at once: `EngineError`, its text (a broken network fails only at the first
@@ -28,7 +28,8 @@ on top of it, `ChessEnginePlayer`, and its thread, `EngineWorker`, are in `Chess
 - The engine (`EngineCandidates()`): `./engines/stockfish.exe` beside the app, else one on `PATH`; a candidate
   that fails to start falls through to the next. `CHESS_ENGINE_PATH` names the only one instead: the tests'
   FakeUci, never Stockfish then. A path given to the constructor is used alone (a missing file throws, naming it).
-  Every engine starts in its own folder (Lc0 finds its network there).
+  Every engine starts in its own folder (Lc0 finds its network there; not in a folder whose letters the code page
+  lacks: `Init()` names it the file then, `NameOwnNetwork`, BL-53).
 
 ## Invariants
 - A Chess960 game's request is always its start FEN and every move since, whatever the `PositionMode`

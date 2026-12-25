@@ -1,6 +1,6 @@
 # BL-53 Download engines: the plan
 
-Status: **waits for the owner's approval** (Q1-Q6 at the end). Ticket: `.tasks/open/BL-53-download-engines.md`. Comes
+Status: **approved by the owner** (2026-12-25), Q1-Q6 as proposed. Ticket: `.tasks/open/BL-53-download-engines.md`. Comes
 from `docs/BL-06-EnginesPlan.md` (point 8). Checked against `develop` at `6d4309b` and the real files on 2026-12-25.
 
 ## Goal
@@ -36,6 +36,9 @@ with one node a move, so the CPU build is all the characters need.
 **The CPU build needs `VCOMP140.DLL`** (and the C++ runtime). They are in the VC++ runtime that our installer
 installs; TSK-02's open check, a PC without it, covers Lc0 too. Without it the engine's check fails and says so.
 
+**Lc0 can't read a folder's name outside the system's code page** (found in step 1): it then misses the network beside it
+("requires a network file"). `UciConnector` names it the file; before, an Lc0 added by hand from such a folder failed too.
+
 ## The player's view
 
 The Engines dialog gets a **Download** part under the list. A row is there only while it has something to offer:
@@ -58,7 +61,7 @@ start. Offline, the rows say "Couldn't reach GitHub" with Try again; the rest of
 
 ### Where the files go
 
-`<data>\engines\<name>-<version>\` (`stockfish-sf_19`, `lc0-v0.32.1`), the networks in `<data>\engines\networks\`. Not beside
+`<data>\engines\<name>-<version>\` (`stockfish-19`, `lc0-0.32.1`), the networks in `<data>\engines\networks\`. Not beside
 the app: that is Program Files, which the app may not write to. The version is in the folder's name because a running
 exe can't be replaced: an update is unpacked beside the old one, and the old folder goes once nothing uses it (at
 the next start at the latest).
@@ -124,7 +127,7 @@ release is built.
 - **Hand tests** (`docs/BL-53-ManualTests.md`): the real three from GitHub; an update from an older Stockfish; a slow
   connection; an antivirus's reaction; a Maia game from nothing but clicks.
 
-## For the owner to decide
+## Decided (the owner, 2026-12-25): Q1-Q6 as proposed
 
 - **Q1 Is the downloaded Stockfish the app's own, rated one?** *Proposed: yes. A newer version plays the levels a little
   differently, but the installer changes versions in the same way.*

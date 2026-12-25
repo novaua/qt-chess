@@ -214,6 +214,18 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   out), in `usualPlaces()` (`engines\` beside the app and `<data>\engines\`, one folder down; PATH's folders) or a
   picked folder, `FolderDepth` 2 down; each file once, links followed for files only; `search()` here, `start()`
   on a thread. It runs nothing. `setExtraNames`: the tests' only, so that `FakeUci.exe` is found.
+- **Downloads** (BL-53, plan `docs/BL-53-DownloadEnginesPlan.md`; step 1: no UI yet, nothing in the app makes these):
+  - `EngineCatalog` (`enginecatalog.h/cpp`): what can be downloaded, from `:/engines/downloads.json`: `engines()` (Stockfish,
+    Lc0 for the CPU: GitHub's newest stable release, asked only by `refresh()`; `state(id)`, `error(id)`) and `networks()`
+    (the three Maia files, their address and SHA-256 fixed). An `EngineDownload` `isReady()` once its file, size and
+    SHA-256 are known; `withRelease` takes only a tag and an asset that fit, under the repository's own releases.
+  - `FileDownload` (`filedownload.h/cpp`): one file to the disk, its size and SHA-256 checked, HTTPS only; no byte for
+    30 s is a failure; a failed or cancelled one leaves no file.
+  - `EngineInstaller` (`engineinstaller.h/cpp`): `install(download, enginePath)` (`enginePath`: what a network is checked
+    with) → `step`, `progress`, `installed(download, path, check)`, `finished(id, ok, error)`; `cancel()`. Download,
+    unpack (System32's `tar.exe`), `EngineCheck`, then the move to `<data>/engines/<id>-<version>/` ("-2" beside one that
+    is there) or `<data>/engines/networks/`. The work is in `<data>/engines/.partial/<job>/`, one Chess++ at a time
+    (`lock`); `cleanUp()`, for the app's start, deletes what a crash left.
 - The robot's path in the app log: `ENGINE_TRACE` (`engineworker.h`, category `chess.engine`: asked, answered,
   held by the gate, played, the board settled), on in Debug builds and in `--screenshot` mode, else
   `QT_LOGGING_RULES="chess.engine.debug=true"`.
@@ -369,6 +381,8 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
 - A robot game keeps its engine (BL-06 step 3): chosen at the setup only, kept by Rematch, never changed during
   the game; a Continue without it asks first, and the record keeps each engine's stretch.
 - An engine's or a network's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only).
+- A download starts only on the player's click; nothing of it is unpacked or run before its SHA-256 matched, and it gets its
+  place only after its check passed (BL-53).
 - Only a Maia character's game uses an added network: the levels and the analysis on Lc0 keep its own (BL-54). Removing games never changes the rating.
 - A rated game copied from another profile doesn't move the rating.
 - Unfinished kept games are never removed on their own.

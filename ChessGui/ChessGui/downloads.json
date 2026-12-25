@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "engines": [
+    {
+      "id": "stockfish",
+      "name": "Stockfish",
+      "about": "The strongest chess engine",
+      "repository": "official-stockfish/Stockfish",
+      "tag": "^sf_([0-9]+(?:\\.[0-9]+)*)$",
+      "asset": "^stockfish-windows-x86-64-universal\\.zip$",
+      "exe": "stockfish*.exe",
+      "page": "https://stockfishchess.org/download/",
+      "licence": "GNU GPL 3",
+      "licenceUrl": "https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt"
+    },
+    {
+      "id": "lc0",
+      "name": "Lc0",
+      "about": "A neural-network engine; the Maia characters need it",
+      "repository": "LeelaChessZero/lc0",
+      "tag": "^v([0-9]+(?:\\.[0-9]+)*)$",
+      "asset": "^lc0-v[0-9.]+-windows-cpu-dnnl\\.zip$",
+      "exe": "lc0.exe",
+      "page": "https://lczero.org/play/download/",
+      "licence": "GNU GPL 3",
+      "licenceUrl": "https://github.com/LeelaChessZero/lc0/blob/master/COPYING"
+    }
+  ],
+  "networks": [
+    {
+      "id": "maia-1100",
+      "name": "maia-1100.pb.gz",
+      "about": "Plays like people rated about 1100",
+      "version": "1.0",
+      "url": "https://github.com/CSSLab/maia-chess/releases/download/v1.0/maia-1100.pb.gz",
+      "size": 1313193,
+      "sha256": "e1cf1cd0c96b8a4fa6a275f4b9fd54ed1ffebf9fe44641b9fceded310e9619c4",
+      "page": "https://github.com/CSSLab/maia-chess",
+      "licence": "GNU GPL 3",
+      "licenceUrl": "https://github.com/CSSLab/maia-chess/blob/master/LICENSE"
+    },
+    {
+      "id": "maia-1500",
+      "name": "maia-1500.pb.gz",
+      "about": "Plays like people rated about 1500",
+      "version": "1.0",
+      "url": "https://github.com/CSSLab/maia-chess/releases/download/v1.0/maia-1500.pb.gz",
+      "size": 1258199,
+      "sha256": "35ab6f20421d59e1df3b17c5a5016947af4c6761368ef84044a9a9c7619a9a00",
+      "page": "https://github.com/CSSLab/maia-chess",
+      "licence": "GNU GPL 3",
+      "licenceUrl": "https://github.com/CSSLab/maia-chess/blob/master/LICENSE"
+    },
+    {
+      "id": "maia-1900",
+      "name": "maia-1900.pb.gz",
+      "about": "Plays like people rated about 1900",
+      "version": "1.0",
+      "url": "https://github.com/CSSLab/maia-chess/releases/download/v1.0/maia-1900.pb.gz",
+      "size": 1262607,
+      "sha256": "e2f565f42d7cd9f122557e6dc4eb84e5bbaedceda1d404dc485d3611c7c97a12",
+      "page": "https://github.com/CSSLab/maia-chess",
+      "licence": "GNU GPL 3",
+      "licenceUrl": "https://github.com/CSSLab/maia-chess/blob/master/LICENSE"
+    }
+  ]
+}
