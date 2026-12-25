@@ -451,6 +451,7 @@ private:
 		LocalRating rating;  // the start rating unless rating.json verified
 		RatingState ratingState = RatingState::Missing;
 		int setAside = 0;   // game files that failed their check
+		int files = 0;      // game files read (the log's timing)
 		QStringList resign; // records that verified with an older key: signed again when written
 	};
 	// Its game files and its rating file. setAside: a failing game file is moved to rejected/ (else

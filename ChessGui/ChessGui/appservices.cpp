@@ -15,6 +15,7 @@
 #include "gamelibrary.h"
 #include "layoutgate.h"
 
+#include "recentgames.h"
 #include <QCoreApplication>
 #include <QTimer>
 #include <utility>
@@ -25,6 +26,7 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	, _avatarProvider(new AvatarProvider(owner))
 	, _userManager(new UserManager(owner))
 	, _onlineHub(new OnlineHub(owner))
+	, _recentGames(new RecentGames(_onlineHub, owner))
 	, _appInfo(new AppInfo(owner))
 	, _gameLibrary(new GameLibrary(owner))
 	, _engines(new EngineList(owner))
@@ -47,6 +49,7 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 	for (OnlineClient* client : _onlineHub->clients())
 		client->setOffline(offline);
 	_connector->setOnlineHub(_onlineHub);
+	_connector->setRecentGames(_recentGames);
 	// A profile has an account per server (LI-18 step 4): each signs in through its server, at the address
 	// the player gives for a server that has one (step 5b), and its token goes to that server's client only
 	// (updateTokens).
@@ -139,6 +142,7 @@ void AppServices::registerQmlTypes() const
 	qmlRegisterUncreatableType<OnlineServer>("ChessPlusPlus", 1, 0, "OnlineServer", QStringLiteral("a client's server"));
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "AppInfo", _appInfo);
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "GameLibrary", _gameLibrary); // BL-19
+	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "RecentGames", _recentGames); // LI-15
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Engines", _engines);         // BL-06
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "EngineDownloads", _engineDownloads); // BL-53
 	qmlRegisterSingletonInstance("ChessPlusPlus", 1, 0, "Characters", _characters);   // BL-54

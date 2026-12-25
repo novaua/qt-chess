@@ -1,8 +1,10 @@
 #pragma once
+#include <memory>
 #include <string>
 #include <vector>
 #include "Move.h"
 #include "Board.h"
+#include "StartPosition.h"
 
 namespace Chess {
 
@@ -12,6 +14,26 @@ namespace Chess {
     std::string FormatMoveSan(const HistoryMove& m,
                               const Board& boardAfter,
                               bool isMate);
+
+    class Game;
+
+    // Reads a game written in SAN, as Lichess exports its games ("e4", "Nbd7", "exd8=Q+", "O-O"): each move is
+    // looked up among the legal ones and played on a game of the reader's own (LI-15).
+    class SanReader
+    {
+    public:
+        explicit SanReader(const StartPosition& start = StartPosition());
+        // False, and nothing played: it isn't SAN, or not exactly one legal move fits it.
+        bool Play(const std::string& san);
+        const std::vector<std::string>& UciMoves() const { return _uci; } // what was played, as the game's record has it
+        std::string MakeFen() const; // the position now
+
+    private:
+        std::string UciOf(std::string san) const; // "" when no single legal move fits
+
+        std::shared_ptr<Game> _game;
+        std::vector<std::string> _uci;
+    };
 
     struct PgnTag
     {

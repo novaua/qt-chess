@@ -378,6 +378,7 @@
     <ClCompile Include="enginecatalog.cpp" />
     <ClCompile Include="engineinstaller.cpp" />
     <ClCompile Include="enginedownloads.cpp" />
+    <ClCompile Include="recentgames.cpp" />
     <ClCompile Include="filedownload.cpp" />
     <ClCompile Include="robotcharacter.cpp" />
     <ClCompile Include="applog.cpp" />
@@ -422,6 +423,7 @@
     <QtMoc Include="enginecatalog.h" />
     <QtMoc Include="engineinstaller.h" />
     <QtMoc Include="enginedownloads.h" />
+    <QtMoc Include="recentgames.h" />
     <QtMoc Include="filedownload.h" />
     <ClInclude Include="applog.h" />
     <ClInclude Include="guiwatchdog.h" />
@@ -553,6 +555,7 @@
     <None Include="qml\GameCard.qml" />
     <None Include="qml\OngoingGameCard.qml" />
     <None Include="qml\OngoingGamesRefresh.qml" />
+    <None Include="qml\RecentGameCard.qml" />
     <None Include="qml\ContinueGamesPage.qml" />
     <None Include="qml\lichess.js" />
     <None Include="qml\timecontrols.js" />

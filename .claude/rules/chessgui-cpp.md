@@ -190,7 +190,7 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
 - `EngineList` (`enginelist.h/cpp`, QML singleton `Engines`, a list model): row 0 the bundled engine
   (`UciConnector::EngineCandidates()`, a handshake each; `CHESS_ENGINE_PATH` stands in for it, added engines
   still listed), then the engines added by their path (`add`, the full check first: never one that fails or is
-  listed already; `remove`: from the list only), `choose(id)` (only one whose check passed), `check(id)`.
+  listed already; `remove`: from the list only, but a download is deleted, BL-53), `choose(id)` (only one whose check passed), `check(id)`.
   `<data>/engines.json` (version 1: `chosen`, each engine's path, name, author and last check); this computer's,
   not a profile's. At start (`start()`) the default is looked at: its file gone → "missing", changed since its
   check → checked again, else a handshake; meanwhile and when it fails the robot plays the bundled engine and
@@ -215,10 +215,16 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   picked folder, `FolderDepth` 2 down; each file once, links followed for files only; `search()` here, `start()`
   on a thread. It runs nothing. `setExtraNames`: the tests' only, so that `FakeUci.exe` is found.
 - **Downloads** (BL-53, plan `docs/BL-53-DownloadEnginesPlan.md`):
-  - `EngineDownloads` (`enginedownloads.h/cpp`, QML singleton, a list model: a row per engine offered, Stockfish so far):
+  - `EngineDownloads` (`enginedownloads.h/cpp`, QML singleton, a list model: a row per engine offered, Stockfish and Lc0):
     joins the three below with `EngineList`. A row's `state`: "" (nothing to offer, or the version here isn't known), "asking",
     "unreachable", "none", "offer" (`update`: an older one is here), "running", "failed". `refresh()` (the dialog's opening; not
-    when offline, the scenes), `download(id)`, `cancel()`, `progress`, `progressText`, `finished(ok, message)`.
+    when offline, the scenes), `download(id)`, `cancel()`, `progress`, `progressText`, `runningName`, `finished(ok, message)`.
+    The Maia networks are one job for an engine in the list, without a row: `missingNetworks(engineId)`, `downloadNetworks(engineId)`,
+    `networksRunning`, `networksEngine`, `networksError`; those that came stay when a later one fails.
+  - Lc0 joins the list with origin `downloaded` (`EngineList::addDownloaded`), never made the default; its update replaces that
+    entry's file and keeps its id, networks and the choice of it. One added by hand gets no Update. The networks too have an
+    origin (`addDownloadedNetwork`). Removing a download, engine or network, deletes its files (the role `download`: "41 MB") once
+    nothing in the list needs them; what still runs, or a game or an analysis of this run was given (`keepForThisRun`), goes at a later start (`engines.json`'s `own.replaced`).
   - The downloaded Stockfish is the bundled engine (row 0, rated): `EngineList::setOwnEngine(path, check)`, kept in
     `engines.json`'s `own` → `UciConnector::SetOwnEngine`, the first candidate; one that doesn't answer leaves the place to the next
     for that run. The folder it replaces is deleted (`EngineInstaller::removeDownload`: whole or not at all) at once, or at a
@@ -246,9 +252,15 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   read-only HTTP server on `QTcpServer`, off by default. It knows no game: `ChessConnector::broadcastState()` is its source, and
   `AppServices::wireBroadcast` calls `update()` on every signal that changes what is shown. **An online game under way is only
   `hidden`** (fair play); the network's addresses begin with a random code, which is never logged; `Host` must be an address.
+- `RecentGames` (QML singleton; LI-15, plan `docs/LI-15-RecentGamesPlan.md`): the finished games of `Online.current`'s
+  account, from `OnlineClient::recentGames` (`games`: `GameRecord::toVariant`'s fields, `variantName`, `canOpen`).
+  `RecentOnlineGame` reads one, its SAN moves only in `record()`; `OnlineGameResult`: a server's status and winner
+  as a result and its text, the live game's too. `ChessConnector::openRecentGame(id)` replays one without keeping it
+  (`_unkeptGame`, no `_recordId`); `analyseGame("")` keeps it first (`keepOpenedGame`).
 - `GameRecord` and `GameLibrary` (QML singleton `GameLibrary`; BL-19, BL-20): every local game (vs the robot, two
   players) kept from its first move, finished or left, newest first. It follows the active profile. `games`,
-  `unfinishedGames`, `count`, `unfinishedCount`, `finishedCount`, `remove(id)`.
+  `unfinishedGames`, `count`, `unfinishedCount`, `finishedCount`, `remove(id)`. Its disk work is on the GUI thread; from 8 ms on
+  it logs a `[Timing]` line (BL-30).
   - **An online game** (LI-14, plan `docs/LI-14-LichessAnalysisPlan.md`; replayed by `ChessConnector::openGame`
     with the server's players on the cards, `lichessPlayersShown()`, and `OnlineGameUrl` for More's items): only a
     finished one, `kind: "online"`, id `GameRecord::onlineRecordId(<server>, <its id>)` (`lichess-<id>`: never
@@ -393,7 +405,7 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
 - A robot game keeps its engine (BL-06 step 3): chosen at the setup only, kept by Rematch, never changed during
   the game; a Continue without it asks first, and the record keeps each engine's stretch.
 - An engine's or a network's file is never copied, moved or deleted by the app (BL-06: Remove takes it off the list only), but
-  a folder that the app itself downloaded, once an update replaced it (BL-53).
+  what the app itself downloaded into `<data>/engines/`, once an update replaced it or the player removed it (BL-53).
 - A download starts only on the player's click; nothing of it is unpacked or run before its SHA-256 matched, and it gets its
   place only after its check passed (BL-53).
 - Only a Maia character's game uses an added network: the levels and the analysis on Lc0 keep its own (BL-54). Removing games never changes the rating.

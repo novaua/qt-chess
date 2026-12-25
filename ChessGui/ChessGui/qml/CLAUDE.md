@@ -100,7 +100,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   Casual, `AppSettings.quickRated`, `quickChess960`); the seek goes on when the page is left, shown in every
   command bar (`SeekIndicator`); join by link; last, folded at each opening, a new challenge (`challengeCard`; a link, or to a named Lichess player, the only way to play
   Blitz; its Variant row, `AppSettings.onlineChess960`, apart from the local dialogs', and the Chess960 rating
-  when chosen; LI-27: Rated / Casual, `challengeRated`, `AppSettings.challengeRated` (casual by default), only
+  when chosen; before it `recentGamesCard` (LI-15), folded too: `RecentGames.games` as `RecentGameCard`s, asked for only once
+  it is unfolded, More, Refresh; LI-27: Rated / Casual, `challengeRated`, `AppSettings.challengeRated` (casual by default), only
   with a clock or days and where `_ratedAllowed`). `timecontrols.js`: the clock presets, shared with `TimeControlPicker`; `lichess.js`:
   Lichess's words for a game, shared with the Continue list.
 - `GamePage.qml` — command bar, the board between two `PlayerCard`s with a `CapturedStrip` and "+N" (LI-26: while an
@@ -238,7 +239,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   level. The dialog scrolls in a low window (`computerDialogBody`). In the game the robot's card has the character's
   name, avatar and strength, and its avatar only a tooltip (no levels help). Step 3: `networkHint` (Lc0 is there, no Maia
   network is), and in `EnginesDialog` an engine's **Networks** (`networks_<id>`, `addNetwork_<id>` → a `FileDialog`, then
-  `Engines.addNetwork`; rows `network_<file>` with `networkState_`, `networkCheck_` (a bad one's), `networkRemove_`).
+  `Engines.addNetwork`; rows `network_<file>` with `networkState_`, `networkCheck_` (a bad one's), `networkRemove_`; BL-53: `getMaia_<id>` while it lacks a Maia network → `downloadConfirm`, then `EngineDownloads.downloadNetworks`, `maiaText_`, `cancelMaia_`).
 
 ## Tooling
 - `ScreenshotScene` — the `--screenshot` scenes (the `run-chess-app` skill); `SceneInput` plays them with the

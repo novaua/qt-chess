@@ -21,12 +21,14 @@
 //
 // Kept in <data>/engines.json, written with AppConfig::writeFileAtomically:
 //   { "version": 1, "chosen": "lc0-1", "engines": [ { "id", "path", "origin": "added", "name", "author",
-//     "check": EngineCheckResult::toJson, "networks": [ { "name", "path", "check" } ] } ] }
+//     "check": EngineCheckResult::toJson, "networks": [ { "name", "path", "origin", "check" } ] } ] }
+// origin: "added", "found" (Find engines), or "downloaded" by the app (BL-53: Lc0, the Maia networks). Remove deletes a
+// downloaded one's files too, at a later start when something still runs them; any other's stay where they are.
 // networks (BL-54): the network files added to an engine that plays with them (Lc0's WeightsFile), known by their
 // file's name (a character asks for "maia-1100.pb.gz"); only a character's game uses one, else the engine's own.
-// own (BL-53): the Stockfish that the app downloaded, and the folders of older ones still to be deleted:
+// own (BL-53): the Stockfish that the app downloaded, and the downloads (folders, networks) still to be deleted:
 //   "own": { "path": "…/engines/stockfish-19/…exe", "replaced": [ "…/engines/stockfish-18" ] }
-// Otherwise the bundled engine isn't stored. No file is ever copied, and only a folder that the app downloaded deleted.
+// Otherwise the bundled engine isn't stored. No file is ever copied, and only what the app downloaded is deleted.
 class EngineList : public QAbstractListModel
 {
 	Q_OBJECT
@@ -90,7 +92,8 @@ public:
 		IsDefaultRole,
 		InUseRole,     // the robot and the analysis use it now
 		TakesNetworksRole, // BL-54: network files can be added to it
-		NetworksRole,  // [{ name, path, state, error }], the states as the engine's
+		NetworksRole,  // [{ name, path, state, error, download }], the states as the engine's, `download` as below
+		DownloadRole,  // BL-53: "41 MB", what Remove deletes of an engine that the app downloaded; "" for any other
 	};
 
 	explicit EngineList(QObject* parent = nullptr);
@@ -124,6 +127,19 @@ public:
 	// BL-53: the Stockfish that the app downloaded and checked is its bundled one from now on; the one downloaded
 	// before is deleted once nothing runs it (at the next start at the latest).
 	void setOwnEngine(const QString& path, const EngineCheckResult& check);
+	// BL-53: an engine that the app downloaded and checked joins the list; the one of that name ("Lc0") downloaded before
+	// is replaced: its id, its networks and the choice of it stay, its folder goes as Stockfish's does.
+	void addDownloaded(const QString& engineName, const QString& path, const EngineCheckResult& check);
+	// A network downloaded and checked with that engine; one of its name there is replaced. False: no such engine.
+	bool addDownloadedNetwork(const QString& engineId, const QString& path, const EngineCheckResult& check);
+	// A game or an analysis was given this engine or network, and may start it any time: a download is deleted at a later
+	// start then, not in this run.
+	void keepForThisRun(const QString& path);
+	bool hasDownloaded(const QString& engineName) const { return downloadedRow(engineName) > 0; }
+	bool hasEngine(const QString& engineName) const;         // one of that name can be used, or is looked at
+	QString downloadedIdName(const QString& engineName) const; // the downloaded one's `id name`, "" unless it can be used
+	bool lacksNetwork(const QString& engineId, const QString& name) const; // not there, missing or failed
+	QString networkEnginePath(const QString& engineId) const; // a listed engine that takes networks (usable() or not), else ""
 
 	// The engine for a robot game or an analysis that starts now: its path for UciConnector, "" for the
 	// bundled one (UciConnector::EngineCandidates, as before BL-06).
@@ -136,7 +152,8 @@ public:
 	bool usable(const QString& id) const;
 	GameEngine gameEngine(const QString& id) const;
 	// A kept game's engine (it has no path: matched by its name and author): the bundled one for a bundled
-	// engine, else the first usable one of that name; "" when none is.
+	// engine, else the first usable one of that name; else a downloaded one whose version alone differs (BL-53: the app
+	// updated it since); "" when none is.
 	QString idOf(const QString& name, const QString& author, bool bundled) const;
 	// { engineId, name, bundled, isDefault, playsChess960, hasStrengthLimit, takesNetworks } ("" or an id not listed: the
 	// engine used now): the setup dialog, the levels help.
@@ -145,12 +162,12 @@ public:
 	// Adds an engine by its exe (a path or a file: URL) once its full check passed: addFinished(ok, message).
 	// False (nothing started) for one already in the list, a file that isn't there, or while another is added.
 	Q_INVOKABLE bool add(const QString& pathOrUrl);
-	Q_INVOKABLE void remove(const QString& id);       // from the list only; the bundled one stays
+	Q_INVOKABLE void remove(const QString& id);       // from the list, and a download's files; the bundled one stays
 	Q_INVOKABLE bool choose(const QString& id);       // the default; only one whose check passed
 	Q_INVOKABLE void check(const QString& id);        // Check again (the bundled one: its quick look)
 	// BL-54: an engine's network files. addNetwork: added once the engine has played a move with it, told by
 	// addFinished as add() is; false (nothing started) for an engine that takes none or isn't usable, a name it has
-	// already, a file that isn't there, or while something is added. removeNetwork: from the list only.
+	// already, a file that isn't there, or while something is added. removeNetwork: as remove().
 	Q_INVOKABLE bool addNetwork(const QString& engineId, const QString& pathOrUrl);
 	Q_INVOKABLE void removeNetwork(const QString& engineId, const QString& name);
 	Q_INVOKABLE void checkNetwork(const QString& engineId, const QString& name);
@@ -183,11 +200,13 @@ private:
 	struct Network
 	{
 		QString name, path, state, error; // state "ok", "checking", "failed", "missing"
+		QString origin;                   // "added" or "downloaded"
 		EngineCheckResult check;
 	};
 	struct Entry
 	{
-		QString id, path, origin; // origin "bundled" or "added"
+		QString id, path, origin; // origin "bundled", "added", "found" or "downloaded"
+		qint64 folderSize = 0;    // a downloaded one's
 		QString name, author;
 		QString state = QStringLiteral("checking");
 		QString error;
@@ -212,6 +231,12 @@ private:
 	void useOwnEngine(bool on);    // UciConnector's first candidate
 	void setBundled(const EngineCheckResult& result);
 	void removeReplaced();
+	void removeReplacedSoon();     // now, and once more when an engine was just being stopped
+	bool usesDownload(const QString& download) const; // a folder or a network that something here still needs
+	int downloadedRow(const QString& engineName) const; // -1: none
+	static bool isNamed(const Entry& e, const QString& engineName);
+	static bool isDownload(const QString& path); // a folder or a network that _replaced may name
+	static QString downloadText(const Entry& e); // DownloadRole
 	void lookAtDefault();          // at start, and when probe() looks again
 	void quickLook(const QString& id);
 	void runChecks();              // the queue of full checks, one at a time
@@ -237,7 +262,8 @@ private:
 	bool _probingBundled = false;
 	int _bundledRequest = 0;        // the answer to a probe that was overtaken is ignored
 	QString _ownPath;               // BL-53: the downloaded Stockfish (native separators), "" none
-	QStringList _replaced;          // the folders of older ones, to be deleted
+	QStringList _replaced;          // downloads (folders, networks) replaced or removed, to be deleted
+	QStringList _kept;              // keepForThisRun()'s downloads
 	QList<CheckJob> _toCheck;
 	CheckJob _checking;             // no engineId: none
 	QString _addingTo;              // addNetwork(): the engine's id

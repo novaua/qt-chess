@@ -14,6 +14,7 @@ class EngineList;
 class GameLibrary;
 class OnlineClient;
 class OnlineHub;
+class RecentGames;
 class UserManager;
 
 // The app's services and how they work together: made once per app (main.cpp) or per test file
@@ -57,6 +58,7 @@ private:
 	AvatarProvider* _avatarProvider;
 	UserManager* _userManager;
 	OnlineHub* _onlineHub; // LI-18: the plugins and their clients
+	RecentGames* _recentGames; // LI-15: the player's finished games on the server (QML: RecentGames)
 	AppInfo* _appInfo;
 	GameLibrary* _gameLibrary; // BL-19: the active profile's kept games
 	EngineList* _engines;      // BL-06: the engines (QML: Engines)

@@ -52,14 +52,14 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   can be another variant, with a start FEN), `play`, `offerDraw`, `offerTakeback`, `endGame`, `dropGameStreams`,
   `addOngoingGame` (`setDaysPerTurn`, `setNoClock`: a game without a clock, LI-23), `setFirstMoveTime` (its states'
   `expiration` until both have moved, LI-26), `sendGameLine` (a line of another server's, e.g. `opponentLeft`), `say` / `setChatEchoes` / `refuseChat` (LI-08: the game's chat, also after its end; `tst_chat`), `setPlayer` (a player's title and rating in gameFull), `setRatingChange` (a rated game and
-  its export's `ratingDiff`, LI-20), `pairSeek`, `refuseSeeks`, `refuseGameActions`, `revokeToken` (every `/api/` call 401, LI-24); it checks
+  its export's `ratingDiff`, LI-20), `pairSeek`, `addFinishedGame` (LI-15: the server's finished games, `tst_recentGames`), `refuseSeeks`, `refuseGameActions`, `revokeToken` (every `/api/` call 401, LI-24); it checks
   what the app asked (`received("POST /api/…")`, `bodyOf`, `moves(gameId)`). See `tst_lichess.qml`.
   What it doesn't serve (the player's own challenges) a test gives as the client's answer, calling its
   signal (`Online.current.challengeDeclined("Friend")`, `tst_lichess` test 16).
 - **The broadcast** (BL-22, `tst_broadcast`) runs on `AppSettings.broadcastPort = 0`, any free port, this computer only; the test
   reads `Broadcast.url` with an `XMLHttpRequest`.
-- **GitHub is `FakeDownloads`** (BL-53, `fakedownloads.h`): `setStockfish(version)` (a release whose zip holds FakeUci), `setOnline`,
-  `setBroken`, `hold` / `release` (the zip stops half-way), `zipRequests`; `TestRun.useDownloadedEngine()` takes `CHESS_ENGINE_PATH`
+- **GitHub is `FakeDownloads`** (BL-53, `fakedownloads.h`): `setStockfish(version)`, `setLc0(version)` (a release whose zip holds FakeUci; the Maia networks are always there), `setOnline`,
+  `setBroken`, `setMissing(file)`, `hold` / `release` (the file stops half-way), `zipRequests`, `networkRequests` (`tst_lc0Download`); `TestRun.useDownloadedEngine()` takes `CHESS_ENGINE_PATH`
   away, so the downloaded one is the app's engine: only where there is one, or a real Stockfish is found (`tst_engineDownload`).
 - **rookrelay is `FakeRookrelay`** (LI-18 step 5b): the same fake in rookrelay mode (`/x/health`, `/x/guest`, the
   player a guest named "Player"). The rookrelay client plays at the plugin's default address until a test links

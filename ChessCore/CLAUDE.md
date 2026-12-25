@@ -24,7 +24,8 @@ without Qt). Its tests: `ChessTests/`.
   castles as Chess960 does.
 - `BoardDiff` / `PieceTravel` — which piece went where between two positions (moved, removed, added): the board's
   piece animations.
-- `HistoryPlayer` — steps through a history; `San.h` — `FormatMoveSan`, `FormatPgn` / `PgnTag`.
+- `HistoryPlayer` — steps through a history; `San.h` — `FormatMoveSan`, `FormatPgn` / `PgnTag`, `SanReader` (SAN
+  played on a game of its own → UCI moves and the FEN, LI-15).
 
 ## Castling and FEN, any set-up
 - In a **Chess960** game castling is written as the king onto its own rook (`f1g1`, `b1a1`), as Stockfish's
