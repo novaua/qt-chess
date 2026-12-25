@@ -20,3 +20,6 @@ Not small:
 - each engine's licence (GPL) is shown before the download.
 
 Needs BL-06. Context: `docs/BL-06-EnginesPlan.md` (point 8).
+
+Plan: `docs/BL-53-DownloadEnginesPlan.md` (2026-12-25; waits for the owner's answers to Q1-Q6). Found there: Stockfish 19 is one
+build for every CPU, and Lc0's zip holds a network, so the first and third points above are gone.
