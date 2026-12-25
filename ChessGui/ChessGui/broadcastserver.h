@@ -71,6 +71,7 @@ private:
 
 	void scheduleRestart(); // settings change one by one (QML bindings): one restart for all
 	void restart();
+	void checkAddress();
 	void stop();
 	void accept();
 	void read(QTcpSocket* socket);
@@ -90,6 +91,7 @@ private:
 	QTimer _settle;    // update() → publish()
 	QTimer _keepAlive; // a comment line now and then: a dead viewer's connection is found out
 	QTimer _restart;
+	QTimer _addressCheck; // on the local network: its address comes late, or changes
 	QList<QTcpSocket*> _viewers;
 	int _connections = 0;
 	QJsonObject _state;    // what is shown now

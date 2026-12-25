@@ -55,6 +55,8 @@ priority: medium
   local network (with a random code); an online game under way isn't shown.
 - `BroadcastServer`, `ChessConnector::broadcastState`, `BroadcastCard` in Settings, the page in `ChessGui/ChessGui/broadcast/`, the
   scene `broadcast`.
-- Checked: ChessTests 180 of 180, ChessQtTests 572 of 572 (Debug), all 25 UI test files (Release); the scene `broadcast`; the page in
+- Checked: ChessTests 180 of 180, ChessQtTests 573 of 573 (Debug), all 25 UI test files (Release); the scene `broadcast`; the page in
   headless Edge (dark), wide and narrow: from the app without a game, and with a position from a stand-in server.
+- Code review (medium): three findings, fixed: a viewer who came while a move was settling took it from the others; the network's
+  address that comes late or changes (looked up every 10 s; no test); the board cut off on an upright tablet.
 - Left: the owner's hand tests (a phone on the network, Windows' firewall, a real Lichess game).

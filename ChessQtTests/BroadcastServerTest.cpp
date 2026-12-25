@@ -150,6 +150,20 @@ namespace ChessQtTests
 			Assert::IsTrue(waitUntil([&] { return server->viewers() == 0; }));
 		}
 
+		// A viewer who comes while a change is settling mustn't take it from the others.
+		TEST_METHOD(Events_AnotherViewerMeanwhile_BothGetTheChange)
+		{
+			const auto server = started();
+			const auto first = sent(*server, get("/events"));
+			QByteArray got;
+			Assert::IsTrue(waitUntil([&] { got += first->readAll(); return got.contains("fen-1"); }));
+			const auto second = sent(*server, get("/events"));
+			_game["fen"] = "fen-2"; // changed, not told yet: the second one's coming finds it
+			Assert::IsTrue(waitUntil([&] { return server->viewers() == 2; }));
+			Assert::IsTrue(waitUntil([&] { got += first->readAll(); return got.contains("fen-2"); }));
+			Assert::IsTrue(waitUntil([&] { return second->peek(4096).contains("fen-2"); }));
+		}
+
 		TEST_METHOD(GameLeft_ItsLastPositionStays)
 		{
 			const auto server = started();

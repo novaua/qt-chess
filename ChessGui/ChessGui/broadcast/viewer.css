@@ -5,7 +5,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
-main { --size: min(100vw - 24px, 100vh - 130px, 900px); display: flex; gap: 16px; justify-content: center; padding: 12px; }
+main { --size: min(100vw - 24px - 276px, 100vh - 130px, 900px); display: flex; gap: 16px; justify-content: center; padding: 12px; }
 .game { width: var(--size); flex: none; }
 .player { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -28,7 +28,7 @@ aside { width: 260px; max-height: calc(var(--size) + 96px); display: flex; flex-
 a { color: var(--accent); }
 button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 @media (max-width: 760px) {
-  main { flex-direction: column; align-items: center; }
+  main { --size: min(100vw - 24px, 100vh - 130px); flex-direction: column; align-items: center; }
   aside { width: var(--size); max-height: none; }
   #moves { max-height: 40vh; }
 }

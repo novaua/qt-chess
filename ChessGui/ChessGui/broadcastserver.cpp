@@ -53,11 +53,25 @@ BroadcastServer::BroadcastServer(Source source, QObject* parent)
 	_restart.setSingleShot(true);
 	_restart.setInterval(0);
 	connect(&_restart, &QTimer::timeout, this, &BroadcastServer::restart);
+	_addressCheck.setInterval(10000);
+	connect(&_addressCheck, &QTimer::timeout, this, &BroadcastServer::checkAddress);
 	_keepAlive.setInterval(15000);
 	connect(&_keepAlive, &QTimer::timeout, this, [this]() {
 		for (QTcpSocket* viewer : QList<QTcpSocket*>(_viewers))
 			viewer->write(": still here\n\n");
 	});
+}
+
+// The network came after the app did (a start right after login), or it is another one now.
+void BroadcastServer::checkAddress()
+{
+	const QString host = networkAddress();
+	if (host.isEmpty() || host == _host)
+		return;
+	if (!_server.isListening())
+		return restart();
+	_host = host; // it listens at every address already
+	emit changed();
 }
 
 BroadcastServer::~BroadcastServer()
@@ -102,6 +116,7 @@ void BroadcastServer::stop()
 	_restart.stop();
 	_settle.stop();
 	_keepAlive.stop();
+	_addressCheck.stop();
 	_server.close();
 	_host.clear();
 	_code.clear();
@@ -125,6 +140,8 @@ void BroadcastServer::restart()
 	if (_enabled) {
 		const bool outside = _network && !_loopbackOnly;
 		const QString host = outside ? networkAddress() : QStringLiteral("127.0.0.1");
+		if (outside)
+			_addressCheck.start();
 		if (host.isEmpty())
 			_error = tr("This computer isn't on a network.");
 		else if (!_server.listen(outside ? QHostAddress(QHostAddress::AnyIPv4) : QHostAddress(QHostAddress::LocalHost), quint16(_port)))
@@ -320,7 +337,7 @@ void BroadcastServer::addViewer(QTcpSocket* socket)
 		return send(socket, { 503, "text/plain", "Too many are watching\n" }, true);
 	socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\n"
 	              "X-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\nretry: 2000\n\n");
-	refresh();
+	publish(); // the others first: a change still settling mustn't pass them by
 	socket->write(event());
 	_viewers << socket;
 	emit viewersChanged();
