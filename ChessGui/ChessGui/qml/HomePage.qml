@@ -102,8 +102,9 @@ Page {
 
             NewMessagesDot { count: page.unseenMessages }
 
-            Menu {
+            AppMenu {
                 id: accountMenu
+                objectName: "accountMenu"
                 MenuItem {
                     objectName: "profileItem"
                     text: "Profile"

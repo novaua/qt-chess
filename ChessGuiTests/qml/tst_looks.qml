@@ -104,4 +104,43 @@ TestCase {
         verifyAccent(Theme.systemAccent)
         compare(Theme.lastMoveFromOpacity, 0.7)
     }
+
+    // BL-70: the style paints these grey by itself. Classic keeps the style's own.
+    function test_5_dialogsMenusAndLists() {
+        const box = app.item("lookBox"), about = app.item("aboutDialog"), card = Theme.dark ? "#14281D" : "#FFFFFF"
+        function verifyList(tinted) {
+            app.scrollIntoView("lookBox")
+            app.click("lookBox")
+            tryVerify(() => box.popup.opened, 3000, "the list of looks")
+            compare(box._tint.visible, tinted, "the list's own surface")
+            if (tinted)
+                verify(Qt.colorEqual(box._tint.color, card), "the list " + box._tint.color)
+            box.popup.close()
+            tryVerify(() => !box.popup.visible, 3000, "the list closed")
+        }
+        verifyList(false)
+        verify(Qt.colorEqual(about.palette.window, Theme.dark ? "#202020" : "#F3F3F3"), "Classic " + about.palette.window)
+        choose(2)
+        verifyList(true)
+        app.scrollIntoView("aboutButton")
+        app.click("aboutButton")
+        tryVerify(() => about.opened, 3000, "the About dialog open")
+        verify(Qt.colorEqual(about.palette.window, Theme.windowBg), "the dialog " + about.palette.window)
+        verify(Qt.colorEqual(app.item("aboutDoneButton").palette.accent, Theme.accent), "its button")
+        app.clickIn("aboutDialog", "aboutDoneButton")
+        app.waitClosed(about)
+
+        app.click("backButton")
+        app.waitForPage("home", 5000)
+        app.click("accountButton")
+        const menu = app.item("accountMenu")
+        tryVerify(() => menu.opened, 3000, "the account menu")
+        verify(menu._tint.visible, "the menu's own surface")
+        verify(Qt.colorEqual(menu._tint.color, card), "the menu " + menu._tint.color)
+        verify(menu._tint.width > 100 && menu._tint.height > 60, "over the whole menu")
+        AppSettings.look = "classic"
+        verify(!menu._tint.visible, "Classic: the style's own")
+        menu.close()
+        tryVerify(() => !menu.visible, 3000, "the menu closed")
+    }
 }

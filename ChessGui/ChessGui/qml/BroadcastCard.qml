@@ -40,7 +40,7 @@ SectionCard {
         description: AppSettings.broadcastNetwork
                      ? "Anyone on your network who has the address, which is new each time. Windows may ask you to allow it."
                      : "Only a browser on this computer."
-        ComboBox {
+        AppComboBox {
             objectName: "broadcastWhoBox"
             model: ["This computer", "Local network"]
             currentIndex: AppSettings.broadcastNetwork ? 1 : 0

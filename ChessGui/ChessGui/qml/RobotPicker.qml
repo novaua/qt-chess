@@ -99,7 +99,7 @@ ColumnLayout {
         color: Theme.textSecondary; font: Theme.caption
         Layout.topMargin: Theme.s2
     }
-    ComboBox {
+    AppComboBox {
         id: engineBox
         objectName: "computerEngine"
         visible: !picker.vsCharacter && Engines.gameEngines.length > 1   // only the bundled one: nothing to choose

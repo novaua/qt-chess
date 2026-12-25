@@ -21,6 +21,9 @@ Dialog {
     focus: true
     closePolicy: Popup.NoAutoClose      // Esc goes through the shortcut below, so it emits rejected()
 
+    // The Fluent style paints the dialog and its button row from this colour (BL-70: they follow the look).
+    palette.window: Theme.windowBg
+
     Overlay.modal: Rectangle { color: Theme.scrim }
 
     // BL-16: closed by a game that starts (behind "Starting the game…"): at once, without its fade,

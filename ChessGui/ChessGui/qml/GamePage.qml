@@ -126,7 +126,7 @@ Page {
     }
     Component {
         id: fromHereMenuComponent
-        Menu {
+        AppMenu {
             objectName: "playFromHereMenu"
             MenuItem {
                 objectName: "playFromHereRobotItem"
@@ -355,7 +355,7 @@ Page {
             ToolTip.text: "Speed: " + page._speeds[ChessConnector.RobotsSpeed].text
             ToolTip.delay: 400
             onClicked: speedMenu.popup(speedButton, 0, speedButton.height)
-            Menu {
+            AppMenu {
                 id: speedMenu
                 Repeater {
                     model: page._speeds
@@ -416,7 +416,7 @@ Page {
             property Menu moreMenu: null
             Component {
                 id: moreMenuComponent
-                Menu {
+                AppMenu {
                     MenuItem {
                         text: "Copy PGN"
                         icon.source: Theme.icon("copy")
