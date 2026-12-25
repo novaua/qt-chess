@@ -18,6 +18,8 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QQuickWindow>
 #include <QRandomGenerator>
 #include <QRegularExpression>
@@ -607,6 +609,58 @@ int ChessConnector::shownPly() const
 
 // The game on the board as PGN; a kept game shown as a replay is written from its record (the robot's
 // level, the clock), the same as from its card.
+QJsonObject ChessConnector::broadcastState() const
+{
+	if (isOnlineGame() && _gameResult.isEmpty())
+		return { { "onBoard", true }, { "hidden", true } };
+	if (!inGame())
+		return { { "onBoard", false } };
+
+	const bool replay = _gameMode == QLatin1String("replay");
+	const auto game = replay ? shownGame() : _game;
+	const Chess::MovesHistory history = shownHistory();
+	const int ply = replay ? shownPly() : (int)history.size();
+	const auto square = [](int position) {
+		return QStringLiteral("%1%2").arg(QChar('a' + position % 8)).arg(position / 8 + 1);
+	};
+
+	QJsonArray san, uci, lastMove;
+	for (const std::string& move : _sanCache)
+		san.append(QString::fromStdString(move));
+	for (const auto& move : history)
+		uci.append(QString::fromStdString(move.ToUciString()));
+	if (ply > 0 && ply <= (int)history.size())
+		lastMove = { square((int)history[ply - 1].From.Position), square((int)history[ply - 1].To.Position) };
+
+	QJsonObject state{
+		{ "onBoard", true },
+		{ "white", sideName(true) }, { "black", sideName(false) },
+		{ "blackBelow", !_config.playerPlaysWhite },
+		{ "fen", QString::fromStdString(game->MakeFen()) },
+		{ "turn", game->IsWhiteMove() ? "white" : "black" },
+		{ "lastMove", lastMove }, { "moves", san }, { "uci", uci }, { "ply", ply },
+		{ "pgn", boardPgn().text() },
+	};
+	if (game->IsInCheck()) {
+		const auto side = game->IsWhiteMove() ? Chess::PieceColors::Light : Chess::PieceColors::Dark;
+		for (int i = 0; i < 64; ++i)
+			if (const auto piece = game->GetPieceAt(i); piece.Type == Chess::KING && piece.Color == side)
+				state.insert("check", square(i));
+	}
+	if (replay)
+		state.insert("replay", true);
+	else if (!_gameResult.isEmpty()) {
+		state.insert("result", _gameResult.section(' ', 0, 0));
+		state.insert("resultText", _resultText);
+	}
+	if (_clock->enabled() && !replay)
+		state.insert("clock", QJsonObject{
+			{ "whiteMs", _clock->remainingMs(true) }, { "blackMs", _clock->remainingMs(false) },
+			{ "running", _clock->whiteRunning() ? "white" : _clock->blackRunning() ? "black" : "" },
+		});
+	return state;
+}
+
 GamePgn ChessConnector::boardPgn() const
 {
 	if (_gameMode == QLatin1String("replay") && _library) {

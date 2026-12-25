@@ -61,7 +61,17 @@ Item {
             UserManager.login(me)
         }
 
-        if (name === "settings" || name === "about" || name === "shortcuts" || name === "restore" || name.startsWith("engines")) window.openSettings()
+        if (name === "settings" || name === "about" || name === "shortcuts" || name === "restore" || name.startsWith("engines") || name === "broadcast") window.openSettings()
+        if (name === "broadcast") {   // BL-22: on, this computer only (a real port, on the scene's own profile)
+            AppSettings.broadcast = true
+            Qt.callLater(() => {
+                const card = findItem(pages.currentItem, "broadcastCard")
+                let flick = card.parent
+                while (flick && flick.contentY === undefined)
+                    flick = flick.parent
+                flick.contentY = Math.min(flick.contentHeight - flick.height, card.mapToItem(flick.contentItem, 0, 0).y - Theme.s5)
+            })
+        }
         // BL-06: Settings → Computer → Manage…: the engines (the bundled one); engines-failed: an Add that failed;
         // engines-find: Look in a folder… of a folder that isn't there (step 4: the Find row and what it came to).
         if (name.startsWith("engines")) {

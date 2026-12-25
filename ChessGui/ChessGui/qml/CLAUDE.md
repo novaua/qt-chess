@@ -1,7 +1,7 @@
 # ChessGui/ChessGui/qml/
 
 The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `Online`, `GameLibrary`,
-`AvatarProvider`, `AppInfo`, `Engines` (BL-06), `EngineDownloads` (BL-53), `Characters` (BL-54), singletons in module `ChessPlusPlus`; their API is in
+`AvatarProvider`, `AppInfo`, `Engines` (BL-06), `EngineDownloads` (BL-53), `Characters` (BL-54), `Broadcast` (BL-22), singletons in module `ChessPlusPlus`; their API is in
 `.claude/rules/chessgui-cpp.md` and the headers.
 
 ## Rules
@@ -133,7 +133,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (`robotsSpeedButton` with its menu, `AppSettings.robotsSpeed`) and Pause / Go on (`robotsPauseButton`, the window's `P`)
   until the game is over; the cards are `ChessConnector.Robots`' two (a level: the engine's name, "Level 3 · …" beside it).
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run (a button per server with a browser sign-in and "Create local profile"; the guests-only servers behind `otherServersButton`), "Who's playing?", the profile (its avatar, `avatarButton`, shows and hides the `AvatarPicker`),
-  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; Gameplay's "Nudge before my first move" switch, LI-28; About's two rows open `AboutDialog` and `ShortcutsDialog`, which are the page's own). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` (`foldable`: one line with "Connect…" until clicked, while not linked) per loaded
+  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; Gameplay's "Nudge before my first move" switch, LI-28; `BroadcastCard`, BL-22: `AppSettings.broadcast…`, which `ChessGame.qml` binds to `Broadcast`; About's two rows open `AboutDialog` and `ShortcutsDialog`, which are the page's own). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` (`foldable`: one line with "Connect…" until clicked, while not linked) per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
   ratings, its public page from `server.profileUrl`, `openProfile-<id>`, not a guest's: LI-32, Disconnect… → the window's `disconnectAccountConfirm`), its
   sign-in expired (Reconnect), or what its traits offer (step 5b): Link in the browser, a token

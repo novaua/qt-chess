@@ -272,6 +272,11 @@ Page {
                 }
             }
 
+            BroadcastCard {   // BL-22
+                objectName: "broadcastCard"
+                Layout.fillWidth: true
+            }
+
             // ── Data ──
             SectionCard {
                 title: "Data"

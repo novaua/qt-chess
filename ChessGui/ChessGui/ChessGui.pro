@@ -26,6 +26,7 @@ SOURCES += main.cpp \
     movegate.cpp \
     claimwin.cpp \
     firstmovetimer.cpp \
+    broadcastserver.cpp \
     layoutgate.cpp \
     sceneinput.cpp \
     gameclock.cpp \
@@ -53,7 +54,8 @@ SOURCES += main.cpp \
     UserManager.cpp
 
 RESOURCES += qml.qrc \
-    engines.qrc
+    engines.qrc \
+    broadcast.qrc
 
 CONFIG += c++11
 INCLUDEPATH += ../../ChessCore/ ../../UciConnector/
@@ -95,6 +97,7 @@ HEADERS += \
     movegate.h \
     claimwin.h \
     firstmovetimer.h \
+    broadcastserver.h \
     layoutgate.h \
     sceneinput.h \
     gameclock.h \
@@ -188,6 +191,10 @@ DISTFILES += \
     qml/ChatButton.qml \
     qml/ChatPopup.qml \
     qml/GameSounds.qml \
+    qml/BroadcastCard.qml \
+    broadcast/viewer.html \
+    broadcast/viewer.css \
+    broadcast/viewer.js \
     qml/StartNotice.qml \
     qml/MessageCenter.qml \
     qml/LichessChallenges.qml \

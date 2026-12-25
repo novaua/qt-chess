@@ -248,6 +248,10 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
 - **A robot vs robot game** (BL-52): `kind: "robots"`, `white` and `black` a `RobotSide` each (level, character, engines;
   `name()`: "Ember", "Stockfish 17.1 level 3"; QML `whiteName`, `blackName`); `playerPlaysWhite` true, `playerAvatar` is
   White's. `robotSides()`: the robots of any record. The last `RobotsKeepCount` (20) finished ones are kept, apart from `keepCount`.
+- `BroadcastServer` (QML singleton `Broadcast`; BL-22, plan `docs/BL-22-BroadcastPlan.md`): the game on the board for a browser, a
+  read-only HTTP server on `QTcpServer`, off by default. It knows no game: `ChessConnector::broadcastState()` is its source, and
+  `AppServices::wireBroadcast` calls `update()` on every signal that changes what is shown. **An online game under way is only
+  `hidden`** (fair play); the network's addresses begin with a random code, which is never logged; `Host` must be an address.
 - `RecentGames` (QML singleton; LI-15, plan `docs/LI-15-RecentGamesPlan.md`): the finished games of `Online.current`'s
   account, from `OnlineClient::recentGames` (`games`: `GameRecord::toVariant`'s fields, `variantName`, `canOpen`).
   `RecentOnlineGame` reads one, its SAN moves only in `record()`; `OnlineGameResult`: a server's status and winner

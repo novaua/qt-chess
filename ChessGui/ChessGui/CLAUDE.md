@@ -13,6 +13,7 @@ that needs `ChessConnector`'s API, Read it or `chessconnector.h`.
     `robotcharacter`, `characterlist` (`characters.json` in `engines.qrc`);
   - kept games: `recentgames` (LI-15: the online server's finished ones, not kept), `gamelibrary`, `gamesignature`, `gamepgn`, `gameanalysis`, `gameanalyzer`;
   - profiles and app services: `UserManager`, `AvatarProvider`, `AppInfo`, `AppConfig`, `appservices`;
+  - the broadcast (BL-22): `broadcastserver`, its page in `broadcast/` (`broadcast.qrc`);
   - infrastructure: `applog`, `guiwatchdog`, `frametrace`, `layoutgate`, `sceneinput`.
 - **Assets:** `pics/` (the Classic pieces in `white/` and `black/`, PNGs whose letter case is FEN's reversed:
   `black/N.png` the black knight; the other piece sets' SVGs in `pieces/<set>/`, FEN-named `wN.svg` / `bN.svg`:
