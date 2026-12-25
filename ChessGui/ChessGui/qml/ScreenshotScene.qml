@@ -65,7 +65,10 @@ Item {
         // BL-06: Settings → Computer → Manage…: the engines (the bundled one); engines-failed: an Add that failed;
         // engines-find: Look in a folder… of a folder that isn't there (step 4: the Find row and what it came to).
         if (name.startsWith("engines")) {
-            pages.currentItem.openEngines()
+            if (name === "engines-download-ask")
+                pages.currentItem.downloadStockfish()   // BL-53: asks once main.cpp's GitHub answered
+            else
+                pages.currentItem.openEngines()
             if (name === "engines-failed")
                 Engines.add("C:/Engines/lc0/lc0.exe")   // not there: the dialog says so
             if (name === "engines-find")
@@ -405,6 +408,11 @@ Item {
             engineWaitTimer.start()
             return
         }
+        if (shot.scene === "engines-downloading" && EngineDownloads.progressText !== "Downloading: 34 of 81 MB") {
+            _waitingFor = "the download"
+            downloadTimer.start()
+            return
+        }
         // A finished game: wait until the result card is actually up, not for a guessed delay.
         if (ChessConnector.GameResult !== "") {
             _waitingFor = "the result card"
@@ -479,6 +487,15 @@ Item {
     Timer {
         id: readyTimer
         onTriggered: ChessConnector.screenshotSceneReady()
+    }
+    Timer {   // engines-downloading: started once the version is known, then until main.cpp's server stops
+        id: downloadTimer
+        interval: 50
+        onTriggered: {
+            if (!EngineDownloads.running)
+                EngineDownloads.download("stockfish")
+            scene.startReadyTimer()
+        }
     }
     Timer {
         id: engineWaitTimer

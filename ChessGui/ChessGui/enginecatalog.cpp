@@ -102,10 +102,12 @@ EngineDownload EngineDownload::forTest(Kind kind, const QString& id, const QStri
 
 QString EngineCatalog::_api = QStringLiteral("https://api.github.com");
 QString EngineCatalog::_site = QStringLiteral("https://github.com");
+QString EngineCatalog::_testExe;
 
 // static
-void EngineCatalog::setSitesForTest(const QString& api, const QString& site)
+void EngineCatalog::setSitesForTest(const QString& api, const QString& site, const QString& exePattern)
 {
+	_testExe = exePattern;
 	_api = api;
 	_site = site;
 }
@@ -213,6 +215,8 @@ void EngineCatalog::onAnswer(const QString& id, QNetworkReply* reply)
 		const EngineDownload found = e->download.withRelease(QJsonDocument::fromJson(reply->readAll()).object(), _site);
 		if (found.isReady()) {
 			e->download = found;
+			if (!_testExe.isEmpty())
+				e->download.setExePatternForTest(_testExe);
 			e->state = State::Ready;
 		} else {
 			qWarning().noquote() << "Engines: the newest" << id << "release has no file that fits";

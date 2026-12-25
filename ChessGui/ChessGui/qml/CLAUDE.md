@@ -1,7 +1,7 @@
 # ChessGui/ChessGui/qml/
 
 The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `Online`, `GameLibrary`,
-`AvatarProvider`, `AppInfo`, `Engines` (BL-06), `Characters` (BL-54), singletons in module `ChessPlusPlus`; their API is in
+`AvatarProvider`, `AppInfo`, `Engines` (BL-06), `EngineDownloads` (BL-53), `Characters` (BL-54), singletons in module `ChessPlusPlus`; their API is in
 `.claude/rules/chessgui-cpp.md` and the headers.
 
 ## Rules
@@ -221,7 +221,9 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   `engineChoose_`, `engineState_`, `engineCheck_`, `engineRemove_`, the path and the author as the name's tooltip, the path also under it when two share a name or a check failed; Add engine… is a `FileDialog`, then
   `Engines.add`; step 4: `findEnginesButton` → `Engines.find("")`, `lookInFolderButton` → a `FolderDialog`, then
   `Engines.find(folder)`, `findStatus`, the found rows `found_<n>` with `foundAdd_<n>` → `Engines.add`; a find that
-  found any scrolls the list, `enginesScroll`, to its `foundTitle`: BL-56), `AboutDialog` (version, links, licences; its engine line, `aboutEngines`,
+  found any scrolls the list, `enginesScroll`, to its `foundTitle`: BL-56; BL-53: under the list `EngineDownloads`' rows `download_<id>`, `downloadText_`, `downloadBar_`,
+  `downloadButton_` → the question `downloadConfirm`, `downloadCancel_`; Settings' `downloadStockfishButton`, without an engine, →
+  `openForDownload(id)`: asks once the version is known; a download that ends with the dialog closed is the window's message), `AboutDialog` (version, links, licences; its engine line, `aboutEngines`,
   drops the author's own trailing full stop, as its sentence goes on: BL-57), `ShortcutsDialog` (every key: a new shortcut goes into
   its list). `ComputerGameDialog`'s **Engine** box (`computerEngine`, rows `computerEngine_<id>`; BL-06 step
   3): `Engines.gameEngines`, shown with two or more; the last one picked (`AppSettings.computerEngine`), Play from

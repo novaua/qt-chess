@@ -15,6 +15,9 @@ import ChessPlusPlus
 // is added once the engine played a move with it), Check again, Remove.
 // An engine's path and author are its name's tooltip (EngineName); its path shows under it too when another
 // has the same name, or its check failed. SettingsPage owns it.
+// Under the list the engines to download (BL-53, `EngineDownloads`): a row while there is something to offer or it
+// runs; its button asks first (downloadConfirm: what, from where, how big, the licence). GitHub is asked for the newest version when
+// the dialog opens; a download goes on when it is closed.
 AppDialog {
     id: dialog
     objectName: "enginesDialog"
@@ -44,8 +47,39 @@ AppDialog {
         ToolTip.delay: 400
     }
 
-    onAboutToShow: _message = ""   // at open(), so an Add right after it keeps its message
+    onAboutToShow: {   // at open(), so an Add right after it keeps its message
+        _message = ""
+        _wanted = ""
+        EngineDownloads.refresh()
+    }
 
+    // Enter and Esc are the question's while it is open.
+    acceptEnabled: !downloadConfirm.visible
+    rejectEnabled: !downloadConfirm.visible
+
+    // Settings' Download Stockfish: the question as soon as the file is known.
+    property string _wanted
+    function openForDownload(id) {
+        open()
+        _wanted = id
+    }
+    function _askDownload(row) {
+        _wanted = ""
+        downloadConfirm.downloadId = row.downloadId
+        downloadConfirm.title = (row.update ? "Update to " : "Download ") + row.name + " " + row.version + "?"
+        downloadConfirm.text = row.size + " from <a href=\"https://" + row.source + "\">" + row.source + "</a>.<br><br>"
+            + "Free software under the <a href=\"" + row.licenceUrl + "\">" + row.licence + "</a>; its source code is there too."
+        downloadConfirm.acceptText = row.update ? "Update" : "Download"
+        downloadConfirm.open()
+    }
+
+    Connections {
+        target: EngineDownloads
+        function onFinished(ok, message) {   // a failure is said in its row
+            dialog._message = ok ? message : ""
+            dialog._messageFailed = false
+        }
+    }
     Connections {
         target: Engines
         function onAddFinished(ok, message) {
@@ -395,6 +429,107 @@ AppDialog {
             }
         }
 
+        // The engines to download (BL-53).
+        Repeater {
+            model: EngineDownloads
+
+            Rectangle {
+                id: offer
+                required property string downloadId
+                required property string name
+                required property string about
+                required property string state
+                required property string error
+                required property bool update
+                required property string version
+                required property string size
+                required property string source
+                required property url page
+                required property string licence
+                required property url licenceUrl
+
+                readonly property bool bad: state === "failed" || state === "unreachable"
+                readonly property bool wanted: state === "offer" && dialog.opened && dialog._wanted === downloadId
+                onWantedChanged: if (wanted) Qt.callLater(dialog._askDownload, offer)
+
+                objectName: "download_" + downloadId
+                visible: state !== ""
+                Layout.fillWidth: true
+                implicitHeight: offerContent.implicitHeight + 2 * Theme.s2
+                radius: Theme.radiusCard
+                color: Theme.cardBg
+                border.color: Theme.cardStroke
+                border.width: 1
+
+                RowLayout {
+                    id: offerContent
+                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
+                              leftMargin: Theme.s2; rightMargin: Theme.s2 }
+                    spacing: Theme.s2
+
+                    ColumnLayout {
+                        spacing: 2
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Label {
+                            text: offer.name + (offer.version !== "" ? " " + offer.version : "")
+                            font: Theme.bodyStrong
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Label {
+                            objectName: "downloadText_" + offer.downloadId
+                            text: offer.state === "running" ? EngineDownloads.progressText
+                                : offer.state === "asking" ? "Asking GitHub for the newest version…"
+                                : offer.state === "none" ? "No download that fits was found; look on <a href=\"" + offer.page + "\">its own page</a>."
+                                : offer.bad ? offer.error
+                                : (offer.update ? "Newer than the one here" : offer.about) + " · " + offer.size
+                            font: Theme.caption
+                            color: offer.bad ? Theme.critical : Theme.textSecondary
+                            linkColor: Theme.accent
+                            onLinkActivated: link => Qt.openUrlExternally(link)
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                        ProgressBar {
+                            objectName: "downloadBar_" + offer.downloadId
+                            visible: offer.state === "running"
+                            value: EngineDownloads.progress
+                            Accessible.name: "Download of " + offer.name
+                            Layout.fillWidth: true
+                        }
+                    }
+                    BusyRing {   // GitHub's answer, or the steps after the file: nothing to measure there
+                        visible: offer.state === "asking" || (offer.state === "running" && EngineDownloads.progress >= 1)
+                        Layout.preferredWidth: Theme.iconSizeDense
+                        Layout.preferredHeight: Theme.iconSizeDense
+                    }
+                    Button {
+                        objectName: "downloadButton_" + offer.downloadId
+                        visible: offer.state === "offer" || offer.bad
+                        enabled: offer.state === "unreachable" || !EngineDownloads.running
+                        text: offer.bad ? "Try again" : offer.update ? "Update" : "Download"
+                        Accessible.name: text + ": " + offer.name
+                        onClicked: {
+                            if (offer.state === "unreachable")
+                                EngineDownloads.refresh()
+                            else if (offer.state === "failed")   // asked before
+                                EngineDownloads.download(offer.downloadId)
+                            else
+                                dialog._askDownload(offer)
+                        }
+                    }
+                    Button {
+                        objectName: "downloadCancel_" + offer.downloadId
+                        visible: offer.state === "running"
+                        text: "Cancel"
+                        Accessible.name: "Cancel the download of " + offer.name
+                        onClicked: EngineDownloads.cancel()
+                    }
+                }
+            }
+        }
+
         // The three ways to add one.
         Flow {
             spacing: Theme.s2
@@ -476,6 +611,16 @@ AppDialog {
             objectName: "enginesDoneButton"
             text: "Done"
             DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+        }
+    }
+
+    ConfirmDialog {
+        id: downloadConfirm
+        objectName: "downloadConfirm"
+        property string downloadId
+        onAccepted: {
+            dialog._message = ""
+            EngineDownloads.download(downloadId)
         }
     }
 

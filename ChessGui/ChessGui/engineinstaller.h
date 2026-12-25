@@ -43,6 +43,10 @@ public:
 	static QString networksDir(); // <data>/engines/networks
 	// At the app's start: deletes what a crash left in .partial, unless another Chess++ is at work there.
 	static void cleanUp();
+	// The downloaded folder that `path` is in (<data>/engines/stockfish-19), "" when it is in none.
+	static QString downloadFolder(const QString& path);
+	// Deletes a folder of downloadFolder()'s, whole or not at all: false while a program in it runs.
+	static bool removeDownload(const QString& folder);
 
 signals:
 	void stepChanged();

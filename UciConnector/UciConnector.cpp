@@ -156,7 +156,17 @@ UciConnector::UciConnector(std::string enginePath)
 	_uciEngine->setReadChannel(QProcess::StandardOutput);
 }
 
-// The engine installed next to the app (./engines/) first, then one on the system PATH. CHESS_ENGINE_PATH
+std::mutex UciConnector::_ownEngineMutex;
+std::string UciConnector::_ownEngine;
+
+void UciConnector::SetOwnEngine(const std::string& path)
+{
+	std::lock_guard<std::mutex> lock(_ownEngineMutex);
+	_ownEngine = path;
+}
+
+// The one the app downloaded (SetOwnEngine) first, then the engine installed next to the app (./engines/), then one
+// on the system PATH. CHESS_ENGINE_PATH
 // names the only one instead: the UI tests' stand-in engine (FakeUci, BL-05), never Stockfish then.
 std::vector<std::string> UciConnector::EngineCandidates()
 {
@@ -165,6 +175,11 @@ std::vector<std::string> UciConnector::EngineCandidates()
 		return { forced.toStdString() };
 	const QString enginesDir = QCoreApplication::applicationDirPath() + "/engines";
 	std::vector<std::string> paths;
+	{
+		std::lock_guard<std::mutex> lock(_ownEngineMutex);
+		if (!_ownEngine.empty() && QFileInfo(QString::fromStdString(_ownEngine)).isFile())
+			paths.push_back(_ownEngine);
+	}
 	for (const QString& path : { QStandardPaths::findExecutable(UciEngineProgrammExe, { enginesDir }),
 	                             QStandardPaths::findExecutable(UciEngineProgrammExe) }) {
 		if (!path.isEmpty() && std::find(paths.begin(), paths.end(), path.toStdString()) == paths.end())

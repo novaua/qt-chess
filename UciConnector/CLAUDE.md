@@ -25,7 +25,8 @@ on top of it, `ChessEnginePlayer`, and its thread, `EngineWorker`, are in `Chess
 - Waits: the handshake 10 s, `isready` 30 s (a network loads), a line of a search 10 s plus its time.
 - `SetChess960(on)` (LI-01A): `UCI_Chess960`, sent only when it changes something; it throws for an engine
   without the option when `on`.
-- The engine (`EngineCandidates()`): `./engines/stockfish.exe` beside the app, else one on `PATH`; a candidate
+- The engine (`EngineCandidates()`): the one the app downloaded (`SetOwnEngine(path)`, BL-53) while its file is there, then
+  `./engines/stockfish.exe` beside the app, else one on `PATH`; a candidate
   that fails to start falls through to the next. `CHESS_ENGINE_PATH` names the only one instead: the tests'
   FakeUci, never Stockfish then. A path given to the constructor is used alone (a missing file throws, naming it).
   Every engine starts in its own folder (Lc0 finds its network there; not in a folder whose letters the code page

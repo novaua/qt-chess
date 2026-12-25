@@ -32,7 +32,7 @@
 param(
     # welcome, welcome-servers, create-user, profiles, home, continue, continue-online, game, leave-online, review, result, ended, moves, select, drag, drag-off, settings, about, shortcuts, restore, levels,
     # profile, profile-local, profile-expired, import, online, online-empty, online-disconnected, computer, players, captures, games, games-empty, games-filter,
-    # chess960, chess960-select, chess960-castled, computer-960 (LI-01A), computer-characters, computer-maia, character (BL-54), home-robots, robots-setup, robots-game, games-robots (BL-52), engines-networks, capture, capture-ep, premove-capture (BL-21), online-game-menu (LI-10),
+    # chess960, chess960-select, chess960-castled, computer-960 (LI-01A), computer-characters, computer-maia, character (BL-54), home-robots, robots-setup, robots-game, games-robots (BL-52), engines-networks, engines-download, engines-download-ask, engines-downloading (BL-53), capture, capture-ep, premove-capture (BL-21), online-game-menu (LI-10),
     # quick-pairing, quick-pairing-waiting, quick-pairing-indicator, seek-dialog, seek-dialog-blitz, seek-dialog-days (LI-09),
     # pieces, game-chessnut, game-obsidian (BL-43), or all
     # A scene can name its own window size and side: scene@WxH[@black], e.g. game@1920x1080 (all runs
@@ -74,7 +74,7 @@ $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
 $allScenes = 'welcome', 'welcome-servers', 'create-user', 'profiles', 'home', 'continue', 'continue-online', 'continue-list', 'continue-list-online',
              'continue-list-robot', 'game', 'leave-online', 'review', 'result', 'ended', 'moves', 'select', 'drag', 'drag-off',
-             'settings', 'about', 'shortcuts', 'restore', 'engines', 'engines-failed', 'engines-find', 'engines-networks', 'levels', 'profile', 'profile-local', 'profile-expired', 'import', 'online', 'online-empty', 'online-disconnected', 'computer', 'players',
+             'settings', 'about', 'shortcuts', 'restore', 'engines', 'engines-failed', 'engines-find', 'engines-networks', 'engines-download', 'engines-download-ask', 'engines-downloading', 'levels', 'profile', 'profile-local', 'profile-expired', 'import', 'online', 'online-empty', 'online-disconnected', 'computer', 'players',
              'clock', 'clock-low', 'clock-flag', 'clock-flag-draw', 'clock-promotion', 'clock-continue', 'stalemate', 'players-many', 'clock-online', 'clock-correspondence', 'online-blitz', 'online-challenge', 'online-960', 'online-days',
              'premove', 'premove-played', 'premove-dropped', 'reconnecting', 'challenge', 'challenge-unplayable', 'challenge-ingame', 'online-challenges', 'online-challenges-decline',
              'captures', 'check', 'draw-offer', 'home-message', 'messages', 'opponent-left', 'opponent-left-claim', 'opponent-left-turn',
@@ -93,7 +93,7 @@ $engineScenes = @{ 'robot' = 'e2e4 f7f6 d2d4 g7g5 d1h5'; 'premove-robot' = 'e2e4
 $sizedScenes = 'online-days@640x900', 'game@1920x1080', 'game@1400x900', 'clock-online@1920x1080', 'captures@1400x900', 'review@1400x900',
                'ended@1400x900', 'result@1400x900', 'challenge-ingame@1400x900', 'drag@1400x900@black',
                'reconnecting@1400x900', 'check@1400x900', 'check@960x1040', 'draw-offer@1400x900', 'draw-offer@640x560', 'messages@1400x900', 'opponent-left@1400x900', 'opponent-left-claim@1400x900', 'lichess-result@1400x900', 'lichess-new-opponent@640x560', 'first-move@1400x900', 'opponent-left-claim@640x560', 'opponent-left-turn@640x560', 'messages@640x560', 'continue-list@1400x900', 'continue-list@640x560', 'game@1100x900', 'game@960x1040', 'game@1000x560',
-               'games@640x560', 'games-lichess@640x560','games@1400x900', 'review@640x560', 'replay@640x560', 'play-from-here-menu@640x560', 'computer@640x560', 'computer-960@640x560', 'computer-characters@640x560', 'levels@640x560', 'engines-networks@640x560', 'settings@640x560', 'welcome-servers@640x560', 'about@640x560', 'shortcuts@640x560', 'character@1400x900', 'analysis@1400x900', 'analysis@640x560', 'pieces@640x560', 'chat-badge@640x560', 'chat-open@640x560', 'chat-open-ended@640x560',
+               'games@640x560', 'games-lichess@640x560','games@1400x900', 'review@640x560', 'replay@640x560', 'play-from-here-menu@640x560', 'computer@640x560', 'computer-960@640x560', 'computer-characters@640x560', 'levels@640x560', 'engines-networks@640x560', 'engines-download@640x560', 'settings@640x560', 'welcome-servers@640x560', 'about@640x560', 'shortcuts@640x560', 'character@1400x900', 'analysis@1400x900', 'analysis@640x560', 'pieces@640x560', 'chat-badge@640x560', 'chat-open@640x560', 'chat-open-ended@640x560',
                'chess960@1400x900', 'chess960-castled@640x560', 'quick-pairing@640x560', 'quick-pairing-waiting@640x560', 'quick-pairing-indicator@640x560', 'seek-dialog@640x560',
                'home-robots@640x560', 'robots-setup@640x560', 'robots-game@1400x900', 'robots-game@640x560', 'games-robots@640x560'
 if ($Scene -contains 'all') { $Scene = $allScenes + $sizedScenes }

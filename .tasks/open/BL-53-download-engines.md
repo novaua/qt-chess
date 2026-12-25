@@ -39,3 +39,14 @@ build for every CPU, and Lc0's zip holds a network, so the first and third point
   comes above the list (BL-64 PR 7; `tst_twoPlayers` test 9).
 - Left: step 2 (Stockfish: the app's own engine from `<data>`, Download and Update, `cleanUp()` at the start, old
   versions deleted), step 3 (Lc0 and Maia in the list, Remove, the hand tests).
+
+### 2026-12-25 — step 2: Stockfish (branch: features/engineDownloadsStockfish_251226)
+
+- Done: `EngineDownloads` and the Engines dialog's Download / Update row (question, progress, Cancel, Try again), Settings'
+  Download Stockfish without an engine. The downloaded one is the app's own, rated engine (`engines.json`'s `own`); the version it
+  replaces is deleted, at the next start when it still runs. A download that ends with the dialog closed is told in the window.
+- Decided on the way: a Stockfish whose version can't be read (a dev build) gets no Update; when the installer brings a newer
+  Stockfish than the downloaded one, the downloaded one still plays and Update is offered.
+- Checked: ChessQtTests 563 of 563 and ChessTests 180 of 180 (Debug), every UI test file (Release; the new
+  `tst_engineDownload`, two runs), the scenes `engines-download`, `-ask`, `engines-downloading`. Not with the real GitHub in the app.
+- Left: step 3 (Lc0 and Maia in the list, Remove, the hand tests).

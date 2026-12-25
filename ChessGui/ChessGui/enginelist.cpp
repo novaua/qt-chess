@@ -3,6 +3,7 @@
 
 #include "AppConfig.h"
 #include "UciConnector.h"
+#include "engineinstaller.h"
 
 #include <QDebug>
 #include <QDir>
@@ -43,6 +44,7 @@ void EngineList::start()
 	load();
 	// Once the event loop runs (BL-25): the Analyse buttons are enabled only for an engine that answered.
 	QTimer::singleShot(0, this, [this] {
+		removeReplaced();
 		probeBundled();
 		lookAtDefault();
 		logUsed();
@@ -585,6 +587,8 @@ void EngineList::probeBundled()
 	if (_probingBundled)
 		return;
 	_probingBundled = true;
+	++_bundledRequest;
+	useOwnEngine(true);
 	_bundledCandidates.clear();
 	for (const std::string& path : UciConnector::EngineCandidates())
 		_bundledCandidates.append(QString::fromStdString(path));
@@ -595,6 +599,7 @@ void EngineList::probeBundledNext()
 {
 	if (_bundledCandidates.isEmpty()) {
 		_probingBundled = false;
+		useOwnEngine(true); // nothing else to fall back to: it may only have been slow
 		if (_entries[0].state != QLatin1String("missing")) // once, not for each look again
 			qWarning() << "Engines: no UCI engine answered" << _entries[0].path;
 		setState(0, QStringLiteral("missing"), QStringLiteral("No chess engine answered."));
@@ -602,18 +607,79 @@ void EngineList::probeBundledNext()
 	}
 	const QString path = _bundledCandidates.takeFirst();
 	_entries[0].path = QDir::toNativeSeparators(path);
-	EngineCheck::handshake(this, path, [this](const EngineCheckResult& result) {
+	const int request = _bundledRequest;
+	EngineCheck::handshake(this, path, [this, path, request](const EngineCheckResult& result) {
+		if (request != _bundledRequest)
+			return; // setOwnEngine() meanwhile
 		if (!result.ok()) {
+			if (!_ownPath.isEmpty() && QDir::toNativeSeparators(path) == _ownPath) {
+				qWarning().noquote() << "Engines: the downloaded" << path << "didn't answer:" << result.error();
+				useOwnEngine(false); // a game then starts the one that answers, without waiting for this one
+			}
 			probeBundledNext(); // like UciConnector::Init(): the next candidate
 			return;
 		}
 		_probingBundled = false;
-		_entries[0].name = result.name();
-		_entries[0].author = result.author();
-		_entries[0].check = result;
-		setState(0, QStringLiteral("ok"));
-		emit listChanged(); // bundledName
+		setBundled(result);
 	});
+}
+
+void EngineList::setBundled(const EngineCheckResult& result)
+{
+	_entries[0].name = result.name();
+	_entries[0].author = result.author();
+	_entries[0].check = result;
+	setState(0, QStringLiteral("ok"));
+	emit listChanged(); // bundledName
+}
+
+// ── The downloaded Stockfish (BL-53) ─────────────────────────────────────────
+
+void EngineList::useOwnEngine(bool on)
+{
+	UciConnector::SetOwnEngine(on ? _ownPath.toStdString() : std::string());
+}
+
+void EngineList::setOwnEngine(const QString& path, const EngineCheckResult& check)
+{
+	const QString before = EngineInstaller::downloadFolder(_ownPath);
+	_ownPath = QDir::toNativeSeparators(path);
+	const QString now = EngineInstaller::downloadFolder(_ownPath);
+	if (!before.isEmpty() && before != now && !_replaced.contains(before))
+		_replaced.append(before);
+	_replaced.removeAll(now);
+	save();
+	useOwnEngine(true);
+	const std::vector<std::string> candidates = UciConnector::EngineCandidates();
+	if (!candidates.empty() && QString::fromStdString(candidates.front()) == _ownPath) { // not CHESS_ENGINE_PATH's
+		++_bundledRequest; // a look that is running would put another one here
+		_probingBundled = false;
+		_bundledCandidates.clear();
+		_entries[0].path = _ownPath;
+		_lastUsed = -1; // the log says it again
+		setBundled(check);
+		rowChanged(0);
+		emit engineChanged(); // its name, when its state was "ok" before too
+		logUsed();
+	}
+	removeReplaced();
+}
+
+// One that still runs (a game, another Chess++) stays for the next start; so does one whose engine is in the list too.
+void EngineList::removeReplaced()
+{
+	const QStringList before = _replaced;
+	_replaced.removeIf([this](const QString& folder) {
+		for (int i = 1; i < count(); ++i)
+			if (EngineInstaller::downloadFolder(_entries[i].path).compare(folder, Qt::CaseInsensitive) == 0)
+				return false;
+		if (!EngineInstaller::removeDownload(folder))
+			return false;
+		qInfo().noquote() << "Engines: deleted the replaced download" << QDir::toNativeSeparators(folder);
+		return true;
+	});
+	if (_replaced != before)
+		save();
 }
 
 void EngineList::lookAtDefault()
@@ -796,6 +862,16 @@ void EngineList::load()
 		qWarning().noquote() << "Engines:" << filePath() << "can't be read:" << error.errorString();
 		return;
 	}
+	const QJsonObject own = root.value(QStringLiteral("own")).toObject();
+	_ownPath = QDir::toNativeSeparators(own.value(QStringLiteral("path")).toString());
+	_replaced.clear();
+	for (const QJsonValue& value : own.value(QStringLiteral("replaced")).toArray()) {
+		const QString folder = QDir::cleanPath(value.toString());
+		// Only a download's folder, and never the one in use, whatever the file says.
+		if (!folder.isEmpty() && EngineInstaller::downloadFolder(folder + QStringLiteral("/x")) == folder
+			&& EngineInstaller::downloadFolder(_ownPath).compare(folder, Qt::CaseInsensitive) != 0)
+			_replaced.append(folder);
+	}
 	beginResetModel();
 	_entries.erase(_entries.begin() + 1, _entries.end());
 	for (const QJsonValue& value : root.value(QStringLiteral("engines")).toArray()) {
@@ -868,6 +944,11 @@ void EngineList::save() const
 	if (_defaultId != QLatin1String(BundledId))
 		root[QStringLiteral("chosen")] = _defaultId;
 	root[QStringLiteral("engines")] = engines;
+	if (!_ownPath.isEmpty() || !_replaced.isEmpty())
+		root[QStringLiteral("own")] = QJsonObject{
+			{ QStringLiteral("path"),     QDir::fromNativeSeparators(_ownPath) },
+			{ QStringLiteral("replaced"), QJsonArray::fromStringList(_replaced) },
+		};
 	QString error;
 	if (!AppConfig::writeFileAtomically(filePath(), QJsonDocument(root).toJson(QJsonDocument::Indented), &error))
 		qWarning().noquote() << "Engines: engines.json wasn't written:" << error;

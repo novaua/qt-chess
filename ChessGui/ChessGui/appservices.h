@@ -8,6 +8,7 @@ class AppInfo;
 class AvatarProvider;
 class ChessConnector;
 class CharacterList;
+class EngineDownloads;
 class EngineList;
 class GameLibrary;
 class OnlineClient;
@@ -35,6 +36,7 @@ public:
 	AppInfo* appInfo() const { return _appInfo; }
 	GameLibrary* gameLibrary() const { return _gameLibrary; }
 	EngineList* engines() const { return _engines; }
+	EngineDownloads* engineDownloads() const { return _engineDownloads; }
 	CharacterList* characters() const { return _characters; }
 
 	// Each of the active profile's online accounts to its server's client (the token, the account, the
@@ -55,6 +57,7 @@ private:
 	AppInfo* _appInfo;
 	GameLibrary* _gameLibrary; // BL-19: the active profile's kept games
 	EngineList* _engines;      // BL-06: the engines (QML: Engines)
+	EngineDownloads* _engineDownloads; // BL-53: the engines the app can download (QML: EngineDownloads)
 	CharacterList* _characters; // BL-54: the robot's characters (QML: Characters); made from _engines
 	QHash<OnlineClient*, QString> _lastTokens; // what each client was given
 	// The context of the connections that call back into this object: they go when it does (last

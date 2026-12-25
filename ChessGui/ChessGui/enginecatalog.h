@@ -43,7 +43,8 @@ public:
 	// another tag, no asset of that name, no SHA-256, or an address outside the repository's releases on `site`.
 	EngineDownload withRelease(const QJsonObject& release, const QString& site) const;
 
-	// The tests': a file of their own.
+	// The tests': another engine in the zip; a file of their own.
+	void setExePatternForTest(const QString& pattern) { _exePattern = pattern; }
 	static EngineDownload forTest(Kind kind, const QString& id, const QString& name, const QString& version,
 	                              const QString& exePattern, const QUrl& url, qint64 size, const QByteArray& sha256);
 
@@ -79,8 +80,9 @@ public:
 	void refresh();
 	bool refreshing() const;
 
-	// The tests': GitHub's API and its site, "http://127.0.0.1:1234".
-	static void setSitesForTest(const QString& api, const QString& site);
+	// The tests': GitHub's API and its site, "http://127.0.0.1:1234"; the engine's file in the zip, when it isn't the
+	// list's ("FakeUci.exe").
+	static void setSitesForTest(const QString& api, const QString& site, const QString& exePattern = QString());
 
 signals:
 	void changed(const QString& engineId); // its state
@@ -97,7 +99,7 @@ private:
 	void onAnswer(const QString& id, QNetworkReply* reply);
 	Engine* findEngine(const QString& id);
 
-	static QString _api, _site;
+	static QString _api, _site, _testExe;
 
 	QNetworkAccessManager _nam;
 	QList<Engine> _engines;

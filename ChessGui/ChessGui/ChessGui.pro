@@ -40,6 +40,7 @@ SOURCES += main.cpp \
     enginesearch.cpp \
     enginecatalog.cpp \
     engineinstaller.cpp \
+    enginedownloads.cpp \
     filedownload.cpp \
     robotcharacter.cpp \
     applog.cpp \
@@ -107,6 +108,7 @@ HEADERS += \
     enginesearch.h \
     enginecatalog.h \
     engineinstaller.h \
+    enginedownloads.h \
     filedownload.h \
     robotcharacter.h \
     applog.h \
