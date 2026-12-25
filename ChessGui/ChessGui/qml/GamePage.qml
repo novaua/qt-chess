@@ -5,7 +5,8 @@ import QtQuick.Layouts
 import ChessPlusPlus
 
 // The game: command bar, the board between the two player cards, and the moves beside it (wide
-// window) or in a sheet at the bottom (narrow). The result shows as a card over the board.
+// window) or in a sheet at the bottom (narrow). The result shows at the top of the moves panel, or (narrow) as a
+// card at the bottom of the page: never over the middle of the board, where the final position is (BL-64).
 // ChessGame.qml owns the dialogs and answers the signals.
 Page {
     id: page
@@ -70,7 +71,7 @@ Page {
                                     { name: "Fast",   text: "a move every second" }]
     property bool _resultShown: false       // a beat after the game ends and the board has settled
     property bool _resultPending: false     // the result waits for the board to settle (gate idle)
-    property bool _resultCardClosed: false
+    property bool _resultCardClosed: false  // the narrow window's card
     readonly property bool pieceDragging: chessBoard.dragging   // Esc puts the piece back, doesn't leave
     // A premove waits, or its dots show: Esc cancels it, doesn't leave
     readonly property bool premovePending: ChessConnector.PremoveFrom >= 0 || ChessConnector.PremoveDots
@@ -96,12 +97,20 @@ Page {
     }
     function _facePlayer() { chessBoard.angle = ChessConnector.PlayerPlaysWhite ? 0 : 180 }
     // BL-19 step 7: the engine analyses the game; its progress and then the summary are in the moves
-    // panel (the sheet opens in a narrow window), so the result card goes.
+    // panel (the sheet opens in a narrow window), so the narrow window's card goes.
     function analyse() {
         if (!ChessConnector.analyseGame(""))
             return
         _resultCardClosed = true
         sheetOpen = !area.wide
+    }
+
+    // The narrow window's card's Review: the card goes, the sheet opens. Here, not in the card's handler,
+    // which goes with the card.
+    function _reviewResult() {
+        _resultCardClosed = true
+        sheetOpen = true
+        ChessConnector.reviewFirst()
     }
 
     // Play from here (BL-19 step 4b): while reviewing a playable position, the review bar's button
@@ -513,7 +522,17 @@ Page {
     readonly property string reviewBarText: mode === "replay" ? status : reviewText
 
     readonly property bool canRematch: gameOver && ChessConnector.CanRematch && !rematchPending
-    // The game is over and its result card closed: Rematch / New game move to the moves panel.
+    // How it ended, as ResultCard says it: "You won" only where one player is at the board (not two players or robots).
+    readonly property string _outcome: {
+        const result = ChessConnector.GameResult.split(" ")[0]   // "1-0 White won on time"
+        if (result === "*")       return "aborted"
+        if (result === "1/2-1/2") return "draw"
+        if (mode !== "computer" && mode !== "online") return "decided"
+        return (result === "1-0") === ChessConnector.PlayerPlaysWhite ? "won" : "lost"
+    }
+    readonly property string _resultIcon: _outcome === "lost" ? "flag" : _outcome === "draw" ? "draw"
+                                        : _outcome === "aborted" ? "info" : "trophy"
+    // The narrow window's card is closed: the sheet's handle has a Result button.
     readonly property bool _resultHidden: gameOver && _resultShown && _resultCardClosed
 
     // The board flipped away from the player: the player's card goes on top.
@@ -640,38 +659,6 @@ Page {
                 enabled: ChessConnector.EngineThinking && page.mode !== "robots"   // nothing to wait for there
                 cursorShape: Qt.BusyCursor
             }
-
-            // The result, over the dimmed board.
-            Rectangle {
-                anchors.centerIn: parent
-                width: area.squaresSize
-                height: width
-                visible: resultCard.visible
-                color: Theme.scrim
-            }
-            ResultCard {
-                id: resultCard
-                objectName: "resultCard"
-                visible: page._resultShown && !page._resultCardClosed
-                anchors.centerIn: parent
-                width: Math.min(area.squaresSize - 2 * Theme.s5, 440)
-                resultText: ChessConnector.ResultText
-                canRematch: page.canRematch
-                canAnalyse: ChessConnector.CanAnalyse && AppInfo.engineFound
-                canSeekAgain: ChessConnector.CanSeekAgain
-                seeking: Online.current?.seeking ?? false
-                ratingChange: ChessConnector.PlayerRatingChange
-                onAnalyseRequested: page.analyse()
-                onRematchRequested: ChessConnector.rematch()
-                onNewGameRequested: page.newGameRequested()
-                onNewOpponentRequested: ChessConnector.newOpponent()
-                onReviewRequested: {
-                    page._resultCardClosed = true
-                    page.sheetOpen = !area.wide
-                    ChessConnector.reviewFirst()
-                }
-                onCloseRequested: page._resultCardClosed = true
-            }
         }
 
         // The analysis's evaluation of the position shown (BL-19 step 7), left of the squares: in the gap
@@ -714,23 +701,51 @@ Page {
                 anchors.margins: 1
                 active: page._sidePanelMade
                 sourceComponent: MovesPanel {
-                    status: page.status
+                    status: page.gameOver ? "" : page.status   // over: the result, at the top
                     reviewText: page.reviewBarText
                     canGoLive: page.reviewText !== ""
                     canPlayFromHere: page.canPlayFromHere
-                    resultActions: page._resultHidden
-                    canRematch: page.canRematch
-                    canSeekAgain: ChessConnector.CanSeekAgain
-                    seeking: Online.current?.seeking ?? false
+                    result: area.wide && page._resultShown ? resultComponent : null
                     onExportRequested: page.exportPgnRequested()
                     onPlayFromHereClicked: button => page.openFromHereMenu(button)
                     onAnalyseRequested: page.analyse()
-                    onRematchRequested: ChessConnector.rematch()
-                    onNewGameRequested: page.newGameRequested()
-                    onNewOpponentRequested: ChessConnector.newOpponent()
                 }
             }
         }
+    }
+
+    // ── The result: one ResultCard at a time, in the moves panel (wide) or in resultCardLoader (narrow) ──
+    Component {
+        id: resultComponent
+        ResultCard {
+            objectName: "resultCard"
+            inPanel: area.wide
+            resultText: ChessConnector.ResultText
+            outcome: page._outcome
+            iconName: page._resultIcon
+            canRematch: page.canRematch
+            canAnalyse: ChessConnector.CanAnalyse && AppInfo.engineFound
+            canSeekAgain: ChessConnector.CanSeekAgain
+            seeking: Online.current?.seeking ?? false
+            ratingChange: ChessConnector.PlayerRatingChange
+            onAnalyseRequested: page.analyse()
+            onRematchRequested: ChessConnector.rematch()
+            onNewGameRequested: page.newGameRequested()
+            onNewOpponentRequested: ChessConnector.newOpponent()
+            onReviewRequested: page._reviewResult()
+            onCloseRequested: page._resultCardClosed = true
+        }
+    }
+    // Over the bottom player card and the sheet's handle, clear of the chat button; away while the sheet is open.
+    Loader {
+        id: resultCardLoader
+        active: !area.wide && page._resultShown && !page._resultCardClosed && !page.sheetOpen
+        sourceComponent: resultComponent
+        readonly property real room: (page.chatStrip ? chatButton.x - Theme.s2 : page.width - Theme.s4) - Theme.s4
+        width: Math.min(560, room)
+        x: Theme.s4 + Math.round((room - width) / 2)
+        y: parent.height - height - Theme.s2
+        z: 5
     }
 
     // ── The chat (LI-08): its button in the strip, its panel above it ──
@@ -852,10 +867,14 @@ Page {
                 }
                 // The closed result card again: Rematch, New game.
                 Button {
+                    objectName: "showResultButton"
                     visible: page._resultHidden && page.reviewText === ""
                     text: "Result"
-                    icon.source: Theme.icon("trophy")
-                    onClicked: page._resultCardClosed = false
+                    icon.source: Theme.icon(page._resultIcon)
+                    onClicked: {
+                        page._resultCardClosed = false
+                        page.sheetOpen = false   // the card waits while the sheet is open
+                    }
                 }
                 IconImage {
                     Layout.rightMargin: Theme.s4

@@ -286,7 +286,7 @@ Item {
             if (name === "moves")
                 pages.currentItem.sheetOpen = true   // the move sheet (narrow window)
             if (name === "ended")
-                pages.currentItem._resultCardClosed = true   // Rematch / New game in the moves panel
+                pages.currentItem._resultCardClosed = true   // narrow: Result in the sheet's handle
             if (name === "leave-online")
                 dialogs.leaveOnline.open()   // the dialog only: an online game needs Lichess
             if (name === "more-menu")

@@ -8,22 +8,16 @@ import ChessPlusPlus
 ColumnLayout {
     id: panel
 
-    property string status        // e.g. "Bob to move", the result
+    property string status        // e.g. "Bob to move"
     // The review bar: "Viewing 12. Nf3" while reviewing (with Back to live: canGoLive), a replay's
     // "Move 5 of 40"; with Play from here when the position shown can be played from (BL-19 step 4b).
     property string reviewText
     property bool   canGoLive: reviewText !== ""
     property bool   canPlayFromHere: false
     property bool   showTitle: true
-    property bool   resultActions: false   // the game is over and its result card closed
-    property bool   canRematch: false
-    property bool   canSeekAgain: false   // LI-16: New opponent in New game's place
-    property bool   seeking: false        // its seek waits
+    property Component result: null       // the finished game's ResultCard, over the moves (wide window)
 
     signal exportRequested()
-    signal rematchRequested()
-    signal newGameRequested()
-    signal newOpponentRequested()
     signal playFromHereClicked(Item button)   // opens the vs computer / two players menu under it
     signal analyseRequested()
 
@@ -55,6 +49,16 @@ ColumnLayout {
             enabled: ChessConnector.PlyCount > 0
             onClicked: panel.exportRequested()
         }
+    }
+
+    Loader {
+        Layout.fillWidth: true
+        Layout.bottomMargin: Theme.s1
+        active: panel.result !== null
+        visible: active
+        sourceComponent: panel.result
+        Rectangle { width: parent.width; height: 1; color: Theme.divider }
+        Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
     }
 
     MoveList {
@@ -119,40 +123,6 @@ ColumnLayout {
         color: Theme.textSecondary
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
-    }
-
-    // What the closed result card offered.
-    RowLayout {
-        Layout.alignment: Qt.AlignHCenter
-        Layout.bottomMargin: Theme.s3
-        visible: panel.resultActions && panel.reviewText === ""
-        spacing: Theme.s2
-
-        Button {
-            visible: panel.canRematch
-            text: "Rematch"
-            icon.source: Theme.icon("rematch")
-            highlighted: true
-            onClicked: panel.rematchRequested()
-        }
-        Button {
-            visible: !panel.canSeekAgain
-            text: "New game"
-            icon.source: Theme.icon("play")
-            highlighted: !panel.canRematch
-            onClicked: panel.newGameRequested()
-        }
-        BusyButton {
-            objectName: "panelNewOpponentButton"
-            visible: panel.canSeekAgain
-            idleText: "New opponent"
-            idleIcon: Theme.icon("play")
-            busy: panel.seeking
-            busyText: "Looking for an opponent…"
-            enabled: !panel.seeking
-            highlighted: !panel.canRematch
-            onClicked: panel.newOpponentRequested()
-        }
     }
 
     // Reviewing: a slim InfoBar with the way back, and Play from here.

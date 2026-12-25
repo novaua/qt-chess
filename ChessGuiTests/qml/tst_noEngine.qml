@@ -44,7 +44,7 @@ TestCase {
             app.clickMove(from, to)
         tryVerify(() => app.find("resultCard")?.visible ?? false, 5000, "the result card")
         verify(ChessConnector.CanAnalyse, "a kept game that is over: analysable, with an engine")
-        verify(!app.item("analyseResultButton").visible, "no Analyse on the result card")
+        verify(!app.item("resultCard").canAnalyse, "no Analyse on the (narrow window's) result card")
         analyseOffEverywhere()
         app.leaveToHome()
     }

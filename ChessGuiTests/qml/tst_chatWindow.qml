@@ -57,7 +57,6 @@ TestCase {
         verify(!popup().visible, "the chat starts closed")
         verify(!app.item("chatBadge").visible)
         verify(!overlap(button, app.grid()), "the button covers no square")
-        verify(!overlap(button, app.item("resultCard")), "nor the result card")
 
         // A narrow window: the strip is above the moves sheet's handle.
         app.window.width = 640
@@ -197,11 +196,14 @@ TestCase {
 
     // BL-46: in a narrow window the open panel lies over board squares: a click on one closes the chat instead of
     // vanishing; in a wide window the panel is clear of the squares and nothing is caught.
+    // The game is over: the narrow window's result card is clear of the chat button (BL-64).
     function test_07b_panelOverTheBoard() {
         app.window.width = 640
         app.window.height = 560
         tryVerify(() => app.page().width === 640 && app.page().height < 600, 3000, "the window resized")
         app.laidOut()
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        verify(!overlap(app.item("chatButton"), app.item("resultCard")), "the button is clear of the result card")
         app.click("chatButton")
         tryVerify(() => popup().visible, 3000, "the chat is open")
         verify(overlap(popup(), app.grid()), "narrow: the panel lies over the squares")

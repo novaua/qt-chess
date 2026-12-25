@@ -268,8 +268,7 @@ TestCase {
         moreItems()[0].menu.close()
         tryVerify(() => !moreItems()[0].menu.visible, 3000)
 
-        tryVerify(() => app.item("analyseResultButton").visible, 3000, "Analyse on the result card")
-        app.click("analyseResultButton")
+        app.click("analyseButton")
         tryVerify(() => ChessConnector.AnalysingThisGame, 3000)
         tryVerify(() => ChessConnector.Analysis.depth !== undefined, 15000, "analysed")
         verify(GameLibrary.game("lichess-game0001").analysed, "kept on the record")
@@ -1241,6 +1240,8 @@ TestCase {
         const fetchesBefore = accountFetches()
         FakeLichess.endGame("game0023", "resign", "black")   // Ranked (White) resigned: the player won
         tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        compare(app.item("resultHeadline").text, "You won")
+        compare(app.item("resultDetail").text, ChessConnector.ResultText)
         verify(!app.item("ratingChange").visible, "nothing until Lichess has told it")
         tryVerify(() => app.item("ratingChange").visible, 10000, "the rating change, asked again")
         verify(FakeLichess.requests.filter(r => r.startsWith("GET /game/export/game0023?")).length >= 2, "asked twice")

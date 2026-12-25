@@ -97,3 +97,14 @@ pages, check their usability and look, and improve them. Before BL-52 step 4 (ag
   page's account card lost on another account's news; a name cut beside its detail; Welcome in a small window scrolls to what a click shows, and to an
   error; a card's side said twice to a screen reader; two comments.
 - Left: the plan's PR 7.
+
+### 2026-12-25 — PR 7, the result (branch: features/gameResult_251226)
+
+- Done (B6): nothing lies over the final position any more. Wide window: the result is the top of the moves panel, with Rematch and New game (New
+  opponent); it stays while the game is reviewed or analysed. Narrow: a low card over the bottom player card and the sheet's handle, clear of
+  the whole board at 640 x 560 too, beside the chat button; one line for the result, the reason and the rating, one row of buttons ("Review", "Seeking…").
+- "You won" / "You lost" with the reason under it when one player is at the board; two players or two robots keep "Bob wins by checkmate". A flag for
+  a loss, the draw's and an info icon for a draw and an aborted game; the trophy only for a win.
+- Checked (Release): all 23 UI test files, `test_1b_resultInANarrowWindow` new; the result scenes looked at at 1400 x 900, 1000 x 700, 800 x 1000 and
+  640 x 560 (dark; one light).
+- Left: the owner's look at all of it, then BL-64 is closed.
