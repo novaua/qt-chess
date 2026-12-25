@@ -82,6 +82,20 @@ Page {
                         Layout.preferredWidth: 200
                     }
                 }
+                SettingRow {
+                    title: "Look"
+                    description: "The colours of the app and the board."
+                    ComboBox {
+                        objectName: "lookBox"
+                        model: Theme.looks
+                        textRole: "name"
+                        // "auto" and an unknown name show Classic (BL-68 adds "Automatic")
+                        currentIndex: Math.max(0, Theme.looks.findIndex(l => l.id === AppSettings.look))
+                        onActivated: index => AppSettings.look = Theme.looks[index].id
+                        Accessible.name: "Look"
+                        Layout.preferredWidth: 200
+                    }
+                }
                 // Not a SettingRow: the tiles need the card's width (BL-43).
                 ColumnLayout {
                     id: piecesSetting

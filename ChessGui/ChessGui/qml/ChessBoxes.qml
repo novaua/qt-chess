@@ -41,7 +41,7 @@ Item {
         objectName: "lastMoveFromMark"
         square: AppSettings.highlightLastMove ? ChessConnector.LastMoveFrom : -1
         color: Theme.lastMove
-        opacity: 0.7
+        opacity: Theme.lastMoveFromOpacity
     }
     SquareMark {
         objectName: "lastMoveToMark"

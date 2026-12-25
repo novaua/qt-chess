@@ -99,6 +99,18 @@ namespace RecentGamesTests
 			Assert::IsFalse(read(broken)->canOpen(), L"a start that can't be read");
 		}
 
+		// #518, the standard set-up: Lichess leaves initialFen out, or says "startpos".
+		TEST_METHOD(Chess960_FromTheStandardSetUp)
+		{
+			for (const char* fen : { "", "startpos" }) {
+				const auto game = read({ { "variant", "chess960" }, { "initialFen", fen }, { "moves", "e4 e5" } });
+				Assert::IsTrue(game && game->canOpen());
+				Assert::AreEqual(518, game->toVariant()["startPosition"].toInt());
+				const auto record = game->record();
+				Assert::IsTrue(record && record->chess960());
+			}
+		}
+
 		TEST_METHOD(AMoveThatCantBePlayed_NoRecord)
 		{
 			const auto game = read({ { "moves", "e4 e5 Qh8" } });

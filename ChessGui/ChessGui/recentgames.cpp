@@ -112,7 +112,9 @@ std::optional<RecentOnlineGame> RecentOnlineGame::fromJson(const QJsonObject& ga
 	r.result = result.result();
 	r.resultText = result.text(nameOf(white), nameOf(black));
 	if (variant == QLatin1String("chess960")) {
-		r.start = Chess::StartPosition::FromFen(game.value(QStringLiteral("initialFen")).toString().toStdString());
+		const QString startFen = OnlineClient::startFenOf(game);
+		r.start = startFen.isEmpty() ? Chess::StartPosition::Chess960(Chess::StartPosition::StandardNumber) // "startpos": #518
+		                             : Chess::StartPosition::FromFen(startFen.toStdString());
 		if (r.start)
 			r.setStartPosition(*r.start);
 	}

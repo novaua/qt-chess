@@ -256,7 +256,12 @@ ApplicationWindow {
         property alias y:      root.y
     }
 
-    Binding { target: Theme; property: "systemAccent"; value: root.palette.accent }
+    // The Fluent controls' accent follows the look (BL-67). Always on: with a `when:` and a restore mode the controls
+    // kept the old scheme's accent after Classic came back and light or dark changed. Not `palette.accent`: that sets
+    // the disabled group too, and a disabled accent button then isn't grey.
+    readonly property color _controlsAccent: Theme.highContrast ? Theme.systemAccent : Theme.accent
+    Binding { target: root.palette.active;   property: "accent"; value: root._controlsAccent }
+    Binding { target: root.palette.inactive; property: "accent"; value: root._controlsAccent }
 
     // Every sound the app plays (GameSounds.qml).
     GameSounds { id: sounds; objectName: "gameSounds" }

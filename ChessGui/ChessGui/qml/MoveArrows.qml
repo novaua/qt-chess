@@ -4,7 +4,7 @@ import ChessPlusPlus
 
 // The analysis's two arrows on a judged move (BL-19 follow-up, ChessConnector.ShownAnalysis), both from
 // the position before it: the move played, in its judgement's colour (?! blue, ? orange, ?? red, as
-// the marks), and the engine's best move instead, in green. Over the pieces, under the move dots; they
+// the marks), and the engine's best move instead (Theme.bestMoveArrow). Over the pieces, under the move dots; they
 // take no input. Placed by ChessBoard.squareX/Y, so they turn with the board.
 Item {
     id: arrows
@@ -36,7 +36,9 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            strokeWidth: -1
+            strokeWidth: Theme.arrowOutline.a > 0 ? Math.max(1, arrow.size * 0.02) : -1
+            strokeColor: Theme.arrowOutline
+            joinStyle: ShapePath.RoundJoin
             fillColor: arrow.color
             PathPolyline {
                 path: {

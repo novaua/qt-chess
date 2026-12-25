@@ -27,7 +27,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (Esc among them) wait while it is open.
 - Every short message goes through `ChessGame.notify()`.
 - An item a UI test needs has an `objectName` (`ChessGuiTests/` finds items by it).
-- Colours from `Theme` (light, dark, high contrast); the app's options in `AppSettings` (the QtCore `Settings`).
+- Colours from `Theme` (light, dark, high contrast, and the look: `Theme.look`, BL-67); the app's options in `AppSettings` (the QtCore `Settings`).
 - `-platform offscreen` (the UI tests, `-Offscreen` screenshots) renders with the software renderer, which has no
   shader effects: an item with `layer.effect` (`MultiEffect`) isn't drawn at all there. Enable such a layer only
   with `GraphicsInfo.api !== GraphicsInfo.Software`, so the item is drawn plain (the move list's and the
@@ -133,7 +133,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (`robotsSpeedButton` with its menu, `AppSettings.robotsSpeed`) and Pause / Go on (`robotsPauseButton`, the window's `P`)
   until the game is over; the cards are `ChessConnector.Robots`' two (a level: the engine's name, "Level 3 · …" beside it).
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run (a button per server with a browser sign-in and "Create local profile"; the guests-only servers behind `otherServersButton`), "Who's playing?", the profile (its avatar, `avatarButton`, shows and hides the `AvatarPicker`),
-  the settings (Appearance's "Pieces": `PieceSetPicker`, BL-43; Gameplay's "Nudge before my first move" switch, LI-28; `BroadcastCard`, BL-22: `AppSettings.broadcast…`, which `ChessGame.qml` binds to `Broadcast`; About's two rows open `AboutDialog` and `ShortcutsDialog`, which are the page's own). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` (`foldable`: one line with "Connect…" until clicked, while not linked) per loaded
+  the settings (Appearance's "Look": `lookBox`, `AppSettings.look`, BL-67; "Pieces": `PieceSetPicker`, BL-43; Gameplay's "Nudge before my first move" switch, LI-28; `BroadcastCard`, BL-22: `AppSettings.broadcast…`, which `ChessGame.qml` binds to `Broadcast`; About's two rows open `AboutDialog` and `ShortcutsDialog`, which are the page's own). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` (`foldable`: one line with "Connect…" until clicked, while not linked) per loaded
   server (`Online.providers`; objectName `account-<id>`, its buttons `link-<id>`, `disconnect-<id>`): linked (the
   ratings, its public page from `server.profileUrl`, `openProfile-<id>`, not a guest's: LI-32, Disconnect… → the window's `disconnectAccountConfirm`), its
   sign-in expired (Reconnect), or what its traits offer (step 5b): Link in the browser, a token

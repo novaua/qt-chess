@@ -70,10 +70,17 @@ AppServices::AppServices(QObject* owner, bool offline, const QString& pluginDir)
 // viewer's page counts by itself.
 void AppServices::wireBroadcast()
 {
-	for (auto signal : { &ChessConnector::moveHistoryChanged, &ChessConnector::gameResultChanged, &ChessConnector::gameInfoChanged,
+	for (auto signal : { &ChessConnector::moveHistoryChanged, &ChessConnector::gameInfoChanged,
 	                     &ChessConnector::lastMoveChanged, &ChessConnector::reviewStateChanged, &ChessConnector::playerPlaysWhiteChanged,
 	                     &ChessConnector::isOnlineGameChanged })
 		QObject::connect(_connector, signal, _broadcast, &BroadcastServer::update);
+	// A result at once; its clearing (a game being left or set up is half empty then) as any other change.
+	QObject::connect(_connector, &ChessConnector::gameResultChanged, _broadcast, [connector = _connector, broadcast = _broadcast]() {
+		if (connector->gameResult().isEmpty())
+			broadcast->update();
+		else
+			broadcast->updateAtOnce();
+	});
 	QObject::connect(_connector->clock(), &GameClock::changed, _broadcast,
 		[clock = _connector->clock(), broadcast = _broadcast, before = 0]() mutable {
 			const int now = !clock->enabled() ? 0 : clock->whiteRunning() ? 1 : clock->blackRunning() ? 2 : 3;

@@ -356,6 +356,14 @@ void BroadcastServer::update()
 		_settle.start();
 }
 
+void BroadcastServer::updateAtOnce()
+{
+	if (!_server.isListening())
+		return;
+	publish();
+	update(); // what this change still brings
+}
+
 void BroadcastServer::refresh()
 {
 	const QJsonObject now = _source();

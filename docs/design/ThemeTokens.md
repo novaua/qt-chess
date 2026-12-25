@@ -17,8 +17,9 @@ spacing and the type ramp. No QML file outside `Theme.qml` hard-codes a colour.
   Windows, `Light` or `Dark` forces it. FluentWinUI3 controls follow that app colour scheme, so the
   controls and our own surfaces always agree.
 - `Theme.dark` is simply `Application.styleHints.colorScheme === Qt.ColorScheme.Dark`.
-- **Accent:** the system accent colour, via `palette.accent` from the FluentWinUI3 style. The
-  fallback is `#0078D4` (light) / `#60CDFF` (dark), the WinUI defaults.
+- **Accent:** the look's (§12); in Classic the system accent colour, from `SystemPalette`. `ChessGame.qml` sets
+  the window's accent from `Theme.accent` (`palette.active` and `palette.inactive`; `palette.accent` would take the
+  grey from disabled buttons), so the FluentWinUI3 controls follow it.
 - **High contrast** (P6): when a Windows contrast theme is on
   (`Application.styleHints.accessibility.contrastPreference === Qt.HighContrast`, Qt 6.10),
   `Theme.highContrast` is true. The FluentWinUI3 controls switch to the system colours themselves;
@@ -53,7 +54,7 @@ Names follow WinUI so they can be matched to the Windows design kit.
 
 ## 3. Board
 
-The board keeps its current slate identity. These colours are the defaults today, collected from
+Since BL-67 the board's colours follow the look (§12); this table is Classic's, the slate board. These colours are the defaults today, collected from
 `ChessGame.qml`, `ChessBoxes.qml` and `ChessFigures.qml`. They move into tokens so a board-theme
 picker can come later (out of scope).
 
@@ -145,8 +146,7 @@ It is registered through `qmldir` (`singleton Theme 1.0 Theme.qml`) and listed i
 
 - **Setting:** `appSettings.theme` in `ChessGame.qml` (0 System, 1 Light, 2 Dark). While it is unset
   (-1), the old `darkMode` bool decides (Dark or System), so existing users keep their choice.
-  `ChessGame.qml` binds `Theme.scheme` to it and `Theme.systemAccent` to the window's
-  `palette.accent`; Settings shows the choice as "App theme".
+  `Theme.scheme` reads it; Settings shows the choice as "App theme".
 - **Extra tokens:** `selectedBg` (accent at 15% light / 25% dark: selected avatar, current level,
   reviewed move), `textOnColor` (`#FFFFFF` on saturated fills such as the level badges),
   `iconSize` 20 / `iconSizeDense` 16, `radiusCard` / `radiusAvatar`, and `Theme.icon(name)` →
@@ -199,3 +199,18 @@ It is registered through `qmldir` (`singleton Theme 1.0 Theme.qml`) and listed i
 - The window's InfoBars then go between the column's cards (`GamePage.barsArea`), 260 wide, buttons
   under the text, so the board keeps its size; the column needs room for one bar (about 140 high).
   Otherwise the game page starts below the bars (`GamePage.infoBarsHeight`).
+
+## 12. Added in BL-67 (looks)
+
+A look is a set of colours beside light and dark: Classic (everything above), Icy and Christmas, the website Viger
+Chess's. The values and the reasons are in [`SeasonThemes.md`](SeasonThemes.md) §3.
+
+- **Setting:** `AppSettings.look`: `auto` (the default) or an id of `Theme.looks`. `Theme.look` is the look that
+  shows: Classic for `auto` (until BL-68), for an unknown name and in high contrast, which wins over every look.
+- **Table:** `Theme._lookColors`, per look `light`, `dark` and `board`. A role asks it first and keeps its own
+  expression for Classic, which has no table. A new look needs a table and a row in `Theme.looks`.
+- **Follow the look:** `windowBg`, `layerBg`, `cardBg`, `cardBgHover`, `cardStroke`, `divider`, the three text roles,
+  `accent` (so `selectedBg` and `focusStroke` too), and the board: `squareLight`, `squareDark`, `lastMove`, `selected`,
+  `dropSquare`, `legalMoveDot`, `premove`, `premoveDot`, `bestMoveArrow`. The status colours don't.
+- **New tokens:** `lastMoveFromOpacity` (0.7 in Classic, 1 in the others: the last move's first square) and
+  `arrowOutline` (none in Classic: a thin dark line around the analysis's arrows).

@@ -189,6 +189,23 @@ namespace ChessQtTests
 			Assert::IsTrue(answer(*server, get("/fen")).startsWith("HTTP/1.1 404 "));
 		}
 
+		// Resign and leave: the online game is over and gone in the same moment, and still shown.
+		TEST_METHOD(ResultThenLeftAtOnce_Shown)
+		{
+			const QJsonObject over = _game;
+			_game = { { "onBoard", true }, { "hidden", true } };
+			const auto server = started();
+			const auto viewer = sent(*server, get("/events"));
+			QByteArray got;
+			Assert::IsTrue(waitUntil([&] { got += viewer->readAll(); return got.contains("hidden"); }));
+			_game = over;
+			server->updateAtOnce();
+			_game = { { "onBoard", false } };
+			server->update();
+			Assert::IsTrue(waitUntil([&] { got += viewer->readAll(); return got.contains("fen-1") && got.contains("\"onBoard\":false"); }));
+			Assert::IsTrue(answer(*server, get("/fen")).endsWith("fen-1\n"));
+		}
+
 		TEST_METHOD(PortTaken_Told)
 		{
 			QTcpServer other;

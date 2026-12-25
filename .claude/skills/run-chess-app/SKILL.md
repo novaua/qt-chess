@@ -51,6 +51,7 @@ on screen. Shots are at 100% scale whatever the monitor scaling. Then **Read the
 - `-HighContrast`: our own colours as in a Windows contrast theme (`Theme.highContrast`, system
   palette, solid borders, no photo). The Fluent controls keep their normal look: they only follow
   Windows' own setting, which the script doesn't change.
+- `-Look icy` / `-Look christmas`: the scenes in that look (BL-67), `<scene>[-dark]-<look>.png`; without it Classic.
 - `-Size WxH`: default 768x1054 (portrait: the moves are in a sheet at the bottom). At least 960 wide,
   or wider than 1.15 × height, shows the move list beside the board.
 - `-Moves` are UCI (`e7e8q` for promotion); an illegal move stops the list there (see the log).
@@ -102,7 +103,7 @@ this mode: a scene sets what it shows with `ChessConnector.setScreenshotClock()`
 
 ## The underlying switches (ChessGui.exe)
 
-`--screenshot <file.png> --scene <name> [--moves "..."] [--black] [--dark] [--high-contrast] [--size WxH] [--delay ms]`,
+`--screenshot <file.png> --scene <name> [--moves "..."] [--black] [--dark] [--look name] [--high-contrast] [--size WxH] [--delay ms]`,
 `--screenshot` also sets `QT_ENABLE_HIGHDPI_SCALING=0` (unless already set). `--data-dir <dir>` (also usable without `--screenshot`) keeps
 users, settings (ini instead of registry), saves and logs in `<dir>` — use it to run the app
 interactively on a throwaway profile. Exit codes: 0 saved, 1 grab/save failed, 2 timed out,
