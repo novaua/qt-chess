@@ -74,7 +74,8 @@ void TestSetup::applicationAvailable()
 	_rookrelay = new FakeLichessServer(QCoreApplication::instance(), true);
 	// BL-53: the Engines dialog asks FakeDownloads for the newest engines, never GitHub.
 	_downloads = new FakeDownloads(QCoreApplication::instance());
-	EngineCatalog::setSitesForTest(_downloads->url(), _downloads->url(), QStringLiteral("FakeUci*.exe"));
+	EngineCatalog::setSitesForTest(_downloads->url(), _downloads->url(), QStringLiteral("FakeUci*.exe"),
+	                               FakeDownloads::networkFile());
 	FileDownload::allowLocalHttpForTest(true);
 	_services = std::make_unique<AppServices>(QCoreApplication::instance(), false, pluginDir);
 	if (OnlineClient* lichess = _services->onlineHub()->client(QStringLiteral("lichess"))) {
