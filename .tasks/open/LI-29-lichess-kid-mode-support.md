@@ -2,7 +2,7 @@
 id: LI-29
 title: "Lichess kid mode: support it from the UI"
 type: task
-status: open
+status: in_progress
 priority: low
 ---
 
@@ -36,3 +36,12 @@ rest of the chat's:
   (`tst_chat`, `tst_chatWindow`) and `docs/LI-08-ChatPlan.md`'s table get them.
 
 Related: [LI-08](LI-08-chat-in-lichess-games.md) (chat; `docs/LI-08-Recorded.md` has what a refused chat form answers).
+
+## Resolution
+
+### 2026-12-25 — the plan (branch: docs/li29Plan_251226)
+
+- `docs/LI-29-KidModePlan.md`, from Lichess's API document and source; waits for the owner's approval.
+- Found: Lichess's API sends and gives the chat of a kid-mode account as any other's. Chess++ must turn it off itself, so the plan
+  proposes a higher priority.
+- Left: the approval, the one PR of the plan, its hand tests with a kid-mode account.
