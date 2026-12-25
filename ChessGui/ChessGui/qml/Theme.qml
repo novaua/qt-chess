@@ -26,21 +26,57 @@ QtObject {
     readonly property SystemPalette _sys:      SystemPalette { colorGroup: SystemPalette.Active }
     readonly property SystemPalette _sysGrey:  SystemPalette { colorGroup: SystemPalette.Disabled }
 
-    // The window's palette.accent (system accent colour); set by ChessGame.qml.
-    property color systemAccent: "transparent"
-    readonly property color accent: highContrast ? _sys.highlight
-                                  : systemAccent.a > 0 ? systemAccent : (dark ? "#60CDFF" : "#0078D4")
+    // ── The look (Settings → Look, AppSettings.look; BL-67) ──
+    // Beside light and dark. Classic has no table: the roles below then are the app's own colours. The others' are
+    // Viger Chess's (docs/design/SeasonThemes.md says why each is as it is). High contrast wins over every look.
+    readonly property var looks: [
+        { id: "classic",   name: "Classic" },
+        { id: "icy",       name: "Icy" },
+        { id: "christmas", name: "Christmas" }
+    ]
+    // The look that shows, never "auto": that one, and a name this version doesn't have, is Classic (until BL-68).
+    readonly property string look: !highContrast && looks.some(l => l.id === AppSettings.look) ? AppSettings.look : "classic"
+    readonly property var _lookColors: ({
+        icy: {
+            light: { windowBg: "#EAF4FA", layerBg: "#DBEBF5", cardBg: "#FAFDFF", cardBgHover: "#EEF6FA",
+                     cardStroke: "#C5DBE7", divider: "#C5DBE7", accent: "#0B6799",
+                     textPrimary: "#0F2433", textSecondary: "#3F5A6B", textDisabled: "#6D8696" },
+            dark:  { windowBg: "#0B1721", layerBg: "#0F1E2A", cardBg: "#13232F", cardBgHover: "#172B39",
+                     cardStroke: "#223A4B", divider: "#223A4B", accent: "#6CC3EE",
+                     textPrimary: "#E3F0F7", textSecondary: "#9FB7C5", textDisabled: "#678092" },
+            board: { squareLight: "#E6F1F7", squareDark: "#7EA8C3", lastMove: Qt.alpha("#F5CD50", 0.55),
+                     selected: Qt.alpha("#0F4682", 0.45), dropSquare: "#0F4682", legalMoveDot: Qt.alpha("#0F4682", 0.45),
+                     premove: Qt.alpha("#5A3296", 0.4), premoveDot: Qt.alpha("#5A3296", 0.4), bestMoveArrow: "#1E3A8A" }
+        },
+        christmas: {   // the accent green or gold, never red: red is "resign" and "delete"
+            light: { windowBg: "#F3F7F1", layerBg: "#E1EDE0", cardBg: "#FFFFFF", cardBgHover: "#F4F7F5",
+                     cardStroke: "#D0DECE", divider: "#D0DECE", accent: "#1B6440",
+                     textPrimary: "#18241B", textSecondary: "#48584B", textDisabled: "#75867A" },
+            dark:  { windowBg: "#0C1B13", layerBg: "#102317", cardBg: "#14281D", cardBgHover: "#1F2F1F",
+                     cardStroke: "#264232", divider: "#264232", accent: "#EFBB4C",
+                     textPrimary: "#F2EEE1", textSecondary: "#B0C0B1", textDisabled: "#728775" },
+            board: { squareLight: "#F4ECD8", squareDark: "#5C9270", lastMove: Qt.alpha("#ECB832", 0.55),
+                     selected: Qt.alpha("#B2222D", 0.5), dropSquare: "#B2222D", legalMoveDot: Qt.alpha("#B2222D", 0.5),
+                     premove: Qt.alpha("#141E55", 0.45), premoveDot: Qt.alpha("#141E55", 0.45), bestMoveArrow: "#1E3A8A" }
+        }
+    })
+    readonly property var _ui:    _lookColors[look]?.[dark ? "dark" : "light"] ?? null
+    readonly property var _board: _lookColors[look]?.board ?? null
+
+    // Windows' accent colour; ChessGame.qml gives the Fluent controls (the window's palette) `accent`.
+    readonly property color systemAccent: _sys.accent
+    readonly property color accent: _ui?.accent ?? (highContrast ? _sys.highlight : systemAccent)
 
     // ── Colour roles ──
-    readonly property color windowBg:      highContrast ? _sys.window : dark ? "#202020" : "#F3F3F3"
-    readonly property color layerBg:       highContrast ? _sys.window : dark ? "#272727" : "#F9F9F9"
-    readonly property color cardBg:        highContrast ? _sys.window : dark ? "#2B2B2B" : "#FFFFFF"
-    readonly property color cardBgHover:   highContrast ? _sys.window : dark ? "#323232" : "#F6F6F6"
-    readonly property color cardStroke:    highContrast ? _sys.windowText : dark ? "#1D1D1D" : "#E5E5E5"
-    readonly property color divider:       highContrast ? _sys.windowText : dark ? "#3A3A3A" : "#EAEAEA"
-    readonly property color textPrimary:   highContrast ? _sys.windowText : dark ? "#FFFFFF" : "#1B1B1B"
-    readonly property color textSecondary: highContrast ? _sys.windowText : dark ? "#CFCFCF" : "#5F5F5F"
-    readonly property color textDisabled:  highContrast ? _sysGrey.windowText : dark ? "#787878" : "#A0A0A0"
+    readonly property color windowBg:      _ui?.windowBg ?? (highContrast ? _sys.window : dark ? "#202020" : "#F3F3F3")
+    readonly property color layerBg:       _ui?.layerBg ?? (highContrast ? _sys.window : dark ? "#272727" : "#F9F9F9")
+    readonly property color cardBg:        _ui?.cardBg ?? (highContrast ? _sys.window : dark ? "#2B2B2B" : "#FFFFFF")
+    readonly property color cardBgHover:   _ui?.cardBgHover ?? (highContrast ? _sys.window : dark ? "#323232" : "#F6F6F6")
+    readonly property color cardStroke:    _ui?.cardStroke ?? (highContrast ? _sys.windowText : dark ? "#1D1D1D" : "#E5E5E5")
+    readonly property color divider:       _ui?.divider ?? (highContrast ? _sys.windowText : dark ? "#3A3A3A" : "#EAEAEA")
+    readonly property color textPrimary:   _ui?.textPrimary ?? (highContrast ? _sys.windowText : dark ? "#FFFFFF" : "#1B1B1B")
+    readonly property color textSecondary: _ui?.textSecondary ?? (highContrast ? _sys.windowText : dark ? "#CFCFCF" : "#5F5F5F")
+    readonly property color textDisabled:  _ui?.textDisabled ?? (highContrast ? _sysGrey.windowText : dark ? "#787878" : "#A0A0A0")
     readonly property color focusStroke:   textPrimary   // the keyboard focus outline (FocusRing)
     readonly property color scrim:         highContrast ? "transparent" : dark ? "#66000000" : "#4D000000"
     // Status colours: text and icons; in high contrast the text colour (the InfoBar keeps its border).
@@ -62,18 +98,20 @@ QtObject {
     // Selected card / list row (avatar pickers, current level); high contrast: the accent border only.
     readonly property color selectedBg: highContrast ? _sys.window : Qt.alpha(accent, dark ? 0.25 : 0.15)
 
-    // ── Board (same in both modes) ──
-    readonly property color squareLight:  "#ECF0F1"
-    readonly property color squareDark:   "#2F4F4F"
-    readonly property color lastMove:     Qt.alpha("#A8D8EA", 0.7)
-    readonly property color selected:     Qt.alpha(accent, 0.45)
-    readonly property color dropSquare:   accent   // outline of the square under a dragged piece
-    readonly property color legalMoveDot: Qt.alpha("#000000", 0.22)
-    readonly property color premove:      Qt.alpha("#C42B1C", 0.5)    // a premove's two squares (red, as on Lichess)
-    readonly property color premoveDot:   Qt.alpha("#8B1A10", 0.4)    // where a premove may go
-    // The analysis's arrows (MoveArrows): the engine's best move green, the move played in its
-    // judgement's colour (lichess.org's).
-    readonly property color bestMoveArrow: "#2E9E41"
+    // ── Board (each look its own, the same in light and dark) ──
+    readonly property color squareLight:  _board?.squareLight ?? "#ECF0F1"
+    readonly property color squareDark:   _board?.squareDark ?? "#2F4F4F"
+    readonly property color lastMove:     _board?.lastMove ?? Qt.alpha("#A8D8EA", 0.7)
+    readonly property real  lastMoveFromOpacity: _board ? 1 : 0.7   // the first square of the last move, a further factor
+    readonly property color selected:     _board?.selected ?? Qt.alpha(accent, 0.45)
+    readonly property color dropSquare:   _board?.dropSquare ?? accent   // outline of the square under a dragged piece
+    readonly property color legalMoveDot: _board?.legalMoveDot ?? Qt.alpha("#000000", 0.22)
+    readonly property color premove:      _board?.premove ?? Qt.alpha("#C42B1C", 0.5)    // a premove's two squares (red, as on Lichess)
+    readonly property color premoveDot:   _board?.premoveDot ?? Qt.alpha("#8B1A10", 0.4)    // where a premove may go
+    // The analysis's arrows (MoveArrows): the engine's best move green (dark blue on the looks' lighter dark
+    // squares, with an outline), the move played in its judgement's colour (lichess.org's).
+    readonly property color bestMoveArrow: _board?.bestMoveArrow ?? "#2E9E41"
+    readonly property color arrowOutline: _board ? Qt.alpha("#000000", 0.7) : "transparent"
     function markArrowColor(mark) {
         return mark === "??" ? "#DF5353" : mark === "?" ? "#E69F00" : "#56B4E9"
     }

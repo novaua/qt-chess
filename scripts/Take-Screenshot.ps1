@@ -5,7 +5,7 @@
 .DESCRIPTION
     Runs ChessGui.exe in screenshot mode (--screenshot, see main.cpp) once per scene. Each run uses
     a fresh temporary profile (no users, settings or saves of yours are read or changed), opens the
-    scene, saves <OutDir>\<scene>[-black][-dark][-Name][-<size>].png and exits. The app window is transparent,
+    scene, saves <OutDir>\<scene>[-black][-dark][-<look>][-Name][-<size>].png and exits. The app window is transparent,
     has no taskbar button and ignores the mouse, so nothing appears on screen. Screenshots are at 100%
     scale (one pixel per QML pixel), whatever the monitor's scaling.
 
@@ -45,6 +45,9 @@ param(
     # game scene: play Black (board turned around)
     [switch]$Black,
     [switch]$Dark,
+    # The look (Settings -> Look, BL-67); another than classic goes into the file name: home-dark-icy.png
+    [ValidateSet('classic', 'icy', 'christmas')]
+    [string]$Look = 'classic',
     # The app's high-contrast colours (Theme.highContrast). The Fluent controls keep the normal
     # look: they only follow Windows' own contrast theme.
     [switch]$HighContrast,
@@ -152,6 +155,7 @@ try {
         $nameParts = @($s)
         if ($runBlack) { $nameParts += 'black' }
         if ($Dark -or $Offscreen) { $nameParts += 'dark' }
+        if ($Look -ne 'classic') { $nameParts += $Look }
         if ($HighContrast) { $nameParts += 'hc' }
         if ($Name) { $nameParts += $Name }
         if ($parts.Count -gt 1) { $nameParts += $parts[1] }
@@ -165,6 +169,7 @@ try {
         if ($Moves) { $argList += '--moves', "`"$Moves`"" }
         if ($runBlack) { $argList += '--black' }
         if ($Dark)  { $argList += '--dark' }
+        if ($Look -ne 'classic') { $argList += '--look', $Look }
         if ($HighContrast) { $argList += '--high-contrast' }
         if ($runSize) { $argList += '--size', $runSize }
 

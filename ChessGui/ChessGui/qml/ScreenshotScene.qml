@@ -23,6 +23,7 @@ Item {
         if (shot.width)  window.width  = shot.width
         if (shot.height) window.height = shot.height
         AppSettings.theme = shot.dark ? 2 : 1   // not "system": stable screenshots
+        AppSettings.look = shot.look || "classic"
         Theme.forceHighContrast = shot.highContrast
         Theme.forceReduceMotion = true   // repeatable pictures for Compare-Screenshots.ps1
         // BL-43: the piece set, Classic but in the scenes of the others (set in each scene: the profile is

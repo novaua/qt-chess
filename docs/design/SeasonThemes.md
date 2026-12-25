@@ -121,6 +121,9 @@ Binding { target: root.palette; property: "accent"; value: Theme.highContrast ? 
 
 Here `Theme.systemAccent` is a read-only alias of `_sys.accent`. The tests or scenes that set `systemAccent` must change with it.
 
+**As built (BL-67):** the binding sets `palette.active.accent` and `palette.inactive.accent`. `palette.accent`, as above, sets
+the disabled group too, and disabled accent buttons ("Create profile" without a name) are then no longer grey.
+
 **The trap.** Do not write the binding with `when:` and a restore mode. That was tried: after going back to Classic, a change between light and dark leaves the old scheme's accent in the controls. The binding above, always on, was right in every order tried.
 
 This was checked with Qt 6.12 and FluentWinUI3 in a small test window, not in Chess++: Button, Switch, ComboBox, Dialog and Menu all follow the window's accent. The style writes white on the accent in light and black in dark, which fits all four accents.

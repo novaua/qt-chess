@@ -10,6 +10,7 @@ Settings {
     // Appearance
     property int  theme:              -1    // 0 system, 1 light, 2 dark; -1 = not set yet, see darkMode
     property bool darkMode:           false // before the theme setting: only read, to migrate it
+    property string look:             "auto" // the colours: "auto" or an id of Theme.looks (BL-67); an unknown one counts as "auto"
     property bool coordinatesInside:  false // the files and ranks on the squares, not around the board
     property bool reduceMotion:       false // no board turn, piece fades or pulsing highlights
     property bool nudgeFirstMove:     true  // the player's first move doesn't come: the pieces that can move wiggle, a sound, the taskbar flash (LI-28)
