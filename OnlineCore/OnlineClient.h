@@ -115,6 +115,11 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	Q_PROPERTY(QVariantList ongoingGames READ ongoingGames NOTIFY ongoingGamesChanged)
 	Q_PROPERTY(bool ongoingGamesLoading READ ongoingGamesLoading NOTIFY ongoingGamesChanged)
 	Q_PROPERTY(QString ongoingGamesError READ ongoingGamesError NOTIFY ongoingGamesChanged) // the last refresh failed
+	// LI-15: the player's finished games on the server (recentGames, C++: RecentGames makes QML's list of them).
+	Q_PROPERTY(bool recentGamesLoading READ recentGamesLoading NOTIFY recentGamesChanged)
+	Q_PROPERTY(bool recentGamesLoaded READ recentGamesLoaded NOTIFY recentGamesChanged) // false again once a game has ended
+	Q_PROPERTY(QString recentGamesError READ recentGamesError NOTIFY recentGamesChanged)
+	Q_PROPERTY(bool moreRecentGames READ moreRecentGames NOTIFY recentGamesChanged)     // there may be older ones
 	// BL-10: the challenges to the player waiting on Lichess, oldest first: id, url, challengerId,
 	// challengerName, challengerRating (0: none), challengerProvisional, challengerTitle,
 	// challengerText ("FM Speedy (2105?)"), timeControlText ("10+5", "3 days per move", "No clock"),
@@ -149,6 +154,7 @@ public:
 
 	void setToken(const QString& decryptedToken);
 	void setUsername(const QString& username);
+	QString username() const { return _username; }
 
 	Q_INVOKABLE void validateToken(const QString& token);
 	// GET /api/account with our token: emits accountFetched, or authExpired on a 401.
@@ -279,6 +285,19 @@ public:
 	// networkError), and stopStream() drops the rejoin quietly.
 	Q_INVOKABLE void rejoinGame(const QString& gameId);
 	QString rejoiningGameId() const { return _rejoiningGameId; }
+	// LI-15: the player's finished games as the server exports them (GET /api/games/user/<name>, one JSON object per
+	// game, SAN moves, lastFen), newest first, in pages of RecentGamesPage. loadRecentGames() asks for the first page
+	// again (the list stays until its answer), loadMoreRecentGames() for the games before the last one. Kept until the
+	// account changes; asked only when a page shows them (the server limits the export).
+	static constexpr int RecentGamesPage = 10;
+	Q_INVOKABLE void loadRecentGames();
+	Q_INVOKABLE void loadMoreRecentGames();
+	const QList<QJsonObject>& recentGames() const { return _recentGames; }
+	bool recentGamesLoading() const { return _recentGamesReply != nullptr; }
+	bool recentGamesLoaded() const { return _recentGamesLoaded; }
+	QString recentGamesError() const { return _recentGamesError; }
+	bool moreRecentGames() const { return _moreRecentGames; }
+	void setRecentGames(const QList<QJsonObject>& games, bool more); // the tests, the screenshot scenes
 	QVariantList ongoingGames() const { return _ongoingGames; }
 	bool ongoingGamesLoading() const { return _ongoingGamesLoading; }
 	// The list came from Lichess (or setOngoingGames) at least once for this account: while a refresh is in
@@ -436,6 +455,7 @@ signals:
 	void drawOfferReceived();
 	void takebackRequested();
 	void ongoingGamesChanged();
+	void recentGamesChanged();
 	void incomingChallengesChanged();
 	void challengeReceived(QString challengeId); // BL-10: a new one (not one resent after a reconnect, nor the rematch bar's)
 	void challengeAcceptFailed(QString challengeId, QString message); // BL-10: Lichess refused Accept
@@ -561,6 +581,13 @@ private:
 	bool           _ongoingGamesLoaded  = false;
 	QString        _ongoingGamesError;
 	QNetworkReply* _ongoingGamesReply = nullptr; // the refresh in flight: a newer one replaces it
+	void requestRecentGames(bool more);
+	void cancelRecentGames();
+	QList<QJsonObject> _recentGames; // LI-15
+	bool           _recentGamesLoaded = false;
+	bool           _moreRecentGames   = false;
+	QString        _recentGamesError;
+	QNetworkReply* _recentGamesReply = nullptr;
 	bool           _offline = false;
 	// LI-09: the real-time seek.
 	QVariantMap    _seek;                       // seekState()

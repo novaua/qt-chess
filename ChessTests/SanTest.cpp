@@ -4,6 +4,7 @@
 #include "../ChessCore/Move.h"
 #include "../ChessCore/San.h"
 #include "../ChessCore/Game.h"
+#include "Chess960Reference.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace Chess;
@@ -419,6 +420,88 @@ public:
         Assert::AreEqual(5, PieceValue(ROOK));
         Assert::AreEqual(9, PieceValue(QUEEN));
         Assert::AreEqual(0, PieceValue(KING));
+    }
+};
+
+// LI-15: SAN read back into moves.
+TEST_CLASS(SanReaderTests) {
+
+    static std::vector<std::string> Words(const std::string& text) {
+        std::istringstream in(text);
+        return { std::istream_iterator<std::string>(in), std::istream_iterator<std::string>() };
+    }
+
+    static SanReader Read(const std::string& moves, const StartPosition& start = StartPosition()) {
+        SanReader reader(start);
+        for (const auto& san : Words(moves))
+            Assert::IsTrue(reader.Play(san), std::wstring(san.begin(), san.end()).c_str());
+        return reader;
+    }
+
+public:
+
+    // The game in Lichess's API documentation, as it exports it: "N6d7" and "Rag2" name the piece.
+    TEST_METHOD(ALichessGame) {
+        const std::string moves = "e4 e6 d4 Nf6 e5 Nd5 c4 Nb6 Nc3 d5 c5 N6d7 b4 c6 f4 b5 Nf3 a6 a4 Bb7 Be3 Be7 Bd3 h6 O-O f5 h3 g6 g4 "
+            "Rg8 Kh2 Nf8 Rg1 Kf7 Ra2 Nh7 Rag2 fxg4 Rxg4 g5 Bxh7 Rg7 Bd3 Nd7 fxg5 hxg5 Nxg5+ Bxg5 Bxg5 Qg8 Bh6 Rxg4 Rxg4 Qh8 Bg6+ Ke7 "
+            "Bg5+ Kf8 Qf3+ Kg8 Qf7#";
+        const auto reader = Read(moves);
+        const auto& uci = reader.UciMoves();
+        Assert::AreEqual(Words(moves).size(), uci.size());
+        Assert::AreEqual(std::string("b6d7"), uci[11]);
+        Assert::AreEqual(std::string("e1g1"), uci[24]);
+        Assert::AreEqual(std::string("a2g2"), uci[36]);
+        Assert::AreEqual(std::string("f3f7"), uci.back());
+        Game game;
+        game.LoadMoves(uci); // throws at an illegal one
+        Assert::IsTrue(reader.MakeFen().find("r5kq/1b1n1Q2/") != std::string::npos, L"the mate");
+    }
+
+    // Every reference game's own SAN gives its moves back; its castlings are the king onto its rook.
+    TEST_METHOD(Chess960Games) {
+        for (const auto& reference : Reference960Games) {
+            const auto start = StartPosition::Chess960(reference.Number);
+            auto game = std::make_shared<Game>();
+            game->Restart(true, start);
+            for (const auto& uci : Words(reference.Moves))
+                game->DoMove(Move::Parse(uci));
+            SanReader reader(start);
+            for (const auto& san : Game::FormatHistorySan(game->GetGameRecord(), start))
+                Assert::IsTrue(reader.Play(san));
+            Assert::IsTrue(Words(reference.Moves) == reader.UciMoves());
+            Assert::AreEqual(std::string(reference.Fen), reader.MakeFen());
+        }
+    }
+
+    TEST_METHOD(PromotionAndEnPassant) {
+        const auto reader = Read("e4 d5 e5 f5 exf6 Kd7 fxg7 Kc6 gxh8=Q");
+        Assert::AreEqual(std::string("e5f6"), reader.UciMoves()[4]);
+        Assert::AreEqual(std::string("g7h8q"), reader.UciMoves().back());
+    }
+
+    // The knight on c3 is pinned: only the other one can go to e2, so SAN names no square.
+    TEST_METHOD(APinnedPieceDoesntCount) {
+        const auto reader = Read("d4 e6 Nc3 Bb4 e3 a6 Ne2");
+        Assert::AreEqual(std::string("g1e2"), reader.UciMoves().back());
+    }
+
+    TEST_METHOD(NotAMove_NothingPlayed) {
+        SanReader reader;
+        for (const char* san : { "", "e5", "Ke2", "O-O", "Nd2", "xx", "e", "Zf3", "P@e4", "e4=Q", "--" })
+            Assert::IsFalse(reader.Play(san));
+        Assert::IsTrue(reader.UciMoves().empty());
+        Assert::IsTrue(reader.Play("e4"));
+        // Two knights can go to d2.
+        auto two = Read("Nf3 a6 d3 a5");
+        Assert::IsFalse(two.Play("Nd2"));
+        Assert::IsTrue(two.Play("Nbd2"));
+    }
+
+    TEST_METHOD(PromotionWithoutAPiece_NotAMove) {
+        auto reader = Read("e4 d5 e5 f5 exf6 Kd7 fxg7 Kc6");
+        Assert::IsFalse(reader.Play("gxh8"));
+        Assert::IsFalse(reader.Play("gxh8=K"));
+        Assert::IsTrue(reader.Play("gxh8=N"));
     }
 };
 

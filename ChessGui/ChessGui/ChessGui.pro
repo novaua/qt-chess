@@ -41,6 +41,7 @@ SOURCES += main.cpp \
     enginecatalog.cpp \
     engineinstaller.cpp \
     enginedownloads.cpp \
+    recentgames.cpp \
     filedownload.cpp \
     robotcharacter.cpp \
     applog.cpp \
@@ -109,6 +110,7 @@ HEADERS += \
     enginecatalog.h \
     engineinstaller.h \
     enginedownloads.h \
+    recentgames.h \
     filedownload.h \
     robotcharacter.h \
     applog.h \
@@ -167,6 +169,7 @@ DISTFILES += \
     qml/GameCard.qml \
     qml/OngoingGameCard.qml \
     qml/OngoingGamesRefresh.qml \
+    qml/RecentGameCard.qml \
     qml/ContinueGamesPage.qml \
     qml/lichess.js \
     qml/timecontrols.js \

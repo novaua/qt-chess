@@ -2,7 +2,7 @@
 id: LI-15
 title: "My recent Lichess games, from the server"
 type: task
-status: open
+status: in_progress
 priority: medium
 ---
 
@@ -27,3 +27,17 @@ The owner (2026-11-22): Lichess games aren't saved here, "however games are save
 **Tests:** `FakeLichess` serves `/api/games/user/<name>` (ndjson, two pages); `LichessClientTest` parses them, including `until`; the UI test checks the list, More, and a replay opening.
 
 Related: LI-14, LI-16, LI-04 (unfinished games), LI-10 (a card's link menu).
+
+## Resolution
+
+### 2026-12-25 — built, with default decisions (branch: features/recentLichessGames_251226)
+
+- Plan, decisions and hand tests: `docs/LI-15-RecentGamesPlan.md`. In short: a folded Recent games card on the Online page, ten a
+  page with More; Open replays a game without keeping it, Analyse keeps it.
+- `Chess::SanReader`; `OnlineClient::loadRecentGames` / `loadMoreRecentGames`, `OnlineTraits::recentGames` (`OnlineHub::CoreVersion` 7:
+  build the solution again); `RecentGames`, `RecentOnlineGame`, `OnlineGameResult`; `ChessConnector::openRecentGame`; `RecentGameCard`; the
+  scene `online-recent`.
+- Checked: ChessTests 186 of 186 and ChessQtTests 571 of 571 (Debug), all 25 UI test files (Release), the scene `online-recent`
+  (dark, offscreen) looked at.
+- Left: the hand tests with a real account. The first matters most: the request was never answered by lichess.org with a sign-in, and
+  without one it answered 404 (the plan has the details).

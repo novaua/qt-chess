@@ -1699,6 +1699,72 @@ namespace LichessTests
 			Assert::AreEqual(QStringLiteral("Lichess didn't answer"), client.ongoingGamesError());
 		}
 
+		// LI-15: the finished games in pages: More asks for those before the last one, a full page means there may be
+		// more; an error keeps the list; the first page again replaces it; another account's games aren't ours.
+		TEST_METHOD(RecentGames_Pages)
+		{
+			FakeLichess lichess;
+			int status = 200;
+			lichess.onRequest = [&](QTcpSocket* socket, const QString&, const QString& path) {
+				if (status != 200)
+					return FakeLichess::json(socket, R"({"error":"Too many requests"})", status);
+				const bool older = path.contains("until=");
+				QByteArray lines;
+				for (int n = 0; n < (older ? 3 : 10); ++n)
+					lines += QStringLiteral("{\"id\":\"%1%2\",\"createdAt\":%3}\n").arg(older ? "old" : "new").arg(n)
+						.arg((older ? 1000 : 2000) - n).toUtf8();
+				FakeLichess::bytes(socket, lines, "application/x-ndjson");
+			};
+			LichessClient client;
+			setUp(client, lichess);
+			client.setToken("token");
+			client.setUsername("Tester Chess");
+			auto loaded = [&] { return !client.recentGamesLoading(); };
+
+			client.loadRecentGames();
+			Assert::IsTrue(client.recentGamesLoading());
+			waitUntil(loaded);
+			const QString first = "GET /api/games/user/tester%20chess?max=10&finished=true&moves=true&tags=false&lastFen=true";
+			Assert::AreEqual(first, lichess.requests.last());
+			Assert::AreEqual(10, (int)client.recentGames().size());
+			Assert::IsTrue(client.recentGamesLoaded() && client.moreRecentGames());
+
+			status = 429;
+			client.loadMoreRecentGames();
+			waitUntil(loaded);
+			Assert::IsFalse(client.recentGamesError().isEmpty());
+			Assert::AreEqual(10, (int)client.recentGames().size(), L"the list stays");
+
+			status = 200;
+			client.loadMoreRecentGames();
+			waitUntil(loaded);
+			Assert::AreEqual(first + "&until=1990", lichess.requests.last(), L"before the last one, created at 1991");
+			Assert::AreEqual(13, (int)client.recentGames().size());
+			Assert::IsTrue(client.recentGamesError().isEmpty());
+			Assert::IsFalse(client.moreRecentGames(), L"a short page: the last");
+
+			client.loadRecentGames();
+			waitUntil(loaded);
+			Assert::AreEqual(10, (int)client.recentGames().size(), L"the first page again");
+
+			client.setToken("another");
+			Assert::IsTrue(client.recentGames().isEmpty() && !client.recentGamesLoaded());
+		}
+
+		TEST_METHOD(RecentGames_NoAnswer_LoadingEnds)
+		{
+			FakeLichess lichess;
+			lichess.onRequest = [](QTcpSocket*, const QString&, const QString&) {};
+			LichessClient client;
+			setUp(client, lichess);
+			client.setToken("token");
+			client.setUsername("Tester");
+			client.loadRecentGames();
+			waitUntil([&] { return !client.recentGamesLoading(); });
+			Assert::IsFalse(client.recentGamesLoading());
+			Assert::AreEqual(QStringLiteral("Lichess didn't answer"), client.recentGamesError());
+		}
+
 		// A game stream that only sends keep-alive lines, each sooner than the timeout, is alive.
 		TEST_METHOD(KeepAliveStream_NotTimedOut)
 		{

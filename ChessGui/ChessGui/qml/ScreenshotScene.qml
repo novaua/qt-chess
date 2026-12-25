@@ -96,6 +96,8 @@ Item {
             // BL-64: "Challenge a friend" is folded until it is opened.
             if (["online-blitz", "online-challenge", "online-960", "online-days"].includes(name))
                 findItem(pages.currentItem, "challengeCard").expanded = true
+            if (name === "online-recent")   // LI-15: unfolded, it scrolls to itself
+                findItem(pages.currentItem, "recentGamesCard").expanded = true
             // LI-09 D2: the Custom seek: 20+0 Rapid; 5+3 Blitz (Seek off, the reason); 3 days per move.
             if (name.startsWith("seek-dialog")) {
                 dialogs.seek.openWith(true, false)

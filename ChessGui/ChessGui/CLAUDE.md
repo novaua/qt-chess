@@ -11,7 +11,7 @@ that needs `ChessConnector`'s API, Read it or `chessconnector.h`.
   - the robot: `ChessEnginePlayer`, `EngineLevel.h`, `PlayStyle.h`, `MoveTaste.h`, `engineworker`, `robotseat`; the engines (BL-06): `enginecheck`,
     `enginelist`, `enginesearch` (its names: `known-engines.txt` in `engines.qrc`); their downloads (BL-53): `enginecatalog` (`downloads.json` in `engines.qrc`), `filedownload`, `engineinstaller`, `enginedownloads`; the characters (BL-54):
     `robotcharacter`, `characterlist` (`characters.json` in `engines.qrc`);
-  - kept games: `gamelibrary`, `gamesignature`, `gamepgn`, `gameanalysis`, `gameanalyzer`;
+  - kept games: `recentgames` (LI-15: the online server's finished ones, not kept), `gamelibrary`, `gamesignature`, `gamepgn`, `gameanalysis`, `gameanalyzer`;
   - profiles and app services: `UserManager`, `AvatarProvider`, `AppInfo`, `AppConfig`, `appservices`;
   - infrastructure: `applog`, `guiwatchdog`, `frametrace`, `layoutgate`, `sceneinput`.
 - **Assets:** `pics/` (the Classic pieces in `white/` and `black/`, PNGs whose letter case is FEN's reversed:

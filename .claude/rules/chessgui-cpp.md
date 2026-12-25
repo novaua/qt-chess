@@ -242,6 +242,11 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
 - **A robot vs robot game** (BL-52): `kind: "robots"`, `white` and `black` a `RobotSide` each (level, character, engines;
   `name()`: "Ember", "Stockfish 17.1 level 3"; QML `whiteName`, `blackName`); `playerPlaysWhite` true, `playerAvatar` is
   White's. `robotSides()`: the robots of any record. The last `RobotsKeepCount` (20) finished ones are kept, apart from `keepCount`.
+- `RecentGames` (QML singleton; LI-15, plan `docs/LI-15-RecentGamesPlan.md`): the finished games of `Online.current`'s
+  account, from `OnlineClient::recentGames` (`games`: `GameRecord::toVariant`'s fields, `variantName`, `canOpen`).
+  `RecentOnlineGame` reads one, its SAN moves only in `record()`; `OnlineGameResult`: a server's status and winner
+  as a result and its text, the live game's too. `ChessConnector::openRecentGame(id)` replays one without keeping it
+  (`_unkeptGame`, no `_recordId`); `analyseGame("")` keeps it first (`keepOpenedGame`).
 - `GameRecord` and `GameLibrary` (QML singleton `GameLibrary`; BL-19, BL-20): every local game (vs the robot, two
   players) kept from its first move, finished or left, newest first. It follows the active profile. `games`,
   `unfinishedGames`, `count`, `unfinishedCount`, `finishedCount`, `remove(id)`.

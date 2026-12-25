@@ -113,6 +113,12 @@ public:
 	Q_INVOKABLE void refuseSeeks(int status, const QString& message = {});
 	// The list of unfinished games is refused with this HTTP status; 0: given again.
 	Q_INVOKABLE void refuseGamesList(int status) { _gamesListRefusal = status; }
+	// LI-15: a finished game of the player's in GET /api/games/user/TesterChess (newest first, `max` and `until` as
+	// Lichess): SAN moves, the final position (lastFen), a rated Rapid 10+5 begun `minutesAgo`. startFen: a Chess960
+	// game's; variant: another one's key. refuseGamesList refuses this list too.
+	Q_INVOKABLE void addFinishedGame(const QString& id, const QString& opponent, const QString& playerColor, const QString& sanMoves,
+	                                 const QString& lastFen, const QString& status, const QString& winner, int minutesAgo,
+	                                 const QString& variant = QStringLiteral("standard"), const QString& startFen = {});
 	// LI-13: the next game actions (resign, abort, draw, takeback; not a move) are refused with this HTTP status
 	// and Lichess's {"error": message}; 0: taken again.
 	Q_INVOKABLE void refuseGameActions(int status, const QString& message = {});
@@ -158,6 +164,8 @@ private:
 	};
 
 	void onRequest(QTcpSocket* socket, const QString& method, const QString& path);
+	QByteArray finishedGames(const QString& query) const; // LI-15
+	QList<QJsonObject> _finishedGames; // newest first
 	void openGameStream(QTcpSocket* socket, const QString& gameId);
 	void accept(QTcpSocket* socket, const QString& challengeId);
 	void boardAction(QTcpSocket* socket, const QString& gameId, const QStringList& action);

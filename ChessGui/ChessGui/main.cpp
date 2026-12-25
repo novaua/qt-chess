@@ -100,7 +100,7 @@ static void seedScreenshotProfiles(UserManager* um, const OnlineClient* lichess,
 			sceneMap["ongoingGames"] = QVariantList{ sceneMap["ongoingGames"].toList().first() };
 	}
 	if (!QStringList{ "profiles", "login", "profile", "profile-local", "profile-expired", "import",
-	                  "online", "online-game-menu", "online-empty", "online-blitz", "online-challenge", "online-960", "online-days", "continue", "continue-online",
+	                  "online", "online-game-menu", "online-recent", "online-empty", "online-blitz", "online-challenge", "online-960", "online-days", "continue", "continue-online",
 	                  "quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days", "continue-list", "continue-list-online", "continue-list-starting", "continue-starting", "takeback",
 	                  "clock-online", "clock-correspondence", "premove", "premove-capture", "premove-played", "premove-dropped", "reconnecting", "rejoin",
 	                  "challenge", "challenge-accepting", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline",
@@ -575,6 +575,18 @@ static void seedChallenges(OnlineClient* lichess, const QString& scene)
 }
 
 // Scene "challenge-ingame": a real-time Lichess game on the board, then a challenge: Decline only.
+// The online-recent scene (LI-15): finished games as Lichess exports them, one per line.
+static QList<QJsonObject> recentGamesOfScene()
+{
+	QList<QJsonObject> games;
+	for (const QByteArray& line : QByteArray(R"({"id":"q7ZvBEUa","rated":true,"variant":"standard","speed":"rapid","createdAt":1796156195394,"lastMoveAt":1796156580174,"status":"mate","winner":"white","players":{"white":{"user":{"name":"TesterChess","id":"testerchess"},"rating":1688},"black":{"user":{"name":"Friend","id":"friend","title":"FM"},"rating":1702}},"clock":{"initial":600,"increment":5},"moves":"e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#","lastFen":"r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"}
+{"id":"OHp33WmD","rated":false,"variant":"standard","speed":"correspondence","daysPerTurn":3,"createdAt":1795156195394,"lastMoveAt":1795956580174,"status":"draw","players":{"white":{"user":{"name":"SlowPlayer","id":"slowplayer"},"rating":1540,"provisional":true},"black":{"user":{"name":"TesterChess","id":"testerchess"},"rating":1500}},"moves":"d4 d5 c4 e6 Nc3 Nf6","lastFen":"rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4"}
+{"id":"aEPqtBMc","rated":true,"variant":"chess960","speed":"classical","createdAt":1794156195394,"lastMoveAt":1794156580174,"status":"outoftime","winner":"black","initialFen":"bnrkrqnb/pppppppp/8/8/8/8/PPPPPPPP/BNRKRQNB w KQkq - 0 1","players":{"white":{"user":{"name":"TesterChess","id":"testerchess"},"rating":1534},"black":{"user":{"name":"Speedy","id":"speedy"},"rating":1890}},"clock":{"initial":1800,"increment":0},"moves":"e4 e5 d4","lastFen":"bnrkrqnb/pppp1ppp/8/4p3/3PP3/8/PPP2PPP/BNRKRQNB b KQkq d3 0 2"}
+{"id":"TiGeHdSm","rated":true,"variant":"crazyhouse","speed":"blitz","createdAt":1793156195394,"lastMoveAt":1793156580174,"status":"resign","winner":"white","players":{"white":{"user":{"name":"TesterChess","id":"testerchess"},"rating":1500},"black":{"user":{"name":"Housey","id":"housey"},"rating":1610}},"clock":{"initial":180,"increment":2},"moves":"e4 d5 exd5 Qxd5","lastFen":"rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR[Pp] w KQkq - 0 3"})").split('\n'))
+		games.append(QJsonDocument::fromJson(line).object());
+	return games;
+}
+
 static void playChallengeInGameScene(ChessConnector* connector, OnlineClient* lichess)
 {
 	lichess->setCurrentGameId(QStringLiteral("ingame01"));
@@ -664,7 +676,7 @@ int main(int argc, char* argv[])
 	static const QStringList screenshotScenes = {
 		"welcome", "welcome-servers", "create-user", "profiles", "home", "continue", "continue-online", "continue-list", "continue-list-online",
 		"continue-list-robot", "continue-list-starting", "continue-starting", "challenge-accepting", "starting", "game", "leave-online", "drag-off", "settings", "about", "shortcuts", "restore", "engines", "engines-failed", "engines-find", "engines-networks", "engines-download", "engines-download-ask", "engines-downloading", "levels",
-		"profile", "profile-local", "profile-expired", "import", "online", "online-game-menu", "online-empty", "online-disconnected",
+		"profile", "profile-local", "profile-expired", "import", "online", "online-game-menu", "online-recent", "online-empty", "online-disconnected",
 		"computer", "players", "review", "result", "ended", "moves", "select", "drag", "robot", "login", "menu", "board", "slides",
 		"takeback", "clock", "clock-low", "clock-flag", "clock-flag-draw", "clock-promotion", "clock-continue", "stalemate", "players-many", "clock-online", "clock-correspondence", "online-blitz", "online-challenge", "online-960", "online-days",
 		"premove", "premove-capture", "premove-played", "premove-dropped", "premove-robot", "reconnecting", "rejoin",
@@ -797,6 +809,8 @@ int main(int argc, char* argv[])
 	// The online scene's games (no network in screenshot mode): after the token, which resets the list.
 	if (screenshotMode && connector->screenshotScene().contains("ongoingGames"))
 		lichessClient->setOngoingGames(connector->screenshotScene().value("ongoingGames").toList());
+	if (screenshotMode && scene == "online-recent") // LI-15: a win, a draw, a lost Chess960 game, one that opens on the site
+		lichessClient->setRecentGames(recentGamesOfScene(), true);
 	if (screenshotMode && (scene == "challenge" || scene == "challenge-accepting" || scene == "challenge-unplayable" || scene.startsWith("online-challenges"))) // after the token too
 		seedChallenges(lichessClient, scene);
 
