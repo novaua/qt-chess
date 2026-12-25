@@ -43,8 +43,11 @@ public:
 	// another tag, no asset of that name, no SHA-256, or an address outside the repository's releases on `site`.
 	EngineDownload withRelease(const QJsonObject& release, const QString& site) const;
 
-	// The tests': another engine in the zip; a file of their own.
+	static QString megabytes(qint64 bytes); // "81 MB", at least 1
+
+	// The tests': another engine in the zip; a network with other content, on another site; a file of their own.
 	void setExePatternForTest(const QString& pattern) { _exePattern = pattern; }
+	void setContentForTest(const QString& site, const QByteArray& content);
 	static EngineDownload forTest(Kind kind, const QString& id, const QString& name, const QString& version,
 	                              const QString& exePattern, const QUrl& url, qint64 size, const QByteArray& sha256);
 
@@ -81,8 +84,10 @@ public:
 	bool refreshing() const;
 
 	// The tests': GitHub's API and its site, "http://127.0.0.1:1234"; the engine's file in the zip, when it isn't the
-	// list's ("FakeUci.exe").
-	static void setSitesForTest(const QString& api, const QString& site, const QString& exePattern = QString());
+	// list's ("FakeUci.exe"); what each network's file holds there ("": the networks stay GitHub's), for the catalogs
+	// made from then on.
+	static void setSitesForTest(const QString& api, const QString& site, const QString& exePattern = QString(),
+	                            const QByteArray& network = QByteArray());
 
 signals:
 	void changed(const QString& engineId); // its state
@@ -100,6 +105,7 @@ private:
 	Engine* findEngine(const QString& id);
 
 	static QString _api, _site, _testExe;
+	static QByteArray _testNetwork;
 
 	QNetworkAccessManager _nam;
 	QList<Engine> _engines;

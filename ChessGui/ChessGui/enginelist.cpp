@@ -3,6 +3,7 @@
 
 #include "AppConfig.h"
 #include "UciConnector.h"
+#include "enginecatalog.h"
 #include "engineinstaller.h"
 
 #include <QDebug>
@@ -83,9 +84,12 @@ QVariant EngineList::data(const QModelIndex& index, int role) const
 				{ QStringLiteral("path"),  n.path },
 				{ QStringLiteral("state"), n.state },
 				{ QStringLiteral("error"), n.error },
+				{ QStringLiteral("download"), n.origin == QLatin1String("downloaded")
+					? EngineDownload::megabytes(n.check.fileSize()) : QString() },
 			});
 		return list;
 	}
+	case DownloadRole:  return downloadText(e);
 	}
 	return {};
 }
@@ -97,6 +101,7 @@ QHash<int, QByteArray> EngineList::roleNames() const
 		{ BundledRole, "bundled" }, { StateRole, "state" }, { ErrorRole, "error" },
 		{ AbilitiesRole, "abilities" }, { IsDefaultRole, "isDefault" }, { InUseRole, "inUse" },
 		{ TakesNetworksRole, "takesNetworks" }, { NetworksRole, "networks" },
+		{ DownloadRole, "download" },
 	};
 }
 
@@ -305,18 +310,27 @@ void EngineList::remove(const QString& id)
 	}
 	_toCheck.removeIf([&id](const CheckJob& job) { return job.engineId == id; });
 	const bool wasDefault = _defaultId == id;
+	const Entry removed = _entries[row];
 	beginRemoveRows({}, row, row);
 	_entries.removeAt(row);
 	endRemoveRows();
 	if (wasDefault)
 		_defaultId = QString::fromLatin1(BundledId);
+	if (removed.origin == QLatin1String("downloaded"))
+		_replaced.append(EngineInstaller::downloadFolder(removed.path));
+	for (const Network& n : removed.networks)
+		if (n.origin == QLatin1String("downloaded"))
+			_replaced.append(EngineInstaller::downloadedNetwork(n.path));
+	_replaced.removeAll(QString());
+	_replaced.removeDuplicates();
 	save();
 	qInfo().noquote() << "Engines: removed" << id << "from the list";
-	emit listChanged();
+	emit listChanged(); // a download of networks for it stops
 	rowChanged(0);
 	emit engineChanged();
 	logUsed();
 	runChecks();
+	removeReplacedSoon();
 }
 
 bool EngineList::choose(const QString& id)
@@ -415,7 +429,7 @@ void EngineList::onNetworkAddChecked(const QString& engineId, const QString& pat
 		emit addFinished(false, QStringLiteral("%1 wasn't added: %2").arg(name, why));
 		return;
 	}
-	_entries[row].networks.append(Network{ name, path, QStringLiteral("ok"), QString(), result });
+	_entries[row].networks.append(Network{ name, path, QStringLiteral("ok"), QString(), QStringLiteral("added"), result });
 	save();
 	qInfo().noquote() << "Engines: added the network" << path << "to" << engineId;
 	rowChanged(row);
@@ -433,11 +447,16 @@ void EngineList::removeNetwork(const QString& engineId, const QString& name)
 	}
 	_toCheck.removeAll(job);
 	const int row = indexOf(engineId);
+	const Network removed = *findNetwork(engineId, name);
 	_entries[row].networks.removeIf([&name](const Network& n) { return n.name.compare(name, Qt::CaseInsensitive) == 0; });
+	const QString file = EngineInstaller::downloadedNetwork(removed.path);
+	if (removed.origin == QLatin1String("downloaded") && !file.isEmpty() && !_replaced.contains(file))
+		_replaced.append(file);
 	save();
 	qInfo().noquote() << "Engines: removed the network" << name << "of" << engineId << "from the list";
 	rowChanged(row);
 	runChecks();
+	removeReplacedSoon();
 }
 
 void EngineList::checkNetwork(const QString& engineId, const QString& name)
@@ -665,21 +684,172 @@ void EngineList::setOwnEngine(const QString& path, const EngineCheckResult& chec
 	removeReplaced();
 }
 
-// One that still runs (a game, another Chess++) stays for the next start; so does one whose engine is in the list too.
+// One that still runs (a game, another Chess++) stays for the next start; so does one that is in the list too.
 void EngineList::removeReplaced()
 {
 	const QStringList before = _replaced;
-	_replaced.removeIf([this](const QString& folder) {
-		for (int i = 1; i < count(); ++i)
-			if (EngineInstaller::downloadFolder(_entries[i].path).compare(folder, Qt::CaseInsensitive) == 0)
-				return false;
-		if (!EngineInstaller::removeDownload(folder))
+	_replaced.removeIf([this](const QString& download) {
+		if (usesDownload(download))
 			return false;
-		qInfo().noquote() << "Engines: deleted the replaced download" << QDir::toNativeSeparators(folder);
+		if (EngineInstaller::downloadedNetwork(download).isEmpty() ? !EngineInstaller::removeDownload(download)
+		                                                          : !EngineInstaller::removeNetwork(download))
+			return false;
+		qInfo().noquote() << "Engines: deleted the download" << QDir::toNativeSeparators(download);
 		return true;
 	});
 	if (_replaced != before)
 		save();
+}
+
+void EngineList::removeReplacedSoon()
+{
+	removeReplaced();
+	if (!_replaced.isEmpty())
+		QTimer::singleShot(2000, this, &EngineList::removeReplaced);
+}
+
+bool EngineList::usesDownload(const QString& download) const
+{
+	const auto is = [&download](const QString& path) { return path.compare(download, Qt::CaseInsensitive) == 0; };
+	if (is(EngineInstaller::downloadFolder(_ownPath)))
+		return true;
+	for (int i = 1; i < count(); ++i) {
+		if (is(EngineInstaller::downloadFolder(_entries[i].path)))
+			return true;
+		for (const Network& n : _entries[i].networks)
+			if (is(EngineInstaller::downloadedNetwork(n.path)))
+				return true;
+	}
+	return false;
+}
+
+// static
+bool EngineList::isDownload(const QString& path)
+{
+	return !path.isEmpty() && (EngineInstaller::downloadFolder(path + QStringLiteral("/x")) == path
+	                           || EngineInstaller::downloadedNetwork(path) == path);
+}
+
+// ── The other downloads (BL-53): Lc0 and the Maia networks ───────────────────
+
+// static
+bool EngineList::isNamed(const Entry& e, const QString& engineName)
+{
+	return e.name.compare(engineName, Qt::CaseInsensitive) == 0
+		|| e.name.startsWith(engineName + QLatin1Char(' '), Qt::CaseInsensitive);
+}
+
+int EngineList::downloadedRow(const QString& engineName) const
+{
+	for (int i = 1; i < count(); ++i)
+		if (_entries[i].origin == QLatin1String("downloaded") && isNamed(_entries[i], engineName))
+			return i;
+	return -1;
+}
+
+bool EngineList::hasEngine(const QString& engineName) const
+{
+	for (int i = 1; i < count(); ++i)
+		if (isNamed(_entries[i], engineName)
+		    && (_entries[i].state == QLatin1String("ok") || _entries[i].state == QLatin1String("checking")))
+			return true;
+	return false;
+}
+
+QString EngineList::downloadedIdName(const QString& engineName) const
+{
+	const int row = downloadedRow(engineName);
+	return row > 0 && _entries[row].state == QLatin1String("ok") ? _entries[row].name : QString();
+}
+
+// static
+QString EngineList::downloadText(const Entry& e)
+{
+	if (e.origin != QLatin1String("downloaded"))
+		return {};
+	qint64 size = e.folderSize;
+	for (const Network& n : e.networks)
+		if (n.origin == QLatin1String("downloaded"))
+			size += n.check.fileSize();
+	return EngineDownload::megabytes(size);
+}
+
+void EngineList::addDownloaded(const QString& engineName, const QString& path, const EngineCheckResult& check)
+{
+	const QString folder = EngineInstaller::downloadFolder(path);
+	int row = downloadedRow(engineName);
+	if (row < 0) {
+		Entry e;
+		e.id = newId(path);
+		e.origin = QStringLiteral("downloaded");
+		row = count();
+		beginInsertRows({}, row, row);
+		_entries.append(e);
+		endInsertRows();
+	} else {
+		const QString before = EngineInstaller::downloadFolder(_entries[row].path);
+		if (!before.isEmpty() && before != folder && !_replaced.contains(before))
+			_replaced.append(before);
+	}
+	_replaced.removeAll(folder);
+	Entry& e = _entries[row]; // a look at the old file that still runs is ignored: another path, or no "checking"
+	e.path = QDir::toNativeSeparators(path);
+	e.name = check.name();
+	e.author = check.author();
+	e.check = check;
+	e.state = QStringLiteral("ok");
+	e.error.clear();
+	e.folderSize = EngineInstaller::folderSize(folder);
+	save();
+	qInfo().noquote() << "Engines: downloaded" << e.name << "(" + e.path + ")," << check.abilities();
+	emit listChanged();
+	rowChanged(row);
+	if (_entries[row].id == _defaultId) {
+		_lastUsed = -1; // the log says it again
+		emit engineChanged();
+		logUsed();
+	}
+	removeReplacedSoon();
+}
+
+bool EngineList::lacksNetwork(const QString& engineId, const QString& name) const
+{
+	const int row = indexOf(engineId);
+	if (row <= 0 || !_entries[row].check.takesNetworks())
+		return false;
+	for (const Network& n : _entries[row].networks)
+		if (n.name.compare(name, Qt::CaseInsensitive) == 0)
+			return n.state == QLatin1String("missing") || n.state == QLatin1String("failed");
+	return true;
+}
+
+QString EngineList::networkEnginePath(const QString& engineId) const
+{
+	const int row = indexOf(engineId);
+	return row > 0 && _entries[row].check.takesNetworks() ? _entries[row].path : QString();
+}
+
+bool EngineList::addDownloadedNetwork(const QString& engineId, const QString& path, const EngineCheckResult& check)
+{
+	const int row = indexOf(engineId);
+	if (row <= 0)
+		return false;
+	const Network network{ QFileInfo(path).fileName(), QDir::toNativeSeparators(path), QStringLiteral("ok"), QString(),
+	                       QStringLiteral("downloaded"), check };
+	if (Network* there = findNetwork(engineId, network.name))
+		*there = network;
+	else
+		_entries[row].networks.append(network);
+	// The same file, just written again, may be another engine's too: its time changed, not what is in it.
+	for (Entry& e : _entries)
+		for (Network& n : e.networks)
+			if (n.path.compare(network.path, Qt::CaseInsensitive) == 0 && n.state == QLatin1String("ok"))
+				n.check = check;
+	_replaced.removeAll(EngineInstaller::downloadedNetwork(path));
+	save();
+	qInfo().noquote() << "Engines: downloaded the network" << network.path << "for" << engineId;
+	rowChanged(row);
+	return true;
 }
 
 void EngineList::lookAtDefault()
@@ -831,6 +1001,7 @@ EngineList::Network EngineList::networkFromJson(const QJsonObject& o)
 	Network n;
 	n.name = o.value(QStringLiteral("name")).toString();
 	n.path = QDir::toNativeSeparators(o.value(QStringLiteral("path")).toString());
+	n.origin = o.value(QStringLiteral("origin")).toString(QStringLiteral("added"));
 	n.check = EngineCheckResult::fromJson(o.value(QStringLiteral("check")).toObject());
 	const QFileInfo file(n.path);
 	n.state = QStringLiteral("failed");
@@ -866,11 +1037,11 @@ void EngineList::load()
 	_ownPath = QDir::toNativeSeparators(own.value(QStringLiteral("path")).toString());
 	_replaced.clear();
 	for (const QJsonValue& value : own.value(QStringLiteral("replaced")).toArray()) {
-		const QString folder = QDir::cleanPath(value.toString());
-		// Only a download's folder, and never the one in use, whatever the file says.
-		if (!folder.isEmpty() && EngineInstaller::downloadFolder(folder + QStringLiteral("/x")) == folder
-			&& EngineInstaller::downloadFolder(_ownPath).compare(folder, Qt::CaseInsensitive) != 0)
-			_replaced.append(folder);
+		const QString download = QDir::cleanPath(value.toString());
+		// Only a download, and never the one in use, whatever the file says.
+		if (!value.toString().isEmpty() && isDownload(download)
+			&& EngineInstaller::downloadFolder(_ownPath).compare(download, Qt::CaseInsensitive) != 0)
+			_replaced.append(download);
 	}
 	beginResetModel();
 	_entries.erase(_entries.begin() + 1, _entries.end());
@@ -882,6 +1053,8 @@ void EngineList::load()
 		if (e.id.isEmpty() || e.id == QLatin1String(BundledId) || e.path.isEmpty() || indexOf(e.id) >= 0)
 			continue;
 		e.origin = o.value(QStringLiteral("origin")).toString(QStringLiteral("added"));
+		if (e.origin == QLatin1String("downloaded"))
+			e.folderSize = EngineInstaller::folderSize(EngineInstaller::downloadFolder(e.path));
 		e.name = o.value(QStringLiteral("name")).toString();
 		e.author = o.value(QStringLiteral("author")).toString();
 		e.check = EngineCheckResult::fromJson(o.value(QStringLiteral("check")).toObject());
@@ -933,6 +1106,7 @@ void EngineList::save() const
 				networks.append(QJsonObject{
 					{ QStringLiteral("name"),  n.name },
 					{ QStringLiteral("path"),  QDir::fromNativeSeparators(n.path) },
+					{ QStringLiteral("origin"), n.origin },
 					{ QStringLiteral("check"), n.check.toJson() },
 				});
 			o[QStringLiteral("networks")] = networks;

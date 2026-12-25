@@ -47,6 +47,11 @@ public:
 	static QString downloadFolder(const QString& path);
 	// Deletes a folder of downloadFolder()'s, whole or not at all: false while a program in it runs.
 	static bool removeDownload(const QString& folder);
+	// `path` with "/" when it is a file in <data>/engines/networks, else "".
+	static QString downloadedNetwork(const QString& path);
+	// Deletes a file of downloadedNetwork()'s: false while an engine reads it.
+	static bool removeNetwork(const QString& path);
+	static qint64 folderSize(const QString& folder);
 
 signals:
 	void stepChanged();

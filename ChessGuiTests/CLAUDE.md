@@ -56,8 +56,8 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   what the app asked (`received("POST /api/…")`, `bodyOf`, `moves(gameId)`). See `tst_lichess.qml`.
   What it doesn't serve (the player's own challenges) a test gives as the client's answer, calling its
   signal (`Online.current.challengeDeclined("Friend")`, `tst_lichess` test 16).
-- **GitHub is `FakeDownloads`** (BL-53, `fakedownloads.h`): `setStockfish(version)` (a release whose zip holds FakeUci), `setOnline`,
-  `setBroken`, `hold` / `release` (the zip stops half-way), `zipRequests`; `TestRun.useDownloadedEngine()` takes `CHESS_ENGINE_PATH`
+- **GitHub is `FakeDownloads`** (BL-53, `fakedownloads.h`): `setStockfish(version)`, `setLc0(version)` (a release whose zip holds FakeUci; the Maia networks are always there), `setOnline`,
+  `setBroken`, `setMissing(file)`, `hold` / `release` (the file stops half-way), `zipRequests`, `networkRequests` (`tst_lc0Download`); `TestRun.useDownloadedEngine()` takes `CHESS_ENGINE_PATH`
   away, so the downloaded one is the app's engine: only where there is one, or a real Stockfish is found (`tst_engineDownload`).
 - **rookrelay is `FakeRookrelay`** (LI-18 step 5b): the same fake in rookrelay mode (`/x/health`, `/x/guest`, the
   player a guest named "Player"). The rookrelay client plays at the plugin's default address until a test links

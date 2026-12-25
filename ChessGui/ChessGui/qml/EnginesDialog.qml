@@ -7,12 +7,12 @@ import ChessPlusPlus
 
 // Settings → Computer → Manage… (BL-06): the chess engines, `Engines` (EngineList). The bundled Stockfish
 // first, then the engines added by their path; choose the default (only one whose check passed), Add
-// engine… (a file dialog; the full check runs before it is added), Check again, Remove (from the list only:
-// no file is deleted). Find engines (step 4): known engines' names in the engines folders and on PATH, or in a
+// engine… (a file dialog; the full check runs before it is added), Check again, Remove (from the list only,
+// but what the app downloaded is deleted: its tooltip says so). Find engines (step 4): known engines' names in the engines folders and on PATH, or in a
 // folder picked (Look in a folder…); those that answered `uci` are listed under "Found", each with Add; a find
 // that found any scrolls the list to them.
 // An engine that plays with network files (Lc0; BL-54) has its Networks under it: Add network… (a file dialog; it
-// is added once the engine played a move with it), Check again, Remove.
+// is added once the engine played a move with it), Check again, Remove; Get the Maia networks (BL-53) while it lacks any.
 // An engine's path and author are its name's tooltip (EngineName); its path shows under it too when another
 // has the same name, or its check failed. SettingsPage owns it.
 // Under the list the engines to download (BL-53, `EngineDownloads`): a row while there is something to offer or it
@@ -32,6 +32,10 @@ AppDialog {
     // Another usable or found engine has this name too: only the path tells them apart.
     function sharesName(name) {
         return [...Engines.gameEngines, ...Engines.foundEngines].filter(e => e.name === name).length > 1
+    }
+
+    function removeHint(download) {
+        return download !== "" ? "Deletes the download (" + download + ")" : "From the list only: the file stays where it is"
     }
 
     // An engine's name; where it is and who made it on hover.
@@ -66,10 +70,23 @@ AppDialog {
     function _askDownload(row) {
         _wanted = ""
         downloadConfirm.downloadId = row.downloadId
+        downloadConfirm.networksEngine = ""
         downloadConfirm.title = (row.update ? "Update to " : "Download ") + row.name + " " + row.version + "?"
         downloadConfirm.text = row.size + " from <a href=\"https://" + row.source + "\">" + row.source + "</a>.<br><br>"
             + "Free software under the <a href=\"" + row.licenceUrl + "\">" + row.licence + "</a>; its source code is there too."
         downloadConfirm.acceptText = row.update ? "Update" : "Download"
+        downloadConfirm.open()
+    }
+    function _askNetworks(engineId) {
+        const maia = EngineDownloads.missingNetworks(engineId)
+        downloadConfirm.downloadId = ""
+        downloadConfirm.networksEngine = engineId
+        downloadConfirm.title = "Download the Maia networks?"
+        downloadConfirm.text = (maia.count === 1 ? "One network, " : maia.count + " networks, ") + maia.size
+            + " from <a href=\"https://" + maia.source + "\">" + maia.source + "</a>. "
+            + "Each brings a character that plays like a human of its strength.<br><br>"
+            + "Free software under the <a href=\"" + maia.licenceUrl + "\">" + maia.licence + "</a>; its source code is there too."
+        downloadConfirm.acceptText = "Download"
         downloadConfirm.open()
     }
 
@@ -155,7 +172,12 @@ AppDialog {
                         required property bool inUse
                         required property bool takesNetworks
                         required property var networks
+                        required property string download   // "41 MB": the app's own download, deleted by Remove
 
+                        readonly property bool lacksMaia: (networks, takesNetworks) && EngineDownloads.missingNetworks(engineId).count > 0
+                        readonly property bool gettingMaia: EngineDownloads.networksRunning && EngineDownloads.networksEngine === engineId
+                        readonly property string maiaError: lacksMaia && !gettingMaia && EngineDownloads.networksEngine === engineId
+                                                            ? EngineDownloads.networksError : ""
                         readonly property bool bad: state === "failed" || state === "missing"
 
                         objectName: "engine_" + engineId
@@ -244,6 +266,28 @@ AppDialog {
                                         Layout.fillWidth: true
                                     }
                                     Button {
+                                        objectName: "getMaia_" + row.engineId
+                                        visible: row.lacksMaia && !row.gettingMaia
+                                        text: row.maiaError !== "" ? "Try again" : "Get the Maia networks"
+                                        Accessible.name: row.maiaError !== "" ? "Try again: the Maia networks" : text
+                                        font: Theme.caption
+                                        enabled: row.state === "ok" && !EngineDownloads.running
+                                        onClicked: {
+                                            if (row.maiaError !== "")   // asked before
+                                                EngineDownloads.downloadNetworks(row.engineId)
+                                            else
+                                                dialog._askNetworks(row.engineId)
+                                        }
+                                    }
+                                    Button {
+                                        objectName: "cancelMaia_" + row.engineId
+                                        visible: row.gettingMaia
+                                        text: "Cancel"
+                                        Accessible.name: "Cancel the download of the Maia networks"
+                                        font: Theme.caption
+                                        onClicked: EngineDownloads.cancel()
+                                    }
+                                    Button {
                                         objectName: "addNetwork_" + row.engineId
                                         text: "Add network…"
                                         font: Theme.caption
@@ -255,12 +299,20 @@ AppDialog {
                                     }
                                 }
                                 Label {
-                                    visible: row.takesNetworks && row.networks.length === 0
-                                    text: "maia-1100.pb.gz, maia-1500.pb.gz and maia-1900.pb.gz (github.com/CSSLab/maia-chess) "
-                                          + "each bring a character that plays like a human."
+                                    objectName: "maiaText_" + row.engineId
+                                    visible: row.gettingMaia || row.maiaError !== "" || (row.takesNetworks && row.networks.length === 0)
+                                    text: row.gettingMaia ? EngineDownloads.progressText
+                                        : row.maiaError !== "" ? row.maiaError
+                                        : "The Maia networks each bring a character that plays like a human."
                                     font: Theme.caption
-                                    color: Theme.textSecondary
+                                    color: row.maiaError !== "" ? Theme.critical : Theme.textSecondary
                                     wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
+                                }
+                                ProgressBar {
+                                    visible: row.gettingMaia
+                                    value: EngineDownloads.progress
+                                    Accessible.name: "Download of the Maia networks"
                                     Layout.fillWidth: true
                                 }
                                 Repeater {
@@ -309,7 +361,7 @@ AppDialog {
                                                 font: Theme.caption
                                                 onClicked: Engines.removeNetwork(row.engineId, network.modelData.name)
                                                 ToolTip.visible: hovered
-                                                ToolTip.text: "From the list only: the file stays where it is"
+                                                ToolTip.text: dialog.removeHint(network.modelData.download)
                                                 ToolTip.delay: 400
                                             }
                                         }
@@ -345,7 +397,7 @@ AppDialog {
                                     font: Theme.caption
                                     onClicked: Engines.remove(row.engineId)
                                     ToolTip.visible: hovered
-                                    ToolTip.text: "From the list only: the file stays where it is"
+                                    ToolTip.text: dialog.removeHint(row.download)
                                     ToolTip.delay: 400
                                     Layout.fillWidth: true
                                 }
@@ -618,9 +670,13 @@ AppDialog {
         id: downloadConfirm
         objectName: "downloadConfirm"
         property string downloadId
+        property string networksEngine   // the Maia networks for this engine, not downloadId
         onAccepted: {
             dialog._message = ""
-            EngineDownloads.download(downloadId)
+            if (networksEngine !== "")
+                EngineDownloads.downloadNetworks(networksEngine)
+            else
+                EngineDownloads.download(downloadId)
         }
     }
 
