@@ -512,6 +512,12 @@ namespace EngineDownloadTests
 			Assert::AreEqual(QString(), installed(installer, maia, &path, engine));
 			Assert::AreEqual(QDir::toNativeSeparators(_data->path() + "/engines/networks/maia-1100.pb.gz"), path);
 			Assert::AreEqual(QString(), installed(installer, maia, &path, engine)); // again: in its place
+			{
+				QFile held(path); // it can't be replaced while something reads it: it stays
+				Assert::IsTrue(held.open(QIODevice::ReadOnly));
+				Assert::IsTrue(installed(installer, maia, nullptr, engine).contains("can't be put into"));
+			}
+			Assert::IsTrue(QFile::exists(path));
 			Assert::IsTrue(installed(installer, served(Kind::Network, "broken", "broken.pb.gz", "1.0", {}, "broken"), nullptr, engine)
 				.contains("didn't pass its check"));
 			Assert::AreEqual(1, (int)QDir(EngineInstaller::networksDir()).entryList(QDir::Files).size());

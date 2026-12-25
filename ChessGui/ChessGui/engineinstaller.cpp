@@ -250,8 +250,9 @@ void EngineInstaller::move()
 	if (network) {
 		QDir().mkpath(networksDir());
 		target = networksDir() + QLatin1Char('/') + _download.name();
-		// The same file downloaded before: its SHA-256 was the same, so the new one takes its place.
-		moved = (!QFileInfo::exists(target) || QFile::remove(target)) && QFile::rename(_file, target);
+		// One downloaded before is replaced in one step: it stays when that fails.
+		moved = MoveFileExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(_file).utf16()),
+			reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(target).utf16()), MOVEFILE_REPLACE_EXISTING) != 0;
 	} else {
 		const QString folder = freeFolder(_download.folderName());
 		target = folder + QLatin1Char('/') + QDir(unpackedFolder()).relativeFilePath(_file);

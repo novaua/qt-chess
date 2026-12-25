@@ -614,7 +614,10 @@ void UciConnector::NameOwnNetwork()
 		return;
 	for (const QString& name : folder.entryList({ QStringLiteral("*.pb.gz"), QStringLiteral("*.pb") }, QDir::Files, QDir::Time)) {
 		if (InCodePage(name)) {
-			SetOption(WeightsOption, name.toLocal8Bit().toStdString());
+			// Not SetOption(), which throws without a readyok: Init()'s own isready comes next.
+			const std::string value = name.toLocal8Bit().toStdString();
+			ProcessCommand({ std::string("setoption name ") + WeightsOption + " value " + value, "" });
+			_opt[WeightsOption] = value;
 			return;
 		}
 	}

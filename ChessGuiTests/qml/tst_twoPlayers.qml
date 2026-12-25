@@ -237,4 +237,27 @@ TestCase {
         compare(GameLibrary.games[0].finished, true)
         app.leaveToHome()
     }
+
+    // The result's card takes its room from the move list: the last move of a long game stays in sight above it.
+    function test_9_theLastMoveStaysInSight() {
+        const height = app.window.height
+        app.window.height = Math.max(app.window.minimumHeight, 600)   // so that the list has to scroll
+        app.startTwoPlayerGame()
+        const moves = ("a2a3 a7a6 b2b3 b7b6 c2c3 c7c6 a3a4 a6a5 b3b4 b6b5 c3c4 c6c5 b1a3 d7d6 a1b1 a8a7 b1a1 h7h6 a1b1 a7b7 "
+                       + "b1a1 b7a7 a1b1 a7c7 b1a1 c7b7 f2f3 e7e5 g2g4 d8h4").split(" ")
+        for (let i = 0; i < moves.length; ++i) {
+            app.clickMove(moves[i].substring(0, 2), moves[i].substring(2))
+            tryCompare(ChessConnector, "MoveCount", i + 1, 3000, moves[i])
+        }
+        tryVerify(() => app.find("resultCard")?.inPanel, 5000, "the result in the panel")
+        app.laidOut()
+        const mate = app.item("ply" + moves.length)
+        const list = mate.parent.ListView.view
+        verify(list.contentHeight > list.height, "longer than the list")
+        tryVerify(() => {
+            const y = mate.mapToItem(list, 0, 0).y
+            return y >= 0 && y + mate.height <= list.height
+        }, 2000, "the mating move in sight")
+        app.window.height = height
+    }
 }

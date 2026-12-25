@@ -34,5 +34,8 @@ build for every CPU, and Lc0's zip holds a network, so the first and third point
   code page (on a drive without short names for the added one): `UciConnector::NameOwnNetwork`, `PathForEngine`.
 - Checked: ChessQtTests 559 of 559 (Debug); `RealDownloads` with the real Stockfish 19, Lc0 0.32.1 and the three Maia
   networks from GitHub, into a folder named with Cyrillic and French letters; the engines' UI tests (Release).
+- Code review (medium, with BL-64 PR 7), three findings, fixed: a network downloaded again replaces the old file in one step;
+  an Lc0 that hangs at its start is told as before; the last move of a long game stays in sight when the result's card
+  comes above the list (BL-64 PR 7; `tst_twoPlayers` test 9).
 - Left: step 2 (Stockfish: the app's own engine from `<data>`, Download and Update, `cleanUp()` at the start, old
   versions deleted), step 3 (Lc0 and Maia in the list, Remove, the hand tests).
