@@ -144,7 +144,7 @@ Page {
                     }
                     Row {   // they go to a line of their own together
                         spacing: Theme.s3
-                        ComboBox {
+                        AppComboBox {
                             objectName: "gamesEnding"
                             width: 170
                             enabled: !page._unfinishedOnly   // those haven't ended
@@ -154,7 +154,7 @@ Page {
                             onActivated: index => page.endingFilter = index
                             Accessible.name: "How the game ended"
                         }
-                        ComboBox {
+                        AppComboBox {
                             objectName: "gamesOrder"
                             width: 150
                             model: ["Newest first", "Oldest first"]
@@ -229,7 +229,7 @@ Page {
 
     // A game's menu: an online one's page and analysis on its server and its link (LI-14, as OngoingGameCard's),
     // Export PGN, Delete. One for all cards (BL-61).
-    Menu {
+    AppMenu {
         id: gameMenu
         objectName: "gameMenu"
         property var game: ({})

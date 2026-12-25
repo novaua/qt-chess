@@ -47,7 +47,7 @@ ToolButton {
 
     onClicked: menu.popup(indicator, 0, indicator.height)
 
-    Menu {
+    AppMenu {
         id: menu
         objectName: "seekMenu"
         // As wide as its line: a Menu sizes itself to its items, not to a Label.

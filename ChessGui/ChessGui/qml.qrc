@@ -6,6 +6,9 @@
         <file>qml/AboutDialog.qml</file>
         <file>qml/ShortcutsDialog.qml</file>
         <file>qml/AppDialog.qml</file>
+        <file>qml/PopupTint.qml</file>
+        <file>qml/AppComboBox.qml</file>
+        <file>qml/AppMenu.qml</file>
         <file>qml/IconButton.qml</file>
         <file>qml/CommandBar.qml</file>
         <file>qml/InfoBar.qml</file>

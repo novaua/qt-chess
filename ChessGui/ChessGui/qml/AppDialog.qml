@@ -21,6 +21,10 @@ Dialog {
     focus: true
     closePolicy: Popup.NoAutoClose      // Esc goes through the shortcut below, so it emits rejected()
 
+    // BL-70: the Fluent style paints the button row from this colour, and in dark the body too, so they follow the
+    // look. In light it paints the body white: every look's cards are (nearly) white there.
+    palette.window: Theme.windowBg
+
     Overlay.modal: Rectangle { color: Theme.scrim }
 
     // BL-16: closed by a game that starts (behind "Starting the game…"): at once, without its fade,

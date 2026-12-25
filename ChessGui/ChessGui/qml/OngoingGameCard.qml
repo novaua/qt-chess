@@ -47,7 +47,7 @@ GameCard {
         acceptedButtons: Qt.RightButton
         onTapped: (eventPoint) => gameMenu.popup(card, eventPoint.position)
     }
-    Menu {
+    AppMenu {
         id: gameMenu
         objectName: "gameMenu"
         MenuItem {

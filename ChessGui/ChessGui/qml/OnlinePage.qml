@@ -345,7 +345,7 @@ Page {
                                         text: "Decline…"
                                         enabled: !page._starting
                                         onClicked: declineMenu.open()
-                                        Menu {
+                                        AppMenu {
                                             id: declineMenu
                                             y: declineButton.height
                                             Repeater {

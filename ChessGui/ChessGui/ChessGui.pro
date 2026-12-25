@@ -131,6 +131,9 @@ DISTFILES += \
     qml/AboutDialog.qml \
     qml/ShortcutsDialog.qml \
     qml/AppDialog.qml \
+    qml/PopupTint.qml \
+    qml/AppComboBox.qml \
+    qml/AppMenu.qml \
     qml/ApplyMovesDialog.qml \
     qml/CapturedStrip.qml \
     qml/ChallengeDialog.qml \

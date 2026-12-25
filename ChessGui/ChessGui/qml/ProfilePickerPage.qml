@@ -139,7 +139,7 @@ Page {
                             // Hidden, a tap (touch: no hover) is meant for the card.
                             onClicked: opacity > 0 ? cardMenu.popup(this, 0, height) : card.click()
 
-                            Menu {
+                            AppMenu {
                                 id: cardMenu
                                 MenuItem {
                                     text: "Export profile…"

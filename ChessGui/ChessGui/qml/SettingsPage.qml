@@ -74,7 +74,7 @@ Page {
 
                 SettingRow {
                     title: "App theme"
-                    ComboBox {
+                    AppComboBox {
                         model: ["Use system setting", "Light", "Dark"]
                         currentIndex: AppSettings.theme
                         onActivated: index => AppSettings.theme = index
@@ -85,7 +85,7 @@ Page {
                 SettingRow {
                     title: "Look"
                     description: "The colours of the app and the board."
-                    ComboBox {
+                    AppComboBox {
                         objectName: "lookBox"
                         model: Theme.looks
                         textRole: "name"
@@ -111,7 +111,7 @@ Page {
                 SettingRow {
                     title: "Board coordinates"
                     description: "On the squares, the board is bigger."
-                    ComboBox {
+                    AppComboBox {
                         model: ["Around the board", "On the squares"]
                         currentIndex: AppSettings.coordinatesInside ? 1 : 0
                         onActivated: index => AppSettings.coordinatesInside = index === 1
@@ -251,7 +251,7 @@ Page {
                 SettingRow {
                     title: "Analysis depth"
                     description: "Deeper finds more, and takes longer."
-                    ComboBox {
+                    AppComboBox {
                         objectName: "analysisDepthBox"
                         readonly property var depths: [10, 14, 18]
                         readonly property var names: ["Fast", "Normal", "Deep"]
@@ -276,7 +276,7 @@ Page {
                 SettingRow {
                     title: "Send the game to the engine as"
                     description: "Try the moves only if an engine plays strangely."
-                    ComboBox {
+                    AppComboBox {
                         model: ["Position (FEN)", "Start position and moves"]
                         currentIndex: ChessConnector.UseFen ? 0 : 1
                         onActivated: index => ChessConnector.UseFen = index === 0
@@ -301,7 +301,7 @@ Page {
                 SettingRow {
                     title: "Games kept"
                     description: "Beyond this the oldest finished game goes. Unfinished ones stay."
-                    ComboBox {
+                    AppComboBox {
                         id: gamesKeptBox
                         objectName: "gamesKeptBox"
                         readonly property var counts: [50, 100, 200, 500]
