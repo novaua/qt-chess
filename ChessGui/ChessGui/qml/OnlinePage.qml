@@ -558,18 +558,17 @@ Page {
                 readonly property var games: RecentGames.games
                 readonly property bool loading: Online.current.recentGamesLoading
                 readonly property bool stale: !Online.current.recentGamesLoaded
+                // Whose list has to be asked for now ("": none): the card was unfolded, a game ended, an account
+                // was linked or another server chosen.
+                readonly property string wanted: visible && expanded && stale && !loading && Online.current.recentGamesError === ""
+                                                 ? page._server.id + "/" + UserManager.currentAccount.username : ""
+                onWantedChanged: Qt.callLater(load)   // once all of it has changed
                 function load() {
-                    if (visible && expanded && stale && !loading && Online.current.recentGamesError === "")
+                    if (wanted !== "")
                         Online.current.loadRecentGames()
                 }
                 foldable: true
-                onExpandedChanged: {
-                    if (!expanded)
-                        return
-                    revealTimer.reveal(recentCard)
-                    load()
-                }
-                onStaleChanged: load()   // a game ended, or another server was chosen
+                onExpandedChanged: if (expanded) revealTimer.reveal(recentCard)
                 visible: UserManager.currentAccount.connected && page._traits.recentGames
                 title: "Recent games"
                 subtitle: !expanded ? "Your finished games on " + page._server.name + ", also those played elsewhere."

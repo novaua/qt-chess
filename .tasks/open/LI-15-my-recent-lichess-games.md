@@ -37,7 +37,10 @@ Related: LI-14, LI-16, LI-04 (unfinished games), LI-10 (a card's link menu).
 - `Chess::SanReader`; `OnlineClient::loadRecentGames` / `loadMoreRecentGames`, `OnlineTraits::recentGames` (`OnlineHub::CoreVersion` 7:
   build the solution again); `RecentGames`, `RecentOnlineGame`, `OnlineGameResult`; `ChessConnector::openRecentGame`; `RecentGameCard`; the
   scene `online-recent`.
-- Checked: ChessTests 186 of 186 and ChessQtTests 571 of 571 (Debug), all 25 UI test files (Release), the scene `online-recent`
+- Checked: ChessTests 186 of 186 and ChessQtTests 573 of 573 (Debug), all 25 UI test files (Release; after the
+  review's fixes the five that touch it: `tst_lichess` failed once from test 12b on, the race that PR #356 fixes, then passed three times), the scene `online-recent`
   (dark, offscreen) looked at.
+- Code review (medium): four findings, fixed: the list after another sign-in, after a game that ends during a request and after a
+  server switch; the PGN of a game not kept (its ratings, clock and link).
 - Left: the hand tests with a real account. The first matters most: the request was never answered by lichess.org with a sign-in, and
   without one it answered 404 (the plan has the details).

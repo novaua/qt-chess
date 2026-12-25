@@ -1751,6 +1751,56 @@ namespace LichessTests
 			Assert::IsTrue(client.recentGames().isEmpty() && !client.recentGamesLoaded());
 		}
 
+		// Whoever sees the list stale asks for it (the Online page): each signal must come with the final state.
+		TEST_METHOD(RecentGames_AnotherAccount_StaleAtTheSignal)
+		{
+			LichessClient client;
+			client.setRecentGames({ QJsonObject{ { "createdAt", 1 } } }, true);
+			Assert::IsTrue(client.recentGamesLoaded());
+			QList<bool> seen;
+			QObject::connect(&client, &LichessClient::recentGamesChanged, [&] { seen << client.recentGamesLoaded(); });
+			client.setToken("another");
+			Assert::AreEqual(1, int(seen.size()));
+			Assert::IsFalse(seen.first());
+			Assert::IsTrue(client.recentGames().isEmpty());
+			Assert::IsFalse(client.moreRecentGames());
+		}
+
+		// A game that ends while a page is under way: the answer may lack it, so the list stays stale.
+		TEST_METHOD(RecentGames_GameEndsMeanwhile_StaysStale)
+		{
+			FakeLichess lichess;
+			QTcpSocket* events = nullptr;
+			QTcpSocket* games = nullptr;
+			lichess.onRequest = [&](QTcpSocket* socket, const QString&, const QString& path) {
+				if (path.startsWith("/api/stream/event")) {
+					FakeLichess::startStream(socket);
+					events = socket;
+				} else if (path.startsWith("/api/games/user/"))
+					games = socket;
+			};
+			LichessClient client;
+			setUp(client, lichess);
+			client.setToken("token");
+			client.setUsername("Tester");
+			client.startEventStream();
+			waitUntil([&] { return events != nullptr; });
+			client.loadRecentGames();
+			waitUntil([&] { return games != nullptr; });
+			FakeLichess::line(events, R"({"type":"gameFinish","game":{"gameId":"g9","fullId":"g9xxxx"}})");
+			waitUntil([] { return false; }, 200);
+			FakeLichess::json(games, R"({"id":"g1","createdAt":5})");
+			waitUntil([&] { return !client.recentGamesLoading(); });
+			Assert::AreEqual(1, int(client.recentGames().size()));
+			Assert::IsFalse(client.recentGamesLoaded());
+			games = nullptr;
+			client.loadRecentGames();
+			waitUntil([&] { return games != nullptr; });
+			FakeLichess::json(games, R"({"id":"g9","createdAt":6})");
+			waitUntil([&] { return !client.recentGamesLoading(); });
+			Assert::IsTrue(client.recentGamesLoaded());
+		}
+
 		TEST_METHOD(RecentGames_NoAnswer_LoadingEnds)
 		{
 			FakeLichess lichess;

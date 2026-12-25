@@ -610,7 +610,7 @@ int ChessConnector::shownPly() const
 GamePgn ChessConnector::boardPgn() const
 {
 	if (_gameMode == QLatin1String("replay") && _library) {
-		if (const auto rec = _library->find(_recordId))
+		if (const auto rec = _unkeptGame ? _unkeptGame : _library->find(_recordId)) // LI-15: a server's game, not kept
 			if (auto pgn = GamePgn::ofRecord(*rec, playerName()))
 				return *pgn;
 	}

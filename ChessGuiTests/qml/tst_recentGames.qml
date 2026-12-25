@@ -76,6 +76,8 @@ TestCase {
         compare(ChessConnector.OnlineGameUrl.split("/").pop(), "recent00")
         compare(GameLibrary.count, 0, "not kept")
         verify(ChessConnector.CanAnalyse)
+        const pgn = ChessConnector.pgn("")
+        verify(pgn.indexOf('[TimeControl "600+5"]') > 0 && pgn.indexOf('[WhiteElo "1700"]') > 0 && pgn.indexOf("recent00") > 0, pgn)
         app.leaveToHome()
         compare(GameLibrary.count, 0)
         openPage()
@@ -117,5 +119,16 @@ TestCase {
         app.click("refreshRecentGamesButton")
         tryVerify(() => shown() === 10, 3000, "the first page again")
         compare(app.item("recentGamesCard").subtitle.indexOf("Couldn't"), -1)
+    }
+
+    // The account unlinked and linked again with the card unfolded: its games are asked for by themselves.
+    function test_5_linkedAgain() {
+        const before = asked().length
+        UserManager.unlinkAccount("lichess")
+        tryVerify(() => !app.item("recentGamesCard").visible, 3000)
+        TestRun.linkLichess(FakeLichess.username)
+        tryVerify(() => asked().length === before + 1, 5000, "asked once more: " + (asked().length - before))
+        app.scrollIntoView("recentGamesCard")
+        tryVerify(() => shown() === 10, 3000)
     }
 }

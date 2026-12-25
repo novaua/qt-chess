@@ -586,6 +586,7 @@ private:
 	QList<QJsonObject> _recentGames; // LI-15
 	bool           _recentGamesLoaded = false;
 	bool           _moreRecentGames   = false;
+	bool           _gameEndedMeanwhile = false; // since the first page was asked for: its answer may lack that game
 	QString        _recentGamesError;
 	QNetworkReply* _recentGamesReply = nullptr;
 	bool           _offline = false;
