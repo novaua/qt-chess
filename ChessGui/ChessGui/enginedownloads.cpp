@@ -16,6 +16,8 @@ EngineDownloads::EngineDownloads(EngineList* engines, QObject* parent)
 	connect(_catalog, &EngineCatalog::changed, this, &EngineDownloads::rowsChanged);
 	connect(_engines, &EngineList::engineChanged, this, &EngineDownloads::rowsChanged);
 	connect(_engines, &EngineList::listChanged, this, [this] {
+		if (_updating && _installer->step() != EngineInstaller::Step::None && !_engines->hasDownloaded(_catalog->find(_installer->id()).name()))
+			cancel(); // removed: its update isn't wanted either
 		if (!_networksEngine.isEmpty() && _engines->networkEnginePath(_networksEngine).isEmpty()) { // removed
 			if (networksRunning())
 				cancel();
@@ -105,7 +107,7 @@ QString EngineDownloads::state(const EngineDownload& d) const
 {
 	if (running() && _installer->id() == d.id())
 		return QStringLiteral("running");
-	if (_errors.contains(d.id()))
+	if (_errors.contains(d.id()) && (isMissing(d) || isOlder(d))) // not once it came another way
 		return QStringLiteral("failed");
 	// Here, but which version isn't known (still looked at, a dev build, another engine): nothing to compare.
 	if (!isMissing(d) && installedVersion(d).isEmpty())
@@ -164,6 +166,7 @@ bool EngineDownloads::download(const QString& id)
 		return false;
 	_errors.remove(id);
 	_progressShown.clear();
+	_updating = _engines->hasDownloaded(d.name());
 	return _installer->install(d);
 }
 
@@ -225,6 +228,7 @@ bool EngineDownloads::downloadNetworks(const QString& engineId)
 	_networksEngine = engineId;
 	_networksError.clear();
 	_progressShown.clear();
+	_updating = false;
 	if (installNetwork()) // it tells runningChanged
 		return true;
 	_networks.clear();

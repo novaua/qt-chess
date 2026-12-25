@@ -224,7 +224,7 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   - Lc0 joins the list with origin `downloaded` (`EngineList::addDownloaded`), never made the default; its update replaces that
     entry's file and keeps its id, networks and the choice of it. One added by hand gets no Update. The networks too have an
     origin (`addDownloadedNetwork`). Removing a download, engine or network, deletes its files (the role `download`: "41 MB") once
-    nothing in the list needs them; what still runs goes at a later start (`engines.json`'s `own.replaced`).
+    nothing in the list needs them; what still runs, or a game or an analysis of this run was given (`keepForThisRun`), goes at a later start (`engines.json`'s `own.replaced`).
   - The downloaded Stockfish is the bundled engine (row 0, rated): `EngineList::setOwnEngine(path, check)`, kept in
     `engines.json`'s `own` → `UciConnector::SetOwnEngine`, the first candidate; one that doesn't answer leaves the place to the next
     for that run. The folder it replaces is deleted (`EngineInstaller::removeDownload`: whole or not at all) at once, or at a

@@ -16,7 +16,7 @@ what happened instead, with the time (the log's lines start `Engines:`).
 | 7 | Get the Maia networks → Download | Three rows, all "Checked"; the button is gone | |
 | 8 | Play vs computer → Characters, one game against each Maia | They are there without anything else to do, and play | |
 | 9 | Choose Lc0, restart the app | Still chosen; the networks still "Checked" | |
-| 10 | Remove one Maia network, then Lc0 | The tooltip says "Deletes the download (… MB)"; the files are gone from `<data>\engines\`; Lc0 is offered again | |
+| 10 | Remove one Maia network, then Lc0 | The tooltip says "Deletes the download (… MB)"; the files are gone from `<data>\engines\` (after a game with it in this run: at the next start); Lc0 is offered again | |
 | 11 | Remove Lc0 during a game against it | The game goes on; its folder is gone after the next start | |
 | 12 | An Lc0 of your own, added by its file, then Remove | "From the list only": the file is still there | |
 | 13 | A slow connection (a phone's), Cancel half-way, then again | Cancel works at once; the second try begins anew | |

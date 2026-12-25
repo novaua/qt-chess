@@ -128,8 +128,13 @@ TestCase {
         openEngines()
         tryVerify(() => app.item("download_lc0").state === "offer", 10000)
         compare(app.item("downloadButton_lc0").text, "Update")
+        FakeDownloads.setBroken(true)
         app.clickIn("download_lc0", "downloadButton_lc0")
         answer("acceptButton")
+        tryCompare(app.item("download_lc0"), "state", "failed", 10000)
+        compare(Engines.path, old, "the old one stays")
+        FakeDownloads.setBroken(false)
+        app.clickIn("download_lc0", "downloadButton_lc0")   // Try again: asked before
         tryCompare(Engines, "name", "Lc0 v0.32.1", 30000)
         compare(Engines.count, 2)
         compare(app.item("engineState_" + lc0).text, "In use")

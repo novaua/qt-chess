@@ -172,6 +172,13 @@ QString EngineList::idOf(const QString& name, const QString& author, bool bundle
 		if (e.state == QLatin1String("ok") && e.name == name && (author.isEmpty() || e.author == author))
 			return e.id;
 	}
+	static const QRegularExpression version(QStringLiteral(" v?[0-9]+(\\.[0-9]+)*$"));
+	for (int i = 1; i < count(); ++i) {
+		const Entry& e = _entries[i];
+		if (e.origin == QLatin1String("downloaded") && e.state == QLatin1String("ok") && name.contains(version)
+			&& QString(e.name).remove(version) == QString(name).remove(version) && (author.isEmpty() || e.author == author))
+			return e.id;
+	}
 	return {};
 }
 
@@ -711,7 +718,7 @@ void EngineList::removeReplacedSoon()
 bool EngineList::usesDownload(const QString& download) const
 {
 	const auto is = [&download](const QString& path) { return path.compare(download, Qt::CaseInsensitive) == 0; };
-	if (is(EngineInstaller::downloadFolder(_ownPath)))
+	if (is(EngineInstaller::downloadFolder(_ownPath)) || _kept.contains(download, Qt::CaseInsensitive))
 		return true;
 	for (int i = 1; i < count(); ++i) {
 		if (is(EngineInstaller::downloadFolder(_entries[i].path)))
@@ -721,6 +728,13 @@ bool EngineList::usesDownload(const QString& download) const
 				return true;
 	}
 	return false;
+}
+
+void EngineList::keepForThisRun(const QString& path)
+{
+	for (const QString& download : { EngineInstaller::downloadFolder(path), EngineInstaller::downloadedNetwork(path) })
+		if (!path.isEmpty() && !download.isEmpty() && !_kept.contains(download))
+			_kept.append(download);
 }
 
 // static
@@ -836,6 +850,12 @@ bool EngineList::addDownloadedNetwork(const QString& engineId, const QString& pa
 		return false;
 	const Network network{ QFileInfo(path).fileName(), QDir::toNativeSeparators(path), QStringLiteral("ok"), QString(),
 	                       QStringLiteral("downloaded"), check };
+	const CheckJob job{ engineId, network.name };
+	if (_checking == job) { // of the file that was there
+		_checker->stop();
+		_checking = {};
+	}
+	_toCheck.removeAll(job);
 	if (Network* there = findNetwork(engineId, network.name))
 		*there = network;
 	else
@@ -849,6 +869,7 @@ bool EngineList::addDownloadedNetwork(const QString& engineId, const QString& pa
 	save();
 	qInfo().noquote() << "Engines: downloaded the network" << network.path << "for" << engineId;
 	rowChanged(row);
+	runChecks();
 	return true;
 }
 

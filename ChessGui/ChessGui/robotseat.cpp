@@ -67,6 +67,11 @@ void RobotSeat::start(const Chess::StartPosition& position, int ply, bool useFen
 	// engine playing so far (a Continue without it) begins a stretch of its own.
 	const EngineList::GameEngine engine = _engineList ? _engineList->gameEngine(_engineId) : EngineList::GameEngine();
 	const QString enginePath = engine.path();
+	if (_engineList) { // the process starts with its first move, and again after a crash
+		_engineList->keepForThisRun(enginePath);
+		if (style.UsesPolicy())
+			_engineList->keepForThisRun(_characters->networkFor(*_character));
+	}
 	const RobotEngine robot(engine.name(), engine.author(), engine.bundled());
 	RobotEngines engines = _engines;
 	const RobotEngine was = engines.current();

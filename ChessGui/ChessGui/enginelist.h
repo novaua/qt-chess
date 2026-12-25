@@ -132,6 +132,10 @@ public:
 	void addDownloaded(const QString& engineName, const QString& path, const EngineCheckResult& check);
 	// A network downloaded and checked with that engine; one of its name there is replaced. False: no such engine.
 	bool addDownloadedNetwork(const QString& engineId, const QString& path, const EngineCheckResult& check);
+	// A game or an analysis was given this engine or network, and may start it any time: a download is deleted at a later
+	// start then, not in this run.
+	void keepForThisRun(const QString& path);
+	bool hasDownloaded(const QString& engineName) const { return downloadedRow(engineName) > 0; }
 	bool hasEngine(const QString& engineName) const;         // one of that name can be used, or is looked at
 	QString downloadedIdName(const QString& engineName) const; // the downloaded one's `id name`, "" unless it can be used
 	bool lacksNetwork(const QString& engineId, const QString& name) const; // not there, missing or failed
@@ -148,7 +152,8 @@ public:
 	bool usable(const QString& id) const;
 	GameEngine gameEngine(const QString& id) const;
 	// A kept game's engine (it has no path: matched by its name and author): the bundled one for a bundled
-	// engine, else the first usable one of that name; "" when none is.
+	// engine, else the first usable one of that name; else a downloaded one whose version alone differs (BL-53: the app
+	// updated it since); "" when none is.
 	QString idOf(const QString& name, const QString& author, bool bundled) const;
 	// { engineId, name, bundled, isDefault, playsChess960, hasStrengthLimit, takesNetworks } ("" or an id not listed: the
 	// engine used now): the setup dialog, the levels help.
@@ -258,6 +263,7 @@ private:
 	int _bundledRequest = 0;        // the answer to a probe that was overtaken is ignored
 	QString _ownPath;               // BL-53: the downloaded Stockfish (native separators), "" none
 	QStringList _replaced;          // downloads (folders, networks) replaced or removed, to be deleted
+	QStringList _kept;              // keepForThisRun()'s downloads
 	QList<CheckJob> _toCheck;
 	CheckJob _checking;             // no engineId: none
 	QString _addingTo;              // addNetwork(): the engine's id

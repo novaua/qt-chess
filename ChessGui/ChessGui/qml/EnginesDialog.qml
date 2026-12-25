@@ -78,6 +78,7 @@ AppDialog {
         downloadConfirm.open()
     }
     function _askNetworks(engineId) {
+        _wanted = ""   // a late answer from GitHub doesn't change the question
         const maia = EngineDownloads.missingNetworks(engineId)
         downloadConfirm.downloadId = ""
         downloadConfirm.networksEngine = engineId
@@ -397,7 +398,9 @@ AppDialog {
                                     font: Theme.caption
                                     onClicked: Engines.remove(row.engineId)
                                     ToolTip.visible: hovered
-                                    ToolTip.text: dialog.removeHint(row.download)
+                                    ToolTip.text: row.download === "" && row.networks.some(n => n.download !== "")
+                                                  ? "Its file stays where it is; the networks downloaded for it are deleted"
+                                                  : dialog.removeHint(row.download)
                                     ToolTip.delay: 400
                                     Layout.fillWidth: true
                                 }

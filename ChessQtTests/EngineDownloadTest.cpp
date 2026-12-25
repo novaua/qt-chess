@@ -687,6 +687,8 @@ namespace EngineDownloadTests
 				list.addDownloaded("Lc0", next, check);
 				Assert::AreEqual(2, list.count());
 				Assert::AreEqual(id, list.defaultId());
+				Assert::AreEqual(id, list.idOf("Lc0 v0.31", list.author(), false)); // a game kept before the update goes on with it
+				Assert::AreEqual(QString(), list.idOf("Leela v0.31", list.author(), false));
 				Assert::AreEqual(QString("Lc0 v0.32"), list.name());
 				Assert::AreEqual(next, list.path());
 				Assert::IsTrue(waitFor([&] { return engineFolders() == QStringList{ "lc0-0.32", "networks" }; }));
@@ -761,12 +763,26 @@ namespace EngineDownloadTests
 				Assert::AreEqual(maia, next.networkPath(first, "maia-1100.pb.gz"));
 				Assert::AreEqual(maia, next.networkPath(second, "maia-1100.pb.gz"));
 			}
+			// A check of the file that was there before doesn't touch the new one.
+			list.checkNetwork(first, "maia-1100.pb.gz");
+			Assert::IsTrue(list.addDownloadedNetwork(first, maia, check));
+			Assert::AreEqual(maia, list.networkPath(first, "maia-1100.pb.gz"));
+			Assert::AreEqual(second, list.idOf("Lc0 v0.29", {}, false)); // only the app's own is taken for another version
 			list.removeNetwork(second, "maia-1100.pb.gz");
 			Assert::IsTrue(QFileInfo::exists(maia));
 			list.remove(first);
 			Assert::IsFalse(QFileInfo::exists(maia));
-			Assert::IsTrue(QFileInfo::exists(ownExe));
+			// One given to a game stays for this run, and goes at the next start.
+			list.keepForThisRun(exe);
+			list.remove(second);
+			waitFor([] { return false; }, 300);
 			Assert::IsTrue(QFileInfo::exists(exe));
+			{
+				EngineList next;
+				next.start();
+				Assert::IsTrue(waitFor([&] { return !QFileInfo::exists(exe); }));
+			}
+			Assert::IsTrue(QFileInfo::exists(ownExe));
 		}
 
 		TEST_METHOD(OnlyADownloadedNetworkIsRemoved)

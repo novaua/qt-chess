@@ -102,6 +102,7 @@ private:
 	QString _progressShown;
 	QList<EngineDownload> _networks; // the job's; empty: none runs
 	int _networksDone = 0;
+	bool _updating = false;          // the running download is for an engine that the app downloaded before
 	QString _networksEngine, _networksError;
 	bool _offline = false;
 };
