@@ -283,10 +283,24 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 			{ "user", QJsonObject{ { "id", QStringLiteral("guest%1").arg(_guests, 3, 10, QLatin1Char('0')) },
 			                        { "username", username() }, { "kind", "guest" } } } }));
 	}
+	if (_rookrelay && get && path == QLatin1String("/x/bots")) { // LI-39
+		QJsonArray bots;
+		for (const bool playing : { false, true })
+			for (const QJsonObject& bot : std::as_const(_bots))
+				if (bot.value("playing").toBool() == playing)
+					bots.append(bot);
+		return FakeLichess::json(socket, compact(QJsonObject{ { "bots", bots } }));
+	}
 	if (_tokenRevoked && path.startsWith(QLatin1String("/api/"))) // LI-24
 		return FakeLichess::answer(socket, 401, "Unauthorized");
 	if (get && path == QLatin1String("/api/account"))
 		return FakeLichess::json(socket, account());
+	if (_rookrelay && get && parts.size() == 3 && parts[1] == QLatin1String("user")) { // LI-39
+		for (const QJsonObject& bot : std::as_const(_bots))
+			if (bot.value("name").toString() == parts[2])
+				return FakeLichess::json(socket, compact(QJsonObject{ { "username", parts[2] }, { "botRated", _ratedBots.contains(parts[2]) } }));
+		return FakeLichess::answer(socket, 404, "Not Found");
+	}
 	if (get && path == QLatin1String("/api/account/playing")) {
 		if (_gamesListRefusal != 0)
 			return FakeLichess::json(socket, R"({"error":"Out of order"})", _gamesListRefusal);
@@ -308,10 +322,19 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 	}
 	// LI-37: /api/challenge/<name>
 	if (!get && parts.size() == 3 && parts[1] == QLatin1String("challenge") && parts[2] != QLatin1String("open")
-	    && !_server.bodies.last().contains(QLatin1String("clock.limit"))) {
+	    && (_rookrelay || !_server.bodies.last().contains(QLatin1String("clock.limit")))) {
+		const QUrlQuery body(_server.bodies.last());
 		_sentId = QStringLiteral("sent%1").arg(++_sentCount, 4, 10, QLatin1Char('0'));
 		_sentTo = parts[2];
-		_sentColor = QUrlQuery(_server.bodies.last()).queryItemValue(QStringLiteral("color"));
+		_sentColor = body.queryItemValue(QStringLiteral("color"));
+		_sentClockMs = body.queryItemValue(QStringLiteral("clock.limit")).toInt() * 1000;
+		_sentIncrementMs = body.queryItemValue(QStringLiteral("clock.increment")).toInt() * 1000;
+		if (_sentClockMs > 0) { // LI-39: it lives while this request is open
+			FakeLichess::startStream(socket);
+			FakeLichess::line(socket, compact(QJsonObject{ { "id", _sentId }, { "status", "created" } }));
+			_sentSocket = socket;
+			return;
+		}
 		return FakeLichess::json(socket, compact(QJsonObject{ { "id", _sentId }, { "status", "created" } }));
 	}
 	if (!get && parts.size() == 4 && parts[1] == QLatin1String("challenge") && parts[3] == QLatin1String("cancel")) {
@@ -413,13 +436,39 @@ void FakeLichessServer::acceptSent()
 	const bool playerBlack = _sentColor == QLatin1String("black");
 	game.whiteName = playerBlack ? _sentTo : username();
 	game.blackName = playerBlack ? username() : _sentTo;
-	game.noClock = true;
+	game.noClock = _sentClockMs == 0;
+	if (!game.noClock) {
+		game.clockMs = _sentClockMs;
+		game.incrementMs = _sentIncrementMs;
+	}
 	_games.insert(game.id, game);
+	finishSent("accepted");
 	sendEvent(QJsonObject{ { "type", "gameStart" }, { "game", QJsonObject{ { "gameId", game.id } } } });
+}
+
+void FakeLichessServer::finishSent(const QByteArray& done)
+{
+	if (!_sentSocket)
+		return;
+	FakeLichess::line(_sentSocket, R"({"done":")" + done + R"("})");
+	FakeLichess::close(_sentSocket);
+	_sentSocket.clear();
+}
+
+void FakeLichessServer::addBot(const QString& name, int level, bool playing, bool rated)
+{
+	_bots.append(QJsonObject{ { "name", name }, { "title", "BOT" }, { "botLevel", level }, { "botEngine", "stockfish" },
+	                          { "playing", playing } });
+	if (rated)
+		_ratedBots.append(name);
 }
 
 void FakeLichessServer::declineSent()
 {
+	if (_sentSocket) { // told on its own request
+		_sentId.clear();
+		return finishSent("declined");
+	}
 	if (!_sentId.isEmpty())
 		sendEvent(QJsonObject{ { "type", "challengeDeclined" },
 		                       { "challenge", QJsonObject{ { "id", std::exchange(_sentId, QString()) } } } });

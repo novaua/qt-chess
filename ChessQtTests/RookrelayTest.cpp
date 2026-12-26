@@ -133,6 +133,7 @@ namespace ChessQtTests
 			Assert::IsFalse(t.analysisPage());
 			Assert::IsFalse(t.rematchOffers());
 			Assert::IsTrue(t.retryAfter()); // LI-38
+			Assert::IsTrue(t.bots()); // LI-39
 			Assert::IsTrue(t.chat()); // LI-30: the players' chat
 			Assert::AreEqual(QString(), server.chatSystemUser(), L"no lines of its own");
 
@@ -141,6 +142,59 @@ namespace ChessQtTests
 			// LI-23: a game without a clock is "correspondence" there (no days per move): played as any other.
 			Assert::IsTrue(server.canPlay("correspondence", "friend", "standard"));
 			Assert::IsFalse(server.canPlay("rapid", "friend", "chess960"));
+		}
+
+		// LI-39: the bots: free ones as the server orders them, kept when a later load fails; a rated game only once the
+		// server has said so. Lichess has no such list: nothing is asked.
+		TEST_METHOD(Bots_LoadedAndRated)
+		{
+			FakeLichess fake;
+			bool down = false;
+			fake.onRequest = [&](QTcpSocket* socket, const QString&, const QString& path) {
+				if (down)
+					FakeLichess::json(socket, R"({"error":"The server is stopping."})", 503);
+				else if (path == "/x/bots")
+					FakeLichess::json(socket, R"({"bots":[{"name":"Dmitri-bot","title":"BOT","botLevel":1,"botEngine":"stockfish","playing":false},
+						{"name":"Ada-bot","title":"BOT","botLevel":2,"botEngine":"stockfish","playing":true}]})");
+				else
+					FakeLichess::json(socket, path.endsWith("/Ada-bot") ? R"({"username":"Ada-bot","botRated":true})"
+					                                                   : R"({"username":"Dmitri-bot","botRated":false})");
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			client.setBaseUrl(fake.url());
+			const auto row = [&client](int i, const char* key) { return client.bots().value(i).toMap().value(key); };
+
+			client.loadBots();
+			Assert::IsTrue(client.botsLoading());
+			waitUntil([&] { return !client.botsLoading(); });
+			Assert::AreEqual(2, (int)client.bots().size());
+			Assert::AreEqual(QString("Dmitri-bot"), row(0, "name").toString());
+			Assert::AreEqual(2, row(1, "level").toInt());
+			Assert::IsTrue(row(1, "playing").toBool());
+			Assert::IsFalse(row(1, "rated").toBool(), L"not asked yet");
+
+			client.askBotRated("Dmitri-bot");
+			client.askBotRated("Ada-bot");
+			waitUntil([&] { return row(1, "rated").toBool(); });
+			Assert::IsTrue(row(1, "rated").toBool());
+			Assert::IsFalse(row(0, "rated").toBool());
+
+			client.loadBots();
+			waitUntil([&] { return !client.botsLoading(); });
+			Assert::IsTrue(row(1, "rated").toBool(), L"kept by a refresh");
+			down = true;
+			client.loadBots();
+			waitUntil([&] { return !client.botsLoading(); });
+			Assert::AreEqual(QString("The server is stopping."), client.botsError());
+			Assert::AreEqual(2, (int)client.bots().size(), L"the last list stays");
+
+			fake.requests.clear();
+			LichessClient lichess;
+			lichess.setBaseUrl(fake.url());
+			lichess.loadBots();
+			lichess.askBotRated("Ada-bot");
+			waitUntil([] { return false; }, 200);
+			Assert::AreEqual(0, (int)fake.requests.size());
 		}
 
 		// LI-30: gameFull's players as Viger Chess sends them: "profile": true for an account (a bot too), none for a

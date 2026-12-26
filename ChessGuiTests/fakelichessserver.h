@@ -51,9 +51,13 @@ public:
 	// LI-37: the player's own challenge without a clock (POST /api/challenge/<name>, no clock.limit) is taken; one with a
 	// clock is answered 404. The named player accepts it (its game starts: gameStart) or declines it
 	// (challengeDeclined). sentChallenge: the one waiting, "" none (answered or canceled).
+	// LI-39, rookrelay mode: one with a clock too, its request held open (keepAliveStream) until it is answered.
 	Q_INVOKABLE QString sentChallenge() const { return _sentId; }
 	Q_INVOKABLE void acceptSent();
 	Q_INVOKABLE void declineSent();
+	// LI-39, rookrelay mode: a bot online (GET /x/bots, free ones first); rated: its /api/user says "botRated".
+	Q_INVOKABLE void addBot(const QString& name, int level, bool playing, bool rated = false);
+	Q_INVOKABLE void clearBots() { _bots.clear(); }
 	// An unfinished game of the player's, already under way: in /api/account/playing, and its stream
 	// starts with these moves (UCI, "e2e4 e7e5"). fen: its position, for the Continue card's picture.
 	// variant, startFen: as for challenge().
@@ -187,6 +191,11 @@ private:
 	QHash<QString, QJsonObject> _challenges; // pending, by id: the event stream's "challenge" lines
 	QStringList _challengeOrder;
 	QString _sentId, _sentTo, _sentColor; // the player's own challenge waiting (LI-37)
+	int _sentClockMs = 0, _sentIncrementMs = 0; // LI-39: 0: without a clock
+	QPointer<QTcpSocket> _sentSocket;           // its request, held open while it has a clock
+	void finishSent(const QByteArray& done);    // {"done": …} on it
+	QList<QJsonObject> _bots; // LI-39: as /x/bots lists them
+	QStringList _ratedBots;
 	int _sentCount = 0;
 	QHash<QString, Game> _games;
 	struct Player

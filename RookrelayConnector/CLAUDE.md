@@ -17,7 +17,7 @@ Board API with the same paths and JSON). Here only what rookrelay does its own w
   (LI-34); `traits()`: a token (`<address>/me`) or a guest, no
   browser sign-in, the address the player's, every clock of `clocks()` (Bullet and Blitz too), standard chess
   only, no correspondence, guests casual only, game pages without analysis, no rematch offers, chat (LI-30: the players' only, no lines of its own; with a guest in the game the nine
-  phrases only, `ChessConnector::chatPhrasesOnly`), `retryAfter` (LI-38: its database restarts for a few seconds); `canPlay`: any
+  phrases only, `ChessConnector::chatPhrasesOnly`), `retryAfter` (LI-38: its database restarts for a few seconds), `bots` (LI-39); `canPlay`: any
   speed (its "correspondence" is a game without a clock, as Lichess names one: no days per move there, LI-23);
   its 429 wording ("Viger Chess allows 120 searches an hour…").
 - `RookrelayAuth` — its `OnlineAuth`: `GET /x/health` first ("No Viger Chess server at <address> (…)"), then a guest

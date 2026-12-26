@@ -31,6 +31,11 @@ Page {
     readonly property string _opponent: opponentField.text.trim()   // empty: a challenge with a link
     readonly property bool _opponentValid: _opponent === "" || Online.current.isUsername(_opponent)
     readonly property bool _named: _opponent !== "" && _opponentValid
+    // LI-39: the named opponent is one of the server's bots, clicked or typed: they play only with a clock.
+    readonly property var _bot: Online.current.bots.find(b => b.name.toLowerCase() === _opponent.toLowerCase()) ?? null
+    readonly property string _botName: _bot?.name ?? ""
+    on_BotNameChanged: if (_botName !== "" && _ratedAllowed) Online.current.askBotRated(_botName)
+    readonly property bool _botNeedsClock: _botName !== "" && !_realTime
     readonly property bool _realTime: tcType.checkedIndex === 1
     // What the chosen time control is on Lichess, and the player's rating there. Chess960 has one
     // pool for every speed (LI-01A stage 2).
@@ -46,7 +51,8 @@ Page {
     readonly property bool _ratedAllowed: UserManager.currentAccount.kind !== "guest" || _traits.guestsRated
     readonly property bool _quickRated: AppSettings.quickRated && _ratedAllowed
     // LI-27: the challenge card's Rated choice, with a clock or days only: a game without a clock is casual.
-    readonly property bool _challengeRatedShown: _ratedAllowed && tcType.checkedIndex !== 0
+    // A bot: only while the server says it takes rated games (LI-39).
+    readonly property bool _challengeRatedShown: _ratedAllowed && tcType.checkedIndex !== 0 && (!_bot || _bot.rated)
     readonly property bool _challengeRated: _challengeRatedShown && AppSettings.challengeRated
     readonly property var _challenges: Online.current.incomingChallenges
     // The last load of the games failed; still true while they load again, so Refresh doesn't take its card away.
@@ -59,6 +65,7 @@ Page {
     Connections {
         target: Online.current
         function onOngoingGamesChanged() { page._noteGames() }
+        function onServerChanged() { Online.current.loadBots() }   // LI-39: an account linked at another address
     }
 
     // BL-10: one line under the challenger's name.
@@ -95,6 +102,7 @@ Page {
     StackView.onActivated: {
         _busyAction = ""
         gamesRefresh.refresh()   // not while one is running: a new token (main.cpp) has started one already
+        Online.current.loadBots()
     }
     // Linked, reconnected or signed out (expired) while the page is open, e.g. the browser sign-in
     // ended after Back from the Profile page: what was starting belonged to the other account. The
@@ -118,6 +126,7 @@ Page {
         Online.setCurrent(serverId)
         _noteGames()
         gamesRefresh.refresh()
+        Online.current.loadBots()
     }
 
     // LI-09: a quick pairing tile: a seek with that clock, rated or casual, Standard or Chess960.
@@ -131,6 +140,19 @@ Page {
     function _customSeek() {
         quickVariant.remember()
         customSeekRequested(_quickRated, quickVariant.chess960)
+    }
+
+    // LI-39: a bot's tile: the challenge card with its name, 5+3 unless the player has picked a clock, scrolled so that its
+    // button is in view: the second click starts the game.
+    function _chooseBot(name) {
+        opponentField.text = name
+        tcType.checkedIndex = 1
+        if (!tcClock.chosen) {
+            tcClock.limitSec = 300
+            tcClock.incSec = 3
+        }
+        challengeCard.expanded = true
+        revealTimer.revealEnd()
     }
 
     function _start(action) {
@@ -218,13 +240,16 @@ Page {
         Timer {
             id: revealTimer
             property Item card: challengeCard
+            property bool toEnd: false   // the page's end instead: the last card's button
             interval: 200
-            function reveal(item) { card = item; restart() }
+            function reveal(item) { card = item; toEnd = false; restart() }
+            function revealEnd() { toEnd = true; restart(); show() }   // at once too: the card may be unfolded already
+            function show() {
+                const end = flick.contentHeight - flick.height
+                flick.contentY = Math.max(0, toEnd ? end : Math.min(end, content.y + card.y - Theme.s3))
+            }
         }
-        onContentHeightChanged: {
-            if (revealTimer.running)
-                contentY = Math.max(0, Math.min(contentHeight - height, content.y + revealTimer.card.y - Theme.s3))
-        }
+        onContentHeightChanged: if (revealTimer.running) revealTimer.show()
 
         ColumnLayout {
             id: content
@@ -514,6 +539,15 @@ Page {
                 }
             }
 
+            // ── LI-39: the server's bots ──
+            BotsCard {
+                visible: UserManager.currentAccount.connected && available
+                enabled: !page._starting
+                selected: page._botName
+                Layout.fillWidth: true
+                onBotChosen: (name) => page._chooseBot(name)
+            }
+
             // ── Join by link or id: the fallback ──
             SectionCard {
                 visible: UserManager.currentAccount.connected
@@ -668,6 +702,15 @@ Page {
                         options: [{ label: "No clock" }, { label: "Real time" }]
                                  .concat(page._traits.correspondence ? [{ label: "Correspondence" }] : [])
                     }
+                    Label {
+                        objectName: "botNeedsClock"
+                        visible: page._botNeedsClock
+                        text: "A bot plays only with a clock: choose Real time."
+                        color: Theme.critical
+                        font: Theme.caption
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
                     // Real time: on Lichess an open challenge (a link) can't be Blitz for a Board API player such
                     // as this app, a challenge to a named player can, Bullet never (LI-02). A server with
                     // fastSpeeds (its traits) takes any.
@@ -756,7 +799,7 @@ Page {
                         busy: page._busyAction === "challenge"
                         busyText: page._named ? "Sending…" : "Creating…"
                         highlighted: true
-                        enabled: !page._starting && page._opponentValid && (!page._realTime || tcClock.ready)
+                        enabled: !page._starting && page._opponentValid && !page._botNeedsClock && (!page._realTime || tcClock.ready)
                         Layout.topMargin: Theme.s1
                         onClicked: page._challenge()
                     }
