@@ -35,6 +35,12 @@ function drawBoard() {
             image.alt = '';
             square.append(image);
         }
+        if (state.flaggedKing === name) {   // resigned or lost on time, as on the app's board
+            square.classList.add('flagged');
+            const flag = document.createElement('span');
+            flag.className = 'flag';
+            square.append(flag);
+        }
         return square;
     });
     if (blackBelow())
@@ -68,14 +74,27 @@ function drawMoves() {
     list.scrollTop = now ? now.parentNode.offsetTop - list.offsetTop - list.clientHeight / 2 : 0;
 }
 
+// The game's end: "Game over", who won, how.
+function drawResult() {
+    const won = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
+    const line = (tag, text) => {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        return element;
+    };
+    byId('result').replaceChildren(...(state.result
+        ? [line('span', 'Game over'), line('strong', won[state.result] || 'Game aborted'),
+           line('span', (state.resultText || '').replace(/^(Draw|Game aborted): /, ''))]
+        : []));
+}
+
 function statusText() {
     if (state.hidden)
         return 'An online game is being played. It is shown here when it is over.';
     if (!state.onBoard)
-        return state.resultText ? 'No game on the board. The last one: ' + state.resultText
-                                : 'No game on the board.';
-    if (state.resultText)
-        return state.resultText;
+        return state.result ? 'The last game. Waiting for the next one.' : 'No game on the board.';
+    if (state.result)
+        return '';   // drawResult
     if (state.replay)
         return 'A replay, move ' + state.ply + ' of ' + (state.moves || []).length;
     return (state.turn === 'white' ? 'White' : 'Black') + ' to move' + (state.check ? ', in check' : '');
@@ -107,6 +126,7 @@ function drawClocks() {
 function draw() {
     drawBoard();
     drawMoves();
+    drawResult();
     for (const [id, side] of [['top', blackBelow() ? 'white' : 'black'], ['bottom', blackBelow() ? 'black' : 'white']])
         byId(id).querySelector('.name').textContent = state[side] || '';
     byId('status').textContent = statusText();

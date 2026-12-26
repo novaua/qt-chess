@@ -652,6 +652,8 @@ QJsonObject ChessConnector::broadcastState() const
 	else if (!_gameResult.isEmpty()) {
 		state.insert("result", _gameResult.section(' ', 0, 0));
 		state.insert("resultText", _resultText);
+		if (_flaggedKing >= 0)
+			state.insert("flaggedKing", square(_flaggedKing));
 	}
 	if (_clock->enabled() && !replay)
 		state.insert("clock", QJsonObject{

@@ -56,6 +56,7 @@ TestCase {
         compare(read("fen").status, 404)
         // BL-73: the page's address of each piece
         verify(read("viewer.js").text.includes("'.svg'"))
+        verify(!read("").text.includes(".png"), "the tab's icon")
         for (const color of "wb") {
             for (const piece of "KQRBNP") {
                 const picture = read("piece/" + color + piece + ".svg")
@@ -108,6 +109,20 @@ TestCase {
         verify(now.replay)
         compare(now.lastMove.join(), "f2,f3")
         compare(now.moves.length, 4)
+        app.leaveToHome()
+    }
+
+    // Resigned: who won, and the flag on the loser's king, as on the app's board.
+    function test_3b_resigned() {
+        app.startTwoPlayerGame()
+        app.clickMove("e2", "e4")
+        app.waitBoardIdle()
+        verify(game().flaggedKing === undefined)
+        ChessConnector.resignGame()   // Black, who is to move
+        const now = game()
+        compare(now.result, "1-0")
+        compare(now.resultText, ChessConnector.ResultText)
+        compare(now.flaggedKing, "e8")
         app.leaveToHome()
     }
 

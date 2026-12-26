@@ -251,7 +251,7 @@ public:
 	QAbstractItemModel* moveHistory() const { return _moveList; }
 	QString shownMove() const;
 	// BL-22: what BroadcastServer shows of the game on the board: `onBoard`, `white`, `black` (names), `blackBelow`,
-	// `fen`, `turn`, `lastMove`, `check`, `moves` (SAN), `uci`, `ply`, `pgn`, `result`, `resultText`, `replay`, `clock`.
+	// `fen`, `turn`, `lastMove`, `check`, `moves` (SAN), `uci`, `ply`, `pgn`, `result`, `resultText`, `flaggedKing`, `replay`, `clock`.
 	// The live position, also while the player looks back at earlier moves; a replay's shown one. An online game
 	// under way is only `hidden`: a viewer could help the player, which the servers forbid.
 	QJsonObject broadcastState() const;
