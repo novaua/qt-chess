@@ -224,6 +224,8 @@ public:
 	// A reply that timed out (Qt ends it as canceled, or TimeoutError in newer Qt). Only for one we haven't aborted ourselves: a
 	// 401's abort (authenticationRequired) isn't one.
 	static bool timedOut(const QNetworkReply* reply);
+	// LI-38: a call the server refused, with its X-Request-Id: the server's log has the same id. Nothing without one.
+	static void logRequestId(const QNetworkReply* reply);
 	// "Lichess didn't answer": a request that timed out, in the server's name.
 	QString noAnswerMessage() const { return QStringLiteral("%1 didn't answer").arg(_server->name()); }
 	QString signInExpiredMessage() const { return QStringLiteral("%1 sign-in expired").arg(_server->name()); }
@@ -343,7 +345,9 @@ public:
 
 	// Settings of the game described by a Board API "gameFull" stream line, from our side.
 	static RematchInfo parseRematchInfo(const QJsonObject& gameFull, const QString& username);
-	Q_INVOKABLE void postMove(const QString& gameId, const QString& uciMove);
+	// endsGame: the move ends the game on our board (a mate): the player may leave before the server has it, and it is
+	// still sent again after a 503 with Retry-After (LI-38).
+	Q_INVOKABLE void postMove(const QString& gameId, const QString& uciMove, bool endsGame = false);
 	// Our move is on our board and on its way (postMove() calls it; tests call it directly): the
 	// stream's echo of it isn't the opponent's move.
 	void trackSentMove(const QString& uciMove) { _sentMoves.append(uciMove); }
@@ -478,6 +482,13 @@ private:
 	// An error reply's text: the body's {"error": …}, else Qt's; a timeout: noAnswerMessage().
 	QString errorMessage(const QByteArray& body, const QNetworkReply* reply) const;
 	void checkAuthExpired(QNetworkReply* reply, bool unauthorized);
+	// LI-38: a move's POST; `again`: its second and last try, after a 503 with Retry-After.
+	void sendMove(const QString& gameId, const QString& uciMove, bool endsGame, bool again);
+	void sendMoveAfterLeaving(const QNetworkRequest& request, int delayMs); // the mate of a game that was left
+	void dropUnplayedMove(); // the game ended on the server without the move we sent: our board takes it back
+	void sendMoveAgain(); // _moveRetry's time is up
+	void dropMoveRetry(); // the move isn't waiting any more: played, taken back, or its game left
+	static int retryAfterMs(const QNetworkReply* reply); // a 503's Retry-After; -1: none (or not a wait for a move)
 	void postGameAction(const QString& gameId, const QString& action, const QString& failed);
 	bool startedGameHasChat() const; // LI-08: the server has chat, and neither player is the AI (Lichess: no chat there)
 	void createOpenChallengeSec(int limitSec, int incrementSec, int days, const QString& color,
@@ -544,7 +555,12 @@ private:
 	QString               _waitForGameId;
 	QStringList           _lastMovesList;   // the moves the stream has shown
 	QStringList           _sentMoves;       // ours, sent but not in the stream yet (our board has them)
-	QStringList           _postsInFlight;   // ours whose POST has no answer yet (LI-06)
+	QStringList           _postsInFlight;   // ours whose POST has no answer yet (LI-06), or is to be sent again (LI-38)
+	QTimer                _moveRetry;       // LI-38: _retryMove is sent again when it ends
+	QString               _retryGameId;
+	QString               _retryMove;
+	bool                  _retryEndsGame = false;
+	QNetworkRequest       _retryRequest;    // as it was first sent: the account may be another once the game is left
 	OnlineStream* _gameStream       = nullptr; // the Board API game stream; reconnects once gameFull came (LI-06)
 	OnlineStream* _eventStream      = nullptr; // BL-10: the account's events, open while there is a token
 	bool           _eventStreamFresh = false;   // (re)opened: its first line marks it connected

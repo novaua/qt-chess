@@ -88,10 +88,11 @@ namespace LichessTests
 			              + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
 			leaveToClient(socket);
 		}
-		static void json(QTcpSocket* socket, const QByteArray& body, int status = 200)
+		// headers: more of them, each ending in \r\n ("Retry-After: 1\r\n", LI-38).
+		static void json(QTcpSocket* socket, const QByteArray& body, int status = 200, const QByteArray& headers = {})
 		{
 			socket->write("HTTP/1.1 " + QByteArray::number(status) + (status == 200 ? " OK" : " Refused")
-			              + "\r\nContent-Type: application/json\r\nContent-Length: "
+			              + "\r\n" + headers + "Content-Type: application/json\r\nContent-Length: "
 			              + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
 			leaveToClient(socket);
 		}

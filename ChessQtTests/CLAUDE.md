@@ -29,7 +29,7 @@ The tests of the Qt parts: a DLL for the Microsoft CppUnitTest runner (Test Expl
   `FakeUciRun::Source()`), `EngineDownloadTest.cpp` (BL-53: the catalog, a file's download, the installer, the app's own Stockfish and its update, a downloaded Lc0 and its networks, from `FakeLichess` as the web server, a zip of FakeUci; `RealDownloads` takes the real ones from GitHub, 107 MB, with `CHESS_TEST_DOWNLOADS=1`, set only in the command that runs it), `UciConnectorTest.cpp` (the UCI protocol; `UciInfoLineTest`: info lines in Stockfish's and Lc0's order), `ChessEnginePlayerTest.cpp`
   (also `EngineWorker`; its seat: `RobotSeatTest.cpp`, BL-52; the levels' numbers; `PlayStyleTests`: BL-54's openings and taste), `OnlineHubTest.cpp` (LI-18: the plugins taken or skipped, their order, the current one, an
   address; LI-21: every server's challenges and games), `RookrelayTest.cpp` (LI-18 step 5b: rookrelay's server, its sign-in against `FakeLichess`, a guest's
-  account), and the Lichess ones below.
+  account; LI-38: a move while it restarts), and the Lichess ones below.
 - **Lichess without Lichess:** `LichessClientTest.cpp`'s `LichessReconnectTests`, `LichessStreamTest.cpp`,
   `LichessChallengeTest.cpp`, `LichessSeekTest.cpp` (LI-09's quick pairing seek, `FakeSeekLichess`) and `LichessChatTest.cpp` (LI-08; `FakeLichess` answers the chat paths itself: `chatHistory`, `chatPostStatus`, `chatPosts`) play
   against `FakeLichess` (`FakeLichess.h`), a `QTcpServer` on 127.0.0.1 that answers each request with
