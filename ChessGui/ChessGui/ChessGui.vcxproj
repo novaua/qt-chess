@@ -561,6 +561,7 @@
     <None Include="qml\OngoingGameCard.qml" />
     <None Include="qml\OngoingGamesRefresh.qml" />
     <None Include="qml\BotsCard.qml" />
+    <None Include="qml\NearSeeks.qml" />
     <None Include="qml\RecentGameCard.qml" />
     <None Include="qml\ContinueGamesPage.qml" />
     <None Include="qml\lichess.js" />

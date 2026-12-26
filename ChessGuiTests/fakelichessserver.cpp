@@ -1,4 +1,5 @@
 #include "fakelichessserver.h"
+#include "OnlineClient.h"
 
 #include <QBuffer>
 #include <QColor>
@@ -207,7 +208,7 @@ bool FakeLichessServer::pairSeek(const QString& gameId, const QString& opponent,
 	game.blackName = opponent;
 	// The game as Lichess makes it from the seek: its clock's speed, variant and rating.
 	const QUrlQuery seek(_seekBody);
-	const bool anyClock = seek.hasQueryItem(QStringLiteral("speed"));
+	const bool anyClock = anyMinutes > 0 || seek.hasQueryItem(QStringLiteral("speed"));
 	const double minutes = anyClock ? anyMinutes : seek.queryItemValue(QStringLiteral("time")).toDouble();
 	const int increment = anyClock ? anyIncrement : seek.queryItemValue(QStringLiteral("increment")).toInt();
 	const int estimate = int(minutes * 60) + 40 * increment;
@@ -296,6 +297,32 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 				if (bot.value("playing").toBool() == playing)
 					bots.append(bot);
 		return FakeLichess::json(socket, compact(QJsonObject{ { "bots", bots } }));
+	}
+	if (_rookrelay && get && path == QLatin1String("/x/seek/near")) { // LI-40
+		QJsonArray rows;
+		for (const NearSeek& other : std::as_const(_nearSeeks))
+			rows.append(QJsonObject{ { "id", other.id }, { "name", other.name }, { "rating", QJsonValue::Null }, { "provisional", false },
+			                         { "clock", QStringLiteral("%1+%2").arg(other.minutes).arg(other.increment) },
+			                         { "speed", OnlineClient::speedOf(other.minutes * 60, other.increment) }, { "rated", false } });
+		return FakeLichess::json(socket, compact(QJsonObject{
+			{ "search", seekOpen() ? QJsonValue(QStringLiteral("own-Seek_01")) : QJsonValue() }, { "nearMisses", rows } }));
+	}
+	if (_rookrelay && !get && path == QLatin1String("/x/seek/own-Seek_01/widen") && seekOpen()) {
+		const QUrlQuery seek(_seekBody);
+		_seekBody = QStringLiteral("speed=%1&rated=%2").arg(OnlineClient::speedOf(seek.queryItemValue("time").toInt() * 60,
+			seek.queryItemValue("increment").toInt()), seek.queryItemValue("rated"));
+		return FakeLichess::json(socket, R"({"ok":true})");
+	}
+	if (_rookrelay && !get && parts.size() == 4 && parts[1] == QLatin1String("seek") && parts[3] == QLatin1String("join")) {
+		for (const NearSeek& other : QList<NearSeek>(_nearSeeks)) {
+			if (other.id != parts[2] || other.gameId.isEmpty())
+				continue;
+			_nearSeeks.clear();
+			FakeLichess::json(socket, compact(QJsonObject{ { "gameId", other.gameId } }));
+			pairSeek(other.gameId, other.name, other.minutes, other.increment);
+			return;
+		}
+		return FakeLichess::json(socket, R"({"error":"That search is gone."})", 409);
 	}
 	if (_tokenRevoked && path.startsWith(QLatin1String("/api/"))) // LI-24
 		return FakeLichess::answer(socket, 401, "Unauthorized");
@@ -468,6 +495,11 @@ void FakeLichessServer::addBot(const QString& name, int level, bool playing, boo
 	                          { "playing", playing } });
 	if (rated)
 		_ratedBots.append(name);
+}
+
+void FakeLichessServer::addNearSeek(const QString& id, const QString& name, int minutes, int increment, const QString& gameId)
+{
+	_nearSeeks.append({ id, name, gameId, minutes, increment });
 }
 
 void FakeLichessServer::declineSent()

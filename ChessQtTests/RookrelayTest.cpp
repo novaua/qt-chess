@@ -622,9 +622,9 @@ namespace ChessQtTests
 			Assert::AreEqual(QString("anyg0001"), _started.join(","));
 			Assert::IsFalse(client.seeking());
 			Assert::IsTrue(client.canSeekAgain());
-			client.seekAgain(); // the wish, not the clock of the game it met (casual: FakeSeekLichess says no rated)
+			client.seekAgain(); // the wish, not the game it met (FakeSeekLichess's isn't rated)
 			waitUntil([this] { return _fake.count("POST /x/seek") == 2; });
-			Assert::AreEqual(QString("speed=blitz&rated=false"), lastBody("POST /x/seek"));
+			Assert::AreEqual(QString("speed=blitz&rated=true"), lastBody("POST /x/seek"));
 			Assert::IsTrue(_failed.isEmpty());
 		}
 
@@ -688,6 +688,163 @@ namespace ChessQtTests
 			Assert::IsTrue(_failed.isEmpty());
 		}
 
+		// Who else is waiting (GET /x/seek/near), and what our own seek is called there.
+		void answerNear(const QByteArray& join, int joinStatus = 200, bool gameStartFirst = false)
+		{
+			_fake.onRequest = [this, before = _fake.onRequest, join, joinStatus, gameStartFirst](QTcpSocket* socket, const QString& method, const QString& path) {
+				if (path == "/x/seek/near")
+					LichessTests::FakeLichess::json(socket, _near);
+				else if (path.startsWith("/x/seek/") && gameStartFirst) // the join's own answer never comes
+					LichessTests::FakeLichess::line(_fake.events, _fake.gameStart("near0001", "lobby", "rapid", true));
+				else if (path.startsWith("/x/seek/"))
+					LichessTests::FakeLichess::json(socket, join, joinStatus);
+				else
+					before(socket, method, path);
+			};
+		}
+		QByteArray _near = R"({"search":"own-1","nearMisses":[{"id":"a_b-1","name":"Player","rating":null,"provisional":false,)"
+		                   R"("clock":"10+0","speed":"rapid","rated":true}]})";
+
+		// A casual 3+0 search joins a rated 10+0 one: the game is the join's, another speed and rating.
+		TEST_METHOD(NearSeek_Joined)
+		{
+			answerNear(R"({"gameId":"near0001"})");
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.setSeekNearTiming(300, 100);
+			client.startSeek(180, 0, 0, false, "standard");
+			waitOpen();
+			Assert::AreEqual(0, _fake.count("GET /x/seek/near"), L"not at once");
+			waitUntil([&] { return !client.seekNearby().isEmpty(); });
+			Assert::AreEqual(1, (int)client.seekNearby().size());
+			Assert::AreEqual(QString("10+0"), client.seekNearby().first().toMap().value("clock").toString());
+			Assert::IsTrue(client.seekCanWiden());
+
+			client.joinNearSeek("a_b-1");
+			Assert::AreEqual(QString("a_b-1"), client.seekNearAction());
+			waitUntil([this] { return !_started.isEmpty(); });
+			Assert::AreEqual(1, _fake.count("POST /x/seek/a_b-1/join"));
+			Assert::AreEqual(QString("near0001"), _started.join(","));
+			Assert::IsFalse(client.seeking());
+			Assert::IsTrue(client.seekNearby().isEmpty() && client.seekNearAction().isEmpty() && !client.seekCanWiden());
+			const int asked = _fake.count("GET /x/seek/near");
+			waitUntil([] { return false; }, 400);
+			Assert::AreEqual(asked, _fake.count("GET /x/seek/near"), L"no more questions");
+
+			client.seekAgain(); // what was asked for
+			waitUntil([this] { return _fake.count("POST /api/board/seek") == 2; });
+			Assert::AreEqual(QString("time=3&increment=0&rated=false&variant=standard"), lastBody("POST /api/board/seek"));
+		}
+
+		// The game's gameStart comes before the join's answer: taken, though its speed and rating are the other's.
+		TEST_METHOD(NearSeek_GameStartFirst)
+		{
+			answerNear({}, 200, true);
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.setSeekNearTiming(100, 100);
+			client.startSeek(180, 0, 0, false, "standard");
+			waitOpen();
+			waitUntil([&] { return !client.seekNearby().isEmpty(); });
+			client.joinNearSeek("a_b-1");
+			waitUntil([this] { return !_started.isEmpty(); });
+			Assert::AreEqual(QString("near0001"), _started.join(","));
+		}
+
+		// Gone meanwhile: said, the search waits on, and takes only games of its own kind again.
+		TEST_METHOD(NearSeek_Gone_WaitsOn)
+		{
+			answerNear(R"({"error":"That search is gone."})", 409);
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			QStringList refused;
+			QObject::connect(&client, &OnlineClient::seekNearFailed, [&](QString message) { refused << message; });
+			client.setSeekNearTiming(100, 300);
+			client.startSeek(180, 0, 0, false, "standard");
+			waitOpen();
+			waitUntil([&] { return !client.seekNearby().isEmpty(); });
+			_near = R"({"search":"own-1","nearMisses":[]})";
+			client.joinNearSeek("a_b-1");
+			waitUntil([&] { return !refused.isEmpty(); });
+			Assert::AreEqual(QString("That search is gone."), refused.join("|"));
+			Assert::IsTrue(client.seeking() && client.seekNearby().isEmpty() && client.seekNearAction().isEmpty());
+			LichessTests::FakeLichess::line(_fake.events, _fake.gameStart("other001", "lobby", "rapid", false));
+			waitUntil([] { return false; }, 300);
+			Assert::IsTrue(_started.isEmpty() && _failed.isEmpty());
+			const int asked = _fake.count("GET /x/seek/near");
+			waitUntil([&] { return _fake.count("GET /x/seek/near") > asked; });
+			Assert::IsTrue(_fake.count("GET /x/seek/near") > asked, L"it asks on");
+		}
+
+		// "Any blitz": the seek goes on with every clock of its speed, and New opponent repeats that.
+		TEST_METHOD(NearSeek_Widened)
+		{
+			answerNear(R"({"ok":true})");
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.setSeekNearTiming(100, 100);
+			client.startSeek(180, 0, 0, false, "standard");
+			waitOpen();
+			waitUntil([&] { return client.seekCanWiden(); });
+			client.widenSeek();
+			waitUntil([&] { return client.seekState().value("anyClock").toBool(); });
+			Assert::AreEqual(1, _fake.count("POST /x/seek/own-1/widen"));
+			Assert::IsTrue(client.seeking() && client.seekState().value("anyClock").toBool() && !client.seekCanWiden());
+			Assert::AreEqual(QString("blitz"), client.seekState().value("speed").toString());
+			answer(R"({"gameId":"wide0001"})");
+			waitUntil([this] { return !_started.isEmpty(); });
+			client.seekAgain();
+			waitUntil([this] { return _fake.count("POST /x/seek") == 1; });
+			Assert::AreEqual(QString("speed=blitz&rated=false"), lastBody("POST /x/seek"));
+		}
+
+		// Too many requests: asked again, the list and "Any blitz" stay.
+		TEST_METHOD(NearSeek_429_AskedAgain)
+		{
+			int status = 200;
+			_fake.onRequest = [this, &status, before = _fake.onRequest](QTcpSocket* socket, const QString& method, const QString& path) {
+				if (path == "/x/seek/near")
+					LichessTests::FakeLichess::json(socket, _near, status);
+				else
+					before(socket, method, path);
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.setSeekNearTiming(100, 100);
+			client.startSeek(180, 0, 0, false, "standard");
+			waitUntil([&] { return client.seekCanWiden(); });
+			status = 429;
+			const int asked = _fake.count("GET /x/seek/near");
+			waitUntil([&] { return _fake.count("GET /x/seek/near") >= asked + 3; });
+			Assert::IsTrue(_fake.count("GET /x/seek/near") >= asked + 3);
+			Assert::IsTrue(client.seekCanWiden() && client.seekNearby().size() == 1);
+			client.cancelSeek();
+		}
+
+		// The server has no seek of ours any more, or doesn't know the question (404): asked once.
+		TEST_METHOD(NearSeek_NothingWaiting_AskedOnce)
+		{
+			_near = R"({"search":null,"nearMisses":[]})";
+			answerNear({});
+			for (const bool known : { true, false }) {
+				if (!known)
+					_fake.onRequest = [this, before = _fake.onRequest](QTcpSocket* socket, const QString& method, const QString& path) {
+						if (path == "/x/seek/near")
+							LichessTests::FakeLichess::answer(socket, 404, "Not Found");
+						else
+							before(socket, method, path);
+					};
+				OnlineClient client(std::make_shared<RookrelayServer>());
+				setUp(client);
+				client.setSeekNearTiming(100, 100);
+				const int asked = _fake.count("GET /x/seek/near");
+				client.startSeek(180, 0, 0, false, "standard");
+				waitUntil([] { return false; }, 700);
+				Assert::AreEqual(asked + 1, _fake.count("GET /x/seek/near"));
+				Assert::IsTrue(client.seeking() && client.seekNearby().isEmpty());
+			}
+		}
+
 		// Lichess has neither: bots are left out, any clock is refused without a request.
 		TEST_METHOD(Lichess_NoWishes)
 		{
@@ -696,6 +853,7 @@ namespace ChessQtTests
 			client.startSpeedSeek("blitz", true);
 			Assert::AreEqual(1, (int)_failed.size());
 			Assert::IsFalse(client.seeking());
+			client.setSeekNearTiming(50, 50);
 			client.startSeek(600, 0, 0, true, "standard", true);
 			waitOpen();
 			Assert::AreEqual(0, _fake.count("POST /x/seek"));
@@ -704,6 +862,7 @@ namespace ChessQtTests
 			waitUntil([] { return false; }, 300);
 			Assert::IsTrue(client.seeking());
 			Assert::IsTrue(_started.isEmpty());
+			Assert::AreEqual(0, _fake.count("GET /x/seek/near"), L"nor who else is waiting");
 		}
 	};
 }

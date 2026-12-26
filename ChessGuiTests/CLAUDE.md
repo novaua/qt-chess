@@ -66,7 +66,8 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
   player a guest named "Player"). The rookrelay client plays at the plugin's default address until a test links
   an account at `FakeRookrelay.url` (the Profile page's address field, Play as a guest: `tst_rookrelay`). As Viger
   Chess (LI-30): its players have `profile` but the guest "Player" (`setProfile(name, bool)`), its chat lines `color`; its states the player's draw and takeback limits
-  (`setOfferLimits`, LI-33); its bots `addBot`, `clearBots`, and the player's own challenge with a clock, held open until `acceptSent` / `declineSent` (LI-39).
+  (`setOfferLimits`, LI-33); its bots `addBot`, `clearBots`, and the player's own challenge with a clock, held open until `acceptSent` / `declineSent` (LI-39);
+  other players' searches `addNearSeek`, `clearNearSeeks` (LI-40).
 
 ## Writing a test
 - A `TestCase` in `qml/tst_<area>.qml` with an `AppDriver` (`app.start()` in `initTestCase`, `app.stop()` in

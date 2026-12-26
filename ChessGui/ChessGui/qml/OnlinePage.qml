@@ -34,7 +34,15 @@ Page {
     // LI-39: the named opponent is one of the server's bots, clicked or typed: they play only with a clock.
     readonly property var _bot: Online.current.bots.find(b => b.name.toLowerCase() === _opponent.toLowerCase()) ?? null
     readonly property string _botName: _bot?.name ?? ""
-    on_BotNameChanged: if (_botName !== "" && _ratedAllowed) Online.current.askBotRated(_botName)
+    // Asked again with each list and when an account takes the guest's place: the answer may be another now.
+    function _askBotRated() {
+        if (_botName !== "" && _ratedAllowed)
+            Online.current.askBotRated(_botName)
+    }
+    readonly property bool _botsLoading: Online.current.botsLoading
+    on_BotNameChanged: _askBotRated()
+    on_BotsLoadingChanged: if (!_botsLoading) _askBotRated()
+    on_RatedAllowedChanged: _askBotRated()
     readonly property bool _botNeedsClock: _botName !== "" && !_realTime
     readonly property bool _realTime: tcType.checkedIndex === 1
     // What the chosen time control is on Lichess, and the player's rating there. Chess960 has one
@@ -206,6 +214,7 @@ Page {
             if (UserManager.currentAccount.connected)
                 errorBar.show("Quick pairing: " + message, "critical")
         }
+        function onSeekNearFailed(message) { errorBar.show(message, "caution") }   // LI-40: the seek waits on
         function onSeekSent(message) {   // D6: correspondence
             errorBar.visible = false
             seekSentBar.show(message, "success")
@@ -556,6 +565,7 @@ Page {
                         onClicked: Online.current.cancelSeek()
                     }
                 }
+                NearSeeks { Layout.fillWidth: true }   // LI-40
                 Label {
                     visible: !quickGrid.seeking && !ChessConnector.CanAcceptChallenge
                     text: "Finish your game first: one real-time game at a time."

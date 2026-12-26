@@ -141,6 +141,51 @@ TestCase {
         app.scrollIntoView("quickPairingGrid")
     }
 
+    // LI-40: who else is waiting. A 3+0 search joins the 5+0 one (after one that is gone); a widened one says "Any blitz".
+    function test_3_2_nearSeeks() {
+        FakeRookrelay.addNearSeek("gone-1", "Late", 3, 2, "")
+        FakeRookrelay.addNearSeek("near_2", "Neighbour", 5, 0, "rrnear01")
+        app.click("quickTile_3+0")
+        tryVerify(() => app.find("nearSeekPlay_near_2")?.visible, 5000, "the two others are listed")
+        app.scrollIntoView("nearSeekPlay_gone-1")
+        app.click("nearSeekPlay_gone-1")
+        tryVerify(() => app.item("onlineErrorBar").visible, 3000, "it is gone: said")
+        verify(Online.current.seeking, "the search waits on")
+        tryCompare(Online.current, "seekNearAction", "", 3000)
+        app.scrollIntoView("nearSeekPlay_near_2")
+        app.click("nearSeekPlay_near_2")
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.GameTitle, "Viger Chess · vs Neighbour")
+        compare(Online.current.seekNearby.length, 0)
+        FakeRookrelay.endGame("rrnear01", "resign", "white")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        ChessConnector.newOpponent()
+        tryVerify(() => FakeRookrelay.seekOpen, 3000)
+        compare(FakeRookrelay.bodyOf("POST /api/board/seek"), "time=3&increment=0&rated=false&variant=standard", "the clock asked for, not the one met")
+        Online.current.cancelSeek()
+        app.leaveToHome()
+
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        app.scrollIntoView("quickPairingGrid")
+        app.click("quickTile_3+0")
+        tryVerify(() => app.find("widenSeekButton")?.visible, 5000)
+        app.scrollIntoView("widenSeekButton")
+        compare(app.item("widenSeekButton").text, "Any blitz")
+        app.click("widenSeekButton")
+        tryVerify(() => app.item("quickTile_any_blitz").isSeeking, 3000, "its tile waits now")
+        verify(FakeRookrelay.received("POST /x/seek/own-Seek_01/widen"))
+        verify(!app.item("widenSeekButton").visible, "once")
+        FakeRookrelay.pairSeek("rrnear02", "Stranger", 5, 3)
+        app.waitForPage("game", 10000)
+        FakeRookrelay.endGame("rrnear02", "resign", "white")
+        tryVerify(() => app.find("resultCard")?.visible, 3000)
+        app.leaveToHome()
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        app.scrollIntoView("quickPairingGrid")
+    }
+
     // LI-34: a name in another alphabet is challenged here (escaped in the path), and is no name on Lichess.
     function test_3a_nameInAnotherAlphabet() {
         const name = "\u041E\u043B\u044C\u0433\u0430"   // Olga in Cyrillic
@@ -196,6 +241,15 @@ TestCase {
         verify(button.enabled)
         verify(!app.item("challengeRated").visible, "a guest plays casual")
         verify(!FakeRookrelay.received("GET /api/user/Dmitri-bot"), "so nothing is asked about rated games")
+        // An account in the guest's place, the bot already named: asked now, and again with each list.
+        FakeRookrelay.setBotRated("Dmitri-bot", true)
+        TestRun.setRookrelayKind("user")
+        tryVerify(() => app.item("challengeRated").visible, 3000, "an account may ask this bot for a rated game")
+        FakeRookrelay.setBotRated("Dmitri-bot", false)
+        Online.current.loadBots()   // the card's Refresh
+        tryVerify(() => !app.item("challengeRated").visible, 3000, "not any more")
+        TestRun.setRookrelayKind("guest")
+        app.scrollIntoView("challengeButton")
         wait(300)
         app.click("challengeButton")
         waitRequest("POST /api/challenge/Dmitri-bot")

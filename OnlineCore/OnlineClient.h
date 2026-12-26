@@ -7,6 +7,7 @@
 #include <QSet>
 #include <QTimer>
 #include <QVariantMap>
+#include <functional>
 #include <memory>
 
 class QNetworkReply;
@@ -142,6 +143,13 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	// The seconds the seek has waited, counted here once for every view (the grid's tile, each page's
 	// SeekIndicator): it changes once a second, only while seeking.
 	Q_PROPERTY(int seekWaitedSec READ seekWaitedSec NOTIFY seekWaitedChanged)
+	// LI-40: who else is waiting, up to three searches that nearly fit the waiting seek: { id, name, rating (0 none),
+	// provisional, clock ("5+0"), speed, rated, botLevel (0 a person) }. Asked where the traits have seekWishes, 10 s into
+	// a seek and every 3 s from then on. seekCanWiden: widenSeek() may be called. seekNearAction: what is under way,
+	// the id being joined, "widen", or "".
+	Q_PROPERTY(QVariantList seekNearby READ seekNearby NOTIFY seekNearbyChanged)
+	Q_PROPERTY(bool seekCanWiden READ seekCanWiden NOTIFY seekNearbyChanged)
+	Q_PROPERTY(QString seekNearAction READ seekNearAction NOTIFY seekNearbyChanged)
 	// LI-18: its server, for QML (id, name, webHost, profileUrl, tokenHint, traits); another one when the
 	// account's address changes (setServer, step 5b).
 	Q_PROPERTY(OnlineServer* server READ serverObject NOTIFY serverChanged)
@@ -273,6 +281,17 @@ public:
 	int seekWaitedSec() const { return _seekWaitedSec; }
 	// Screenshot scenes: the waited time shown, the same every run (the count stops).
 	Q_INVOKABLE void fixSeekWaited(int seconds);
+	// LI-40: play one of seekNearby: our seek ends with that game, which has the other's clock and rating. Refused (it is
+	// gone): seekNearFailed, and the seek waits on.
+	Q_INVOKABLE void joinNearSeek(const QString& id);
+	// LI-40: the waiting seek takes every clock of its speed from now on (its state becomes a startSpeedSeek's).
+	Q_INVOKABLE void widenSeek();
+	QVariantList seekNearby() const { return _seekNearby; }
+	bool seekCanWiden() const { return !_seekOwnId.isEmpty() && !_seek.value(QStringLiteral("anyClock")).toBool(); }
+	QString seekNearAction() const { return _seekNearAction; }
+	static QVariantList parseNearSeeks(const QJsonObject& answer); // { "nearMisses": [...] }
+	Q_INVOKABLE void fixSeekNearby(const QVariantList& rows); // screenshot scenes: these, nothing asked
+	void setSeekNearTiming(int firstMs, int againMs);         // tests: shorter waits
 	// Lichess's speed of a clock: limit + 40 × increment seconds: "ultraBullet", "bullet", "blitz",
 	// "rapid", "classical".
 	Q_INVOKABLE static QString speedOf(int limitSec, int incrementSec);
@@ -497,6 +516,8 @@ signals:
 	void seekWaitedChanged();
 	void seekFailed(QString message); // LI-09: Lichess refused the seek, or ended it unpaired
 	void seekSent(QString message);   // LI-09: a correspondence seek is on Lichess
+	void seekNearbyChanged();
+	void seekNearFailed(QString message); // LI-40: a join or widening was refused; the seek waits on
 
 private:
 	// LI-30: zero-width and direction marks, dropped by chatText: U+200B, U+200E/F, U+202A–E, U+2060–4, U+2066–9, U+FEFF.
@@ -560,7 +581,7 @@ private:
 	bool findSeekGame(const QVariantList& games); // a game there is the seek's: it starts
 	// One rule for a gameStart and a row of Your games: a game Lichess paired (lobby, pool), new (not
 	// known when the seek began, nor on the board or being accepted, no move of ours yet), of the seek's
-	// speed (not asked of a seek with any clock, LI-40), variant and rating. An empty speed or a missing rating: not told, not against it. A casual game
+	// speed (not asked of a seek with any clock, LI-40), variant and rating (neither asked once a near seek is joined). An empty speed or a missing rating: not told, not against it. A casual game
 	// is a rated seek's too (LI-35): a server may make it casual (Viger Chess, after 10 rated games between the
 	// same two players in 24 hours: gameFull's "casualReason"), and none makes a casual seek's game rated.
 	bool seekMatches(const QString& gameId, const QString& source, const QString& speed, const QString& variant,
@@ -568,6 +589,8 @@ private:
 	bool challengeWaiting() const;    // ours, created and waiting for the opponent (the challenge dialog)
 	void openGameStream(const QString& gameId); // streamGame() without ending the seek (a rejoin)
 	void updateSeekWaited();
+	void askSeekNearby();             // LI-40: GET /x/seek/near, then again after _seekNearAgainMs
+	void postNearAction(const QString& action, const QString& path, const std::function<void(const QJsonObject&)>& done);
 
 	std::shared_ptr<OnlineServer> _server; // first: the addresses below come from it
 	QNetworkAccessManager _nam;
@@ -652,4 +675,14 @@ private:
 	bool           _seekWaitedFixed = false;    // fixSeekWaited: screenshot scenes
 	QTimer         _seekFallback;               // the fallback's end: no game came
 	QTimer         _seekPoll;                   // the fallback's next look at Your games
+	// LI-40: who else is waiting.
+	QVariantList   _seekNearby;
+	QString        _seekOwnId;                  // our seek's id there, once it has said it
+	QString        _seekNearAction;             // seekNearAction()
+	bool           _seekTakesAnyGame = false;   // a join or widening was sent: its game's speed and rating may be others
+	QNetworkReply* _seekNearReply = nullptr;    // GET /x/seek/near
+	QNetworkReply* _seekActionReply = nullptr;  // the join or widening
+	QTimer         _seekNearTimer;
+	int            _seekNearFirstMs = 10000;
+	int            _seekNearAgainMs = 3000;     // the server's limit: not more often
 };

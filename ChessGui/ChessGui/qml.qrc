@@ -59,6 +59,7 @@
         <file>qml/OngoingGameCard.qml</file>
         <file>qml/OngoingGamesRefresh.qml</file>
         <file>qml/BotsCard.qml</file>
+        <file>qml/NearSeeks.qml</file>
         <file>qml/RecentGameCard.qml</file>
         <file>qml/ContinueGamesPage.qml</file>
         <file>qml/GamesPage.qml</file>

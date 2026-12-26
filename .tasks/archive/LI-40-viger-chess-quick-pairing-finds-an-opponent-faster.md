@@ -2,7 +2,7 @@
 id: LI-40
 title: "Viger Chess: quick pairing with bots, any clock, and who else is waiting"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -39,3 +39,16 @@ in both.
   took the seat after 16.6 s (the request alone, not from the app's window); with the app's `OnlineClient`, "Any blitz" was
   alive after 125 s, then met a 3+2 search, and both clients opened that game.
 - Left: U13, who else is waiting.
+
+### 2026-12-26 — U13: who else is waiting (branch: features/whoElseIsWaiting_261226)
+
+- 10 seconds into a search, on either path, then every 3 seconds: `GET /x/seek/near`. Under the waiting line (`NearSeeks.qml`): up to
+  three searches, each with "Play 5+0" (join), and "Any blitz" (widen; the search's tile is then that one). A search that is gone is
+  said, and ours waits on.
+- A joined game has the other's clock and rating: from the sending on `seekMatches` asks neither. New opponent repeats what was asked
+  for, not the game it met.
+- Checked: `RookrelaySeekTest` (12), `tst_rookrelay` `test_3_2_nearSeeks`, all 614 Qt tests, all UI test files, the scene
+  `quick-pairing-nearby`. On the owner's server, two guests with the app's `OnlineClient` at 3+0 and 5+0: each saw the other after
+  13 s, one join opened the same 5+0 game in both. Not played there from the app's window.
+- The code review since LI-38 found two things, both fixed: a 429 ended the questions; a bot's Rated choice (LI-39) wasn't asked again
+  with a new list or when an account took the guest's place.
