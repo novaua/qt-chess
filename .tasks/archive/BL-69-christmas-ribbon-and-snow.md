@@ -2,7 +2,7 @@
 id: BL-69
 title: "Christmas: a ribbon along the top edge, and snow"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -21,6 +21,14 @@ snow), with high contrast neither ribbon nor snow; a minimised or hidden window 
 **Check:** the page transitions once with the see-through pages; the processor's load once, in a game against the computer.
 
 ## Resolution
+
+### 2026-12-26 — the ribbon (branch: features/christmasRibbon_261226)
+
+- `Ribbon.qml`, one in the window over the pages and the messages: red, gold, the accent, gold, every 77 px; the red and the gold
+  are `Theme.ribbonRed` and `ribbonGold`. Not in high contrast (the look is Classic then). It is also in the Christmas scenes: it
+  stands still ("none in scenes" is the snow's).
+- Checked: `tst_looks` test 5a (only at Christmas, 3 px over the full width, clicks at y 0 and 2 reach what lies under it, the
+  colours on Settings, high contrast); every UI test file (Release); the scenes `home`, `game`, `settings` light and `game` dark.
 
 ### 2026-12-26 — the snow (branch: features/christmasSnow_261226)
 

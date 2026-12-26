@@ -502,6 +502,7 @@
     <None Include="qml\ShortcutsDialog.qml" />
     <None Include="qml\AppDialog.qml" />
     <None Include="qml\PopupTint.qml" />
+    <None Include="qml\Ribbon.qml" />
     <None Include="qml\AppComboBox.qml" />
     <None Include="qml\AppMenu.qml" />
     <None Include="qml\Snow.qml" />
