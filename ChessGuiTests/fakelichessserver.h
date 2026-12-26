@@ -63,6 +63,10 @@ public:
 	// starts gameId with its clock; gameId "": it is gone (409). Widening makes the open seek one of any clock.
 	Q_INVOKABLE void addNearSeek(const QString& id, const QString& name, int minutes, int increment, const QString& gameId);
 	Q_INVOKABLE void clearNearSeeks() { _nearSeeks.clear(); }
+	// LI-41, rookrelay mode: who is online (GET /x/online) and the game its TV shows (GET /x/tv; "" none); its site's look
+	// (GET /x/theme; "", as at first: 503).
+	Q_INVOKABLE void setOnlineNow(int people, int bots, int games, const QString& tvGame) { _people = people; _botsOnline = bots; _tvGames = games; _tvGame = tvGame; }
+	Q_INVOKABLE void setSiteTheme(const QString& theme) { _siteTheme = theme; }
 	// An unfinished game of the player's, already under way: in /api/account/playing, and its stream
 	// starts with these moves (UCI, "e2e4 e7e5"). fen: its position, for the Continue card's picture.
 	// variant, startFen: as for challenge().
@@ -204,6 +208,8 @@ private:
 	QStringList _ratedBots;
 	struct NearSeek { QString id, name, gameId; int minutes = 0, increment = 0; };
 	QList<NearSeek> _nearSeeks; // LI-40
+	int _people = 1, _botsOnline = 0, _tvGames = 0; // LI-41
+	QString _tvGame, _siteTheme;
 	int _sentCount = 0;
 	QHash<QString, Game> _games;
 	struct Player

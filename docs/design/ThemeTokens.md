@@ -209,6 +209,8 @@ Chess's. The values and the reasons are in [`SeasonThemes.md`](SeasonThemes.md) 
   shows: Classic in high contrast, which wins over every look. An unknown name counts as `auto`.
 - **Automatic** (BL-68): Christmas from 1 December to 14 January (`Theme.christmasSeason`), else Classic, by the computer's
   date, read at the start and each minute while it is chosen. The date comes from `Theme.clock`, which the UI tests set.
+  Signed in to a server that tells its site's look (Viger Chess, LI-41), that look instead (`Theme.siteLook`), asked for on connecting
+  and when the day changes; without an answer, or with an unknown name, by the date.
 - **Table:** `Theme._lookColors`, per look `light`, `dark` and `board`. A role asks it first and keeps its own
   expression for Classic, which has no table. A new look needs a table and a row in `Theme.looks`.
 - **Follow the look:** `windowBg`, `layerBg`, `cardBg`, `cardBgHover`, `cardStroke`, `divider`, the three text roles,

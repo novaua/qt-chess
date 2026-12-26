@@ -74,8 +74,24 @@ Page {
     Connections {
         target: Online.current
         function onOngoingGamesChanged() { page._noteGames() }
-        function onServerChanged() { Online.current.loadBots() }   // LI-39: an account linked at another address
+        function onServerChanged() { page._loadPublic() }   // an account linked at another address
     }
+
+    // What the server tells anyone, where it has it: its bots (LI-39), who is online (LI-41).
+    function _loadPublic() {
+        Online.current.loadBots()
+        Online.current.loadOnlineNow()
+    }
+    // LI-41: "12 people and 7 bots online · 3 games"; "" until the server has said so.
+    readonly property string _onlineText: {
+        const now = Online.current.onlineNow
+        if (now.people === undefined)
+            return ""
+        const count = (n, one, many) => n + " " + (n === 1 ? one : many)
+        return count(now.people, "person", "people") + (now.bots > 0 ? " and " + count(now.bots, "bot", "bots") : "") + " online"
+               + (now.games > 0 ? " · " + count(now.games, "game", "games") : "")
+    }
+    property var openLink: url => Qt.openUrlExternally(url)   // the UI tests open no browser
 
     // BL-10: one line under the challenger's name.
     function _challengeDetails(c) {
@@ -111,7 +127,7 @@ Page {
     StackView.onActivated: {
         _busyAction = ""
         gamesRefresh.refresh()   // not while one is running: a new token (main.cpp) has started one already
-        Online.current.loadBots()
+        _loadPublic()
     }
     // Linked, reconnected or signed out (expired) while the page is open, e.g. the browser sign-in
     // ended after Back from the Profile page: what was starting belonged to the other account. The
@@ -135,7 +151,7 @@ Page {
         Online.setCurrent(serverId)
         _noteGames()
         gamesRefresh.refresh()
-        Online.current.loadBots()
+        _loadPublic()
     }
 
     // LI-09: a quick pairing tile: a seek with that clock, rated or casual, Standard or Chess960.
@@ -214,6 +230,8 @@ Page {
             if (UserManager.currentAccount.connected)
                 errorBar.show("Quick pairing: " + message, "critical")
         }
+        function onTvGameFound(url) { page.openLink(url) }   // LI-41
+        function onTvFailed(message) { errorBar.show("Couldn't open a game to watch: " + message, "caution") }
         function onSeekNearFailed(message) { errorBar.show(message, "caution") }   // LI-40: the seek waits on
         function onSeekSent(message) {   // D6: correspondence
             errorBar.visible = false
@@ -290,6 +308,30 @@ Page {
                     options: Online.providers.map(p => ({ label: p.name, id: p.id }))
                     checkedIndex: Math.max(0, Online.providers.findIndex(p => p.id === page._server.id))
                     onCheckedIndexChanged: page._chooseServer(options[checkedIndex].id)
+                }
+            }
+
+            // ── LI-41: who is online there, and a game to watch on its site ──
+            RowLayout {
+                objectName: "onlineNowRow"
+                visible: page._onlineText !== ""
+                spacing: Theme.s2
+                Layout.fillWidth: true
+                Label {
+                    objectName: "onlineNow"
+                    text: page._onlineText
+                    color: Theme.textSecondary
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                Button {
+                    objectName: "watchTvButton"
+                    visible: Online.current.onlineNow.games > 0
+                    enabled: !Online.current.tvLoading
+                    flat: true
+                    text: "Watch on " + page._server.name
+                    icon.source: Theme.icon("link")
+                    onClicked: Online.current.askTvGame()
                 }
             }
 

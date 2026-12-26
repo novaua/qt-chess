@@ -37,16 +37,18 @@ QtObject {
     // What Settings offers: also "auto", the default (BL-68).
     readonly property var lookChoices: [{ id: "auto", name: "Automatic" }].concat(looks)
     readonly property bool _lookChosen: looks.some(l => l.id === AppSettings.look)
-    // The look that shows, never "auto": that one, and a name this version doesn't have, is Christmas in its season,
-    // else Classic.
+    // The look that shows, never "auto": that one, and a name this version doesn't have, is the look of the online
+    // server's site once it has said one (LI-41), else Christmas in its season, else Classic.
     readonly property string look: highContrast ? "classic" : _lookChosen ? AppSettings.look
-                                 : christmasSeason ? "christmas" : "classic"
+                                 : siteLook !== "" ? siteLook : christmasSeason ? "christmas" : "classic"
+    readonly property string siteLook: looks.some(l => l.id === Online.siteTheme) ? Online.siteTheme : ""   // an unknown name: none
     // 1 December to 14 January, both days included, by the computer's own date (the website's days too).
     readonly property bool christmasSeason: _monthDay >= 1201 || _monthDay <= 114
     property int _monthDay: _readMonthDay()   // 1224: 24 December
     // Where the date comes from: the UI tests set a day of their own, so they don't change with the calendar.
     property var clock: () => new Date()
     onClockChanged: readDay()
+    on_MonthDayChanged: Online.refreshSiteTheme()   // the site's look changes by the day too
     function _readMonthDay() {
         const now = clock()
         return (now.getMonth() + 1) * 100 + now.getDate()

@@ -298,6 +298,15 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 					bots.append(bot);
 		return FakeLichess::json(socket, compact(QJsonObject{ { "bots", bots } }));
 	}
+	if (_rookrelay && get && (path == QLatin1String("/x/online") || path == QLatin1String("/x/tv"))) { // LI-41
+		QJsonObject answer{ { "online", QJsonObject{ { "people", _people }, { "bots", _botsOnline } } }, { "games", _tvGames } };
+		if (path == QLatin1String("/x/tv"))
+			answer.insert("featured", _tvGame.isEmpty() ? QJsonValue() : QJsonValue(QJsonObject{ { "id", _tvGame } }));
+		return FakeLichess::json(socket, compact(answer));
+	}
+	if (_rookrelay && get && path == QLatin1String("/x/theme")) // LI-41
+		return _siteTheme.isEmpty() ? FakeLichess::json(socket, R"({"error":"The server is stopping."})", 503)
+		                            : FakeLichess::json(socket, compact(QJsonObject{ { "theme", _siteTheme } }));
 	if (_rookrelay && get && path == QLatin1String("/x/seek/near")) { // LI-40
 		QJsonArray rows;
 		for (const NearSeek& other : std::as_const(_nearSeeks))

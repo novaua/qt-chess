@@ -126,6 +126,9 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	Q_PROPERTY(QVariantList bots READ bots NOTIFY botsChanged)
 	Q_PROPERTY(bool botsLoading READ botsLoading NOTIFY botsChanged)
 	Q_PROPERTY(QString botsError READ botsError NOTIFY botsChanged) // the last load's; the list before it stays
+	// LI-41: who is on the server now: { people, bots, games }; empty until it has said so, and after a load that failed.
+	Q_PROPERTY(QVariantMap onlineNow READ onlineNow NOTIFY onlineNowChanged)
+	Q_PROPERTY(bool tvLoading READ tvLoading NOTIFY tvLoadingChanged) // askTvGame() waits for its answer
 	// BL-10: the challenges to the player waiting on Lichess, oldest first: id, url, challengerId,
 	// challengerName, challengerRating (0: none), challengerProvisional, challengerTitle,
 	// challengerText ("FM Speedy (2105?)"), timeControlText ("10+5", "3 days per move", "No clock"),
@@ -340,6 +343,16 @@ public:
 	bool botsLoading() const { return _botsReply != nullptr; }
 	QString botsError() const { return _botsError; }
 	static QVariantList parseBots(const QJsonObject& answer); // { "bots": [...] }
+	// LI-41, only where the server's traits have tv; no polling. loadOnlineNow: GET /x/online, public. askTvGame: the game
+	// its site shows first at this moment (GET /x/tv): tvGameFound with that game's page to watch, or tvFailed.
+	Q_INVOKABLE void loadOnlineNow();
+	Q_INVOKABLE void askTvGame();
+	QVariantMap onlineNow() const { return _onlineNow; }
+	bool tvLoading() const { return _tvReply != nullptr; }
+	// LI-41, only where the traits have siteTheme, and with a token: the look of the server's site (GET /x/theme), as it
+	// names it ("christmas"); "" until it has said so, after a load that failed, and without a token.
+	void loadSiteTheme();
+	QString siteTheme() const { return _siteTheme; }
 	QVariantList ongoingGames() const { return _ongoingGames; }
 	bool ongoingGamesLoading() const { return _ongoingGamesLoading; }
 	// The list came from Lichess (or setOngoingGames) at least once for this account: while a refresh is in
@@ -502,6 +515,11 @@ signals:
 	void ongoingGamesChanged();
 	void recentGamesChanged();
 	void botsChanged();
+	void onlineNowChanged();
+	void tvLoadingChanged();
+	void tvGameFound(const QString& url);
+	void tvFailed(const QString& message);
+	void siteThemeChanged();
 	void incomingChallengesChanged();
 	void challengeReceived(QString challengeId); // BL-10: a new one (not one resent after a reconnect, nor the rematch bar's)
 	void challengeAcceptFailed(QString challengeId, QString message); // BL-10: Lichess refused Accept
@@ -660,6 +678,14 @@ private:
 	QVariantList   _bots; // LI-39
 	QString        _botsError;
 	QNetworkReply* _botsReply = nullptr;
+	void setOnlineNow(const QVariantMap& now);
+	void setSiteTheme(const QString& theme);
+	void dropSiteReply(QNetworkReply*& reply); // its answer is not wanted any more
+	QVariantMap    _onlineNow; // LI-41
+	QNetworkReply* _onlineNowReply = nullptr;
+	QNetworkReply* _tvReply = nullptr;
+	QString        _siteTheme;
+	QNetworkReply* _siteThemeReply = nullptr;
 	bool           _offline = false;
 	// LI-09: the real-time seek.
 	QVariantMap    _seek;                       // seekState()

@@ -85,6 +85,7 @@ Page {
                 SettingRow {
                     title: "Look"
                     description: "The colours of the app and the board. Automatic is Christmas from 1 December to 14 January, else Classic."
+                                 + (Theme.siteLook !== "" ? " Now it follows the website of " + Online.siteThemeServer + "." : "")
                     AppComboBox {
                         objectName: "lookBox"
                         model: Theme.lookChoices
