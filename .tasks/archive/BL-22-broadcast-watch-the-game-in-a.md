@@ -2,7 +2,7 @@
 id: BL-22
 title: "Broadcast: watch the game in a browser, like a chess TV"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -60,3 +60,19 @@ priority: medium
 - Code review (medium): three findings, fixed: a viewer who came while a move was settling took it from the others; the network's
   address that comes late or changes (looked up every 10 s; no test); the board cut off on an upright tablet.
 - Left: the owner's hand tests (a phone on the network, Windows' firewall, a real Lichess game).
+
+### 2026-12-26 — the end of a game shown (branch: bugs/broadcastGameEnd_261226)
+
+- The owner's hand test: a two-player game ended by a resignation, and the page gave no sign of it: only a line of plain text beside the
+  board said it.
+- Now as in the app: a box ("Game over", "White won" / "Black won" / "Draw" / "Game aborted", how), and the red square and flag on the
+  king that resigned or lost on time (`flaggedKing` in `broadcastState`). Both stay after the game is left, until the next one.
+- Also: the tab's icon still asked for a `.png` piece, gone since BL-73.
+- Checked: `tst_broadcast` (9 passed, Release; new: a resignation); the page in headless Edge, wide and at a phone's width.
+- The owner's hand tests so far, OK: the pieces (BL-73), a promotion, the last move's highlight during a game; flipping the board in the
+  app doesn't turn the page, which is fine (the page has its own Flip board).
+
+### 2026-12-26 — closed (branch: bugs/broadcastGameEnd_261226)
+
+- The owner's hand tests: a takeback OK; a game on Lichess and on Viger Chess is hidden, as it should be; "overall is good", so closed.
+- Not reported on one by one: a rematch, the clocks, a phone, the broadcast off and on with the page open, a light browser.
