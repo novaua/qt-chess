@@ -37,7 +37,7 @@ Page {
         { key: "chess960", name: "Chess960" }   // LI-01A stage 2: one pool for every speed
     ]
 
-    background: Rectangle { color: Theme.windowBg }
+    background: Rectangle { color: Theme.pageBg }
 
     header: CommandBar {
         messageArea: barFill   // the window's short messages show over it

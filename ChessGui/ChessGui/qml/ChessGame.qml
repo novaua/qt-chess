@@ -294,6 +294,13 @@ ApplicationWindow {
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.normal } }
     }
 
+    // The Christmas look's snow, over the photo and behind the pages. A window nobody sees uses no processor time for it.
+    Snow {
+        objectName: "snow"
+        anchors.fill: parent
+        falling: root.visible && root.visibility !== Window.Minimized
+    }
+
     // The pieces' images, kept decoded for the session (BL-11): Qt's image cache keeps only about 2 MB of
     // images that no item shows, less than the 12 pieces (4.3 MB), so every game page decoded them again
     // (4–7 ms each in a Debug build). Made after the window's first frame, so as not to delay it.

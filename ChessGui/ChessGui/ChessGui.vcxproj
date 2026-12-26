@@ -504,6 +504,7 @@
     <None Include="qml\PopupTint.qml" />
     <None Include="qml\AppComboBox.qml" />
     <None Include="qml\AppMenu.qml" />
+    <None Include="qml\Snow.qml" />
     <None Include="qml\ApplyMovesDialog.qml" />
     <None Include="qml\EnginesDialog.qml" />
     <None Include="qml\ChessBoard.qml" />

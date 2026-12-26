@@ -147,6 +147,8 @@ On Christmas dark the accent is itself gold, so the strip shows red and gold the
 
 ### T4. Snow (Christmas only)
 
+**Built (BL-69):** `Snow.qml`, `Theme.snowing`, `Theme.pageBg`.
+
 **On the site:** 32 flakes, always **behind** cards, buttons and the board, never over them. With `size` drawn at random for each flake:
 
 | | Value |

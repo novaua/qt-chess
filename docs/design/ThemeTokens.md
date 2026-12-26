@@ -220,3 +220,6 @@ Chess's. The values and the reasons are in [`SeasonThemes.md`](SeasonThemes.md) 
   `palette.window` to `windowBg` (the style paints the button row from it, and in dark the body; in light the body is white, as the
   looks' `cardBg` nearly is), and `AppMenu` and `AppComboBox`
   lay a `PopupTint` (`cardBg`, `cardStroke`) over the style's picture. In Classic nothing changes.
+- **Snow** (BL-69, `Snow.qml`): `snowing` (the Christmas look, without Reduce animations, not in a screenshot scene), `snow`
+  (the flakes: `#A9C4B8`, dark `#DFE9E4`) and `pageBg`, a page's own background: `windowBg`, but see-through while it snows
+  behind the pages. A new page takes `pageBg`.
