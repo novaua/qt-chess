@@ -139,6 +139,9 @@ public:
 	// LI-24: the player's token is revoked (deleted on the site): the event stream is cut, and every /api/ call
 	// from now on is answered 401, as Lichess and rookrelay do; false: taken again.
 	Q_INVOKABLE void revokeToken(bool revoked = true);
+	// LI-29: the player's account is in kid mode (/api/account's "kid", left out when it is off). The chat paths and
+	// the stream go on as for anyone: the app has to keep away from them.
+	Q_INVOKABLE void setKidMode(bool on) { _kidMode = on; }
 	// How many requests made as `request` the app closed itself ("POST /api/board/seek": a seek canceled).
 	Q_INVOKABLE int closedByApp(const QString& request) const { return int(_server.dropped.count(request)); }
 
@@ -241,6 +244,7 @@ private:
 	bool _rookrelay = false; // LI-18 step 5b: rookrelay's own calls, the player a guest
 	int _guests = 0;         // POST /x/guest so far
 	bool _tokenRevoked = false; // revokeToken()
+	bool _kidMode = false;      // setKidMode()
 	bool _chatEchoes = true;    // LI-08: the stream sends the app's own chat lines back
 	int _chatRefusal = 0;       // refuseChat()
 	QString _chatRefusalMessage;

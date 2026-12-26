@@ -366,6 +366,7 @@ QVariantMap UserManager::accountToMap(const Account* a, const QString& serverId)
         { QStringLiteral("connected"),      connected },
         { QStringLiteral("needsReconnect"), a && !a->username.isEmpty() && !connected },
         { QStringLiteral("ratings"),        a ? a->ratings : QVariantMap() },
+        { QStringLiteral("kid"),            a && a->kid.value_or(false) },
     };
 }
 
@@ -387,6 +388,12 @@ bool UserManager::accountConnected(const QString& serverId) const
 {
     const Account* a = activeAccount(serverId);
     return a && a->connected();
+}
+
+bool UserManager::accountMayChat(const QString& serverId) const
+{
+    const Account* a = activeAccount(serverId);
+    return a && !a->kid.value_or(true);
 }
 
 QString UserManager::accountUsername(const QString& serverId) const
@@ -439,8 +446,10 @@ void UserManager::saveAccount(const QString& serverId, const QString& address, c
         a->server = serverId;
     }
     const bool another = a->username.compare(username, Qt::CaseInsensitive) != 0 || a->address != address;
-    if (another)
-        a->ratings.clear(); // another account's ratings
+    if (another) { // the ratings and the kid mode were another account's
+        a->ratings.clear();
+        a->kid.reset();
+    }
     a->address        = address;
     a->tokenEncrypted = OnlineClient::encryptToken(plainToken);
     a->username       = username;
@@ -455,14 +464,15 @@ void UserManager::saveAccount(const QString& serverId, const QString& address, c
         emit pendingChallengeChanged();
 }
 
-void UserManager::setAccountState(const QString& serverId, const QString& username, const QVariantMap& ratings)
+void UserManager::setAccountState(const QString& serverId, const QString& username, const QVariantMap& ratings, bool kid)
 {
     auto* u = activeUser();
     Account* a = u ? accountOf(*u, serverId) : nullptr;
     if (!a || a->username.compare(username, Qt::CaseInsensitive) != 0) return;
-    if (a->ratings == ratings && a->username == username) return;
+    if (a->ratings == ratings && a->username == username && a->kid == kid) return;
     a->username = username; // the server's spelling of the name
     a->ratings  = ratings;
+    a->kid      = kid;
     save();
     emit accountsChanged();
 }
@@ -631,6 +641,8 @@ QJsonArray UserManager::accountsToJson(const QList<Account>& accounts, bool with
             obj[QStringLiteral("token")] = a.tokenEncrypted;
             if (a.expired)
                 obj[QStringLiteral("expired")] = true;
+            if (a.kid) // LI-29: not into an export
+                obj[QStringLiteral("kid")] = *a.kid;
         }
         array.append(obj);
     }
@@ -651,6 +663,8 @@ QList<UserManager::Account> UserManager::accountsFromJson(const QJsonObject& use
         a.kind           = obj.value(QStringLiteral("kind")).toString(QStringLiteral("user"));
         a.expired        = obj.value(QStringLiteral("expired")).toBool(false);
         a.ratings        = obj.value(QStringLiteral("ratings")).toObject().toVariantMap();
+        if (const QJsonValue kid = obj.value(QStringLiteral("kid")); kid.isBool())
+            a.kid = kid.toBool();
         const bool known = std::any_of(accounts.cbegin(), accounts.cend(),
                                        [&](const Account& b) { return b.server == a.server; });
         if (!a.server.isEmpty() && !known) // one per server
@@ -1283,6 +1297,7 @@ QString UserManager::importProfile(const QUrl& file, bool replace)
         return error;
     for (Account& a : imported.accounts) {
         a.tokenEncrypted.clear(); // never a token through an export, even one written into the file
+        a.kid.reset();            // LI-29: the server says, not the file
         a.expired = false;        // no token: the profile asks to reconnect
     }
     QElapsedTimer timer;

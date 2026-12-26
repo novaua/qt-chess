@@ -112,8 +112,8 @@ void AppServices::start()
 	auto* users = _userManager;
 	for (OnlineClient* client : _onlineHub->clients()) {
 		const QString serverId = client->server().id();
-		QObject::connect(client, &OnlineClient::accountFetched, users, [users, serverId](const QString& username, const QVariantMap& ratings) {
-			users->setAccountState(serverId, username, ratings);
+		QObject::connect(client, &OnlineClient::accountFetched, users, [users, serverId](const QString& username, const QVariantMap& ratings, bool kid) {
+			users->setAccountState(serverId, username, ratings, kid);
 		});
 		QObject::connect(client, &OnlineClient::authExpired, users, [users, serverId]() { users->setAccountExpired(serverId); });
 	}
@@ -130,6 +130,8 @@ void AppServices::start()
 				client->refreshOngoingGames(); // that game is no longer ongoing
 			});
 		});
+		// LI-29: kid mode may have been turned on or off since the last answer, or that one never came: the chat follows.
+		QObject::connect(client, &OnlineClient::gameStarted, client, [client]() { client->refreshAccount(); });
 		// LI-20: the server has computed a rated game's rating changes: the profile's ratings now are current.
 		QObject::connect(client, &OnlineClient::gameRatingChanged, client, [client]() { client->refreshAccount(); });
 		// LI-36: the window is gone by now, so the wait for the server's answer isn't seen.
@@ -175,6 +177,7 @@ void AppServices::updateTokens()
 		const OnlineServer& server = client->server();
 		const QString token = _userManager->accountToken(server.id(), server.apiUrl());
 		client->setUsername(_userManager->accountUsername(server.id()));
+		client->setChatAllowed(_userManager->accountMayChat(server.id())); // LI-29: kid mode has no chat
 		if (token == _lastTokens.value(client)) // "" at first: nothing to clear
 			continue;
 		_lastTokens.insert(client, token);

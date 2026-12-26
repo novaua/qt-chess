@@ -44,16 +44,18 @@ QtObject {
     readonly property string siteLook: looks.some(l => l.id === Online.siteTheme) ? Online.siteTheme : ""   // an unknown name: none
     // 1 December to 14 January, both days included, by the computer's own date (the website's days too).
     readonly property bool christmasSeason: _monthDay >= 1201 || _monthDay <= 114
-    property int _monthDay: _readMonthDay()   // 1224: 24 December
+    readonly property int _monthDay: Math.floor(_dayHour / 100)   // 1224: 24 December
+    property int _dayHour: _readDayHour()     // 122418: from 18:00 that day
     // Where the date comes from: the UI tests set a day of their own, so they don't change with the calendar.
     property var clock: () => new Date()
     onClockChanged: readDay()
-    on_MonthDayChanged: Online.refreshSiteTheme()   // the site's look changes by the day too
-    function _readMonthDay() {
+    // Each hour: the site's look changes by the day too, but by its own clock, and an answer may not have come.
+    on_DayHourChanged: Online.refreshSiteTheme()
+    function _readDayHour() {
         const now = clock()
-        return (now.getMonth() + 1) * 100 + now.getDate()
+        return ((now.getMonth() + 1) * 100 + now.getDate()) * 100 + now.getHours()
     }
-    function readDay() { _monthDay = _readMonthDay() }
+    function readDay() { _dayHour = _readDayHour() }
     // The day changes while the app runs, or the computer slept through midnight: a look at the date each minute.
     readonly property Timer _dayTimer: Timer {
         interval: 60000; repeat: true

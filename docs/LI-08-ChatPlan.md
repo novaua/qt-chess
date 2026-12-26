@@ -63,6 +63,8 @@ before any code relies on it:
 | History | `GET /api/board/game/{id}/chat` → a JSON array of `{ "text", "user" }` (no room: the player chat) |
 | Lichess's own lines | (draw offered, takeback…) `username: "lichess"` |
 | Scope | `board:play`, which the app already asks for |
+| A kid-mode account (LI-29, from lila's source) | The stream leaves its chat out, but `GET` and `POST` work as for anyone: the app keeps away from them |
+| The opponent in kid mode, a line Lichess drops (LI-29) | Our `POST` answers ok; nothing says that it isn't seen |
 
 Unknown, to look for in the recorded game: does the stream **echo our own lines**; does a `gameFull` after a
 reconnect **replay** the chat; how a **closed chat** or a kid-mode account answers a POST; whether `gameFull` says

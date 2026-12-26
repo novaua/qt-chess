@@ -23,7 +23,7 @@ ColumnLayout {
         for (let i = 0; i < accounts.length; ++i)
             if (accounts[i].server === server.id)
                 return accounts[i]
-        return { server: server.id, linked: false, connected: false, needsReconnect: false, username: "", ratings: {} }
+        return { server: server.id, linked: false, connected: false, needsReconnect: false, username: "", ratings: {}, kid: false }
     }
     readonly property bool _linking: UserManager.linkingServer === server.id
     // A guest has no page (LI-32).
@@ -148,6 +148,13 @@ ColumnLayout {
     Label {
         visible: row.account.connected && Object.keys(row.account.ratings).length === 0
         text: "No rated games yet."
+        font: Theme.caption
+        color: Theme.textSecondary
+    }
+    Label {   // LI-29: why there is no chat in its games
+        objectName: "kidMode-" + row.server.id
+        visible: row.account.connected && row.account.kid
+        text: "Kid mode is on: no chat."
         font: Theme.caption
         color: Theme.textSecondary
     }
