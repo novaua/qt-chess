@@ -13,7 +13,7 @@ can tell whether they are good to watch. First turn on **Settings → Computer �
 | 6 | Home during a game, close the app, start it, Continue | The same game, paused, until Go on | |
 | 7 | Two levels of Stockfish against each other, with a 3+2 clock | Both clocks run only while their side thinks; the names fit on the cards | |
 | 8 | Chess960 between two characters | Offered only when both can play it | |
-| 9 | With Lc0 and a Maia network: Maia against Stockfish, then Maia against Maia | Both play; the PC stays usable | |
+| 9 | With Lc0 and a Maia network: Maia against Stockfish, then Maia against Maia | Both play; the PC stays usable | Partly, 2026-12-27: Lc0 beat Stockfish level 3 (UCI_Elo 1320). Maia not reported |
 | 10 | Games → Robots; open a finished one, Analyse, Export PGN | The names and the result are right | |
 | 11 | The profile's statistics and the rating on Home | Unchanged by these games | |
 | 12 | Turn the setting off | The card goes; the games are still in Games | |
