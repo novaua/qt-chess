@@ -350,7 +350,7 @@ public:
 	QVariantMap onlineNow() const { return _onlineNow; }
 	bool tvLoading() const { return _tvReply != nullptr; }
 	// LI-41, only where the traits have siteTheme, and with a token: the look of the server's site (GET /x/theme), as it
-	// names it ("christmas"); "" until it has said so, after a load that failed, and without a token.
+	// names it ("christmas"); "" until it has said so and without a token. A load that fails leaves the last one.
 	void loadSiteTheme();
 	QString siteTheme() const { return _siteTheme; }
 	QVariantList ongoingGames() const { return _ongoingGames; }

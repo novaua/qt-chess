@@ -286,4 +286,26 @@ TestCase {
         wait(400)
         compare(chatAsked(game2), asked, "no poll any more")
     }
+
+    // LI-29: each game's start asks for the account again, so a change on the site counts from the next game on, not
+    // from its end: off opens the chat in the game going on, on closes it.
+    function test_10_kidModeAskedAtTheStart() {
+        verify(UserManager.currentAccount.kid, "as test_09 left it")
+        for (const kid of [false, true]) {
+            const id = kid ? "chatkid4" : "chatkid3"
+            app.leaveToHome()
+            FakeLichess.setKidMode(kid)
+            FakeLichess.challenge(id, "FriendlyRival", 1712, "white")
+            tryVerify(() => app.item("challengeBar").visible, 3000, "the challenge bar")
+            app.click("challengeAcceptButton")
+            app.waitForPage("game", 10000)
+            tryVerify(() => ChessConnector.ChatAvailable === !kid, 3000, "kid mode " + kid)
+            app.waitBoardIdle()
+            compare(ChessConnector.ResultText, "", "the game goes on")
+            if (kid)
+                noChat(id, "turned on before the game")
+            FakeLichess.endGame(id, "resign", "white")
+            tryVerify(() => ChessConnector.ResultText !== "", 3000, "the game is over")
+        }
+    }
 }

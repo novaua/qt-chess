@@ -293,8 +293,8 @@ TestCase {
         verify(!FakeLichess.received("GET /x/online") && !FakeLichess.received("GET /x/theme"), "nothing asked of Lichess")
     }
 
-    // LI-41: Automatic follows the site's look, asked for on connecting and when the day changes; without an answer, or
-    // with a name this version doesn't have, it goes by the date. A look chosen by hand stays.
+    // LI-41: Automatic follows the site's look, asked for on connecting and each hour; until an answer, or with
+    // a name this version doesn't have, it goes by the date; a later call without one changes nothing. A look chosen by hand stays.
     function test_3d_theSitesLook() {
         verify(FakeRookrelay.received("GET /x/theme"), "asked on connecting")
         compare(AppSettings.look, "auto")
@@ -313,7 +313,14 @@ TestCase {
         FakeRookrelay.setSiteTheme("christmas")
         Theme.clock = () => new Date(2026, 5, 2)   // the next day
         tryCompare(Theme, "look", "christmas", 3000)
+        const asked = () => FakeRookrelay.requests.filter(r => r === "GET /x/theme").length
+        const before = asked()
         FakeRookrelay.setSiteTheme("")
+        Theme.clock = () => new Date(2026, 5, 2, 1)   // an hour later
+        tryVerify(() => asked() > before, 3000, "asked again")
+        wait(200)
+        compare(Theme.look, "christmas", "no answer: the look stays")
+        FakeRookrelay.setSiteTheme("classic")
         Theme.clock = () => new Date(2026, 5, 1)
         tryCompare(Theme, "look", "classic", 3000)
     }

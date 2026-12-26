@@ -51,7 +51,8 @@ Related: [LI-08](LI-08-chat-in-lichess-games.md) (chat; `docs/LI-08-Recorded.md`
 - The owner approved the plan. A kid-mode account has no chat: `OnlineClient::chatAllowed` (from `UserManager`'s account, closed until
   the first `/api/account` says that kid mode is off) stops `GET`, `POST`, the poll and the stream's lines; `ChatAvailable` follows it,
   so the button, the strip and `C` go. The Profile page says "Kid mode is on: no chat."
-- Turned on during a game, the next `/api/account` answer (3 s after the end, or sooner) closes the chat and clears it. The kid flag isn't written into a
+- Each game's start asks `/api/account` again (the code review's finding). Turned on during a game, the next answer (3 s after the end) closes the chat and clears it. The kid flag isn't written into a
   profile export.
-- Checked: ChessQtTests 619 of 619, all 29 UI test files (`tst_chat` 08 and 09 are new).
+- Checked: ChessQtTests (one test fails sometimes, not of this change: BL-72), all 29 UI test files (`tst_chat` 08 to 10 are new).
+- The code review also covered LI-41: the site's look stays when a call for it fails, and is asked for each hour, not only at midnight.
 - Left: the plan's four hand tests, with a real kid-mode account.

@@ -130,6 +130,8 @@ void AppServices::start()
 				client->refreshOngoingGames(); // that game is no longer ongoing
 			});
 		});
+		// LI-29: kid mode may have been turned on or off since the last answer, or that one never came: the chat follows.
+		QObject::connect(client, &OnlineClient::gameStarted, client, [client]() { client->refreshAccount(); });
 		// LI-20: the server has computed a rated game's rating changes: the profile's ratings now are current.
 		QObject::connect(client, &OnlineClient::gameRatingChanged, client, [client]() { client->refreshAccount(); });
 		// LI-36: the window is gone by now, so the wait for the server's answer isn't seen.

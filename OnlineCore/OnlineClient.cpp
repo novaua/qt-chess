@@ -583,7 +583,8 @@ void OnlineClient::loadSiteTheme()
         const QString theme = reply->error() != QNetworkReply::NoError ? QString()
             : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("theme")).toString();
         qDebug() << "OnlineClient: the site's theme:" << (theme.isEmpty() ? QStringLiteral("no answer") : theme);
-        setSiteTheme(theme);
+        if (!theme.isEmpty()) // no answer: the look it had stays
+            setSiteTheme(theme);
     });
 }
 

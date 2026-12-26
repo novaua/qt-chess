@@ -97,7 +97,8 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   closes when the game ends (`_currentGameId` is clear then) and the chat goes on.
 - **Kid mode (LI-29, plan `docs/LI-29-KidModePlan.md`):** `accountFetched(…, kid)`: `/api/account`'s `kid` (left out: false),
   for any server. `setChatAllowed` (`AppServices`, from the profile's account; false at first): without it no chat is sent,
-  asked for or given on, as Lichess's API gives and takes a kid-mode account's chat like any other's.
+  asked for or given on, as Lichess's API gives and takes a kid-mode account's chat like any other's. `AppServices` asks for the
+  account again as each game starts.
 - **The first move (LI-26):** while a side's first move is awaited a state has `expiration` (`millisToMove`, of
   which `idleMillis` are gone; Lichess 30 s, rookrelay may give more): `firstMoveExpiration(msLeft, plies)`, -1 once a
   state has none; not sent with the end (an abort's reason needs the last one).
@@ -138,7 +139,7 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `onlineNow` (`{ people, bots, games }`; empty after a load that failed); `askTvGame()` (`GET /x/tv`) → `tvGameFound(url)`, the page of the
   game its site shows first at that moment (`<gameUrl>?tv`), or `tvFailed`.
 - **The site's look (LI-41; only where the traits have `siteTheme`):** `loadSiteTheme()` (`GET /x/theme`, with a token: `AppServices`
-  asks on connecting) → `siteTheme`, "" without an answer or a token. `OnlineHub::siteTheme` / `siteThemeServer`: the first client's
+  asks on connecting, `Theme` each hour) → `siteTheme`, "" until an answer or without a token; a load that fails leaves the last one. `OnlineHub::siteTheme` / `siteThemeServer`: the first client's
   that has one, `refreshSiteTheme()`; ChessGui's `Theme` follows it in Automatic.
 - **The account's event stream (BL-10):** open while there is a token (`startEventStream`, from `AppServices`);
   Lichess allows one per token, so the challenge wait and the rematch watch share it. It gives
