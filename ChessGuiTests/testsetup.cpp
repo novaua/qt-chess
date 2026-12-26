@@ -126,6 +126,13 @@ void TestSetup::linkLichess(const QString& username)
 	                                      QStringLiteral("fake-token"), username);
 }
 
+void TestSetup::setRookrelayKind(const QString& kind)
+{
+	UserManager* users = _services->userManager();
+	const QString server = QStringLiteral("rookrelay");
+	users->saveAccount(server, _rookrelay->url(), users->accountToken(server, _rookrelay->url()), _rookrelay->username(), kind);
+}
+
 void TestSetup::addFinishedGames(int count)
 {
 	const QDateTime now = QDateTime::currentDateTime();

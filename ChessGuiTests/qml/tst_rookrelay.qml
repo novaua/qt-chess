@@ -241,6 +241,15 @@ TestCase {
         verify(button.enabled)
         verify(!app.item("challengeRated").visible, "a guest plays casual")
         verify(!FakeRookrelay.received("GET /api/user/Dmitri-bot"), "so nothing is asked about rated games")
+        // An account in the guest's place, the bot already named: asked now, and again with each list.
+        FakeRookrelay.setBotRated("Dmitri-bot", true)
+        TestRun.setRookrelayKind("user")
+        tryVerify(() => app.item("challengeRated").visible, 3000, "an account may ask this bot for a rated game")
+        FakeRookrelay.setBotRated("Dmitri-bot", false)
+        Online.current.loadBots()   // the card's Refresh
+        tryVerify(() => !app.item("challengeRated").visible, 3000, "not any more")
+        TestRun.setRookrelayKind("guest")
+        app.scrollIntoView("challengeButton")
         wait(300)
         app.click("challengeButton")
         waitRequest("POST /api/challenge/Dmitri-bot")

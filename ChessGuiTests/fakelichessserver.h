@@ -58,6 +58,7 @@ public:
 	// LI-39, rookrelay mode: a bot online (GET /x/bots, free ones first); rated: its /api/user says "botRated".
 	Q_INVOKABLE void addBot(const QString& name, int level, bool playing, bool rated = false);
 	Q_INVOKABLE void clearBots() { _bots.clear(); }
+	Q_INVOKABLE void setBotRated(const QString& name, bool rated) { _ratedBots.removeAll(name); if (rated) _ratedBots.append(name); }
 	// LI-40, rookrelay mode: another player's search that nearly fits the open seek (GET /x/seek/near): joining it
 	// starts gameId with its clock; gameId "": it is gone (409). Widening makes the open seek one of any clock.
 	Q_INVOKABLE void addNearSeek(const QString& id, const QString& name, int minutes, int increment, const QString& gameId);

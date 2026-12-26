@@ -798,6 +798,29 @@ namespace ChessQtTests
 			Assert::AreEqual(QString("speed=blitz&rated=false"), lastBody("POST /x/seek"));
 		}
 
+		// Too many requests: asked again, the list and "Any blitz" stay.
+		TEST_METHOD(NearSeek_429_AskedAgain)
+		{
+			int status = 200;
+			_fake.onRequest = [this, &status, before = _fake.onRequest](QTcpSocket* socket, const QString& method, const QString& path) {
+				if (path == "/x/seek/near")
+					LichessTests::FakeLichess::json(socket, _near, status);
+				else
+					before(socket, method, path);
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.setSeekNearTiming(100, 100);
+			client.startSeek(180, 0, 0, false, "standard");
+			waitUntil([&] { return client.seekCanWiden(); });
+			status = 429;
+			const int asked = _fake.count("GET /x/seek/near");
+			waitUntil([&] { return _fake.count("GET /x/seek/near") >= asked + 3; });
+			Assert::IsTrue(_fake.count("GET /x/seek/near") >= asked + 3);
+			Assert::IsTrue(client.seekCanWiden() && client.seekNearby().size() == 1);
+			client.cancelSeek();
+		}
+
 		// The server has no seek of ours any more, or doesn't know the question (404): asked once.
 		TEST_METHOD(NearSeek_NothingWaiting_AskedOnce)
 		{

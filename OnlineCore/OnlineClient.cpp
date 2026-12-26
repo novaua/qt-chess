@@ -100,6 +100,7 @@ OnlineClient::OnlineClient(std::shared_ptr<OnlineServer> server, QObject* parent
     _seekPoll.setInterval(1500);
     connect(&_seekPoll, &QTimer::timeout, this, &OnlineClient::pollSeekGame);
     _seekNearTimer.setSingleShot(true);
+    _seekNearTimer.setTimerType(Qt::PreciseTimer); // not sooner than the server allows
     connect(&_seekNearTimer, &QTimer::timeout, this, &OnlineClient::askSeekNearby);
     _seekWaitedTick.setInterval(250); // seekWaitedChanged only when the second changes
     connect(&_seekWaitedTick, &QTimer::timeout, this, &OnlineClient::updateSeekWaited);
@@ -1494,8 +1495,9 @@ void OnlineClient::askSeekNearby()
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto doc = QJsonDocument::fromJson(reply->readAll());
         const bool answered = reply->error() == QNetworkReply::NoError && doc.isObject();
-        if (_seekActionReply || (!answered && (status < 400 || status >= 500))) {
-            _seekNearTimer.start(_seekNearAgainMs); // an old list, or none this time (the server restarting)
+        const bool refused = status >= 400 && status < 500 && status != 408 && status != 429;
+        if (_seekActionReply || (!answered && !refused)) {
+            _seekNearTimer.start(_seekNearAgainMs); // an old list, or none this time (too many requests, a restart)
             return;
         }
         // A server without it (404), or no seek of ours waiting there any more: no more questions.

@@ -53,6 +53,8 @@ public:
 	// the account, the ongoing games and the event stream follow, from FakeLichess. Lichess's sign-in
 	// page itself (LichessAuth) is lichess.org's: not in a test.
 	Q_INVOKABLE void linkLichess(const QString& username);
+	// The profile's account at FakeRookrelay.url becomes a "user" or "guest", its token and name kept.
+	Q_INVOKABLE void setRookrelayKind(const QString& kind);
 	// BL-19: that many finished two-player games (Fool's mate, vs Guest) in the active profile's library,
 	// a day apart and older than any game played in the test: many games without playing them.
 	Q_INVOKABLE void addFinishedGames(int count);

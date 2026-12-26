@@ -155,7 +155,7 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `gameStart` may come first, and `seekMatches` doesn't ask an any-clock seek's speed. `seekAgain()` repeats the wish
   (`RematchInfo::seek`), not the clock it met.
 - **Who else is waiting (LI-40; there too, on either path):** 10 s into a real-time seek, then every 3 s (the server's limit),
-  `GET /x/seek/near` → `seekNearby`, up to three searches that nearly fit, and our own search's id; no search of ours, or a 4xx: not
+  `GET /x/seek/near` → `seekNearby`, up to three searches that nearly fit, and our own search's id; no search of ours, or a 4xx (but 408 and 429): not
   asked again. `joinNearSeek(id)` and `widenSeek()` (`seekCanWiden`; the seek's state becomes any clock of its speed), one at a time
   (`seekNearAction`); refused: `seekNearFailed`, the seek waits on. A joined game has the other's clock and rating: from the sending on
   `seekMatches` asks neither (`_seekTakesAnyGame`).
