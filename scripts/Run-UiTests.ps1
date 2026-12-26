@@ -174,6 +174,10 @@ function Invoke-TestRun($file, [string]$baseName, [int]$run, [string]$dataDir, [
         return $true
     }
     $why = if ($code -eq 0 -and $totals) { "$($qmlErrors.Count) QML errors in the log ($($totals -replace '^Totals: ', ''))" }
+           elseif ($totals -match ' 0 failed') {
+               # BL-71: every test passed, then the process ended badly on its way out: the code is all there is to say why.
+               "exit code $code (0x$('{0:X8}' -f $code)) after its tests ($($totals -replace '^Totals: ', ''))"
+           }
            elseif ($totals) { $totals -replace '^Totals: ', '' } else { "exit code $code, no results (see $txt)" }
     Write-Host "FAIL  $baseName - $why" -ForegroundColor Red
     # Each failure with its message and location (the lines after FAIL! up to the next result).
