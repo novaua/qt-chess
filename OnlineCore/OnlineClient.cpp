@@ -33,7 +33,10 @@ OnlineClient::OnlineClient(std::shared_ptr<OnlineServer> server, QObject* parent
     connect(&_nam, &QNetworkAccessManager::authenticationRequired,
             this, [this](QNetworkReply* reply, QAuthenticator*) { checkAuthExpired(reply, true); reply->abort(); });
     connect(&_nam, &QNetworkAccessManager::finished,
-            this, [this](QNetworkReply* reply) { checkAuthExpired(reply, false); });
+            this, [this](QNetworkReply* reply) {
+                logRequestId(reply);
+                checkAuthExpired(reply, false);
+            });
 
     _gameStream = new OnlineStream(_nam, QStringLiteral("stream"), this);
     _gameStream->setNoAnswerMessage(noAnswerMessage());
@@ -90,6 +93,9 @@ OnlineClient::OnlineClient(std::shared_ptr<OnlineServer> server, QObject* parent
         endSeek(true);
         emit seekFailed(message);
     });
+    _moveRetry.setSingleShot(true);
+    _moveRetry.setTimerType(Qt::PreciseTimer); // not before the server's time
+    connect(&_moveRetry, &QTimer::timeout, this, &OnlineClient::sendMoveAgain);
     _seekPoll.setSingleShot(true);
     _seekPoll.setInterval(1500);
     connect(&_seekPoll, &QTimer::timeout, this, &OnlineClient::pollSeekGame);
@@ -548,6 +554,16 @@ bool OnlineClient::timedOut(const QNetworkReply* reply)
     return (error == QNetworkReply::OperationCanceledError || error == QNetworkReply::TimeoutError)
         && !reply->property("authExpiredReported").toBool()
         && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 401;
+}
+
+// static
+void OnlineClient::logRequestId(const QNetworkReply* reply)
+{
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QByteArray id = reply->rawHeader("X-Request-Id");
+    if (status >= 400 && !id.isEmpty())
+        qDebug().noquote() << "OnlineClient:" << reply->url().path() << "failed | HTTP" << status
+                           << "| X-Request-Id:" << QString::fromLatin1(id.left(100));
 }
 
 // The Board API's error bodies are {"error":"..."}; fall back to Qt's message. A reply that timed out: Qt's
@@ -1495,6 +1511,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         const QString status = state.value(QStringLiteral("status")).toString();
         const bool ended = !status.isEmpty() && status != QLatin1String("started")
                 && status != QLatin1String("created");
+        if (ended)
+            dropUnplayedMove();
         updateClock(state, ended);
         if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
             updateFirstMoveExpiration(state);
@@ -1532,6 +1550,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         applyStreamMoves(moves.split(QLatin1Char(' '), Qt::SkipEmptyParts));
 
         const bool ended = status != QLatin1String("started") && !status.isEmpty();
+        if (ended)
+            dropUnplayedMove();
         updateClock(obj, ended);
         if (!ended) // an abort's reason needs the countdown as it was (ChessConnector::onOnlineGameEnded)
             updateFirstMoveExpiration(obj);
@@ -1622,7 +1642,8 @@ void OnlineClient::applyStreamMoves(const QStringList& moves)
     QStringList added = moves.mid(seen);
     while (!added.isEmpty() && !_sentMoves.isEmpty() && added.first() == _sentMoves.first()) {
         added.removeFirst();
-        _sentMoves.removeFirst();
+        if (_sentMoves.takeFirst() == _retryMove)
+            dropMoveRetry(); // its first try was played after all
     }
     if (!added.isEmpty() && !_sentMoves.isEmpty()) { // Lichess has another move than the one we sent
         replaceMoveList(moves);
@@ -1660,23 +1681,35 @@ void OnlineClient::replaceMoveList(const QStringList& moves, bool moveRefused)
     qDebug() << "OnlineClient: move list replaced; ours:" << (_lastMovesList + _sentMoves).join(QLatin1Char(' '))
              << "| Lichess:" << moves.join(QLatin1Char(' '));
     _lastMovesList = moves;
+    dropMoveRetry();
     _sentMoves.clear();
     emit moveListReplaced(moves.join(QLatin1Char(' ')), moveRefused);
 }
 
-void OnlineClient::postMove(const QString& gameId, const QString& uciMove)
+// LI-38: a game may end (the opponent resigns, a flag falls) while our move waits to be sent again.
+void OnlineClient::dropUnplayedMove()
+{
+    if (_server->traits().retryAfter() && !_sentMoves.isEmpty())
+        replaceMoveList(_lastMovesList, true);
+}
+
+void OnlineClient::postMove(const QString& gameId, const QString& uciMove, bool endsGame)
 {
     trackSentMove(uciMove);
     if (_offline)
         return; // screenshot mode: the scene's stream says what Lichess made of it
+    sendMove(gameId, uciMove, endsGame, false);
+}
 
+void OnlineClient::sendMove(const QString& gameId, const QString& uciMove, bool endsGame, bool again)
+{
     QNetworkRequest req = makeRequest(QStringLiteral("/api/board/game/") + gameId
                                       + QStringLiteral("/move/") + uciMove);
     req.setTransferTimeout(_moveTimeoutMs);
     auto* reply = _nam.post(req, QByteArray());
     _postsInFlight.append(uciMove);
 
-    connect(reply, &QNetworkReply::finished, this, [this, reply, gameId, uciMove]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, gameId, uciMove, endsGame, again]() {
         reply->deleteLater();
         _postsInFlight.removeOne(uciMove);
         if (reply->error() == QNetworkReply::NoError)
@@ -1691,12 +1724,85 @@ void OnlineClient::postMove(const QString& gameId, const QString& uciMove)
                 resyncGame();
             return;
         }
-        emit networkError(QStringLiteral("Move failed: ") + reply->errorString());
+        if (again) {
+            // LI-38: the first try may have been played after all, and this one refused for it: the move
+            // stays, and the stream anew tells.
+            qDebug() << "OnlineClient: move" << uciMove << "refused the second time: HTTP" << httpStatus;
+            if (pending)
+                resyncGame();
+            return;
+        }
+        const bool restarts = httpStatus == 503 && _server->traits().retryAfter();
+        const int retryMs = restarts ? retryAfterMs(reply) : -1;
+        if (pending && retryMs >= 0) {
+            qDebug() << "OnlineClient: move" << uciMove << "is sent again in" << retryMs << "ms";
+            _retryGameId = gameId;
+            _retryMove = uciMove;
+            _retryEndsGame = endsGame;
+            _retryRequest = reply->request();
+            _postsInFlight.append(uciMove); // a resync meanwhile waits for it
+            _moveRetry.start(retryMs);
+            return;
+        }
+        if (endsGame && retryMs >= 0 && gameId != _currentGameId) { // left before this answer
+            sendMoveAfterLeaving(reply->request(), retryMs);
+            return;
+        }
+        // LI-38: such a server's 503 says why ("The server is stopping.").
+        emit networkError(QStringLiteral("Move failed: ")
+                          + (restarts ? errorMessage(reply->readAll(), reply) : reply->errorString()));
         // Lichess answered that it didn't play it: our board takes it back (if the stream hasn't
         // shown it meanwhile).
         if (pending)
             replaceMoveList(_lastMovesList, true);
     });
+}
+
+void OnlineClient::sendMoveAgain()
+{
+    const QString gameId = _retryGameId;
+    const QString move = _retryMove;
+    const bool endsGame = _retryEndsGame;
+    dropMoveRetry();
+    if (!move.isEmpty() && gameId == _currentGameId && _sentMoves.contains(move))
+        sendMove(gameId, move, endsGame, true);
+}
+
+// The game is over on our board and gone from here: nobody watches its stream. Without the move the server
+// would count it as lost on time.
+void OnlineClient::sendMoveAfterLeaving(const QNetworkRequest& request, int delayMs)
+{
+    QTimer::singleShot(delayMs, Qt::PreciseTimer, this, [this, request]() {
+        auto* reply = _nam.post(request, QByteArray());
+        connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+            reply->deleteLater();
+            if (reply->error() == QNetworkReply::NoError)
+                return;
+            const QString reason = errorMessage(reply->readAll(), reply);
+            qDebug() << "OnlineClient: the last move of a left game failed:" << reply->url().path() << "|" << reason;
+            emit networkError(QStringLiteral("Your last move may not have reached %1: %2").arg(_server->name(), reason));
+        });
+    });
+}
+
+void OnlineClient::dropMoveRetry()
+{
+    _moveRetry.stop();
+    if (!_retryMove.isEmpty())
+        _postsInFlight.removeOne(_retryMove);
+    _retryGameId.clear();
+    _retryMove.clear();
+    _retryEndsGame = false;
+    _retryRequest = {};
+}
+
+// static
+int OnlineClient::retryAfterMs(const QNetworkReply* reply)
+{
+    bool isNumber = false;
+    const int seconds = reply->rawHeader("Retry-After").trimmed().toInt(&isNumber);
+    // The player's clock runs: a longer wait than half a minute is told as a refusal.
+    return isNumber && seconds >= 0 && seconds <= 30 ? seconds * 1000 : -1;
 }
 
 // LI-13: Lichess refused it (a 4xx / 5xx) or didn't answer: gameActionFailed, with Lichess's reason. Its
@@ -2198,6 +2304,9 @@ void OnlineClient::stopAll(bool keepAccept)
     }
     _waitForGameId.clear(); // the event stream stays: it belongs to the account, not to a game
     _gameStream->close();
+    if (_moveRetry.isActive() && _retryEndsGame)
+        sendMoveAfterLeaving(_retryRequest, _moveRetry.remainingTime());
+    dropMoveRetry();
     _postsInFlight.clear();
     _currentGameId.clear();
     _lastMovesList.clear();

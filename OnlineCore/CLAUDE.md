@@ -29,7 +29,7 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - `OnlineTraits` — what a server allows, a `Q_GADGET` (QML: `client.server.traits.x`): `browserSignIn`,
   `tokenSignIn` / `tokenPageUrl`, `guestSignIn`, `serverAddress`, `fastSpeeds` (Bullet and Blitz anywhere),
   `clocks` (the only ones it takes; empty: any), `variants` / `chess960`, `correspondence`, `guestsRated`,
-  `gamePage` / `analysisPage`, `rematchOffers`, `chat` (LI-08), `recentGames` (LI-15). A new one allows standard chess only and no chat; each server
+  `gamePage` / `analysisPage`, `rematchOffers`, `chat` (LI-08), `recentGames` (LI-15), `retryAfter` (LI-38). A new one allows standard chess only and no chat; each server
   sets the rest.
   QML and `ChessConnector` decide by these, never by the server's id.
 - `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `startGuest` (step 5b), `cancel`;
@@ -108,6 +108,14 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   reconnects on its own (`OnlineStream`: the 1 → 15 s backoff, a 4xx stops it); its `gameFull` is then a resync,
   as is a move POST without an answer: `gameConnectionChanged`, `ChessConnector.Reconnecting`.
   `setBaseUrl` / `setStreamTiming` for the fake-server tests.
+- **A move while the server restarts (LI-38; only where the traits have `retryAfter`):** a move's 503 with `Retry-After`
+  (up to 30 s) leaves it on the board and sends it once more after that time, unless it was played, taken back or its game
+  left meanwhile (`dropMoveRetry`); until then it counts as in flight, so a resync waits for it. A second refusal only
+  resyncs: the first try may have been played. A 503 without the header is a refusal, said with the server's text.
+  A game that ends without the move takes it back before `gameEnded`; a mate (`postMove`'s `endsGame`) is sent again even
+  when the player has left the game.
+- **The request id (LI-38):** a refused call's `X-Request-Id`, where the server sends one, is logged (`logRequestId`, for
+  every call of a client and of `RookrelayAuth`): the server's log has the same id.
 - **Game actions (LI-13):** `resign`, `abortGame`, `offerDraw`, `requestTakeback` (also the answers to an offer):
   one that Lichess refuses or doesn't answer gives `gameActionFailed(gameId, action, "Resign failed: <reason>")`;
   one it takes says nothing (the game stream shows it). `ChessConnector` says it, also after the game was left.
@@ -152,6 +160,6 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   false, and a game of one that starts anyway is refused by `ChessConnector::onLichessGameStarted`.
 - `OnlineCore` includes no server's header and references no plugin: what is Lichess's goes into its plugin
   (LI-18; `scripts\Check-OnlineIsolation.ps1`).
-- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (7 since LI-15) and the plugins'.
+- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (8 since LI-38) and the plugins'.
 - Tests never play against lichess.org: `FakeLichess` on 127.0.0.1 (`setBaseUrl`). The one exception,
   `LichessNetworkTests`, only checks a fake token there.

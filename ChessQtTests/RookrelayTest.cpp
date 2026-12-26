@@ -4,6 +4,7 @@
 #include <CppUnitTest.h>
 #include "AppConfig.h"
 #include "FakeLichess.h"
+#include "LichessClient.h"
 #include "OnlineClient.h"
 #include "RookrelayAuth.h"
 #include "RookrelayServer.h"
@@ -16,7 +17,7 @@ using LichessTests::waitUntil;
 
 // LI-18 step 5b: rookrelay as a server (RookrelayServer: its address, links, traits, clocks) and its sign-in
 // (RookrelayAuth: /x/health first, then a guest or a token), against FakeLichess on 127.0.0.1; a profile
-// linked as a guest at the server's address (UserManager).
+// linked as a guest at the server's address (UserManager); a move while it restarts (LI-38).
 namespace ChessQtTests
 {
 	// FakeLichess as a rookrelay server: up, a guest's token, an account; health false when `down`.
@@ -131,6 +132,7 @@ namespace ChessQtTests
 			Assert::IsTrue(t.gamePage());
 			Assert::IsFalse(t.analysisPage());
 			Assert::IsFalse(t.rematchOffers());
+			Assert::IsTrue(t.retryAfter()); // LI-38
 			Assert::IsTrue(t.chat()); // LI-30: the players' chat
 			Assert::AreEqual(QString(), server.chatSystemUser(), L"no lines of its own");
 
@@ -245,6 +247,276 @@ namespace ChessQtTests
 			waitUntil([&]() { return um.userCount() == 2 && um.accountConnected("rookrelay"); });
 			Assert::AreEqual(2, um.userCount(), L"a new profile for the new guest");
 			Assert::AreEqual(QString("Player"), um.activeUserName());
+		}
+	};
+
+	// LI-38: a move while Viger Chess restarts its database (503 with Retry-After): it stays on the board and is sent
+	// once more; the request id of a failed call in the log.
+	TEST_CLASS(RookrelayMoveRetryTest)
+	{
+		static inline const QString Stream = QStringLiteral("GET /api/board/game/stream/g1");
+		static inline const QString Move = QStringLiteral("POST /api/board/game/g1/move/g1f3");
+		static inline QStringList _log;
+		static inline QtMessageHandler _logBefore = nullptr;
+
+		FakeLichess _fake;
+		QTcpSocket* _stream = nullptr;
+		QByteArray  _moves = "e2e4 e7e5";                  // what the server has: a gameFull's
+		std::function<void(QTcpSocket*, int)> _onMove;     // a move's POST, and which one (1, 2)
+		QStringList _events;
+
+		static void restarting(QTcpSocket* socket, const QByteArray& retryAfter = "Retry-After: 1\r\n")
+		{
+			FakeLichess::json(socket, R"({"error":"The server is restarting its database. Try again in a few seconds."})",
+				503, retryAfter + "X-Request-Id: req-42\r\n");
+		}
+		void echo(const QByteArray& moves)
+		{
+			_moves = moves;
+			FakeLichess::line(_stream, R"({"type":"gameState","moves":")" + moves + R"(","status":"started"})");
+		}
+		void play(OnlineClient& client, bool endsGame = false)
+		{
+			_fake.onRequest = [this](QTcpSocket* socket, const QString& method, const QString& path) {
+				if (method == "POST" && path.contains("/move/"))
+					return _onMove(socket, _fake.count(Move));
+				if (!path.startsWith("/api/board/game/stream/"))
+					return FakeLichess::json(socket, "[]");
+				FakeLichess::startStream(socket);
+				FakeLichess::line(socket, FakeLichess::gameFull(_moves.constData()));
+				_stream = socket;
+			};
+			QObject::connect(&client, &OnlineClient::gameStarted, [this] { _events << "start"; });
+			QObject::connect(&client, &OnlineClient::opponentMoveReceived, [this](QString move) { _events << "move " + move; });
+			QObject::connect(&client, &OnlineClient::moveListReplaced, [this](QString moves, bool refused) {
+				_events << (refused ? "lost " : "replaced ") + moves;
+			});
+			QObject::connect(&client, &OnlineClient::networkError, [this](QString message) { _events << "error " + message; });
+			QObject::connect(&client, &OnlineClient::gameEnded, [this](QString status, QString) { _events << "end " + status; });
+			client.setUsername("me");
+			client.setBaseUrl(_fake.url());
+			client.setStreamTiming(5000, 100, 5000);
+			client.streamGame("g1");
+			waitUntil([this] { return _events.contains("start"); });
+			_events.clear();
+			client.postMove("g1", "g1f3", endsGame);
+		}
+		static void wait(int ms) { waitUntil([] { return false; }, ms); }
+		static void areEqual(const QStringList& expected, const QStringList& actual)
+		{
+			Assert::AreEqual(expected.join(" / "), actual.join(" / "));
+		}
+
+	public:
+		TEST_METHOD(Once_ThenPlayed_NeverLeavesTheBoard)
+		{
+			_onMove = [this](QTcpSocket* socket, int n) {
+				if (n == 1)
+					return restarting(socket);
+				FakeLichess::json(socket, R"({"ok":true})");
+				echo("e2e4 e7e5 g1f3");
+				echo("e2e4 e7e5 g1f3 b8c6");
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			wait(700);
+			Assert::AreEqual(1, _fake.count(Move), L"not before Retry-After");
+			waitUntil([this] { return !_events.isEmpty(); });
+			wait(1300);
+
+			areEqual({ "move b8c6" }, _events);
+			Assert::AreEqual(2, _fake.count(Move));
+			Assert::AreEqual(1, _fake.count(Stream), L"no resync needed");
+		}
+
+		// Twice: the stream anew tells. The server hasn't got the move: taken back then, and said.
+		TEST_METHOD(Twice_NotPlayed_TheStreamTells)
+		{
+			_onMove = [](QTcpSocket* socket, int) { restarting(socket); };
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			waitUntil([this] { return _events.size() >= 2; });
+			wait(1300);
+
+			areEqual({ "lost e2e4 e7e5", "error Your move didn't reach Viger Chess. Play it again." }, _events);
+			Assert::AreEqual(2, _fake.count(Move), L"no third try");
+			Assert::AreEqual(2, _fake.count(Stream));
+		}
+
+		// The first try was played after all, so the second is refused: the move stays.
+		TEST_METHOD(ThenRefused_WasPlayed_Stays)
+		{
+			_onMove = [this](QTcpSocket* socket, int n) {
+				if (n == 1)
+					return restarting(socket);
+				_moves = "e2e4 e7e5 g1f3 b8c6";
+				FakeLichess::json(socket, R"({"error":"Not your turn"})", 400);
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			waitUntil([this] { return !_events.isEmpty(); });
+
+			areEqual({ "move b8c6" }, _events);
+			Assert::AreEqual(2, _fake.count(Stream));
+		}
+
+		// The echo comes while we wait: nothing is sent again.
+		TEST_METHOD(EchoWhileWaiting_NotSentAgain)
+		{
+			_onMove = [this](QTcpSocket* socket, int) {
+				restarting(socket);
+				QTimer::singleShot(300, socket, [this] { echo("e2e4 e7e5 g1f3"); });
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			wait(1700);
+
+			areEqual({}, _events);
+			Assert::AreEqual(1, _fake.count(Move));
+		}
+
+		// The stream is opened again while we wait, without the move: it isn't taken back, its second try comes.
+		TEST_METHOD(ResyncWhileWaiting_WaitsForTheSecondTry)
+		{
+			_onMove = [this](QTcpSocket* socket, int n) {
+				if (n == 1)
+					return restarting(socket);
+				FakeLichess::json(socket, R"({"ok":true})");
+				echo("e2e4 e7e5 g1f3");
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			wait(300);
+			client.resyncGame();
+			wait(1500);
+
+			areEqual({}, _events);
+			Assert::AreEqual(2, _fake.count(Stream));
+			Assert::AreEqual(2, _fake.count(Move));
+		}
+
+		TEST_METHOD(GameLeftOrChangedWhileWaiting_NotSentAgain)
+		{
+			for (const bool another : { false, true }) {
+				_fake.requests.clear();
+				_onMove = [](QTcpSocket* socket, int) { restarting(socket); };
+				OnlineClient client(std::make_shared<RookrelayServer>());
+				play(client);
+				wait(300);
+				if (another)
+					client.streamGame("g2");
+				else
+					client.stopStream();
+				wait(1400);
+
+				areEqual(another ? QStringList{ "start" } : QStringList{}, _events);
+				Assert::AreEqual(1, _fake.count(Move));
+				_events.clear();
+			}
+		}
+
+		// The game ends without the move while we wait: it isn't in the game that is kept.
+		TEST_METHOD(GameEndsWhileWaiting_MoveTakenBackFirst)
+		{
+			_onMove = [this](QTcpSocket* socket, int) {
+				restarting(socket);
+				QTimer::singleShot(300, socket, [this] {
+					FakeLichess::line(_stream, R"({"type":"gameState","moves":"e2e4 e7e5","status":"resign","winner":"white"})");
+				});
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			wait(1700);
+
+			areEqual({ "lost e2e4 e7e5", "end resign" }, _events);
+			Assert::AreEqual(1, _fake.count(Move));
+		}
+
+		// Our mate, and the player leaves the result: before the first answer, or while it waits. It is sent all the same.
+		TEST_METHOD(MateThenLeft_StillSentOnce)
+		{
+			for (const bool answeredFirst : { false, true }) {
+				_fake.requests.clear();
+				_onMove = [](QTcpSocket* socket, int n) {
+					if (n > 1)
+						return FakeLichess::json(socket, R"({"ok":true})");
+					QTimer::singleShot(200, socket, [socket] { restarting(socket); });
+				};
+				OnlineClient client(std::make_shared<RookrelayServer>());
+				play(client, true);
+				wait(answeredFirst ? 500 : 50);
+				client.stopStream();
+				wait(2000);
+
+				areEqual({}, _events);
+				Assert::AreEqual(2, _fake.count(Move));
+			}
+		}
+
+		// The list changes while we wait (a takeback), and the player makes the same move again: sent once for that,
+		// not once more for the old one.
+		TEST_METHOD(MoveListReplacedWhileWaiting_OldTryDropped)
+		{
+			_onMove = [this](QTcpSocket* socket, int n) {
+				if (n == 1)
+					return restarting(socket);
+				FakeLichess::json(socket, R"({"ok":true})");
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			wait(300);
+			echo("e2e4");
+			echo("e2e4 c7c5");
+			waitUntil([this] { return _events.size() >= 2; });
+			client.postMove("g1", "g1f3");
+			wait(1400);
+
+			areEqual({ "replaced e2e4", "move c7c5" }, _events);
+			Assert::AreEqual(2, _fake.count(Move));
+		}
+
+		// Without Retry-After it is a refusal: its text is shown, the move taken back, no second try.
+		TEST_METHOD(WithoutRetryAfter_ShownAndTakenBack)
+		{
+			_onMove = [](QTcpSocket* socket, int) {
+				FakeLichess::json(socket, R"({"error":"The server is stopping."})", 503);
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			play(client);
+			wait(1400);
+
+			areEqual({ "error Move failed: The server is stopping.", "lost e2e4 e7e5" }, _events);
+			Assert::AreEqual(1, _fake.count(Move));
+		}
+
+		// Lichess, as before: any 503 takes the move back at once.
+		TEST_METHOD(Lichess_TakenBackAtOnce)
+		{
+			_onMove = [](QTcpSocket* socket, int) { restarting(socket); };
+			LichessClient client;
+			play(client);
+			wait(1400);
+
+			Assert::AreEqual(2, (int)_events.size());
+			Assert::IsTrue(_events[0].startsWith("error Move failed: ") && _events[0].contains("server replied"));
+			Assert::AreEqual(QString("lost e2e4 e7e5"), _events[1]);
+			Assert::AreEqual(1, _fake.count(Move));
+		}
+
+		TEST_METHOD(RequestId_InTheLog)
+		{
+			_log.clear();
+			_logBefore = qInstallMessageHandler([](QtMsgType, const QMessageLogContext&, const QString& message) { _log << message; });
+			_onMove = [](QTcpSocket* socket, int) { restarting(socket, {}); };
+			{
+				OnlineClient client(std::make_shared<RookrelayServer>());
+				play(client);
+				waitUntil([this] { return !_events.isEmpty(); });
+				wait(100);
+			}
+			qInstallMessageHandler(_logBefore);
+
+			Assert::AreEqual(1, (int)_log.filter("/api/board/game/g1/move/g1f3 failed | HTTP 503 | X-Request-Id: req-42").size());
 		}
 	};
 }

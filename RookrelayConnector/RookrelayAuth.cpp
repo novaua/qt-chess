@@ -13,6 +13,7 @@ RookrelayAuth::RookrelayAuth(const QString& address, QObject* parent)
 	, _address(address)
 {
 	_nam.setTransferTimeout(OnlineClient::RequestTimeoutMs); // LI-12: a silent server isn't waited for forever
+	connect(&_nam, &QNetworkAccessManager::finished, this, &OnlineClient::logRequestId); // LI-38
 }
 
 void RookrelayAuth::cancel()

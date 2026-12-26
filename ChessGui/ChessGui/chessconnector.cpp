@@ -426,7 +426,7 @@ void ChessConnector::onHumanMoveDone()
 		const auto& rec = _game->GetGameRecord();
 		if (!rec.empty())
 			_onlineClient->postMove(_onlineGameId,
-				QString::fromStdString(rec.back().ToUciString()));
+				QString::fromStdString(rec.back().ToUciString()), _gameOver); // a mate: sent even if the player leaves
 	}
 
 	if (_robot->isRunning() && !_gameOver && _engineAutoPlay)
