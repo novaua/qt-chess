@@ -193,7 +193,8 @@ QtObject {
     // pages and pieces don't slide or fade in, nothing pulses.
     // Screenshots force it (not saved), so the same scene gives the same picture (no pulse caught half-way).
     property bool forceReduceMotion: false
-    readonly property bool reduceMotion: AppSettings.reduceMotion || AppInfo.windowsAnimationsOff || forceReduceMotion
+    property bool windowsAnimationsOff: AppInfo.windowsAnimationsOff   // a UI test sets its own: they are off on GitHub's runner
+    readonly property bool reduceMotion: AppSettings.reduceMotion || windowsAnimationsOff || forceReduceMotion
     // Snow.qml, only in the Christmas look (so never in high contrast); in a screenshot scene never, even one with motion.
     readonly property bool snowing: look === "christmas" && !reduceMotion && !ChessConnector.ScreenshotScene.scene
     readonly property color snow: dark ? "#DFE9E4" : "#A9C4B8"

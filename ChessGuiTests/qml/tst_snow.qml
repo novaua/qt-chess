@@ -20,6 +20,7 @@ TestCase {
     function init() {
         AppSettings.look = "christmas"
         Theme.forceReduceMotion = false   // AppDriver starts with Reduce animations on
+        Theme.windowsAnimationsOff = false   // whatever this computer's Windows says: GitHub's has them off
     }
     function cleanup() {
         app.afterTest()
@@ -41,6 +42,10 @@ TestCase {
         tryVerify(() => flakes().length === 0, 1000, "none with Reduce animations")
         verify(Qt.colorEqual(Theme.pageBg, Theme.windowBg))
         Theme.forceReduceMotion = false
+        tryVerify(() => flakes().length === 32, 1000)
+        Theme.windowsAnimationsOff = true
+        tryVerify(() => flakes().length === 0, 1000, "none with Windows' animations off")
+        Theme.windowsAnimationsOff = false
         tryVerify(() => flakes().length === 32, 1000)
         Theme.forceHighContrast = true
         tryVerify(() => flakes().length === 0, 1000, "none in high contrast")
