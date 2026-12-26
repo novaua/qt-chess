@@ -32,7 +32,7 @@ TestCase {
         request.open("GET", (base ?? Broadcast.url) + path)
         request.send()
         tryVerify(() => request.readyState === XMLHttpRequest.DONE, 5000, path)
-        return { status: request.status, text: request.responseText }
+        return { status: request.status, text: request.responseText, type: request.getResponseHeader("Content-Type") }
     }
     function game() { return JSON.parse(read("api/game").text) }
 
@@ -54,6 +54,16 @@ TestCase {
         compare(read("").status, 200)
         compare(game().onBoard, false)
         compare(read("fen").status, 404)
+        // BL-73: the page's address of each piece
+        verify(read("viewer.js").text.includes("'.svg'"))
+        for (const color of "wb") {
+            for (const piece of "KQRBNP") {
+                const picture = read("piece/" + color + piece + ".svg")
+                compare(picture.status, 200, color + piece)
+                compare(picture.type, "image/svg+xml")
+                verify(picture.text.startsWith("<svg"), color + piece)
+            }
+        }
     }
 
     function test_2_aGame() {

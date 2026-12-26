@@ -17,7 +17,7 @@ class QTcpSocket;
 // broadcastState), asked again after update(), and a viewer can only read it.
 //
 // GET only: / (the page, :/broadcast), /fen, /pgn, /api/game, /events (Server-Sent Events: the state at once and
-// after each change), /piece/wK.png. On this computer only (127.0.0.1), or on the local network: there every
+// after each change), /piece/wK.svg. On this computer only (127.0.0.1), or on the local network: there every
 // address begins with a random code, "/k7m2…/", new each time the server starts for the network.
 class BroadcastServer : public QObject
 {

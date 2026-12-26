@@ -104,7 +104,7 @@ namespace ChessQtTests
 		TEST_METHOD(Refused)
 		{
 			const auto server = started();
-			for (const char* path : { "/nothing", "/../secret", "/piece/wX.png", "/piece/../n.png", "/broadcast/viewer.html", "//" })
+			for (const char* path : { "/nothing", "/../secret", "/piece/wX.svg", "/piece/xK.svg", "/piece/../n.svg", "/broadcast/viewer.html", "//" })
 				Assert::IsTrue(answer(*server, get(path)).startsWith("HTTP/1.1 404 "), QString(path).toStdWString().c_str());
 			Assert::IsTrue(answer(*server, "POST /fen HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").startsWith("HTTP/1.1 405 "));
 			Assert::IsTrue(answer(*server, "nonsense\r\n\r\n").startsWith("HTTP/1.1 400 "));

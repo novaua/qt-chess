@@ -31,7 +31,7 @@ function drawBoard() {
         if (piece) {
             const image = document.createElement('img');
             const white = piece === piece.toUpperCase();
-            image.src = 'piece/' + (white ? 'w' : 'b') + piece.toUpperCase() + '.png';
+            image.src = 'piece/' + (white ? 'w' : 'b') + piece.toUpperCase() + '.svg';
             image.alt = '';
             square.append(image);
         }

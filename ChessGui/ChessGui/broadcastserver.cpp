@@ -292,14 +292,10 @@ BroadcastServer::Answer BroadcastServer::answerFor(const QString& path) const
 		return fileAnswer(QStringLiteral(":/broadcast/viewer.css"), "text/css; charset=utf-8");
 	if (path == QLatin1String("/viewer.js"))
 		return fileAnswer(QStringLiteral(":/broadcast/viewer.js"), "text/javascript; charset=utf-8");
-	// "/piece/wN.png" → :/pics/white/n.png: those pictures' letter case is FEN's reversed.
-	if (path.size() == 13 && path.startsWith(QLatin1String("/piece/")) && path.endsWith(QLatin1String(".png"))) {
-		const bool white = path.at(7) == 'w';
-		const QChar piece = path.at(8);
-		if ((white || path.at(7) == 'b') && QStringLiteral("KQRBNP").contains(piece))
-			return fileAnswer(white ? QStringLiteral(":/pics/white/%1.png").arg(piece.toLower())
-			                        : QStringLiteral(":/pics/black/%1.png").arg(piece), "image/png", true);
-	}
+	// "/piece/wN.svg": always the Chessnut set, square and sharp at any size.
+	if (path.size() == 13 && path.startsWith(QLatin1String("/piece/")) && path.endsWith(QLatin1String(".svg"))
+		&& QStringLiteral("wb").contains(path.at(7)) && QStringLiteral("KQRBNP").contains(path.at(8)))
+		return fileAnswer(QStringLiteral(":/piece/pics/pieces/chessnut/") + path.mid(7), "image/svg+xml", true);
 
 	// The state now, times included (_state's may be some seconds old).
 	const QJsonObject now = _source();
