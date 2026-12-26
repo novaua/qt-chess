@@ -40,3 +40,9 @@ snow), with high contrast neither ribbon nor snow; a minimised or hidden window 
   Stockfish 217 / 119 and 175 / 114 (the app's own process), Home 195 / 5 and 177 / 6. The real app minimised: 3.
 - The transitions, looked at frame by frame from the game to Settings (offscreen): a clean cross-fade, the background stays.
 - Checked: `tst_snow` (new); every UI test file (Release); Home and the game with snow in a real window, light; no snow in a scene.
+
+### 2026-12-26 — `tst_snow` on GitHub (branch: bugs/snowTestOnGitHub_261226)
+
+- It failed on every GitHub run of #367, and so on `develop`: the runner has Windows' animations off, so there is no snow there, as it
+  should be, and the test took them for on. It now sets `Theme.windowsAnimationsOff` itself, and also checks that off means no snow.
+- Checked: with the animations taken for off the old test fails here as on GitHub, the new one passes, off and on (Debug).

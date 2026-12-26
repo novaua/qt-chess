@@ -20,6 +20,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 - A crash (BL-60; "exit code -1073741819, no results"): Qt Test's report with the crashed thread's stack is printed
   and kept in `<file>.stderr.txt`; `<file>.dmp` (`CrashDump`) has every thread's: Visual Studio, with that build's
   exe and pdb (copy them before the next build). Qt's handler ends the process: no Windows dump or event.
+- "exit code … after its tests" (BL-71): every test passed, but the process then ended badly on its way out.
 - `-Visible` puts windows on the owner's screen and, after a failure, waits until they close the window: for the
   owner, not for an agent's runs.
 - GitHub runs them on every push (`tests.yml`, Debug, ~95 s), but not for a text-only change (its `changes` job:
@@ -101,5 +102,7 @@ except `main.cpp`: **a new ChessGui source goes into `ChessGuiTests.vcxproj` too
 ## Invariants
 - The tests never reach lichess.org: Lichess is always `FakeLichess`, rookrelay `FakeRookrelay`; nor GitHub: `FakeDownloads`.
 - The same on every day of the year: `app.start()` sets `Theme.clock` to 1 June, out of the Christmas season (BL-68).
+- The same on every computer: GitHub's runner has Windows' animations off (`Theme.reduceMotion` stays on). A test that needs motion sets
+  `Theme.windowsAnimationsOff = false` (`tst_snow`), or expects none there (`tst_nudge`).
 - Never Stockfish: the robot is FakeUci (or no engine at all).
 - Each file starts on a fresh profile; the owner's own data is never touched.
