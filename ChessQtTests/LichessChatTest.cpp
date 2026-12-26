@@ -18,6 +18,7 @@ namespace LichessTests
 			client.setUsername("me");
 			client.setBaseUrl(lichess.url());
 			client.setStreamTiming(5000, 100, 5000);
+			client.setChatAllowed(true); // LI-29: known not to be in kid mode
 		}
 
 		// What a test sees of the client's chat.
@@ -320,6 +321,80 @@ namespace LichessTests
 			setUp(client, lichess);
 			Assert::IsTrue(client.server().traits().chat());
 			Assert::AreEqual(QStringLiteral("lichess"), client.server().chatSystemUser());
+		}
+
+		// LI-29: an account in kid mode, or not known yet (a new client): Lichess would take and give the chat, so
+		// nothing is asked for or sent, during the game and after it, and a line on the stream isn't given on.
+		TEST_METHOD(ChatNotAllowed_NothingAskedSentOrShown)
+		{
+			Assert::IsFalse(LichessClient().chatAllowed(), L"not known yet is no");
+
+			FakeLichess lichess;
+			lichess.chatHistory = R"([{"text":"hi","user":"friend"}])";
+			lichess.onRequest = [](QTcpSocket* socket, const QString&, const QString& path) {
+				if (path == QLatin1String("/api/users"))
+					return FakeLichess::json(socket, "[]");
+				FakeLichess::startStream(socket);
+				FakeLichess::line(socket, FakeLichess::gameFull(""));
+				FakeLichess::line(socket, R"({"type":"chatLine","room":"player","username":"friend","text":"Hello"})");
+			};
+			LichessClient client;
+			setUp(client, lichess);
+			client.setChatAllowed(false);
+			Watch watch(client);
+			bool started = false;
+			QObject::connect(&client, &LichessClient::gameStarted, [&] { started = true; });
+
+			client.streamGame("g1");
+			waitUntil([&] { return started; });
+			client.sendChat("g1", "hi");
+			waitUntil([] { return false; }, 200);
+			client.stopStream();
+			client.sendChat("g1", "gg");
+			client.fetchChat("g1");
+			waitUntil([] { return false; }, 200);
+
+			Assert::IsTrue(started);
+			Assert::AreEqual(0, lichess.count(Chat));
+			Assert::IsTrue(lichess.chatPosts.isEmpty());
+			Assert::IsTrue(watch.received.isEmpty() && watch.loaded.isEmpty() && watch.sent.isEmpty() && watch.failed.isEmpty());
+		}
+
+		// Turned on while the chat's answer is on its way: the lines are dropped.
+		TEST_METHOD(ChatNotAllowed_DropsAnAnswerOnItsWay)
+		{
+			FakeLichess lichess;
+			lichess.chatHistory = R"([{"text":"hi","user":"friend"}])";
+			LichessClient client;
+			setUp(client, lichess);
+			Watch watch(client);
+			client.fetchChat("g1");
+			client.setChatAllowed(false);
+			waitUntil([&] { return lichess.count(Chat) > 0; });
+			waitUntil([] { return false; }, 200);
+			Assert::AreEqual(1, lichess.count(Chat));
+			Assert::IsTrue(watch.loaded.isEmpty());
+		}
+
+		// /api/account's "kid", left out when it is off.
+		TEST_METHOD(Account_TellsKidMode)
+		{
+			FakeLichess lichess;
+			QByteArray account = R"({"id":"me","username":"Me","kid":true})";
+			lichess.onRequest = [&](QTcpSocket* socket, const QString&, const QString&) { FakeLichess::json(socket, account); };
+			LichessClient client;
+			setUp(client, lichess);
+			client.setToken("token");
+			QStringList told;
+			QObject::connect(&client, &LichessClient::accountFetched, [&](QString name, QVariantMap, bool kid) {
+				told << name + (kid ? " kid" : "");
+			});
+			client.refreshAccount();
+			waitUntil([&] { return told.size() >= 1; });
+			account = R"({"id":"me","username":"Me"})";
+			client.refreshAccount();
+			waitUntil([&] { return told.size() >= 2; });
+			areEqual(lines({ "Me kid", "Me" }), told);
 		}
 	};
 }

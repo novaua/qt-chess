@@ -1,6 +1,6 @@
 # LI-29 — Lichess kid mode: plan
 
-For the owner's approval; no code yet. The facts come from Lichess's API document and its source (lila, commit `faafd1a5`,
+Approved by the owner on 2026-12-26 and built the same day; the hand tests are left. The facts come from Lichess's API document and its source (lila, commit `faafd1a5`,
 read on 2026-12-25), not from a real kid-mode account: the hand tests below confirm them.
 
 ## What kid mode does to the API
@@ -21,7 +21,7 @@ On lichess.org a kid has no chat. In Chess++ a kid-mode account has the chat but
 stranger's lines whenever the app reads the chat with `GET`: joining a game again, after a lost connection, turning the chat on, and the
 poll after the game's end. **Lichess doesn't stop this; the app has to.** That is the reason to raise the ticket's priority from low.
 
-## Decisions (defaults, to approve)
+## Decisions (approved)
 
 1. **Our account in kid mode: no chat at all.** `ChessConnector::chatAvailable()` is false: no button, no strip, no `C` key; nothing
    is sent, read or polled. Not a greyed button: lichess.org shows none either.

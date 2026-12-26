@@ -86,6 +86,9 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
   `chatFailed(message)`. The model drops the stream's echo of our own line whichever comes first, the echo or the POST's
   answer (`notePending`, `addMine`, `addReceived`). **After the end** the stream is closed, so a `QTimer` polls
   `fetchChat` every 5 s (20 s after 24 polls with nothing new; `setChatPollTiming` for the tests) until the game is left.
+  **Kid mode** (LI-29): `ChatAvailable` also needs `OnlineClient::chatAllowed`, from `UserManager::accountMayChat(server)` (the
+  account's `kid`: true, false, or not known until its first `/api/account`: no chat then; never in an export). It changes
+  during a game too (`onChatAllowedChanged`): off clears the lines, on reads the chat so far.
 - **The first move's time** (LI-26): `FirstMoveTimer` (`firstmovetimer.h/cpp`) counts down the server's
   `OnlineClient::firstMoveExpiration(msLeft, plies)` (a state's `expiration`, never a fixed 30 s): `FirstMoveSeconds`,
   -1 when none is awaited, and only while the board is at that ply (not for the opponent's move the gate still holds,
@@ -337,7 +340,7 @@ action**; it owns the `Game`, the robot (`RobotSeat`), the `MoveGate`, the `Game
     interrupted swap (`recoverInterruptedImports`). An export fails on a game file it can't read
     (`AppConfig::failWritesForTest` for the tests). `[Timing] profile import/export` lines in the log.
   - **Online accounts** (LI-18 step 4): at most one per server, `users.json`'s `"accounts": [{ server, address,
-    token, username, kind, expired, ratings }]`. QML: `accounts`, `currentAccount` (the server the app
+    token, username, kind, expired, ratings, kid }]`. QML: `accounts`, `currentAccount` (the server the app
     plays on, `setCurrentServer`; every field there without one), `linkingServer`; `linkAccount(server,
     "browser" | "token" | "guest", token, address)`, `createUserWithAccount(server, method, address)`,
     `cancelLink()`, `unlinkAccount(server)`, `linkFailed(server, error)`, `accountsChanged`; a 401

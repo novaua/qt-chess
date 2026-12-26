@@ -1881,8 +1881,11 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 	connect(client, &OnlineClient::chatReceived, this, [this, client](const QString& gameId, const OnlineChatLine& line) {
 		if (client == _onlineClient && gameId == _onlineGameId) onOnlineChatLine(line);
 	});
+	connect(client, &OnlineClient::chatAllowedChanged, this, [this, client]() {
+		if (client == _onlineClient) onChatAllowedChanged();
+	});
 	connect(client, &OnlineClient::chatSent, this, [this, client](const QString& gameId, const QString& text) {
-		if (client != _onlineClient || gameId != _onlineGameId) return;
+		if (client != _onlineClient || gameId != _onlineGameId || !chatAvailable()) return;
 		_chat->addMine(text);
 		if (!chatPhrasesOnly() && chatPhrases().contains(text))
 			_chatGroupsUsed.append(chatGroup()); // lichess.org: the group goes once one of its phrases is said
@@ -1894,7 +1897,8 @@ void ChessConnector::connectOnlineClient(OnlineClient* client)
 	connect(client, &OnlineClient::chatFailed, this, [this, client](const QString& gameId, const QString& text, const QString& message) {
 		if (client != _onlineClient || gameId != _onlineGameId) return;
 		_chat->dropPending(text);
-		emit chatFailed(message);
+		if (chatAvailable())
+			emit chatFailed(message);
 	});
 	connect(client, &OnlineClient::clockStarted, this, [this, client](qint64 limitMs, qint64 incrementMs, bool correspondence) {
 		if (client == _onlineClient) onOnlineClockStarted(limitMs, incrementMs, correspondence);
@@ -2971,7 +2975,8 @@ void ChessConnector::resignAndLeave()
 // LI-08 ----------------------------------------------------------------------------------------------------
 bool ChessConnector::chatAvailable() const
 {
-	return isOnlineGame() && _onlineClient && _onlineClient->server().traits().chat() && !_lichessOpponent.isAi();
+	return isOnlineGame() && _onlineClient && _onlineClient->server().traits().chat() && _onlineClient->chatAllowed()
+		&& !_lichessOpponent.isAi();
 }
 
 // LI-30: Viger Chess takes only the nine phrases when a guest plays (a player without "profile"); Lichess has no
@@ -3068,6 +3073,20 @@ void ChessConnector::updateChatPoll()
 	} else {
 		_chatPoll.stop();
 	}
+}
+
+// LI-29: the account's answer came during a game. In kid mode: no chat from now on, and what was said goes; not in
+// kid mode: the chat opens, with what was said so far.
+void ChessConnector::onChatAllowedChanged()
+{
+	if (!isOnlineGame())
+		return;
+	if (!chatAvailable())
+		_chat->clearLines();
+	else if (!_chatMuted)
+		_onlineClient->fetchChat(_onlineGameId);
+	updateChatPoll();
+	emit chatChanged();
 }
 
 void ChessConnector::pollChat()

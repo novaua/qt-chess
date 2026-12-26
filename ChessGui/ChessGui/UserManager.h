@@ -9,6 +9,7 @@
 #include <QVariantMap>
 #include "OnlineClient.h"
 #include <functional>
+#include <optional>
 
 class OnlineAuth;
 struct GameRecord;
@@ -32,7 +33,8 @@ class UserManager : public QObject
     Q_PROPERTY(QVariantMap  totals          READ totals          NOTIFY statsChanged)
     Q_PROPERTY(QString      statsCreatedDate READ statsCreatedDate NOTIFY statsChanged)
     // LI-18: the active profile's online accounts, one per server (its plugin's id), never a token:
-    // { server, address, username, kind, linked, connected, needsReconnect, ratings }. connected = a token
+    // { server, address, username, kind, linked, connected, needsReconnect, ratings, kid }. kid = known to be in
+    // kid mode (LI-29). connected = a token
     // the server still accepts; needsReconnect = linked once, but the token was rejected (401), can't be
     // decrypted here, or isn't there (an imported profile).
     Q_PROPERTY(QVariantList accounts        READ accounts        NOTIFY accountsChanged)
@@ -145,7 +147,9 @@ public:
     // The active profile's account on that server, linked at `address` (its apiUrl), with this token.
     void saveAccount(const QString& serverId, const QString& address, const QString& plainToken,
                      const QString& username, const QString& kind = QStringLiteral("user"));
-    void setAccountState(const QString& serverId, const QString& username, const QVariantMap& ratings); // /api/account
+    void setAccountState(const QString& serverId, const QString& username, const QVariantMap& ratings, bool kid = false); // /api/account
+    // LI-29: the active profile's account there is known not to be in kid mode (false until its first /api/account).
+    bool accountMayChat(const QString& serverId) const;
     void setAccountExpired(const QString& serverId);                                                    // a 401
     // LI-18: the servers a sign-in can go to (their OnlineAuth); a server not there: linking fails, said.
     void setOnlineServers(const QList<std::shared_ptr<OnlineServer>>& servers);
@@ -225,7 +229,7 @@ signals:
 
 private:
     // LI-18: one online account: a server's (its plugin's id), bound to the address it was linked at.
-    // users.json: "accounts": [{ server, address, token (encrypted), username, kind, expired, ratings }].
+    // users.json: "accounts": [{ server, address, token (encrypted), username, kind, expired, ratings, kid }].
     struct Account {
         QString      server;            // "lichess"
         QString      address;           // the server's apiUrl when linked: the token goes only there
@@ -234,6 +238,7 @@ private:
         QString      kind = QStringLiteral("user");
         bool         expired = false;
         QVariantMap  ratings;
+        std::optional<bool> kid;        // LI-29: in kid mode; none: the server hasn't said yet
         bool connected() const { return !tokenEncrypted.isEmpty() && !expired; }
     };
 

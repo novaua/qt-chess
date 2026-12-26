@@ -627,12 +627,15 @@ QByteArray FakeLichessServer::account() const
 {
 	if (_rookrelay) // a guest: no ratings
 		return compact(QJsonObject{ { "id", "guest001" }, { "username", username() }, { "kind", "guest" } });
-	return compact(QJsonObject{
+	QJsonObject account{
 		{ "id", username().toLower() },
 		{ "username", username() },
 		{ "perfs", QJsonObject{ { "rapid", QJsonObject{ { "rating", 1650 }, { "games", 42 }, { "prov", false } } },
 		                         { "chess960", QJsonObject{ { "rating", 1480 }, { "games", 7 }, { "prov", true } } } } },
-	});
+	};
+	if (_kidMode)
+		account.insert("kid", true);
+	return compact(account);
 }
 
 // /api/account/playing: the games not over, the player's side of each.
