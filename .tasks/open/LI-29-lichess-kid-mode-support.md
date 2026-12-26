@@ -3,7 +3,7 @@ id: LI-29
 title: "Lichess kid mode: support it from the UI"
 type: task
 status: in_progress
-priority: low
+priority: high
 ---
 
 # LI-29 Lichess kid mode: support it from the UI
@@ -45,3 +45,13 @@ Related: [LI-08](LI-08-chat-in-lichess-games.md) (chat; `docs/LI-08-Recorded.md`
 - Found: Lichess's API sends and gives the chat of a kid-mode account as any other's. Chess++ must turn it off itself, so the plan
   proposes a higher priority.
 - Left: the approval, the one PR of the plan, its hand tests with a kid-mode account.
+
+### 2026-12-26 — the plan's PR (branch: features/lichessKidMode_261226)
+
+- The owner approved the plan. A kid-mode account has no chat: `OnlineClient::chatAllowed` (from `UserManager`'s account, closed until
+  the first `/api/account` says that kid mode is off) stops `GET`, `POST`, the poll and the stream's lines; `ChatAvailable` follows it,
+  so the button, the strip and `C` go. The Profile page says "Kid mode is on: no chat."
+- Turned on during a game, the next `/api/account` answer (3 s after the end, or sooner) closes the chat and clears it. The kid flag isn't written into a
+  profile export.
+- Checked: ChessQtTests 619 of 619, all 29 UI test files (`tst_chat` 08 and 09 are new).
+- Left: the plan's four hand tests, with a real kid-mode account.

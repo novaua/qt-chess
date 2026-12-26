@@ -95,6 +95,9 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `chatLoaded(gameId, lines)`, silent when it fails; asked after a started game's `gameFull` (a rejoin) and a stream
   resync, never for a game with the AI. **Both take the game's id and are not stopped by `stopStream()`**: the stream
   closes when the game ends (`_currentGameId` is clear then) and the chat goes on.
+- **Kid mode (LI-29, plan `docs/LI-29-KidModePlan.md`):** `accountFetched(…, kid)`: `/api/account`'s `kid` (left out: false),
+  for any server. `setChatAllowed` (`AppServices`, from the profile's account; false at first): without it no chat is sent,
+  asked for or given on, as Lichess's API gives and takes a kid-mode account's chat like any other's.
 - **The first move (LI-26):** while a side's first move is awaited a state has `expiration` (`millisToMove`, of
   which `idleMillis` are gone; Lichess 30 s, rookrelay may give more): `firstMoveExpiration(msLeft, plies)`, -1 once a
   state has none; not sent with the end (an abort's reason needs the last one).
@@ -171,6 +174,7 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - A token never reaches QML: `UserManager::accountToken(server, address)` is C++ only, profile exports never
   carry one, and a client gets only its own server's, linked at that server's `apiUrl`.
 - One event stream per token.
+- No chat for an account in kid mode, nor for one not known yet not to be (`chatAllowed`, LI-29).
 - Every request ends after 30 s without a byte (`RequestTimeoutMs`, an inactivity timeout on `OnlineClient`'s
   and `LichessAuth`'s `QNetworkAccessManager`; `setRequestTimeout` for the tests); the streams live on
   Lichess's keep-alive lines. A reply that timed out (`timedOut`: canceled or `TimeoutError`, and we didn't abort it)

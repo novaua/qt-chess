@@ -214,4 +214,76 @@ TestCase {
         compare(FakeLichess.requests.filter(r => r === "GET /api/board/game/" + game + "/chat").length, asked,
                 "no poll after the game was left")
     }
+
+    function chatAsked(id) { return FakeLichess.requests.filter(r => r.endsWith(" /api/board/game/" + id + "/chat")).length }
+    function noChat(id, why) {
+        verify(!ChessConnector.ChatAvailable, why)
+        const button = app.find("chatButton")
+        verify(button === null || !button.visible, "no chat button: " + why)
+        keyClick(Qt.Key_C)
+        verify(!ChessConnector.ChatOpen, "C does nothing: " + why)
+        ChessConnector.sendChat("Hello")
+        compare(rows(), 0)
+    }
+
+    // LI-29: an account in kid mode, just signed in: the profile says so, and its game has no chat, though Lichess
+    // would give and take it: nothing is asked for, sent or shown, after the end neither. Turned off, the next answer
+    // of /api/account (3 s after the end) opens the chat, with what was said.
+    function test_08_kidMode() {
+        const kidGame = "chatkid1"
+        UserManager.unlinkAccount("lichess")
+        FakeLichess.setKidMode(true)
+        TestRun.linkLichess(me)
+        tryVerify(() => UserManager.currentAccount.kid, 3000, "the account's answer")
+        app.chooseFromMenu("accountButton", "profileItem")
+        app.waitForPage("profile")
+        verify(app.item("kidMode-lichess").visible, "the profile says it")
+        app.click("profileBackButton")
+        app.waitForPage("home")
+
+        received.clear()
+        FakeLichess.challenge(kidGame, "FriendlyRival", 1712, "white")
+        tryVerify(() => app.item("challengeBar").visible, 3000, "the challenge bar")
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        app.waitBoardIdle()
+        FakeLichess.say(kidGame, "FriendlyRival", "Hello")
+        wait(300)
+        noChat(kidGame, "in the game")
+        FakeLichess.endGame(kidGame, "resign", "white")
+        tryVerify(() => ChessConnector.ResultText !== "", 3000, "the game is over")
+        wait(500)   // polls would come every 100 ms (test_06)
+        noChat(kidGame, "after the game")
+        compare(chatAsked(kidGame), 0, "neither GET nor POST")
+        compare(received.count, 0)
+
+        FakeLichess.setKidMode(false)
+        tryVerify(() => ChessConnector.ChatAvailable, 6000, "back once kid mode is off")
+        tryVerify(() => rows() === 1, 3000, "with what was said")
+        verify(app.item("chatButton").visible)
+    }
+
+    // LI-29: turned on while a game with an open chat is on the board: the next answer closes it and clears it.
+    function test_09_kidModeTurnedOn() {
+        const game2 = "chatkid2"
+        app.leaveToHome()
+        FakeLichess.challenge(game2, "FriendlyRival", 1712, "white")
+        tryVerify(() => app.item("challengeBar").visible, 3000, "the challenge bar")
+        app.click("challengeAcceptButton")
+        app.waitForPage("game", 10000)
+        app.waitBoardIdle()
+        FakeLichess.say(game2, "FriendlyRival", "Hello")
+        tryVerify(() => rows() === 1, 3000)
+        ChessConnector.ChatOpen = true
+        FakeLichess.setKidMode(true)
+        FakeLichess.endGame(game2, "resign", "white")
+        tryVerify(() => !ChessConnector.ChatAvailable, 6000, "closed by the account's answer")
+        verify(!ChessConnector.ChatOpen, "the window too")
+        compare(ChessConnector.ChatUnread, 0)
+        noChat(game2, "turned on")
+        wait(300)   // a request on its way
+        const asked = chatAsked(game2)
+        wait(400)
+        compare(chatAsked(game2), asked, "no poll any more")
+    }
 }

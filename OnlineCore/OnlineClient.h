@@ -421,6 +421,10 @@ public:
 	// too, where inner spaces are kept: we send it already so). The same text must be what ChessConnector expects back
 	// as the stream's echo, or our own line shows twice.
 	static QString chatText(const QString& text);
+	// LI-29: whether this account may chat: only once it is known not to be in kid mode (AppServices, from the
+	// profile's account). While it may not, no chat is sent, asked for or given on: Lichess leaves that to the app.
+	void setChatAllowed(bool allowed);
+	bool chatAllowed() const { return _chatAllowed; }
 	Q_INVOKABLE void sendChat(const QString& gameId, const QString& text);
 	void fetchChat(const QString& gameId);
 	void claimVictory(const QString& gameId); // allowed once opponentGone's countdown ends
@@ -455,7 +459,8 @@ public:
 signals:
 	void serverChanged();
 	void tokenValidated(bool ok, QString username);
-	void accountFetched(QString username, QVariantMap ratings);
+	void accountFetched(QString username, QVariantMap ratings, bool kid); // kid: in kid mode (LI-29; not told: false)
+	void chatAllowedChanged(); // LI-29
 	void authExpired(); // Lichess answered 401 to a call made with our token
 	void challengeCreated(QString gameId, QString joinUrl);
 	// moves: the game's moves so far (UCI), e.g. of a game rejoined; empty for a new game. They are
@@ -687,6 +692,7 @@ private:
 	QString        _siteTheme;
 	QNetworkReply* _siteThemeReply = nullptr;
 	bool           _offline = false;
+	bool           _chatAllowed = false; // LI-29: not known yet is no
 	// LI-09: the real-time seek.
 	QVariantMap    _seek;                       // seekState()
 	QNetworkReply* _seekReply = nullptr;        // POST /api/board/seek, open while the seek waits
