@@ -120,6 +120,10 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	Q_PROPERTY(bool recentGamesLoaded READ recentGamesLoaded NOTIFY recentGamesChanged) // false again once a game has ended
 	Q_PROPERTY(QString recentGamesError READ recentGamesError NOTIFY recentGamesChanged)
 	Q_PROPERTY(bool moreRecentGames READ moreRecentGames NOTIFY recentGamesChanged)     // there may be older ones
+	// LI-39: the server's bots that are online, free ones first: { name, level (1 to 5), playing, rated } each.
+	Q_PROPERTY(QVariantList bots READ bots NOTIFY botsChanged)
+	Q_PROPERTY(bool botsLoading READ botsLoading NOTIFY botsChanged)
+	Q_PROPERTY(QString botsError READ botsError NOTIFY botsChanged) // the last load's; the list before it stays
 	// BL-10: the challenges to the player waiting on Lichess, oldest first: id, url, challengerId,
 	// challengerName, challengerRating (0: none), challengerProvisional, challengerTitle,
 	// challengerText ("FM Speedy (2105?)"), timeControlText ("10+5", "3 days per move", "No clock"),
@@ -300,6 +304,15 @@ public:
 	QString recentGamesError() const { return _recentGamesError; }
 	bool moreRecentGames() const { return _moreRecentGames; }
 	void setRecentGames(const QList<QJsonObject>& games, bool more); // the tests, the screenshot scenes
+	// LI-39: GET /x/bots, a public list; only where the server's traits have bots. No polling: a page asks when it opens.
+	Q_INVOKABLE void loadBots();
+	// Whether a rated game may be asked of this bot now (GET /api/user/<name>, "botRated"): its row's `rated`, false
+	// until the server has said so.
+	Q_INVOKABLE void askBotRated(const QString& name);
+	QVariantList bots() const { return _bots; }
+	bool botsLoading() const { return _botsReply != nullptr; }
+	QString botsError() const { return _botsError; }
+	static QVariantList parseBots(const QJsonObject& answer); // { "bots": [...] }
 	QVariantList ongoingGames() const { return _ongoingGames; }
 	bool ongoingGamesLoading() const { return _ongoingGamesLoading; }
 	// The list came from Lichess (or setOngoingGames) at least once for this account: while a refresh is in
@@ -460,6 +473,7 @@ signals:
 	void takebackRequested();
 	void ongoingGamesChanged();
 	void recentGamesChanged();
+	void botsChanged();
 	void incomingChallengesChanged();
 	void challengeReceived(QString challengeId); // BL-10: a new one (not one resent after a reconnect, nor the rematch bar's)
 	void challengeAcceptFailed(QString challengeId, QString message); // BL-10: Lichess refused Accept
@@ -605,6 +619,10 @@ private:
 	bool           _gameEndedMeanwhile = false; // since the first page was asked for: its answer may lack that game
 	QString        _recentGamesError;
 	QNetworkReply* _recentGamesReply = nullptr;
+	void setBotRated(const QString& name, bool rated);
+	QVariantList   _bots; // LI-39
+	QString        _botsError;
+	QNetworkReply* _botsReply = nullptr;
 	bool           _offline = false;
 	// LI-09: the real-time seek.
 	QVariantMap    _seek;                       // seekState()

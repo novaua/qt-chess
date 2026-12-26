@@ -68,7 +68,8 @@ OnlineTraits RookrelayServer::traits() const
 		.setClocks(clocks())
 		.setGamePage(true, false)
 		.setChat(true) // LI-30: the players' chat, no lines of its own; with a guest the nine phrases only
-		.setRetryAfter(true); // LI-38: its database restarts now and then, for a few seconds
+		.setRetryAfter(true) // LI-38: its database restarts now and then, for a few seconds
+		.setBots(true); // LI-39
 }
 
 // Any speed: rookrelay has no days per move, so its "correspondence" is a game without a clock (as Lichess

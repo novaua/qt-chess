@@ -247,6 +247,11 @@ void OnlineClient::setServer(std::shared_ptr<OnlineServer> server)
     QTimer::singleShot(0, this, [old = std::exchange(_server, std::move(server))]() {});
     _baseUrl = _server->apiUrl();
     _assetBaseUrl = _server->assetUrl();
+    if (auto* old = std::exchange(_botsReply, nullptr)) // before abort(): its finished handler runs inside abort()
+        old->abort();
+    _bots.clear(); // the other address's
+    _botsError.clear();
+    emit botsChanged();
     _gameStream->setNoAnswerMessage(noAnswerMessage());
     _eventStream->setNoAnswerMessage(noAnswerMessage());
     qDebug() << "OnlineClient:" << _server->id() << "at" << _baseUrl;
@@ -400,6 +405,81 @@ void OnlineClient::requestRecentGames(bool more)
             qDebug() << "OnlineClient: recent games:" << page.size() << "of" << _recentGames.size();
         }
         emit recentGamesChanged();
+    });
+}
+
+// static
+QVariantList OnlineClient::parseBots(const QJsonObject& answer)
+{
+    QVariantList bots;
+    for (const QJsonValue& value : answer.value(QStringLiteral("bots")).toArray()) {
+        const QJsonObject bot = value.toObject();
+        const QString name = bot.value(QStringLiteral("name")).toString();
+        if (!name.isEmpty())
+            bots.append(QVariantMap{ { QStringLiteral("name"), name },
+                                     { QStringLiteral("level"), bot.value(QStringLiteral("botLevel")).toInt() },
+                                     { QStringLiteral("playing"), bot.value(QStringLiteral("playing")).toBool() },
+                                     { QStringLiteral("rated"), false } });
+    }
+    return bots;
+}
+
+void OnlineClient::loadBots()
+{
+    if (_offline || _botsReply || !_server->traits().bots())
+        return;
+    _botsError.clear();
+    auto* reply = _nam.get(makeRequest(QStringLiteral("/x/bots")));
+    _botsReply = reply;
+    emit botsChanged();
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        if (reply != _botsReply)
+            return; // another server now
+        _botsReply = nullptr;
+        const QByteArray raw = reply->readAll();
+        const auto doc = QJsonDocument::fromJson(raw);
+        if (reply->error() != QNetworkReply::NoError || !doc.object().value(QStringLiteral("bots")).isArray()) {
+            _botsError = reply->error() != QNetworkReply::NoError ? errorMessage(raw, reply)
+                                                                  : QStringLiteral("Invalid response");
+            qDebug() << "OnlineClient: bots failed:" << _botsError;
+        } else {
+            QStringList rated; // what askBotRated() has found out stays
+            for (const QVariant& bot : std::as_const(_bots))
+                if (bot.toMap().value(QStringLiteral("rated")).toBool())
+                    rated.append(bot.toMap().value(QStringLiteral("name")).toString());
+            _bots = parseBots(doc.object());
+            for (const QString& name : std::as_const(rated))
+                setBotRated(name, true);
+            qDebug() << "OnlineClient: bots:" << _bots.size();
+        }
+        emit botsChanged();
+    });
+}
+
+void OnlineClient::setBotRated(const QString& name, bool rated)
+{
+    for (QVariant& row : _bots) {
+        QVariantMap bot = row.toMap();
+        if (bot.value(QStringLiteral("name")).toString() == name) {
+            bot.insert(QStringLiteral("rated"), rated);
+            row = bot;
+        }
+    }
+}
+
+void OnlineClient::askBotRated(const QString& name)
+{
+    if (_offline || !_server->traits().bots() || !isUsername(name)) // it goes into the URL
+        return;
+    auto* reply = _nam.get(makeRequest(QStringLiteral("/api/user/") + QString::fromLatin1(QUrl::toPercentEncoding(name))));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, name, server = _server.get()]() {
+        reply->deleteLater();
+        if (server != _server.get())
+            return;
+        setBotRated(name, reply->error() == QNetworkReply::NoError
+                    && QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("botRated")).toBool());
+        emit botsChanged();
     });
 }
 

@@ -27,6 +27,7 @@ class ONLINECORE_EXPORT OnlineTraits
 	Q_PROPERTY(bool chat READ chat CONSTANT)
 	Q_PROPERTY(bool recentGames READ recentGames CONSTANT)
 	Q_PROPERTY(bool retryAfter READ retryAfter CONSTANT)
+	Q_PROPERTY(bool bots READ bots CONSTANT)
 
 public:
 	bool browserSignIn() const { return _browserSignIn; }   // a sign-in in the browser (Lichess's OAuth)
@@ -46,6 +47,7 @@ public:
 	bool chat() const { return _chat; }                     // LI-08: the game's chat (the Board API's chat paths)
 	bool recentGames() const { return _recentGames; }       // LI-15: it lists the player's finished games (GET /api/games/user/<name>)
 	bool retryAfter() const { return _retryAfter; }         // LI-38: its 503 with Retry-After is a short restart (a move is sent again), one without it a refusal with a text to show
+	bool bots() const { return _bots; }                     // LI-39: it lists the bots that are online (GET /x/bots)
 
 	OnlineTraits& setBrowserSignIn(bool on) { _browserSignIn = on; return *this; }
 	OnlineTraits& setTokenSignIn(bool on, const QString& pageUrl = {}) { _tokenSignIn = on; _tokenPageUrl = pageUrl; return *this; }
@@ -61,6 +63,7 @@ public:
 	OnlineTraits& setChat(bool on) { _chat = on; return *this; }
 	OnlineTraits& setRecentGames(bool on) { _recentGames = on; return *this; }
 	OnlineTraits& setRetryAfter(bool on) { _retryAfter = on; return *this; }
+	OnlineTraits& setBots(bool on) { _bots = on; return *this; }
 
 private:
 	bool        _browserSignIn  = false;
@@ -79,4 +82,5 @@ private:
 	bool        _chat           = false;
 	bool        _recentGames    = false;
 	bool        _retryAfter     = false;
+	bool        _bots           = false;
 };

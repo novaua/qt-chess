@@ -126,6 +126,57 @@ TestCase {
         field.text = ""
     }
 
+    // LI-39: "Play a bot": none, no card; loaded as the page opens, free ones first. A guest's two clicks start a 5+3
+    // game, casual. A bot needs a clock.
+    function test_3b_playABot() {
+        verify(!app.item("botsCard").visible, "no bots online: no card")
+        app.click("onlineBackButton")
+        app.waitForPage("home")
+        FakeRookrelay.addBot("Ada-bot", 3, true)
+        FakeRookrelay.addBot("Dmitri-bot", 1, false, true)
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        tryVerify(() => app.item("botsCard").visible, 3000, "the bots")
+        compare(Online.current.bots.map(b => b.name).join(","), "Dmitri-bot,Ada-bot", "the free one first")
+        compare(app.item("bot_Ada-bot").Accessible.description, "Level 3 · in a game")
+        compare(app.item("bot_Dmitri-bot").Accessible.description, "Level 1")
+
+        app.scrollIntoView("bot_Dmitri-bot")
+        app.click("bot_Dmitri-bot")
+        const button = app.item("challengeButton")
+        compare(app.item("challengeOpponent").text, "Dmitri-bot")
+        compare(button.text, "Challenge Dmitri-bot")
+        tryVerify(() => {
+            const y = button.mapToItem(app.item("online"), 0, 0).y
+            return y > 0 && y + button.height <= app.item("online").height
+        }, 3000, "its button is in view")
+        app.scrollIntoView("challengeTimeType")
+        app.clickIn("online", "challengeTimeType_0")
+        verify(app.item("botNeedsClock").visible, "no game without a clock")
+        verify(!button.enabled)
+        app.scrollIntoView("bot_Dmitri-bot")
+        app.click("bot_Dmitri-bot")   // the card is open already: the clock is back, the button in view
+        verify(button.enabled)
+        verify(!app.item("challengeRated").visible, "a guest plays casual")
+        verify(!FakeRookrelay.received("GET /api/user/Dmitri-bot"), "so nothing is asked about rated games")
+        wait(300)
+        app.click("challengeButton")
+        waitRequest("POST /api/challenge/Dmitri-bot")
+        const body = FakeRookrelay.bodyOf("POST /api/challenge/Dmitri-bot")
+        verify(body.startsWith("clock.limit=300&clock.increment=3&rated=false&"), body)
+        tryVerify(() => app.item("challengeDialog").opened, 3000, "waiting for the bot")
+        FakeRookrelay.acceptSent()
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.GameTitle, "Viger Chess · vs Dmitri-bot")
+        FakeRookrelay.endGame(ChessConnector.OnlineGameUrl.split("/").pop(), "resign", "white")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        app.leaveToHome()
+        FakeRookrelay.clearBots()
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        tryVerify(() => !app.item("botsCard").visible, 3000, "gone")
+    }
+
     // A challenge on rookrelay, accepted from Home's bar: the game is rookrelay's (its name in the title, its
     // server for the game page), moves both ways, the end; kept with rookrelay's link, a game page but no analysis.
     // LI-30: its chat, the player a guest: the nine phrases only (all of them, kept), typing off; the opponent's line

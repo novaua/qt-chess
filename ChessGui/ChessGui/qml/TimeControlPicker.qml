@@ -16,6 +16,7 @@ GridLayout {
     property bool online: false
     property bool fastSpeeds: false   // online: Bullet too (the server's traits, LI-18 step 5)
     property bool blitzAllowed: true
+    property bool chosen: false       // the player has picked a tile
 
     readonly property var presets: TimeControls.presets
      .concat([{ label: "No clock", limitSec: 0, incSec: 0, speed: "" }])
@@ -37,6 +38,7 @@ GridLayout {
     function select(index) {
         limitSec = presets[index].limitSec
         incSec = presets[index].incSec
+        chosen = true
     }
     function step(delta) {
         let next = _index + delta

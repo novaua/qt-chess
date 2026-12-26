@@ -29,7 +29,7 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - `OnlineTraits` — what a server allows, a `Q_GADGET` (QML: `client.server.traits.x`): `browserSignIn`,
   `tokenSignIn` / `tokenPageUrl`, `guestSignIn`, `serverAddress`, `fastSpeeds` (Bullet and Blitz anywhere),
   `clocks` (the only ones it takes; empty: any), `variants` / `chess960`, `correspondence`, `guestsRated`,
-  `gamePage` / `analysisPage`, `rematchOffers`, `chat` (LI-08), `recentGames` (LI-15), `retryAfter` (LI-38). A new one allows standard chess only and no chat; each server
+  `gamePage` / `analysisPage`, `rematchOffers`, `chat` (LI-08), `recentGames` (LI-15), `retryAfter` (LI-38), `bots` (LI-39). A new one allows standard chess only and no chat; each server
   sets the rest.
   QML and `ChessConnector` decide by these, never by the server's id.
 - `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `startGuest` (step 5b), `cancel`;
@@ -127,6 +127,10 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - **Finished games (LI-15, `docs/LI-15-RecentGamesPlan.md`; only where the traits have `recentGames`):** `loadRecentGames()`,
   `loadMoreRecentGames()` (`GET /api/games/user/<name>`, ndjson, ten a page, `until` for More) → `recentGames()`, the
   games as the server gives them, for ChessGui's `RecentGames`; `recentGamesLoaded` goes false on a `gameFinish`.
+- **Bots (LI-39; only where the traits have `bots`):** `loadBots()` (`GET /x/bots`, public, no polling) → `bots`
+  (`{ name, level, playing, rated }`, free ones first), `botsLoading`, `botsError` (the last list stays); `askBotRated(name)`
+  (`GET /api/user/<name>`, `botRated`) sets the row's `rated`, false until then. A bot is challenged by its name
+  (`challengePlayer`), with a clock only.
 - **The account's event stream (BL-10):** open while there is a token (`startEventStream`, from `AppServices`);
   Lichess allows one per token, so the challenge wait and the rematch watch share it. It gives
   `incomingChallenges` / `challengeReceived` / `declineChallenge` (Lichess's reasons) / `challengeAcceptFailed`,
@@ -160,6 +164,6 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   false, and a game of one that starts anyway is refused by `ChessConnector::onLichessGameStarted`.
 - `OnlineCore` includes no server's header and references no plugin: what is Lichess's goes into its plugin
   (LI-18; `scripts\Check-OnlineIsolation.ps1`).
-- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (8 since LI-38) and the plugins'.
+- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (9 since LI-39) and the plugins'.
 - Tests never play against lichess.org: `FakeLichess` on 127.0.0.1 (`setBaseUrl`). The one exception,
   `LichessNetworkTests`, only checks a fake token there.
