@@ -838,10 +838,13 @@ QString ChessConnector::playerName() const
 
 QString ChessConnector::sideName(bool white) const
 {
-	if (_robotsGame)
-		return (white ? _whiteRobot : _robot)->side().name();
-	if (_replayRobots)
-		return (white ? _replayRobots->first : _replayRobots->second).name();
+	if (_robotsGame || _replayRobots) {
+		const QString whiteName = (_robotsGame ? _whiteRobot->side() : _replayRobots->first).name();
+		const QString blackName = (_robotsGame ? _robot->side() : _replayRobots->second).name();
+		// Merlin against Merlin: which one is thinking, or won, is told by the colour.
+		const QString color = whiteName != blackName ? QString() : white ? QStringLiteral(" (White)") : QStringLiteral(" (Black)");
+		return (white ? whiteName : blackName) + color;
+	}
 	return white == _config.playerPlaysWhite ? shownPlayerName() : _opponentName;
 }
 
@@ -2153,7 +2156,7 @@ void ChessConnector::seatRobots()
 	_gate->setRobotPace(robotPaceMs());
 	for (RobotSeat* seat : { _whiteRobot, _robot })
 		seat->start(_game->GetStartPosition(), _game->GetMoveCount(), _config.useFen);
-	setGameMode(QStringLiteral("robots"), _robot->side().name()); // a level's name has its engine's: known now
+	setGameMode(QStringLiteral("robots"), sideName(false)); // a level's name has its engine's: known now
 	updateRobotsHold();
 }
 
@@ -2784,7 +2787,7 @@ void ChessConnector::onEngineMoveError(RobotSeat* seat, const QString& message, 
 	if (_robotsGame) { // Go on asks it again
 		_failedRobot = seat;
 		pauseRobots(true);
-		emit gameActionFailed(QStringLiteral("%1 doesn't answer: the game is paused.").arg(seat->side().name()));
+		emit gameActionFailed(QStringLiteral("%1 doesn't answer: the game is paused.").arg(sideName(seat == _whiteRobot)));
 		return;
 	}
 	if (_resignAfterEngineMove) {

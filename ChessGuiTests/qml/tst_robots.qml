@@ -195,8 +195,8 @@ TestCase {
         app.clickIn("continueWithoutEngineConfirm", "acceptButton")
         app.waitForPage("game", 10000)
         app.waitClosed(confirm)
-        compare(ChessConnector.PlayerName, white)
-        compare(ChessConnector.OpponentName, white, "the bundled engine at level 3 too")
+        compare(ChessConnector.PlayerName, white + " (White)")
+        compare(ChessConnector.OpponentName, white + " (Black)", "the bundled engine at level 3 too")
         verify(ChessConnector.pgn("").indexOf('[Black "FakeUci') >= 0, ChessConnector.pgn(""))
         app.leaveToHome()
     }
@@ -380,5 +380,18 @@ TestCase {
         app.click("backButton")
         app.waitForPage("home")
         verify(!app.item("robotsCard").visible, "the card is gone, the games stay")
+    }
+
+    // The same robot on both sides: its colour tells who is thinking and who won; the card names the engine.
+    function test_17_theSameRobotTwice() {
+        TestRun.setEngine(mate, 0)
+        start(merlin, merlin)
+        compare(ChessConnector.PlayerName, "Merlin (White)")
+        compare(ChessConnector.OpponentName, "Merlin (Black)")
+        compare(app.item("playerCard").name, "Merlin")
+        verify(app.item("playerCard").detail.endsWith(" · " + ChessConnector.Robots[0].engineName), app.item("playerCard").detail)
+        tryCompare(ChessConnector, "ResultText", "Merlin (Black) wins by checkmate", 20000)
+        compare(GameLibrary.games[0].whiteName, "Merlin")
+        app.leaveToHome()
     }
 }
