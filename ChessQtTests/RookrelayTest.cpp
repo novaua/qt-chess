@@ -135,6 +135,7 @@ namespace ChessQtTests
 			Assert::IsTrue(t.retryAfter()); // LI-38
 			Assert::IsTrue(t.bots()); // LI-39
 			Assert::IsTrue(t.seekWishes()); // LI-40
+			Assert::IsTrue(t.tv() && t.siteTheme()); // LI-41
 			Assert::IsTrue(t.chat()); // LI-30: the players' chat
 			Assert::AreEqual(QString(), server.chatSystemUser(), L"no lines of its own");
 
@@ -194,6 +195,83 @@ namespace ChessQtTests
 			lichess.setBaseUrl(fake.url());
 			lichess.loadBots();
 			lichess.askBotRated("Ada-bot");
+			waitUntil([] { return false; }, 200);
+			Assert::AreEqual(0, (int)fake.requests.size());
+		}
+
+		// LI-41: who is online, the game to watch, the site's look (only with a token, gone with it); a failed load leaves
+		// no old answer. Lichess has none of them: nothing is asked.
+		TEST_METHOD(OnlineNow_Tv_SiteTheme)
+		{
+			FakeLichess fake;
+			bool down = false;
+			QByteArray featured = R"({"id":"fF2uMwF4"})";
+			fake.onRequest = [&](QTcpSocket* socket, const QString&, const QString& path) {
+				if (down)
+					FakeLichess::json(socket, R"({"error":"The server is stopping."})", 503);
+				else if (path == "/x/online")
+					FakeLichess::json(socket, R"({"online":{"people":12,"bots":7},"games":3})");
+				else if (path == "/x/tv")
+					FakeLichess::json(socket, R"({"games":3,"featured":)" + featured + "}");
+				else
+					FakeLichess::json(socket, R"({"theme":"icy"})");
+			};
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			client.setBaseUrl(fake.url());
+			QStringList found, failed;
+			QObject::connect(&client, &OnlineClient::tvGameFound, [&](const QString& url) { found.append(url); });
+			QObject::connect(&client, &OnlineClient::tvFailed, [&](const QString& message) { failed.append(message); });
+
+			client.loadOnlineNow();
+			waitUntil([&] { return !client.onlineNow().isEmpty(); });
+			Assert::AreEqual(12, client.onlineNow().value("people").toInt());
+			Assert::AreEqual(7, client.onlineNow().value("bots").toInt());
+			Assert::AreEqual(3, client.onlineNow().value("games").toInt());
+
+			client.askTvGame();
+			Assert::IsTrue(client.tvLoading());
+			waitUntil([&] { return !client.tvLoading(); });
+			Assert::AreEqual(1, (int)found.size());
+			Assert::AreEqual(client.server().gameUrl("fF2uMwF4") + "?tv", found.first());
+			for (const char* none : { "null", R"({"id":"../evil"})" }) {
+				featured = none;
+				failed.clear();
+				client.askTvGame();
+				waitUntil([&] { return !client.tvLoading(); });
+				Assert::AreEqual(1, (int)failed.size());
+			}
+			Assert::AreEqual(1, (int)found.size());
+
+			client.loadSiteTheme();
+			waitUntil([] { return false; }, 200);
+			Assert::AreEqual(QString(), client.siteTheme(), L"not without a token");
+			client.setToken("token");
+			client.loadSiteTheme();
+			waitUntil([&] { return !client.siteTheme().isEmpty(); });
+			Assert::AreEqual(QString("icy"), client.siteTheme());
+			client.setToken({});
+			Assert::AreEqual(QString(), client.siteTheme(), L"signed out");
+			client.setToken("token");
+			client.loadSiteTheme();
+			waitUntil([&] { return !client.siteTheme().isEmpty(); });
+
+			down = true;
+			client.loadOnlineNow();
+			client.loadSiteTheme();
+			waitUntil([&] { return client.onlineNow().isEmpty() && client.siteTheme().isEmpty(); });
+			Assert::IsTrue(client.onlineNow().isEmpty() && client.siteTheme().isEmpty(), L"no old answers");
+			failed.clear();
+			client.askTvGame();
+			waitUntil([&] { return !client.tvLoading(); });
+			Assert::AreEqual(QString("The server is stopping."), failed.value(0));
+
+			fake.requests.clear();
+			LichessClient lichess;
+			lichess.setBaseUrl(fake.url());
+			lichess.setToken("token");
+			lichess.loadOnlineNow();
+			lichess.askTvGame();
+			lichess.loadSiteTheme();
 			waitUntil([] { return false; }, 200);
 			Assert::AreEqual(0, (int)fake.requests.size());
 		}

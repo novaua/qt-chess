@@ -183,6 +183,7 @@ void AppServices::updateTokens()
 			client->refreshAccount();
 			client->refreshOngoingGames(); // LI-04: Continue and the Online page
 			client->startEventStream();    // BL-10: challenges, games started elsewhere
+			client->loadSiteTheme();       // LI-41: the look Automatic follows it
 		}
 	}
 }

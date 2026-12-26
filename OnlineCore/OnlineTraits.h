@@ -29,6 +29,8 @@ class ONLINECORE_EXPORT OnlineTraits
 	Q_PROPERTY(bool retryAfter READ retryAfter CONSTANT)
 	Q_PROPERTY(bool bots READ bots CONSTANT)
 	Q_PROPERTY(bool seekWishes READ seekWishes CONSTANT)
+	Q_PROPERTY(bool tv READ tv CONSTANT)
+	Q_PROPERTY(bool siteTheme READ siteTheme CONSTANT)
 
 public:
 	bool browserSignIn() const { return _browserSignIn; }   // a sign-in in the browser (Lichess's OAuth)
@@ -50,6 +52,8 @@ public:
 	bool retryAfter() const { return _retryAfter; }         // LI-38: its 503 with Retry-After is a short restart (a move is sent again), one without it a refusal with a text to show
 	bool bots() const { return _bots; }                     // LI-39: it lists the bots that are online (GET /x/bots)
 	bool seekWishes() const { return _seekWishes; }         // LI-40: quick pairing with a bot or any clock (POST /x/seek); a search's answer names its game
+	bool tv() const { return _tv; }                         // LI-41: it says who is online (GET /x/online) and shows its games on its site (GET /x/tv, <game page>?tv)
+	bool siteTheme() const { return _siteTheme; }           // LI-41: it says which look its site has (GET /x/theme)
 
 	OnlineTraits& setBrowserSignIn(bool on) { _browserSignIn = on; return *this; }
 	OnlineTraits& setTokenSignIn(bool on, const QString& pageUrl = {}) { _tokenSignIn = on; _tokenPageUrl = pageUrl; return *this; }
@@ -67,6 +71,8 @@ public:
 	OnlineTraits& setRetryAfter(bool on) { _retryAfter = on; return *this; }
 	OnlineTraits& setBots(bool on) { _bots = on; return *this; }
 	OnlineTraits& setSeekWishes(bool on) { _seekWishes = on; return *this; }
+	OnlineTraits& setTv(bool on) { _tv = on; return *this; }
+	OnlineTraits& setSiteTheme(bool on) { _siteTheme = on; return *this; }
 
 private:
 	bool        _browserSignIn  = false;
@@ -87,4 +93,6 @@ private:
 	bool        _retryAfter     = false;
 	bool        _bots           = false;
 	bool        _seekWishes     = false;
+	bool        _tv             = false;
+	bool        _siteTheme      = false;
 };

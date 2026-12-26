@@ -104,6 +104,7 @@ bool OnlineHub::addPlugin(const OnlineProviderPlugin* plugin, const QJsonObject&
 	// LI-21: every server's challenges and games together (a server's name is in its rows).
 	connect(client, &OnlineClient::incomingChallengesChanged, this, &OnlineHub::incomingChallengesChanged);
 	connect(client, &OnlineClient::ongoingGamesChanged, this, &OnlineHub::ongoingGamesChanged);
+	connect(client, &OnlineClient::siteThemeChanged, this, &OnlineHub::siteThemeChanged); // LI-41
 	connect(client, &OnlineClient::serverChanged, this, [this]() {
 		emit incomingChallengesChanged();
 		emit ongoingGamesChanged();
@@ -239,6 +240,32 @@ QVariantList OnlineHub::ongoingGamesErrors() const
 				{ QStringLiteral("serverName"), e.client->server().name() },
 				{ QStringLiteral("error"), e.client->ongoingGamesError() } });
 	return list;
+}
+
+const OnlineClient* OnlineHub::siteThemeClient() const
+{
+	for (const Entry& e : _clients)
+		if (!e.client->siteTheme().isEmpty())
+			return e.client;
+	return nullptr;
+}
+
+QString OnlineHub::siteTheme() const
+{
+	const OnlineClient* client = siteThemeClient();
+	return client ? client->siteTheme() : QString();
+}
+
+QString OnlineHub::siteThemeServer() const
+{
+	const OnlineClient* client = siteThemeClient();
+	return client ? client->server().name() : QString();
+}
+
+void OnlineHub::refreshSiteTheme()
+{
+	for (const Entry& e : _clients)
+		e.client->loadSiteTheme();
 }
 
 void OnlineHub::refreshOngoingGames()

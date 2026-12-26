@@ -219,6 +219,8 @@ void OnlineClient::setToken(const QString& decryptedToken)
     emit canRematchChanged();
     if (changed) {
         endSeek(true);       // the seek was the other account's (LI-09)
+        dropSiteReply(_siteThemeReply); // LI-41: asked again for a new token
+        setSiteTheme({});
         setOngoingGames({}); // another account (or none): its games are not ours
         _ongoingGamesLoaded = false; // and this account's haven't come yet
         cancelRecentGames();
@@ -255,6 +257,12 @@ void OnlineClient::setServer(std::shared_ptr<OnlineServer> server)
     _bots.clear(); // the other address's
     _botsError.clear();
     emit botsChanged();
+    dropSiteReply(_onlineNowReply);
+    setOnlineNow({});
+    if (_tvReply) {
+        dropSiteReply(_tvReply);
+        emit tvLoadingChanged();
+    }
     _gameStream->setNoAnswerMessage(noAnswerMessage());
     _eventStream->setNoAnswerMessage(noAnswerMessage());
     qDebug() << "OnlineClient:" << _server->id() << "at" << _baseUrl;
@@ -483,6 +491,99 @@ void OnlineClient::askBotRated(const QString& name)
         setBotRated(name, reply->error() == QNetworkReply::NoError
                     && QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("botRated")).toBool());
         emit botsChanged();
+    });
+}
+
+void OnlineClient::dropSiteReply(QNetworkReply*& reply)
+{
+    if (auto* old = std::exchange(reply, nullptr)) // before abort(): its finished handler runs inside abort()
+        old->abort();
+}
+
+void OnlineClient::setOnlineNow(const QVariantMap& now)
+{
+    if (_onlineNow == now)
+        return;
+    _onlineNow = now;
+    emit onlineNowChanged();
+}
+
+void OnlineClient::loadOnlineNow()
+{
+    if (_offline || _onlineNowReply || !_server->traits().tv())
+        return;
+    auto* reply = _nam.get(makeRequest(QStringLiteral("/x/online")));
+    _onlineNowReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        if (reply != _onlineNowReply)
+            return; // another server now
+        _onlineNowReply = nullptr;
+        const QJsonObject answer = QJsonDocument::fromJson(reply->readAll()).object();
+        const QJsonObject online = answer.value(QStringLiteral("online")).toObject();
+        if (reply->error() != QNetworkReply::NoError || !online.value(QStringLiteral("people")).isDouble()) {
+            qDebug() << "OnlineClient: who is online failed:" << reply->error();
+            return setOnlineNow({}); // old numbers would be wrong ones
+        }
+        setOnlineNow({ { QStringLiteral("people"), online.value(QStringLiteral("people")).toInt() },
+                       { QStringLiteral("bots"), online.value(QStringLiteral("bots")).toInt() },
+                       { QStringLiteral("games"), answer.value(QStringLiteral("games")).toInt() } });
+    });
+}
+
+void OnlineClient::askTvGame()
+{
+    if (_offline || _tvReply || !_server->traits().tv())
+        return;
+    auto* reply = _nam.get(makeRequest(QStringLiteral("/x/tv")));
+    _tvReply = reply;
+    emit tvLoadingChanged();
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        if (reply != _tvReply)
+            return; // another server now
+        _tvReply = nullptr;
+        emit tvLoadingChanged();
+        const QByteArray raw = reply->readAll();
+        if (reply->error() != QNetworkReply::NoError) {
+            const QString message = errorMessage(raw, reply);
+            qDebug() << "OnlineClient: tv failed:" << message;
+            emit tvFailed(message);
+            return;
+        }
+        const QString id = QJsonDocument::fromJson(raw).object().value(QStringLiteral("featured")).toObject()
+                               .value(QStringLiteral("id")).toString();
+        static const QRegularExpression idShape(QStringLiteral("^[A-Za-z0-9_-]+$")); // it goes into a link
+        if (idShape.match(id).hasMatch())
+            emit tvGameFound(_server->gameUrl(id) + QStringLiteral("?tv"));
+        else
+            emit tvFailed(QStringLiteral("No game is being played there now."));
+    });
+}
+
+void OnlineClient::setSiteTheme(const QString& theme)
+{
+    if (_siteTheme == theme)
+        return;
+    _siteTheme = theme;
+    emit siteThemeChanged();
+}
+
+void OnlineClient::loadSiteTheme()
+{
+    if (_offline || _siteThemeReply || _token.isEmpty() || !_server->traits().siteTheme())
+        return;
+    auto* reply = _nam.get(makeRequest(QStringLiteral("/x/theme")));
+    _siteThemeReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        if (reply != _siteThemeReply)
+            return; // another account or server now
+        _siteThemeReply = nullptr;
+        const QString theme = reply->error() != QNetworkReply::NoError ? QString()
+            : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("theme")).toString();
+        qDebug() << "OnlineClient: the site's theme:" << (theme.isEmpty() ? QStringLiteral("no answer") : theme);
+        setSiteTheme(theme);
     });
 }
 

@@ -268,6 +268,56 @@ TestCase {
         tryVerify(() => !app.item("botsCard").visible, 3000, "gone")
     }
 
+    // LI-41: who is online, loaded as the page opens; "Watch on Viger Chess" opens the game its TV shows at the click.
+    function test_3c_onlineNowAndTv() {
+        const line = app.item("onlineNow"), watch = app.item("watchTvButton"), page = app.item("online")
+        tryCompare(line, "text", "1 person online", 3000)
+        verify(!watch.visible, "no games")
+        FakeRookrelay.setOnlineNow(12, 7, 3, "tvGame01")
+        Online.current.loadOnlineNow()
+        tryCompare(line, "text", "12 people and 7 bots online · 3 games", 3000)
+        verify(watch.visible)
+        compare(watch.text, "Watch on Viger Chess")
+        const opened = []
+        page.openLink = url => opened.push(url)
+        app.scrollIntoView("watchTvButton")
+        app.click("watchTvButton")
+        tryVerify(() => opened.length === 1, 3000, "its page")
+        compare(opened[0], FakeRookrelay.url + "/tvGame01?tv")
+        FakeRookrelay.setOnlineNow(12, 7, 3, "")   // over meanwhile
+        tryVerify(() => watch.enabled, 3000)
+        app.click("watchTvButton")
+        tryVerify(() => app.item("onlineErrorBar").visible, 3000, "said")
+        compare(opened.length, 1)
+        app.item("onlineErrorBar").visible = false
+        verify(!FakeLichess.received("GET /x/online") && !FakeLichess.received("GET /x/theme"), "nothing asked of Lichess")
+    }
+
+    // LI-41: Automatic follows the site's look, asked for on connecting and when the day changes; without an answer, or
+    // with a name this version doesn't have, it goes by the date. A look chosen by hand stays.
+    function test_3d_theSitesLook() {
+        verify(FakeRookrelay.received("GET /x/theme"), "asked on connecting")
+        compare(AppSettings.look, "auto")
+        compare(Theme.look, "classic", "no answer: by the date")
+        FakeRookrelay.setSiteTheme("icy")
+        Online.refreshSiteTheme()
+        tryCompare(Theme, "look", "icy", 3000)
+        compare(Online.siteThemeServer, "Viger Chess")
+        AppSettings.look = "christmas"
+        compare(Theme.look, "christmas", "chosen by hand")
+        AppSettings.look = "auto"
+        compare(Theme.look, "icy")
+        FakeRookrelay.setSiteTheme("easter")
+        Online.refreshSiteTheme()
+        tryCompare(Theme, "look", "classic", 3000)
+        FakeRookrelay.setSiteTheme("christmas")
+        Theme.clock = () => new Date(2026, 5, 2)   // the next day
+        tryCompare(Theme, "look", "christmas", 3000)
+        FakeRookrelay.setSiteTheme("")
+        Theme.clock = () => new Date(2026, 5, 1)
+        tryCompare(Theme, "look", "classic", 3000)
+    }
+
     // A challenge on rookrelay, accepted from Home's bar: the game is rookrelay's (its name in the title, its
     // server for the game page), moves both ways, the end; kept with rookrelay's link, a game page but no analysis.
     // LI-30: its chat, the player a guest: the nine phrases only (all of them, kept), typing off; the opponent's line
