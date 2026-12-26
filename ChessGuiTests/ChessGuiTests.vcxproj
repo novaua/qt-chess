@@ -214,6 +214,7 @@
     <None Include="qml\tst_board.qml" />
     <None Include="qml\tst_promotion.qml" />
     <None Include="qml\tst_pieceSets.qml" />
+    <None Include="qml\tst_snow.qml" />
     <None Include="qml\tst_looks.qml" />
     <None Include="qml\tst_restart.qml" />
     <None Include="qml\tst_profiles.qml" />

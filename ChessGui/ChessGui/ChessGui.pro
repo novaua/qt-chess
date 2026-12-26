@@ -209,6 +209,7 @@ DISTFILES += \
     qml/RestoreBackupDialog.qml \
     qml/SettingRow.qml \
     qml/SettingsPage.qml \
+    qml/Snow.qml \
     qml/Theme.qml \
     qml/TwoPlayerDialog.qml \
     qml/WelcomePage.qml \

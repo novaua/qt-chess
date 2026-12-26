@@ -383,6 +383,9 @@
     <None Include="qml\AppMenu.qml">
       <Filter>Source Files\Qml</Filter>
     </None>
+    <None Include="qml\Snow.qml">
+      <Filter>Source Files\Qml</Filter>
+    </None>
     <None Include="qml\IconButton.qml">
       <Filter>Source Files\Qml</Filter>
     </None>

@@ -92,6 +92,8 @@ QtObject {
 
     // ── Colour roles ──
     readonly property color windowBg:      _ui?.windowBg ?? (highContrast ? _sys.window : dark ? "#202020" : "#F3F3F3")
+    // The pages' own background: see-through while it snows behind them (the window under them is windowBg).
+    readonly property color pageBg:        snowing ? "transparent" : windowBg
     readonly property color layerBg:       _ui?.layerBg ?? (highContrast ? _sys.window : dark ? "#272727" : "#F9F9F9")
     readonly property color cardBg:        _ui?.cardBg ?? (highContrast ? _sys.window : dark ? "#2B2B2B" : "#FFFFFF")
     readonly property color cardBgHover:   _ui?.cardBgHover ?? (highContrast ? _sys.window : dark ? "#323232" : "#F6F6F6")
@@ -192,6 +194,9 @@ QtObject {
     // Screenshots force it (not saved), so the same scene gives the same picture (no pulse caught half-way).
     property bool forceReduceMotion: false
     readonly property bool reduceMotion: AppSettings.reduceMotion || AppInfo.windowsAnimationsOff || forceReduceMotion
+    // Snow.qml, only in the Christmas look (so never in high contrast); in a screenshot scene never, even one with motion.
+    readonly property bool snowing: look === "christmas" && !reduceMotion && !ChessConnector.ScreenshotScene.scene
+    readonly property color snow: dark ? "#DFE9E4" : "#A9C4B8"
     readonly property int fast:   83
     readonly property int normal: 167
     readonly property int slow:   250

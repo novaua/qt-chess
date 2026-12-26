@@ -42,6 +42,7 @@
         <file>qml/OnlineAccount.qml</file>
         <file>qml/SettingsPage.qml</file>
         <file>qml/SettingRow.qml</file>
+        <file>qml/Snow.qml</file>
         <file>qml/RestoreBackupDialog.qml</file>
         <file>qml/AvatarPicker.qml</file>
         <file>qml/PieceSetPicker.qml</file>

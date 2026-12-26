@@ -28,7 +28,7 @@ Page {
     // Back while a rejoin is under way: dropped, so no game starts unexpectedly.
     StackView.onRemoved: ChessConnector.cancelOnlineStart()
 
-    background: Rectangle { color: Theme.windowBg }
+    background: Rectangle { color: Theme.pageBg }
 
     header: CommandBar {
         messageArea: barFill   // the window's short messages show over it

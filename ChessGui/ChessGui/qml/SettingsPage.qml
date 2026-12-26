@@ -35,7 +35,7 @@ Page {
 
     Component.onCompleted: AppInfo.probeEngine()   // found at start (AppServices); looks again if it wasn't
 
-    background: Rectangle { color: Theme.windowBg }
+    background: Rectangle { color: Theme.pageBg }
 
     header: CommandBar {
         messageArea: barFill   // the window's short messages show over it

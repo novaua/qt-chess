@@ -2,7 +2,7 @@
 id: BL-69
 title: "Christmas: a ribbon along the top edge, and snow"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -29,4 +29,14 @@ snow), with high contrast neither ribbon nor snow; a minimised or hidden window 
   stands still ("none in scenes" is the snow's).
 - Checked: `tst_looks` test 5a (only at Christmas, 3 px over the full width, clicks at y 0 and 2 reach what lies under it, the
   colours on Settings, high contrast); every UI test file (Release); the scenes `home`, `game`, `settings` light and `game` dark.
-- Left: the snow (T4), with `Theme.pageBg`.
+
+### 2026-12-26 — the snow (branch: features/christmasSnow_261226)
+
+- `Snow.qml`, one in the window between the photo and the pages: 32 flakes, the site's sizes, times and colours, moved by Animators.
+  `Theme.snowing` makes them; the six pages with a background of their own take `Theme.pageBg`.
+- Found on the way: an Animator's `stop()` tells `finished` too (a stopped flake jumped to the top), and the window's height is 0
+  when the flakes are made (all began at the top in one band): both fixed, both in `tst_snow`.
+- The processor (Release, ms a second, with and without snow; two runs): a two-player game 172 / 133 and 173 / 97, a game against
+  Stockfish 217 / 119 and 175 / 114 (the app's own process), Home 195 / 5 and 177 / 6. The real app minimised: 3.
+- The transitions, looked at frame by frame from the game to Settings (offscreen): a clean cross-fade, the background stays.
+- Checked: `tst_snow` (new); every UI test file (Release); Home and the game with snow in a real window, light; no snow in a scene.
