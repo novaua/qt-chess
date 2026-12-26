@@ -2,7 +2,7 @@
 id: BL-22
 title: "Broadcast: watch the game in a browser, like a chess TV"
 type: task
-status: in_progress
+status: done
 priority: medium
 ---
 
@@ -71,5 +71,8 @@ priority: medium
 - Checked: `tst_broadcast` (9 passed, Release; new: a resignation); the page in headless Edge, wide and at a phone's width.
 - The owner's hand tests so far, OK: the pieces (BL-73), a promotion, the last move's highlight during a game; flipping the board in the
   app doesn't turn the page, which is fine (the page has its own Flip board).
-- Left: the rest of them: a takeback, a rematch, the clocks, a phone on the network, broadcast off and on with the page open, a real
-  Lichess game, a light browser.
+
+### 2026-12-26 — closed (branch: bugs/broadcastGameEnd_261226)
+
+- The owner's hand tests: a takeback OK; a game on Lichess and on Viger Chess is hidden, as it should be; "overall is good", so closed.
+- Not reported on one by one: a rematch, the clocks, a phone, the broadcast off and on with the page open, a light browser.
