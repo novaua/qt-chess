@@ -20,7 +20,7 @@ Built with the default decisions below (the owner reviews them with the PR).
 ## Addresses (GET and HEAD only)
 
 `/` the page; `/fen`, `/pgn` text; `/api/game` JSON (`ChessConnector::broadcastState`); `/events` the same JSON without the PGN,
-as Server-Sent Events, at once and after each change; `/piece/wK.png`. The clocks are sent when one starts, stops or changes sides: the
+as Server-Sent Events, at once and after each change; `/piece/wK.svg`. The clocks are sent when one starts, stops or changes sides: the
 page counts in between.
 
 ## What protects it
