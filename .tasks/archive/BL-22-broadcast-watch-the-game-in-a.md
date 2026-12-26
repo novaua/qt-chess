@@ -74,5 +74,5 @@ priority: medium
 
 ### 2026-12-26 — closed (branch: bugs/broadcastGameEnd_261226)
 
-- The owner's hand tests: a takeback OK; a game on Lichess and on Viger Chess is hidden, as it should be; "overall is good", so closed.
-- Not reported on one by one: a rematch, the clocks, a phone, the broadcast off and on with the page open, a light browser.
+- The owner's hand tests: a takeback, a rematch and the clocks OK; a game on Lichess and on Viger Chess is hidden, as it should be; "overall is good", so closed.
+- Not tried from another device (the owner: fine for now). Not reported on: the broadcast off and on with the page open, a light browser.
