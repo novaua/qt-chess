@@ -266,7 +266,7 @@ Page {
                 }
                 SettingRow {
                     title: "Robot vs robot games"
-                    description: "You watch two robots play: Home gets a card for it."
+                    description: "Home has a card to watch two robots play each other."
                     Switch {
                         objectName: "robotGamesSwitch"
                         checked: AppSettings.robotGames

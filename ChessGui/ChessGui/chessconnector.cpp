@@ -2225,6 +2225,12 @@ void ChessConnector::setRobotsSpeed(int speed)
 	emit robotsSpeedChanged();
 }
 
+bool ChessConnector::robotsBullet() const
+{
+	const int estimate = _clockLimitSec + 40 * _clockIncSec;
+	return _robotsGame && estimate > 0 && estimate < 180;
+}
+
 int ChessConnector::robotPaceMs() const
 {
 	return _robotsSpeed == SlowRobots ? 7000 : _robotsSpeed == FastRobots ? 1000 : 3000;

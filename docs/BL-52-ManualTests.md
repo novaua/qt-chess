@@ -1,7 +1,7 @@
 # BL-52 Robot vs robot: hand tests
 
 For the owner, with the real Stockfish (a Release build). The automatic tests play such games with a stand-in engine; only a person
-can tell whether they are good to watch. First turn on **Settings → Computer → Robot vs robot games**.
+can tell whether they are good to watch. **Settings → Computer → Robot vs robot games** is on by default.
 
 | # | Do | Look for | Result |
 |---|---|---|---|

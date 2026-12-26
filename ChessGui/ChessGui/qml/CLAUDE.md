@@ -78,7 +78,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   the window's `gameInfoChanged` calls `leaveFlow.gameInfoChanged()` after `route()`, and `quitRequested` closes it.
 - `HomePage.qml` — account menu; Continue: the only unfinished game directly, two or more:
   `ContinueGamesPage` (`ChessGame.continueGames()`); action cards, among them **Games** (Ctrl+O): `GamesPage`;
-  "Robot vs robot" (`robotsCard`, BL-52) only while `AppSettings.robotGames` is on (Settings → Computer).
+  "Robot vs robot" (`robotsCard`, BL-52) while `AppSettings.robotGames` is on (the default; Settings → Computer).
 - `ContinueGamesPage.qml` — every unfinished game: the kept local games first as `GameCard`s
   (`GameLibrary.unfinishedGames`), then every server's (`Online.ongoingGames`) as `OngoingGameCard`s, and
   `OngoingGamesRefresh { allServers: true }` (its Refresh is the command bar's `refreshGamesButton`).
@@ -132,7 +132,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   (vs computer… / Two players…) → the setup dialogs' `openFrom(position)`. More has **Open opponent's profile**
   (`opponentProfileMenuItem`, LI-32) during and after an online game, and in its replay, while `ChessConnector.OpponentProfileUrl` isn't "".
   **Robot vs robot** (BL-52, `mode` `"robots"`): watched only, no Resign, takeback or draw; the command bar has the speed
-  (`robotsSpeedButton` with its menu, `AppSettings.robotsSpeed`) and Pause / Go on (`robotsPauseButton`, the window's `P`)
+  (`robotsSpeedButton` with its menu, `AppSettings.robotsSpeed`; `robotsBulletSpeed` in a Bullet game, Fast at first) and Pause / Go on (`robotsPauseButton`, the window's `P`)
   until the game is over; the cards are `ChessConnector.Robots`' two (a level: the engine's name, "Level 3 · …" beside it).
 - `WelcomePage`, `ProfilePickerPage`, `ProfilePage`, `SettingsPage` — first run (a button per server with a browser sign-in and "Create local profile"; the guests-only servers behind `otherServersButton`), "Who's playing?", the profile (its avatar, `avatarButton`, shows and hides the `AvatarPicker`),
   the settings (Appearance's "Look": `lookBox`, `AppSettings.look`, BL-67; "Pieces": `PieceSetPicker`, BL-43; Gameplay's "Nudge before my first move" switch, LI-28; `BroadcastCard`, BL-22: `AppSettings.broadcast…`, which `ChessGame.qml` binds to `Broadcast`; About's two rows open `AboutDialog` and `ShortcutsDialog`, which are the page's own). The profile's "Online accounts" (`onlineAccounts`, LI-18 step 4): one `OnlineAccount` (`foldable`: one line with "Connect…" until clicked, while not linked) per loaded

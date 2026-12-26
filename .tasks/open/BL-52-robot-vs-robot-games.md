@@ -78,3 +78,11 @@ Context: `docs/BL-06-EnginesPlan.md` (point 6, B).
   Merlins were the same engine; two engines against each other: Levels, with an engine chosen for each side.
 - Checked, Release: `tst_robots` (new: test 17), `tst_robot`, `tst_characters`, `tst_games`; the scene `robots-game` in three sizes, dark.
 - The owner's results: the speeds and the characters are fine.
+
+### 2026-12-27 — on by default, Bullet is Fast (branch: bugs/sameRobotsNames_271226)
+- The owner: the card on Home by default; the switch stays, for those who never want such games.
+- Bullet looked wrong at Normal: the clock runs only while a robot thinks, so with 3 s from move to move it barely moved. A Bullet
+  game (under 3 minutes for 40 moves, as lichess.org counts) now has a speed of its own, `AppSettings.robotsBulletSpeed`, Fast at first;
+  the menu changes the one of the game on the board. `ChessConnector::robotsBullet`.
+- Found on the way: a game left in the moment it opened logged a `TypeError` (`GamePage._reportShown`).
+- The scene `home-robots` went: `home` shows the card now.
