@@ -99,6 +99,7 @@ struct RematchInfo
 	bool    rated             = false;
 	QString casualReason;        // LI-35: why the server made a rated game casual (Viger Chess's "pairLimit"); "" = it didn't
 	bool    fromSeek          = false; // LI-16: paired by our real-time seek (quick pairing): seekAgain() repeats it
+	QVariantMap seek;            // LI-40: that seek (OnlineClient::seekState), {} when it isn't known
 	bool    valid             = false;
 };
 
@@ -134,7 +135,8 @@ class ONLINECORE_EXPORT OnlineClient: public QObject
 	// The challenge bar leaves that one out.
 	Q_PROPERTY(QString rematchOfferId READ rematchOfferId NOTIFY rematchOfferIdChanged)
 	// LI-09: the real-time seek waiting for an opponent (startSeek): {} when none, else { limitSec,
-	// incrementSec, speed ("rapid", "classical"), rated, variant, since (ms since the epoch) }.
+	// incrementSec, speed ("rapid", "classical"), rated, variant, since (ms since the epoch), allowBots, anyClock }.
+	// anyClock (startSpeedSeek): no clock of its own (0 and 0), any of its speed; speed "any": any at all.
 	Q_PROPERTY(QVariantMap seek READ seekState NOTIFY seekChanged)
 	Q_PROPERTY(bool seeking READ seeking NOTIFY seekChanged)
 	// The seconds the seek has waited, counted here once for every view (the grid's tile, each page's
@@ -254,7 +256,13 @@ public:
 	// left on Lichess (seekSent; the API can't cancel it). One seek at a time: a new one replaces the last.
 	// Not while a real-time challenge of ours waits (one game at a time): refused. Refused or ended
 	// unpaired: seekFailed. Offline (screenshot mode): the state only, nothing sent.
-	Q_INVOKABLE void startSeek(int limitSec, int incrementSec, int days, bool rated, const QString& variant);
+	// LI-40, only where the traits have seekWishes (POST /x/seek; elsewhere ignored): allowBots: a free bot takes the
+	// seat when nobody comes; such a seek is casual, whatever `rated` says.
+	Q_INVOKABLE void startSeek(int limitSec, int incrementSec, int days, bool rated, const QString& variant,
+	                           bool allowBots = false);
+	// LI-40, only there too (else refused): a real-time seek of standard chess with any clock of a speed: "bullet",
+	// "blitz", "rapid", "classical" or "any".
+	Q_INVOKABLE void startSpeedSeek(const QString& speed, bool rated, bool allowBots = false);
 	// Closes the real-time seek's request: Lichess drops the seek. Also a game starting (streamGame; a
 	// rejoin once its game is there, so a rejoin that fails keeps the seek), an accept (acceptChallenge,
 	// acceptRematch), a real-time challenge of ours (createOpenChallenge, challengePlayer), another token
@@ -336,7 +344,8 @@ public:
 	void createRematch(); // via ChessConnector::rematch()
 	bool canRematch() const { return _lastGame.valid && !_token.isEmpty(); }
 	// LI-16: the last game was paired by our real-time seek (matched in the event stream or Your games while it
-	// waited; a rejoin of it later isn't known as one). seekAgain(): the same seek again (startSeek: its clock,
+	// waited; a rejoin of it later isn't known as one). seekAgain(): the same seek again (startSeek: its clock, or
+	// any clock of its speed as it was asked for (LI-40), its bots,
 	// rating and variant; a Chess960 one gets a new position). Changes with canRematchChanged.
 	bool canSeekAgain() const { return canRematch() && _lastGame.fromSeek; }
 	void seekAgain(); // via ChessConnector::newOpponent()
@@ -541,12 +550,17 @@ private:
 	void onGameStartDetected(const QString& gameId);
 	void cancelOngoingGamesRefresh(); // drop the /api/account/playing request in flight
 	void endSeek(bool notify);        // close the seek's request, stop its fallback; seekChanged if notify
+	void runSeek(QVariantMap seek, int days); // startSeek and startSpeedSeek: seek as seekState(), without `since`
+	void startSeekGame(const QString& gameId); // the seek is paired: its game
+	// LI-40: a line of the seek's own answer, where the traits have seekWishes: {"gameId"} is its game, whatever its
+	// speed, {"error"} the end without one. True when the seek is over.
+	bool seekAnswered(const QByteArray& line);
 	void seekRequestFinished(QNetworkReply* reply);
 	void pollSeekGame();              // the fallback: Your games asked quietly for the seek's game
 	bool findSeekGame(const QVariantList& games); // a game there is the seek's: it starts
 	// One rule for a gameStart and a row of Your games: a game Lichess paired (lobby, pool), new (not
 	// known when the seek began, nor on the board or being accepted, no move of ours yet), of the seek's
-	// speed, variant and rating. An empty speed or a missing rating: not told, not against it. A casual game
+	// speed (not asked of a seek with any clock, LI-40), variant and rating. An empty speed or a missing rating: not told, not against it. A casual game
 	// is a rated seek's too (LI-35): a server may make it casual (Viger Chess, after 10 rated games between the
 	// same two players in 24 hours: gameFull's "casualReason"), and none makes a casual seek's game rated.
 	bool seekMatches(const QString& gameId, const QString& source, const QString& speed, const QString& variant,
@@ -628,6 +642,7 @@ private:
 	QVariantMap    _seek;                       // seekState()
 	QNetworkReply* _seekReply = nullptr;        // POST /api/board/seek, open while the seek waits
 	QSet<QString>  _seekGamesBefore;            // Your games when it began: not its game
+	QVariantMap    _pairedSeek;                 // LI-40: the seek _seekGameId's game was paired with
 	QString        _seekGameId;                 // LI-16: the game the last seek was paired with (its gameFull: fromSeek)
 	bool           _seekClosedByLichess = false; // its request ended on Lichess's side: the fallback runs
 	bool           _seekConnectionLost = false; // ended by the network, not Lichess: the fallback's message

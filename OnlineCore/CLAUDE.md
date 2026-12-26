@@ -29,7 +29,7 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
 - `OnlineTraits` — what a server allows, a `Q_GADGET` (QML: `client.server.traits.x`): `browserSignIn`,
   `tokenSignIn` / `tokenPageUrl`, `guestSignIn`, `serverAddress`, `fastSpeeds` (Bullet and Blitz anywhere),
   `clocks` (the only ones it takes; empty: any), `variants` / `chess960`, `correspondence`, `guestsRated`,
-  `gamePage` / `analysisPage`, `rematchOffers`, `chat` (LI-08), `recentGames` (LI-15), `retryAfter` (LI-38), `bots` (LI-39). A new one allows standard chess only and no chat; each server
+  `gamePage` / `analysisPage`, `rematchOffers`, `chat` (LI-08), `recentGames` (LI-15), `retryAfter` (LI-38), `bots` (LI-39), `seekWishes` (LI-40). A new one allows standard chess only and no chat; each server
   sets the rest.
   QML and `ChessConnector` decide by these, never by the server's id.
 - `OnlineAuth` — the interface of a sign-in (`startLogin`, `useToken`, `startGuest` (step 5b), `cancel`;
@@ -148,6 +148,12 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   Hand tests: `docs/LI-09-ManualTests.md`. LI-16: the seek's game is remembered (`_seekGameId`; its `gameFull`
   sets `RematchInfo::fromSeek`, with `rated`): `canSeekAgain()`, `seekAgain()` (the same clock, rating and
   variant; rated again after a game the server made casual); a rejoin of it after a restart isn't known as one. Hand tests: `docs/LI-16-ManualTests.md`.
+- **Quick pairing's wishes (LI-40; only where the traits have `seekWishes`):** `startSeek(…, allowBots)` (a free bot takes the seat
+  when nobody comes; always casual) and `startSpeedSeek(speed, rated, allowBots)` (any clock of a speed, or `any`; `seek` has
+  `anyClock`, no clock of its own) go to `POST /x/seek`, a seek without either stays on `/api/board/seek`. There a search's own
+  answer names its game (`seekAnswered`: `{"gameId"}`, whatever its speed; `{"error"}`: nobody came), on both paths; the
+  `gameStart` may come first, and `seekMatches` doesn't ask an any-clock seek's speed. `seekAgain()` repeats the wish
+  (`RematchInfo::seek`), not the clock it met.
 - **Screenshot mode:** no refreshes of its own, our moves aren't posted, the token is a placeholder.
 
 ## Invariants
@@ -164,6 +170,6 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   false, and a game of one that starts anyway is refused by `ChessConnector::onLichessGameStarted`.
 - `OnlineCore` includes no server's header and references no plugin: what is Lichess's goes into its plugin
   (LI-18; `scripts\Check-OnlineIsolation.ps1`).
-- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (9 since LI-39) and the plugins'.
+- A raised `OnlineServer` / `OnlineProviderPlugin` contract raises `OnlineHub::CoreVersion` (10 since LI-40) and the plugins'.
 - Tests never play against lichess.org: `FakeLichess` on 127.0.0.1 (`setBaseUrl`). The one exception,
   `LichessNetworkTests`, only checks a fake token there.

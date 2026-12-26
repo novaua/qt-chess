@@ -417,7 +417,7 @@ ApplicationWindow {
         OnlinePage {
             onBackRequested:    root.closeOnline()
             onDisconnectAccountRequested: (serverId, serverName, username) => disconnectAccountConfirm.ask(serverId, serverName, username)
-            onCustomSeekRequested: (rated, chess960) => seekDialog.openWith(rated, chess960)
+            onCustomSeekRequested: (rated, chess960, allowBots) => seekDialog.openWith(rated, chess960, allowBots)
             customSeekSince: root._customSeekSince
         }
     }

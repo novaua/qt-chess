@@ -154,7 +154,7 @@ namespace LichessTests
 				if (path == "/api/stream/event") {
 					startStream(socket);
 					events = socket;
-				} else if (method == "POST" && path == "/api/board/seek") {
+				} else if (method == "POST" && (path == "/api/board/seek" || path == "/x/seek")) { // LI-40: rookrelay's own
 					if (seekStatus != 200)
 						json(socket, seekError, seekStatus);
 					else if (bodies.last().contains("days="))

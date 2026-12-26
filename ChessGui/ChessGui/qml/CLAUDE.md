@@ -97,7 +97,8 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
   couldn't be loaded; without any `noGamesRow`, a line with Refresh) as `OngoingGameCard`s, one row until `showAllGamesButton`, and `OngoingGamesRefresh`; Quick
   pairing (`QuickPairingGrid`, lichess.org's tiles that can be played here: a click seeks a random opponent
   (`Online.current.startSeek`); without `fastSpeeds` no Bullet and Blitz but a link, `fastOnWebButton`; Custom: `SeekDialog`; Rated /
-  Casual, `AppSettings.quickRated`, `quickChess960`); the seek goes on when the page is left, shown in every
+  Casual, `AppSettings.quickRated`, `quickChess960`; LI-40, where the traits have `seekWishes`: `quickAllowBots` (`AppSettings.quickBots`,
+  casual only: off while Rated is chosen) and the tiles `quickTile_any_<speed>`, `Online.current.startSpeedSeek`); the seek goes on when the page is left, shown in every
   command bar (`SeekIndicator`); `BotsCard` (`botsCard`, LI-39: only where the traits have `bots` and any is online; a tile, `bot_<name>`,
   fills `challengeCard` with its name and 5+3 and scrolls to its button; a bot needs a clock, `botNeedsClock`, and is played rated only while the server says so); join by link; last, folded at each opening, a new challenge (`challengeCard`; a link, or to a named Lichess player, the only way to play
   Blitz; its Variant row, `AppSettings.onlineChess960`, apart from the local dialogs', and the Chess960 rating

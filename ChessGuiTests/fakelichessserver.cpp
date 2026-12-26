@@ -197,7 +197,7 @@ void FakeLichessServer::dropGameStreams(const QString& gameId, int downMs)
 	emit streamsChanged();
 }
 
-bool FakeLichessServer::pairSeek(const QString& gameId, const QString& opponent)
+bool FakeLichessServer::pairSeek(const QString& gameId, const QString& opponent, int anyMinutes, int anyIncrement)
 {
 	if (!seekOpen())
 		return false;
@@ -206,21 +206,27 @@ bool FakeLichessServer::pairSeek(const QString& gameId, const QString& opponent)
 	game.whiteName = username();
 	game.blackName = opponent;
 	// The game as Lichess makes it from the seek: its clock's speed, variant and rating.
-	const QUrlQuery seek(bodyOf(QStringLiteral("POST /api/board/seek")));
-	const double minutes = seek.queryItemValue(QStringLiteral("time")).toDouble();
-	const int estimate = int(minutes * 60) + 40 * seek.queryItemValue(QStringLiteral("increment")).toInt();
+	const QUrlQuery seek(_seekBody);
+	const bool anyClock = seek.hasQueryItem(QStringLiteral("speed"));
+	const double minutes = anyClock ? anyMinutes : seek.queryItemValue(QStringLiteral("time")).toDouble();
+	const int increment = anyClock ? anyIncrement : seek.queryItemValue(QStringLiteral("increment")).toInt();
+	const int estimate = int(minutes * 60) + 40 * increment;
 	game.clockMs = int(minutes * 60000);
-	game.incrementMs = seek.queryItemValue(QStringLiteral("increment")).toInt() * 1000;
+	game.incrementMs = increment * 1000;
 	game.rated = seek.queryItemValue(QStringLiteral("rated")) == QLatin1String("true");
-	game.variant = seek.queryItemValue(QStringLiteral("variant"));
+	const QString variant = seek.queryItemValue(QStringLiteral("variant"));
+	game.variant = variant.isEmpty() ? QStringLiteral("standard") : variant; // /x/seek has none
 	_games.insert(gameId, game);
-	const QString speed = estimate < 1500 ? QStringLiteral("rapid") : QStringLiteral("classical");
+	const QString speed = estimate < 180 ? QStringLiteral("bullet") : estimate < 480 ? QStringLiteral("blitz")
+	                    : estimate < 1500 ? QStringLiteral("rapid") : QStringLiteral("classical");
 	sendEvent(QJsonObject{ { "type", "gameStart" }, { "game", QJsonObject{
 		{ "gameId", gameId }, { "fullId", gameId + "abcd" }, { "color", "white" }, { "source", "lobby" },
 		{ "speed", speed }, { "rated", seek.queryItemValue(QStringLiteral("rated")) == QLatin1String("true") },
 		{ "hasMoved", false },
-		{ "variant", QJsonObject{ { "key", seek.queryItemValue(QStringLiteral("variant")) } } },
+		{ "variant", QJsonObject{ { "key", game.variant } } },
 		{ "opponent", QJsonObject{ { "id", opponent.toLower() }, { "username", opponent } } } } } });
+	if (_rookrelay)
+		FakeLichess::line(_seek, compact(QJsonObject{ { "gameId", gameId } }));
 	FakeLichess::close(_seek); // taken: Lichess ends the seek's request
 	return true;
 }
@@ -354,13 +360,14 @@ void FakeLichessServer::onRequest(QTcpSocket* socket, const QString& method, con
 	}
 	// LI-09: /api/board/seek: a correspondence seek is answered at once, a real-time one held open
 	// (keep-alive lines) until pairSeek() or the app closes it.
-	if (!get && path == QLatin1String("/api/board/seek")) {
+	if (!get && (path == QLatin1String("/api/board/seek") || (_rookrelay && path == QLatin1String("/x/seek")))) { // LI-40
 		if (_seekRefusal != 0)
 			return FakeLichess::json(socket, compact(QJsonObject{ { "error", _seekRefusalMessage } }), _seekRefusal);
 		if (_server.bodies.last().contains(QLatin1String("days=")))
 			return FakeLichess::json(socket, R"({"id":"corrSeek"})");
 		FakeLichess::startStream(socket);
 		_seek = socket;
+		_seekBody = _server.bodies.last();
 		connect(socket, &QTcpSocket::disconnected, this, &FakeLichessServer::streamsChanged);
 		emit streamsChanged();
 		return;

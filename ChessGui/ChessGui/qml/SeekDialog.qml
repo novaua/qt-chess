@@ -18,6 +18,7 @@ AppDialog {
 
     property bool rated: true
     property bool chess960: false
+    property bool allowBots: false   // LI-40: the card's too
     property bool available: true
     // The current server's (LI-18 step 5): its name and what it allows (fastSpeeds: any clock is sent).
     readonly property var _server: Online.current?.server ?? null
@@ -45,7 +46,8 @@ AppDialog {
     readonly property string minutesText: TimeControls.label(limitSec, 0).replace(/\+0$/, "")   // "20", "½"
 
     // The card's choices; the clock as last sent from here.
-    function openWith(isRated, isChess960) {
+    function openWith(isRated, isChess960, withBots = false) {
+        allowBots = withBots
         rated = isRated
         chess960 = isChess960
         kind.checkedIndex = AppSettings.seekCorrespondence ? 1 : 0
@@ -81,7 +83,7 @@ AppDialog {
             AppSettings.seekIncSec = incSec
         }
         Online.current.startSeek(correspondence ? 0 : limitSec, correspondence ? 0 : incSec, correspondence ? days : 0,
-                                rated, chess960 ? "chess960" : "standard")
+                                rated, chess960 ? "chess960" : "standard", allowBots)
         if (!correspondence && Online.current.seeking)
             realTimeSeekStarted()
     }
@@ -93,6 +95,7 @@ AppDialog {
         Label {
             objectName: "seekChoices"
             text: (dialog.rated ? "Rated" : "Casual") + " · " + (dialog.chess960 ? "Chess960" : "Standard")
+                  + (dialog.allowBots ? " · Bots allowed" : "")
                   + ", as chosen on the Quick pairing card."
             color: Theme.textSecondary
             font: Theme.caption

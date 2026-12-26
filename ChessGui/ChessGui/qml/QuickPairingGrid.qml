@@ -12,6 +12,8 @@ import "timecontrols.js" as TimeControls
 // the time it has waited (Custom: its clock too), and a click on it cancels the seek; the others wait. One Tab stop: the arrows move between
 // the tiles, Enter or Space clicks one. A tile shows its clock and speed only, as lichess.org's: no rating (the
 // owner's hand tests, 2026-11-22: "1500?" read as a setting; the ratings are on the Profile page).
+// LI-40: a server that takes it (its traits' seekWishes) has lower tiles after Custom: any clock of a speed, or any
+// at all ("Surprise me", two cells wide): speedSeekRequested.
 GridLayout {
     id: grid
 
@@ -19,6 +21,7 @@ GridLayout {
     property real customSince: 0     // the Seek dialog's last real-time seek (its `since`): Custom's
 
     signal seekRequested(int limitSec, int incSec)
+    signal speedSeekRequested(string speed)
     signal customRequested()
 
     readonly property var server: Online.current.server
@@ -26,16 +29,20 @@ GridLayout {
         .filter(p => server.traits.fastSpeeds || (p.speed !== "Bullet" && p.speed !== "Blitz"))
         .map(p => Object.assign({ custom: false }, p))
         .concat([{ label: "Custom", limitSec: 0, incSec: 0, speed: "", custom: true }])
+        .concat(!server.traits.seekWishes ? [] : TimeControls.anyClocks.map(a => Object.assign({ limitSec: 0, incSec: 0, speed: "", custom: false }, a)))
+    readonly property int customIndex: tiles.findIndex(t => t.custom)
     readonly property var seek: Online.current.seek
     readonly property bool seeking: Online.current.seeking
-    // The waiting seek's tile: Custom's for the dialog's (even with a tile's clock), else its clock's.
+    // The waiting seek's tile: Custom's for the dialog's (even with a tile's clock), else its clock's or speed's.
     readonly property int seekingIndex: {
         if (!seeking)
             return -1
+        if (seek.anyClock)
+            return tiles.findIndex(t => t.any === seek.speed)
         if (seek.since === customSince)
-            return tiles.length - 1
-        const i = tiles.findIndex(t => !t.custom && t.limitSec === seek.limitSec && t.incSec === seek.incrementSec)
-        return i >= 0 ? i : tiles.length - 1
+            return customIndex
+        const i = tiles.findIndex(t => !t.custom && !t.any && t.limitSec === seek.limitSec && t.incSec === seek.incrementSec)
+        return i >= 0 ? i : customIndex
     }
     readonly property int elapsedSec: Online.current.seekWaitedSec   // counted once, in C++, for every view
     property int current: 0   // the keyboard's tile: 10+0 to start with, on each server
@@ -52,6 +59,8 @@ GridLayout {
             return
         else if (tile.custom)
             customRequested()
+        else if (tile.any)
+            speedSeekRequested(tile.any)
         else
             seekRequested(tile.limitSec, tile.incSec)
     }
@@ -87,9 +96,10 @@ GridLayout {
             readonly property string tip: isSeeking ? "Cancel seeking"
                 : modelData.custom ? "Your own clock, or correspondence" : ""
 
-            objectName: "quickTile_" + (modelData.custom ? "custom" : modelData.label)
+            objectName: "quickTile_" + (modelData.custom ? "custom" : modelData.any ? "any_" + modelData.any : modelData.label)
             Layout.fillWidth: true
-            Layout.preferredHeight: 76
+            Layout.columnSpan: modelData.any === "any" ? 2 : 1
+            Layout.preferredHeight: modelData.any ? 48 : 76
             radius: Theme.radiusCard
             opacity: usable ? 1 : 0.6
             color: isSeeking ? Theme.selectedBg
@@ -99,7 +109,7 @@ GridLayout {
 
             Accessible.role: Accessible.Button
             Accessible.name: (modelData.custom ? "Custom" + (isSeeking ? " " + TimeControls.label(grid.seek.limitSec, grid.seek.incrementSec) : "")
-                                               : modelData.label + " " + modelData.speed)
+                                               : (modelData.label + " " + modelData.speed).trim())
                              + (isSeeking ? ", looking for an opponent, " + TimeControls.elapsed(grid.elapsedSec) : "")
             Accessible.onPressAction: grid.activate(index)
 
@@ -117,7 +127,7 @@ GridLayout {
                     text: tile.modelData.custom && tile.isSeeking
                           ? TimeControls.label(grid.seek.limitSec, grid.seek.incrementSec) : tile.modelData.label
                     color: Theme.textPrimary
-                    font: tile.modelData.custom && !tile.isSeeking ? Theme.bodyStrong : Theme.subtitle
+                    font: tile.modelData.any || (tile.modelData.custom && !tile.isSeeking) ? Theme.bodyStrong : Theme.subtitle
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
                 // The speed, or while it seeks: the ring and the time it has waited.
