@@ -121,6 +121,10 @@ QtObject {
     // Selected card / list row (avatar pickers, current level); high contrast: the accent border only.
     readonly property color selectedBg: highContrast ? _sys.window : Qt.alpha(accent, dark ? 0.25 : 0.15)
 
+    // The Christmas look's ribbon (Ribbon.qml), beside the accent; red only as an ornament, never on a control.
+    readonly property color ribbonRed:  dark ? "#C5323C" : "#B2222D"
+    readonly property color ribbonGold: "#E3B341"
+
     // ── Board (each look its own, the same in light and dark) ──
     readonly property color squareLight:  _board?.squareLight ?? "#ECF0F1"
     readonly property color squareDark:   _board?.squareDark ?? "#2F4F4F"

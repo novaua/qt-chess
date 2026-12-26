@@ -165,6 +165,7 @@ The app's QML. The C++ it calls: `ChessConnector` (the game), `UserManager`, `On
 ## Shared components
 - `Theme.qml` (also `levelColor(level, count)`: the computer levels' colours), `AppSettings.qml` (singletons), `SettingRow`, `AppDialog`, `ConfirmDialog`, `InfoBar`,
   `AppMenu` and `AppComboBox` (never a plain `Dialog`, `Menu` or `ComboBox`: the Fluent style paints those grey in every look; `PopupTint` is the surface of the last two),
+  `Ribbon` (BL-69: the Christmas look's strip along the window's top edge, one in the window, over the pages; no room, no clicks),
   `IconButton`, `HomeCard`, `BoardPreview`, `ChoiceRow`, `SectionCard` (`foldable`: its title, `foldButton`, folds it; its user hides the content by `expanded`), `AvatarPicker`, `FocusRing` (keyboard
   focus outline for custom-drawn items).
 - Piece images only through `Theme.piece(key, set)` ("N" White's knight, "n" Black's; `set` left out: the chosen

@@ -132,6 +132,7 @@ DISTFILES += \
     qml/ShortcutsDialog.qml \
     qml/AppDialog.qml \
     qml/PopupTint.qml \
+    qml/Ribbon.qml \
     qml/AppComboBox.qml \
     qml/AppMenu.qml \
     qml/ApplyMovesDialog.qml \
