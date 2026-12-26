@@ -153,7 +153,7 @@ void OnlineClient::refreshAccount()
         if (!doc.isObject()) return;
         const QString username = doc.object().value(QStringLiteral("username")).toString();
         if (!username.isEmpty())
-            emit accountFetched(username, parseRatings(doc.object()));
+            emit accountFetched(username, parseRatings(doc.object()), doc.object().value(QStringLiteral("kid")).toBool());
     });
 }
 
@@ -583,7 +583,8 @@ void OnlineClient::loadSiteTheme()
         const QString theme = reply->error() != QNetworkReply::NoError ? QString()
             : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("theme")).toString();
         qDebug() << "OnlineClient: the site's theme:" << (theme.isEmpty() ? QStringLiteral("no answer") : theme);
-        setSiteTheme(theme);
+        if (!theme.isEmpty()) // no answer: the look it had stays
+            setSiteTheme(theme);
     });
 }
 
@@ -1948,7 +1949,7 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
 
     } else if (type == QLatin1String("chatLine")) { // LI-08: only the players' room (the app doesn't watch games)
         const QString text = obj.value(QStringLiteral("text")).toString();
-        if (obj.value(QStringLiteral("room")).toString() == QLatin1String("player") && !text.isEmpty())
+        if (_chatAllowed && obj.value(QStringLiteral("room")).toString() == QLatin1String("player") && !text.isEmpty())
             emit chatReceived(_currentGameId, OnlineChatLine(obj.value(QStringLiteral("username")).toString(), text,
                                                              obj.value(QStringLiteral("color")).toString()));
 
@@ -2326,10 +2327,18 @@ QString OnlineClient::chatText(const QString& text)
     return line.trimmed();
 }
 
+void OnlineClient::setChatAllowed(bool allowed)
+{
+    if (allowed == _chatAllowed)
+        return;
+    _chatAllowed = allowed;
+    emit chatAllowedChanged();
+}
+
 void OnlineClient::sendChat(const QString& gameId, const QString& text)
 {
     const QString line = chatText(text);
-    if (line.isEmpty() || gameId.isEmpty() || _offline || !_server->traits().chat())
+    if (line.isEmpty() || gameId.isEmpty() || _offline || !_chatAllowed || !_server->traits().chat())
         return;
     const QByteArray body = "room=player&text=" + QUrl::toPercentEncoding(line); // a space is %20, a plus %2B
     auto* reply = _nam.post(makeRequest(QStringLiteral("/api/board/game/") + gameId + QStringLiteral("/chat")), body);
@@ -2351,12 +2360,12 @@ void OnlineClient::sendChat(const QString& gameId, const QString& text)
 
 void OnlineClient::fetchChat(const QString& gameId)
 {
-    if (gameId.isEmpty() || _offline || !_server->traits().chat())
+    if (gameId.isEmpty() || _offline || !_chatAllowed || !_server->traits().chat())
         return;
     auto* reply = _nam.get(makeRequest(QStringLiteral("/api/board/game/") + gameId + QStringLiteral("/chat")));
     connect(reply, &QNetworkReply::finished, this, [this, reply, gameId]() {
         reply->deleteLater();
-        if (reply->error() == QNetworkReply::NoError)
+        if (reply->error() == QNetworkReply::NoError && _chatAllowed) // LI-29: not turned off meanwhile
             emit chatLoaded(gameId, OnlineChatLine::fromJson(reply->readAll()));
     });
 }

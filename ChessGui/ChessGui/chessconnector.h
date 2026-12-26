@@ -721,6 +721,7 @@ private:
 	void resetChat();                 // a new game, or the game left
 	void updateChatPoll();            // runs while the game is over and chat is on
 	void pollChat();
+	void onChatAllowedChanged();      // LI-29: the account is in kid mode, or is known not to be
 	QString chatGroup() const;        // "start" while the game goes on, "end" once it is over
 	RobotSeat* _whiteRobot = nullptr; // BL-52: White in a robot vs robot game (_robot is Black then); else unused
 	bool _robotsGame = false;         // a robot vs robot game is on the board

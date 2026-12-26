@@ -49,7 +49,7 @@ Chess++ signed in as A, B on the website; a Rapid game between them.
 10. The game ends: the chat stays; the end phrases (Good game, Well played, Thank you, I've got to go, Bye!) show;
     one sent goes; B's reply on the website arrives within a few seconds, with the sound and the badge.
 11. Leave the game: the chat is gone; nothing more is asked of lichess.org (watch `GET …/chat` stop in the log).
-12. Account B has chat disabled or is in a closed chat (if you can): the send shows "Chat failed: …" under the
+12. (Not needed: LI-29 found that Lichess answers ok then, never an error.) Account B has chat disabled or is in a closed chat (if you can): the send shows "Chat failed: …" under the
     input, not a window message.
 
 ## Result so far

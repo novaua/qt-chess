@@ -47,6 +47,7 @@ public:
 	// yet stays. Returns the lines that aren't ours and weren't here before (counted as unread, as addReceived's).
 	QList<OnlineChatLine> replace(const QList<OnlineChatLine>& lines);
 	void clear(); // also the people and the unread count
+	void clearLines(); // the lines and the unread count: the same game's chat, turned off (LI-29)
 
 	// Lines not ours that came while the chat window was closed; 0 while it is open.
 	int unread() const { return _unread; }

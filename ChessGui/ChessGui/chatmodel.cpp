@@ -177,7 +177,7 @@ QList<OnlineChatLine> ChatModel::replace(const QList<OnlineChatLine>& lines)
 	return added;
 }
 
-void ChatModel::clear()
+void ChatModel::clearLines()
 {
 	beginResetModel();
 	_rows.clear();
@@ -185,10 +185,15 @@ void ChatModel::clear()
 	_unmatchedMine.clear();
 	_pendingMine.clear();
 	_echoedEarly.clear();
+	setUnread(0);
+}
+
+void ChatModel::clear()
+{
+	clearLines();
 	_me.clear();
 	_opponent.clear();
 	_opponentTitle.clear();
 	_systemUser.clear();
 	_myColor.clear();
-	setUnread(0);
 }

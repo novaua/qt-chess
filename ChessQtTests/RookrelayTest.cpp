@@ -200,7 +200,7 @@ namespace ChessQtTests
 		}
 
 		// LI-41: who is online, the game to watch, the site's look (only with a token, gone with it); a failed load leaves
-		// no old answer. Lichess has none of them: nothing is asked.
+		// no old numbers, but the look stays. Lichess has none of them: nothing is asked.
 		TEST_METHOD(OnlineNow_Tv_SiteTheme)
 		{
 			FakeLichess fake;
@@ -258,8 +258,10 @@ namespace ChessQtTests
 			down = true;
 			client.loadOnlineNow();
 			client.loadSiteTheme();
-			waitUntil([&] { return client.onlineNow().isEmpty() && client.siteTheme().isEmpty(); });
-			Assert::IsTrue(client.onlineNow().isEmpty() && client.siteTheme().isEmpty(), L"no old answers");
+			waitUntil([&] { return client.onlineNow().isEmpty(); });
+			waitUntil([] { return false; }, 200);
+			Assert::IsTrue(client.onlineNow().isEmpty(), L"no old numbers");
+			Assert::AreEqual(QString("icy"), client.siteTheme(), L"no answer: the look stays");
 			failed.clear();
 			client.askTvGame();
 			waitUntil([&] { return !client.tvLoading(); });

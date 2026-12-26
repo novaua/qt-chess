@@ -626,6 +626,33 @@ namespace UserManagerTests
 			Assert::AreEqual(1, (int)um.accounts().size());
 		}
 
+		// LI-29: chat only for an account known not to be in kid mode. Kept over a restart and a new sign-in of the
+		// same account; another account isn't known.
+		TEST_METHOD(Accounts_KidMode_NoChatUntilKnown)
+		{
+			{
+				UserManager um;
+				um.createUser("A", "cat");
+				Assert::IsFalse(um.accountMayChat("lichess"), L"no account");
+				linkLichess(um, "token", "a_li");
+				Assert::IsFalse(um.accountMayChat("lichess"), L"not known yet");
+				Assert::IsFalse(account(um, "lichess").value("kid").toBool(), L"and not said to be one");
+				um.setAccountState("lichess", "a_li", {}, false);
+				Assert::IsTrue(um.accountMayChat("lichess"), L"known, with nothing else new");
+				um.setAccountState("lichess", "a_li", {}, true);
+				Assert::IsFalse(um.accountMayChat("lichess"));
+				Assert::IsTrue(account(um, "lichess").value("kid").toBool());
+			}
+			UserManager um;
+			um.login(um.users().first().toMap().value("id").toString());
+			Assert::IsTrue(account(um, "lichess").value("kid").toBool(), L"kept over a restart");
+			um.setAccountState("lichess", "a_li", {}, false);
+			linkLichess(um, "new-token", "a_li");
+			Assert::IsTrue(um.accountMayChat("lichess"), L"the same account signed in again");
+			linkLichess(um, "other-token", "b_li");
+			Assert::IsFalse(um.accountMayChat("lichess"), L"another account");
+		}
+
 		// The account of the server the app plays on (Online.current's), every field there without one.
 		TEST_METHOD(Accounts_CurrentAccount_FollowsTheServer)
 		{
