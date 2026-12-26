@@ -76,6 +76,7 @@ TestCase {
         app.waitForPage("online", 5000)
         verify(app.item("serverSwitch").visible, "two servers: the switch")
         compare(Online.current.server.id, "lichess")
+        verify(!app.item("quickAllowBots").visible && !app.find("quickTile_any_blitz"), "Lichess has neither (LI-40)")
         app.click("serverSwitch_1")
         tryCompare(Online.current.server, "id", "rookrelay", 3000)
         compare(AppSettings.onlineServer, "rookrelay", "remembered")
@@ -83,6 +84,7 @@ TestCase {
         app.scrollIntoView("quickPairingGrid")
         verify(!app.item("quickRated").visible, "no Rated choice for a guest")
         verify(app.item("guestCasual").visible)
+        verify(app.item("quickTile_any_any").visible, "any clock (LI-40)")
         verify(app.item("challengeCard").visible, "the challenge card")
         app.openChallengeCard()
         verify(app.item("challengeButton").visible)
@@ -102,6 +104,41 @@ TestCase {
         verify(!FakeLichess.received("POST /api/board/seek"), "not on Lichess")
         app.click("quickCancelButton")
         tryVerify(() => FakeRookrelay.closedByApp("POST /api/board/seek") === 1, 3000, "the seek closed")
+    }
+
+    // LI-40: "Allow bots" (a guest is always casual) and any clock of a speed go to /x/seek; "Any blitz" opens the 3+2 game
+    // it meets. New opponent seeks the same again.
+    function test_3_1_quickPairingWishes() {
+        const bots = app.item("quickAllowBots")
+        verify(bots.visible && bots.enabled && !bots.checked, "off at first")
+        app.scrollIntoView("quickAllowBots")
+        app.click("quickAllowBots")
+        verify(bots.checked && AppSettings.quickBots, "remembered")
+        app.scrollIntoView("quickTile_any_any")
+        app.click("quickTile_any_blitz")
+        tryVerify(() => FakeRookrelay.seekOpen, 3000, "the seek's request open")
+        compare(FakeRookrelay.bodyOf("POST /x/seek"), "speed=blitz&rated=false&allowBots=true")
+        verify(app.item("quickTile_any_blitz").isSeeking, "its tile waits")
+        verify(!bots.enabled, "no change while it waits")
+        verify(app.item("seekIndicator").seekText === "Any blitz · Casual · Bots allowed", app.item("seekIndicator").seekText)
+        FakeRookrelay.pairSeek("rrany001", "Stranger", 3, 2)
+        app.waitForPage("game", 10000)
+        compare(ChessConnector.GameTitle, "Viger Chess · vs Stranger")
+        FakeRookrelay.endGame("rrany001", "resign", "white")
+        tryVerify(() => app.find("resultCard")?.visible, 3000, "the result card")
+        ChessConnector.newOpponent()
+        tryVerify(() => FakeRookrelay.seekOpen, 3000, "the same seek again")
+        compare(FakeRookrelay.bodyOf("POST /x/seek"), "speed=blitz&rated=false&allowBots=true")
+        Online.current.cancelSeek()
+        app.leaveToHome()
+
+        // Without a wish the Board API's path, as before.
+        app.click("onlineCard")
+        app.waitForPage("online", 5000)
+        verify(app.item("quickAllowBots").checked, "remembered")
+        AppSettings.quickBots = false
+        verify(!app.item("quickAllowBots").checked)
+        app.scrollIntoView("quickPairingGrid")
     }
 
     // LI-34: a name in another alphabet is challenged here (escaped in the path), and is no name on Lichess.

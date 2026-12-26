@@ -937,8 +937,7 @@ void OnlineClient::handleEventStreamLine(const QByteArray& line)
             if (seeking()) {
                 qDebug() << "OnlineClient: gameStart while seeking:" << line; // what a seek's game carries (LI-09)
                 if (isSeekGame(game)) {
-                    _seekGameId = gameId; // LI-16: its gameFull says fromSeek
-                    onGameStartDetected(gameId);
+                    startSeekGame(gameId);
                     return;
                 }
             }
@@ -1140,11 +1139,46 @@ QString OnlineClient::speedOf(int limitSec, int incrementSec)
                            : QStringLiteral("classical");
 }
 
-void OnlineClient::startSeek(int limitSec, int incrementSec, int days, bool rated, const QString& variant)
+void OnlineClient::startSeek(int limitSec, int incrementSec, int days, bool rated, const QString& variant, bool allowBots)
 {
+    const bool bots = allowBots && days <= 0 && _server->traits().seekWishes();
+    runSeek({
+        { QStringLiteral("limitSec"),     limitSec },
+        { QStringLiteral("incrementSec"), incrementSec },
+        { QStringLiteral("speed"),        speedOf(limitSec, incrementSec) },
+        { QStringLiteral("rated"),        rated && !bots },
+        { QStringLiteral("variant"),      variant },
+        { QStringLiteral("allowBots"),    bots },
+        { QStringLiteral("anyClock"),     false },
+    }, days);
+}
+
+void OnlineClient::startSpeedSeek(const QString& speed, bool rated, bool allowBots)
+{
+    if (!_server->traits().seekWishes()) {
+        emit seekFailed(QStringLiteral("%1 pairs by a clock only").arg(_server->name()));
+        return;
+    }
+    runSeek({
+        { QStringLiteral("limitSec"),     0 },
+        { QStringLiteral("incrementSec"), 0 },
+        { QStringLiteral("speed"),        speed },
+        { QStringLiteral("rated"),        rated && !allowBots },
+        { QStringLiteral("variant"),      QStringLiteral("standard") },
+        { QStringLiteral("allowBots"),    allowBots },
+        { QStringLiteral("anyClock"),     true },
+    }, 0);
+}
+
+void OnlineClient::runSeek(QVariantMap seek, int days)
+{
+    const int  limitSec     = seek.value(QStringLiteral("limitSec")).toInt();
+    const int  incrementSec = seek.value(QStringLiteral("incrementSec")).toInt();
+    const bool anyClock     = seek.value(QStringLiteral("anyClock")).toBool();
+    const bool allowBots    = seek.value(QStringLiteral("allowBots")).toBool();
     const bool wasSeeking = seeking();
     endSeek(false); // one seek at a time
-    const bool realTime = limitSec > 0 || incrementSec > 0;
+    const bool realTime = anyClock || limitSec > 0 || incrementSec > 0;
     auto fail = [this, wasSeeking](const QString& message) {
         if (wasSeeking)
             emit seekChanged();
@@ -1164,7 +1198,9 @@ void OnlineClient::startSeek(int limitSec, int incrementSec, int days, bool rate
     }
 
     QUrlQuery body;
-    if (realTime) {
+    if (anyClock) {
+        body.addQueryItem(QStringLiteral("speed"), seek.value(QStringLiteral("speed")).toString());
+    } else if (realTime) {
         // Minutes; a custom clock can be a fraction of one (½ + 12 is Rapid).
         body.addQueryItem(QStringLiteral("time"), limitSec % 60 ? QString::number(limitSec / 60.0)
                                                                 : QString::number(limitSec / 60));
@@ -1172,19 +1208,19 @@ void OnlineClient::startSeek(int limitSec, int incrementSec, int days, bool rate
     } else {
         body.addQueryItem(QStringLiteral("days"), QString::number(days));
     }
-    body.addQueryItem(QStringLiteral("rated"), rated ? QStringLiteral("true") : QStringLiteral("false"));
-    body.addQueryItem(QStringLiteral("variant"), variant);
+    body.addQueryItem(QStringLiteral("rated"), seek.value(QStringLiteral("rated")).toBool() ? QStringLiteral("true")
+                                                                                              : QStringLiteral("false"));
+    // LI-40: what the Board API's seek doesn't have goes to the server's own path, which has no variant.
+    const bool wishes = anyClock || allowBots;
+    if (allowBots)
+        body.addQueryItem(QStringLiteral("allowBots"), QStringLiteral("true"));
+    if (!wishes)
+        body.addQueryItem(QStringLiteral("variant"), seek.value(QStringLiteral("variant")).toString());
     qDebug() << "OnlineClient: seek" << body.toString();
 
     if (realTime) {
-        _seek = QVariantMap{
-            { QStringLiteral("limitSec"),     limitSec },
-            { QStringLiteral("incrementSec"), incrementSec },
-            { QStringLiteral("speed"),        speedOf(limitSec, incrementSec) },
-            { QStringLiteral("rated"),        rated },
-            { QStringLiteral("variant"),      variant },
-            { QStringLiteral("since"),        QDateTime::currentMSecsSinceEpoch() },
-        };
+        seek.insert(QStringLiteral("since"), QDateTime::currentMSecsSinceEpoch());
+        _seek = seek;
         // A game that is there already isn't the seek's. Your games may not have loaded yet (or failed):
         // seekMatches also refuses a game with a move of ours, which a new one hasn't.
         for (const auto& game : _ongoingGames)
@@ -1200,8 +1236,8 @@ void OnlineClient::startSeek(int limitSec, int incrementSec, int days, bool rate
         return; // screenshot mode: the waiting state, nothing sent
 
     startEventStream(); // open already while there is a token: the seek's game comes on it
-    QNetworkRequest req = makeRequest(QStringLiteral("/api/board/seek"));
-    req.setRawHeader("Accept", "application/x-ndjson");
+    QNetworkRequest req = makeRequest(wishes ? QStringLiteral("/x/seek") : QStringLiteral("/api/board/seek"));
+    req.setRawHeader("Accept", "application/x-ndjson"); // /x/seek without it: silence while it waits
     auto* reply = _nam.post(req, body.toString(QUrl::FullyEncoded).toUtf8());
 
     if (!realTime) {
@@ -1224,13 +1260,48 @@ void OnlineClient::startSeek(int limitSec, int incrementSec, int days, bool rate
     }
 
     _seekReply = reply;
-    // The answer is keep-alive lines only, while the seek waits: read and dropped. An error's body is
-    // read once, when it has finished.
+    // The answer is keep-alive lines while the seek waits: read and dropped, but for the last one of a server
+    // that names the game there (seekAnswered). An error's body is read once, when it has finished.
     connect(reply, &QNetworkReply::readyRead, this, [this, reply]() {
-        if (reply == _seekReply && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() < 400)
+        if (reply != _seekReply || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() >= 400)
+            return;
+        if (!_server->traits().seekWishes()) {
             reply->readAll();
+            return;
+        }
+        while (reply == _seekReply && reply->canReadLine())
+            if (seekAnswered(reply->readLine()))
+                return;
     });
     connect(reply, &QNetworkReply::finished, this, [this, reply]() { seekRequestFinished(reply); });
+}
+
+void OnlineClient::startSeekGame(const QString& gameId)
+{
+    _seekGameId = gameId; // LI-16: its gameFull says fromSeek
+    _pairedSeek = _seek;
+    onGameStartDetected(gameId);
+}
+
+bool OnlineClient::seekAnswered(const QByteArray& line)
+{
+    if (!seeking() || !_server->traits().seekWishes())
+        return false;
+    const QJsonObject answer = QJsonDocument::fromJson(line).object(); // {} for a keep-alive's empty line
+    const QString gameId = answer.value(QStringLiteral("gameId")).toString();
+    const QString error  = answer.value(QStringLiteral("error")).toString();
+    if (!gameId.isEmpty()) {
+        qDebug() << "OnlineClient: the seek's game, from its own answer:" << gameId;
+        startSeekGame(gameId);
+        return true;
+    }
+    if (!error.isEmpty()) {
+        qDebug() << "OnlineClient: the seek ended without a game:" << error;
+        endSeek(true);
+        emit seekFailed(error);
+        return true;
+    }
+    return false;
 }
 
 void OnlineClient::seekRequestFinished(QNetworkReply* reply)
@@ -1253,6 +1324,8 @@ void OnlineClient::seekRequestFinished(QNetworkReply* reply)
         emit seekFailed(message);
         return;
     }
+    if (seekAnswered(raw)) // a last line without its line end
+        return;
     // Lichess closed it: the seek was taken or expired. Its game comes as a gameStart; in case that
     // was missed (the event stream reconnecting), Your games tells: a new real-time game there. A
     // network error after the headers (the connection dropped): the same look, since Lichess may have
@@ -1297,8 +1370,7 @@ bool OnlineClient::findSeekGame(const QVariantList& games)
                          row.value(QStringLiteral("rated")), row.value(QStringLiteral("hasMoved")).toBool()))
             continue;
         qDebug() << "OnlineClient: the seek's game, from Your games:" << gameId;
-        _seekGameId = gameId; // LI-16: its gameFull says fromSeek
-        onGameStartDetected(gameId);
+        startSeekGame(gameId);
         return true;
     }
     return false;
@@ -1330,7 +1402,7 @@ bool OnlineClient::seekMatches(const QString& gameId, const QString& source, con
         return false;
     if (hasMoved) // a game going on (its gameStart resent when the event stream reconnects)
         return false;
-    if (!speed.isEmpty() && speed != _seek.value(QStringLiteral("speed")).toString())
+    if (!speed.isEmpty() && !_seek.value(QStringLiteral("anyClock")).toBool() && speed != _seek.value(QStringLiteral("speed")).toString())
         return false;
     if (variant != _seek.value(QStringLiteral("variant")).toString())
         return false;
@@ -1554,6 +1626,8 @@ bool OnlineClient::handleGameStreamLine(const QByteArray& line)
         } else {
             _lastGame = parseRematchInfo(obj, _username);
             _lastGame.fromSeek = !_seekGameId.isEmpty() && _lastGame.gameId == _seekGameId; // LI-16
+            if (_lastGame.fromSeek)
+                _lastGame.seek = _pairedSeek;
             _gameFull = obj; // LI-14: what the game was (rated, speed, clock, created), for its record here
             _white = OnlinePlayer::fromJson(white); // LI-07: both cards show the Lichess players
             _black = OnlinePlayer::fromJson(black);
@@ -2051,8 +2125,12 @@ void OnlineClient::seekAgain()
         return;
     }
     // A game the server made casual (casualReason, LI-35) was asked for rated: the seek again is rated too.
-    startSeek(_lastGame.clockLimitSec, _lastGame.clockIncrementSec, 0, _lastGame.rated || !_lastGame.casualReason.isEmpty(),
-              _lastGame.variant);
+    const bool rated     = _lastGame.rated || !_lastGame.casualReason.isEmpty();
+    const bool allowBots = _lastGame.seek.value(QStringLiteral("allowBots")).toBool();
+    if (_lastGame.seek.value(QStringLiteral("anyClock")).toBool())
+        startSpeedSeek(_lastGame.seek.value(QStringLiteral("speed")).toString(), rated, allowBots);
+    else
+        startSeek(_lastGame.clockLimitSec, _lastGame.clockIncrementSec, 0, rated, _lastGame.variant, allowBots);
 }
 
 void OnlineClient::challengePlayer(const QString& username, int limitSec, int incrementSec, int days, const QString& color,

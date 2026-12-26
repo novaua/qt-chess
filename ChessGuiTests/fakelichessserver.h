@@ -111,8 +111,9 @@ public:
 	Q_INVOKABLE int chatLines(const QString& gameId) const { return int(_games.value(gameId).chat.size()); }
 	// LI-09: someone takes the open seek: its game starts (a gameStart of source "lobby" on the event
 	// stream, the player White) and its request is closed, as Lichess does; its gameFull has the seek's clock,
-	// rating and variant. False without an open seek.
-	Q_INVOKABLE bool pairSeek(const QString& gameId, const QString& opponent);
+	// rating and variant. False without an open seek. LI-40: a seek with any clock (/x/seek, speed=…) gets `minutes` +
+	// `increment`; rookrelay names the game in the seek's own answer too.
+	Q_INVOKABLE bool pairSeek(const QString& gameId, const QString& opponent, int minutes = 0, int increment = 0);
 	// The next seeks are refused with this HTTP status and Lichess's {"error": message}; 0: taken again.
 	Q_INVOKABLE void refuseSeeks(int status, const QString& message = {});
 	// The list of unfinished games is refused with this HTTP status; 0: given again.
@@ -217,6 +218,7 @@ private:
 	QList<QPointer<QTcpSocket>> _eventStreams;
 	qint64 _streamsDownUntil = 0; // ms since epoch: game streams answer 503 until then
 	QPointer<QTcpSocket> _seek;   // the open real-time seek's request
+	QString _seekBody;            // and its form
 	int _seekRefusal = 0;         // refuseSeeks()
 	QString _seekRefusalMessage;
 	int _gamesListRefusal = 0;    // refuseGamesList()

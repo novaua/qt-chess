@@ -18,7 +18,7 @@ Page {
     signal backRequested()
     signal disconnectAccountRequested(string serverId, string serverName, string username)
     // LI-09 D2: the Custom tile: ChessGame's SeekDialog, with the card's rated and variant.
-    signal customSeekRequested(bool rated, bool chess960)
+    signal customSeekRequested(bool rated, bool chess960, bool allowBots)
     property real customSeekSince: 0   // ChessGame: the dialog's last real-time seek, waiting on Custom
 
     // What is under way (BL-16: its button says so): "challenge" or "join"; "" when nothing is. An
@@ -50,6 +50,7 @@ Page {
     // A guest plays casual only where the server says so (rookrelay, LI-18 step 5b): no Rated choice then.
     readonly property bool _ratedAllowed: UserManager.currentAccount.kind !== "guest" || _traits.guestsRated
     readonly property bool _quickRated: AppSettings.quickRated && _ratedAllowed
+    readonly property bool _quickBots: _traits.seekWishes && !_quickRated && AppSettings.quickBots   // LI-40
     // LI-27: the challenge card's Rated choice, with a clock or days only: a game without a clock is casual.
     // A bot: only while the server says it takes rated games (LI-39).
     readonly property bool _challengeRatedShown: _ratedAllowed && tcType.checkedIndex !== 0 && (!_bot || _bot.rated)
@@ -134,12 +135,18 @@ Page {
         errorBar.visible = false
         seekSentBar.visible = false
         quickVariant.remember()
-        Online.current.startSeek(limitSec, incSec, 0, _quickRated, quickVariant.chess960 ? "chess960" : "standard")
+        Online.current.startSeek(limitSec, incSec, 0, _quickRated, quickVariant.chess960 ? "chess960" : "standard", _quickBots)
+    }
+    // LI-40: any clock of a speed ("any": any at all).
+    function _speedSeek(speed) {
+        errorBar.visible = false
+        seekSentBar.visible = false
+        Online.current.startSpeedSeek(speed, _quickRated, _quickBots)
     }
     // The bars stay until a seek is sent (onSeekChanged, onSeekSent): Cancel in the dialog sends none.
     function _customSeek() {
         quickVariant.remember()
-        customSeekRequested(_quickRated, quickVariant.chess960)
+        customSeekRequested(_quickRated, quickVariant.chess960, _quickBots)
     }
 
     // LI-39: a bot's tile: the challenge card with its name, 5+3 unless the player has picked a clock, scrolled so that its
@@ -492,12 +499,32 @@ Page {
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
+                // LI-40: a bot when nobody comes, casual games only (the server's rule): off while Rated is chosen.
+                CheckBox {
+                    objectName: "quickAllowBots"
+                    visible: page._traits.seekWishes
+                    enabled: !quickGrid.seeking && !page._quickRated
+                    text: "Allow bots"
+                    checked: page._quickBots
+                    onToggled: AppSettings.quickBots = checked
+                }
+                Label {
+                    objectName: "quickBotsNote"
+                    visible: page._traits.seekWishes
+                    text: page._quickRated ? "Bots join casual games only."
+                                           : "If nobody comes, a free bot plays you after about 15 seconds."
+                    font: Theme.caption
+                    color: Theme.textSecondary
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
                 QuickPairingGrid {
                     id: quickGrid
                     objectName: "quickPairingGrid"
                     available: !page._starting && ChessConnector.CanAcceptChallenge
                     Layout.fillWidth: true
                     onSeekRequested: (limitSec, incSec) => page._seek(limitSec, incSec)
+                    onSpeedSeekRequested: speed => page._speedSeek(speed)
                     onCustomRequested: page._customSeek()
                     customSince: page.customSeekSince
                 }

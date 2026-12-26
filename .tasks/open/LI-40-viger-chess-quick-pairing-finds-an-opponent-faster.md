@@ -2,7 +2,7 @@
 id: LI-40
 title: "Viger Chess: quick pairing with bots, any clock, and who else is waiting"
 type: task
-status: open
+status: in_progress
 priority: medium
 ---
 
@@ -25,3 +25,17 @@ the empty lines come every 6 seconds; an older server stays silent, and `Request
 **Done when:** a guest who allows bots plays within about 15 seconds while a bot is free; "Any blitz" that meets a 3+2 search opens
 the 3+2 game; a search that waits 2 minutes is still alive; two guests at 3+0 and 5+0 see each other, and one click starts one game
 in both.
+
+## Resolution
+
+### 2026-12-26 — U12: Allow bots, any clock (branch: features/quickPairingWishes_261226)
+
+- The waiting `/x/seek` is live on the owner's server: an empty line every 6 seconds.
+- "Allow bots" (`AppSettings.quickBots`, off at first; casual only, so off while Rated is chosen; the Custom seek takes it too) and five
+  tiles, "Any bullet" to "Any classical" and "Surprise me". The trait `seekWishes`; `OnlineHub::CoreVersion` is 10.
+- The game is the one the search's own answer names, on both paths; nobody came: the server's words, at once. New opponent repeats
+  the wish.
+- Checked: `RookrelaySeekTest` (6), `tst_rookrelay` (`test_3_1_quickPairingWishes`). On the owner's server with guests: a bot
+  took the seat after 16.6 s (the request alone, not from the app's window); with the app's `OnlineClient`, "Any blitz" was
+  alive after 125 s, then met a 3+2 search, and both clients opened that game.
+- Left: U13, who else is waiting.

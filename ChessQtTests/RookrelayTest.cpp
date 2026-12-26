@@ -134,6 +134,7 @@ namespace ChessQtTests
 			Assert::IsFalse(t.rematchOffers());
 			Assert::IsTrue(t.retryAfter()); // LI-38
 			Assert::IsTrue(t.bots()); // LI-39
+			Assert::IsTrue(t.seekWishes()); // LI-40
 			Assert::IsTrue(t.chat()); // LI-30: the players' chat
 			Assert::AreEqual(QString(), server.chatSystemUser(), L"no lines of its own");
 
@@ -571,6 +572,138 @@ namespace ChessQtTests
 			qInstallMessageHandler(_logBefore);
 
 			Assert::AreEqual(1, (int)_log.filter("/api/board/game/g1/move/g1f3 failed | HTTP 503 | X-Request-Id: req-42").size());
+		}
+	};
+
+	// LI-40: quick pairing's wishes (POST /x/seek) and a search that names its game in its own answer.
+	TEST_CLASS(RookrelaySeekTest)
+	{
+		LichessTests::FakeSeekLichess _fake;
+		QStringList _started, _failed;
+
+		void setUp(OnlineClient& client)
+		{
+			QObject::connect(&client, &OnlineClient::gameStarted, [this](QString id) { _started << id; });
+			QObject::connect(&client, &OnlineClient::seekFailed, [this](QString message) { _failed << message; });
+			client.setUsername("me");
+			client.setBaseUrl(_fake.url());
+			client.setStreamTiming(5000, 100, 5000, 300);
+			client.setSeekTiming(1000, 100);
+			client.setToken("token");
+		}
+		void waitOpen()
+		{
+			waitUntil([this] { return _fake.seekSocket != nullptr && _fake.events != nullptr; });
+			Assert::IsNotNull(_fake.seekSocket, L"the seek's request is open");
+		}
+		// The seek's socket is chunked by hand in FakeSeekLichess.
+		void answer(const QByteArray& json, bool lineEnd = true)
+		{
+			const QByteArray text = lineEnd ? json + '\n' : json;
+			_fake.seekSocket->write(QByteArray::number(text.size(), 16) + "\r\n" + text + "\r\n");
+		}
+		QString lastBody(const QString& request) const { return _fake.bodies.value(int(_fake.requests.lastIndexOf(request))); }
+
+	public:
+		// The game is the one the answer names, though its speed isn't the search's and no gameStart came.
+		TEST_METHOD(AnyClock_TheAnswersGame)
+		{
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.startSpeedSeek("blitz", true);
+			waitOpen();
+			Assert::AreEqual(QString("speed=blitz&rated=true"), lastBody("POST /x/seek"));
+			Assert::IsTrue(client.seekState().value("anyClock").toBool());
+
+			answer({});
+			answer(R"({"gameId":"anyg0001"})");
+			waitUntil([this] { return !_started.isEmpty(); });
+
+			Assert::AreEqual(QString("anyg0001"), _started.join(","));
+			Assert::IsFalse(client.seeking());
+			Assert::IsTrue(client.canSeekAgain());
+			client.seekAgain(); // the wish, not the clock of the game it met (casual: FakeSeekLichess says no rated)
+			waitUntil([this] { return _fake.count("POST /x/seek") == 2; });
+			Assert::AreEqual(QString("speed=blitz&rated=false"), lastBody("POST /x/seek"));
+			Assert::IsTrue(_failed.isEmpty());
+		}
+
+		TEST_METHOD(AnyClock_GameStartOfAnotherSpeed_Taken)
+		{
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.startSpeedSeek("any", true);
+			waitOpen();
+			LichessTests::FakeLichess::line(_fake.events, _fake.gameStart("anyg0002", "lobby", "bullet"));
+			waitUntil([this] { return !_started.isEmpty(); });
+			Assert::AreEqual(QString("anyg0002"), _started.join(","));
+		}
+
+		// A last line without its line end; the same on the Board API's path. A bot is asked for casual only.
+		TEST_METHOD(AllowBots_CasualOnItsOwnPath)
+		{
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.startSeek(300, 3, 0, true, "standard", true);
+			waitOpen();
+			Assert::AreEqual(QString("time=5&increment=3&rated=false&allowBots=true"), lastBody("POST /x/seek"));
+			Assert::IsFalse(client.seekState().value("rated").toBool());
+			answer(R"({"gameId":"botg0001"})", false);
+			_fake.endSeek();
+			waitUntil([this] { return !_started.isEmpty(); });
+			Assert::AreEqual(QString("botg0001"), _started.join(","));
+
+			client.startSeek(300, 3, 0, false, "standard");
+			waitUntil([this] { return _fake.count("POST /api/board/seek") == 1; });
+			Assert::AreEqual(1, _fake.count("POST /api/board/seek"), L"no wish: the Board API's path");
+		}
+
+		// Nobody came: the server's words, at once.
+		TEST_METHOD(NobodyCame_Said)
+		{
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.startSpeedSeek("rapid", false, true);
+			waitOpen();
+			answer(R"({"error":"No opponent found. Try again."})");
+			waitUntil([this] { return !_failed.isEmpty(); });
+			Assert::AreEqual(QString("No opponent found. Try again."), _failed.join("|"));
+			Assert::IsFalse(client.seeking());
+		}
+
+		// The empty lines keep the request alive past its timeout.
+		TEST_METHOD(EmptyLines_KeepItAlive)
+		{
+			OnlineClient client(std::make_shared<RookrelayServer>());
+			setUp(client);
+			client.setRequestTimeout(600);
+			client.startSpeedSeek("rapid", false);
+			waitOpen();
+			for (int i = 0; i < 8; ++i) {
+				waitUntil([] { return false; }, 200);
+				Assert::IsNotNull(_fake.seekSocket, L"still open");
+				answer({});
+			}
+			Assert::IsTrue(client.seeking());
+			Assert::IsTrue(_failed.isEmpty());
+		}
+
+		// Lichess has neither: bots are left out, any clock is refused without a request.
+		TEST_METHOD(Lichess_NoWishes)
+		{
+			LichessClient client;
+			setUp(client);
+			client.startSpeedSeek("blitz", true);
+			Assert::AreEqual(1, (int)_failed.size());
+			Assert::IsFalse(client.seeking());
+			client.startSeek(600, 0, 0, true, "standard", true);
+			waitOpen();
+			Assert::AreEqual(0, _fake.count("POST /x/seek"));
+			Assert::AreEqual(QString("time=10&increment=0&rated=true&variant=standard"), lastBody("POST /api/board/seek"));
+			answer(R"({"gameId":"lichess1"})"); // not Lichess's: a line there is dropped, as before
+			waitUntil([] { return false; }, 300);
+			Assert::IsTrue(client.seeking());
+			Assert::IsTrue(_started.isEmpty());
 		}
 	};
 }

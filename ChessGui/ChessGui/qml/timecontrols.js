@@ -23,8 +23,17 @@ function elapsed(seconds) {
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
 }
 
-// A quick pairing seek (Online.current.seek) as its menu says it: "10+0 Rapid · Rated", "· Chess960".
+// Quick pairing with any clock of a speed (LI-40; Online.current.startSpeedSeek), where the server takes it.
+var anyClocks = [
+    { label: "Any bullet", any: "bullet" }, { label: "Any blitz", any: "blitz" }, { label: "Any rapid", any: "rapid" },
+    { label: "Any classical", any: "classical" }, { label: "Surprise me", any: "any", speed: "Any clock" }
+]
+
+// A quick pairing seek (Online.current.seek) as its menu says it: "10+0 Rapid · Rated", "· Chess960"; "Any blitz ·
+// Casual · Bots allowed", "Any clock · Rated" (LI-40).
 function seekText(seek) {
-    return label(seek.limitSec, seek.incrementSec) + " " + Lichess.speedName(seek.speed ?? "") + " · " + (seek.rated ? "Rated" : "Casual")
-           + (seek.variant === "chess960" ? " · Chess960" : "")
+    const clock = !seek.anyClock ? label(seek.limitSec, seek.incrementSec) + " " + Lichess.speedName(seek.speed ?? "")
+                : seek.speed === "any" ? "Any clock" : "Any " + seek.speed
+    return clock + " · " + (seek.rated ? "Rated" : "Casual")
+           + (seek.variant === "chess960" ? " · Chess960" : "") + (seek.allowBots ? " · Bots allowed" : "")
 }
