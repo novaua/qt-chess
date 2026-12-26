@@ -177,6 +177,7 @@ DISTFILES += \
     qml/OngoingGameCard.qml \
     qml/OngoingGamesRefresh.qml \
     qml/BotsCard.qml \
+    qml/NearSeeks.qml \
     qml/RecentGameCard.qml \
     qml/ContinueGamesPage.qml \
     qml/lichess.js \

@@ -99,6 +99,8 @@ OnlineClient::OnlineClient(std::shared_ptr<OnlineServer> server, QObject* parent
     _seekPoll.setSingleShot(true);
     _seekPoll.setInterval(1500);
     connect(&_seekPoll, &QTimer::timeout, this, &OnlineClient::pollSeekGame);
+    _seekNearTimer.setSingleShot(true);
+    connect(&_seekNearTimer, &QTimer::timeout, this, &OnlineClient::askSeekNearby);
     _seekWaitedTick.setInterval(250); // seekWaitedChanged only when the second changes
     connect(&_seekWaitedTick, &QTimer::timeout, this, &OnlineClient::updateSeekWaited);
 }
@@ -1178,6 +1180,7 @@ void OnlineClient::runSeek(QVariantMap seek, int days)
     const bool allowBots    = seek.value(QStringLiteral("allowBots")).toBool();
     const bool wasSeeking = seeking();
     endSeek(false); // one seek at a time
+    emit seekNearbyChanged();
     const bool realTime = anyClock || limitSec > 0 || incrementSec > 0;
     auto fail = [this, wasSeeking](const QString& message) {
         if (wasSeeking)
@@ -1260,6 +1263,8 @@ void OnlineClient::runSeek(QVariantMap seek, int days)
     }
 
     _seekReply = reply;
+    if (_server->traits().seekWishes())
+        _seekNearTimer.start(_seekNearFirstMs);
     // The answer is keep-alive lines while the seek waits: read and dropped, but for the last one of a server
     // that names the game there (seekAnswered). An error's body is read once, when it has finished.
     connect(reply, &QNetworkReply::readyRead, this, [this, reply]() {
@@ -1402,11 +1407,11 @@ bool OnlineClient::seekMatches(const QString& gameId, const QString& source, con
         return false;
     if (hasMoved) // a game going on (its gameStart resent when the event stream reconnects)
         return false;
-    if (!speed.isEmpty() && !_seek.value(QStringLiteral("anyClock")).toBool() && speed != _seek.value(QStringLiteral("speed")).toString())
+    if (!speed.isEmpty() && !_seekTakesAnyGame && !_seek.value(QStringLiteral("anyClock")).toBool() && speed != _seek.value(QStringLiteral("speed")).toString())
         return false;
     if (variant != _seek.value(QStringLiteral("variant")).toString())
         return false;
-    return !rated.isValid() || !rated.toBool() || _seek.value(QStringLiteral("rated")).toBool();
+    return !rated.isValid() || !rated.toBool() || _seekTakesAnyGame || _seek.value(QStringLiteral("rated")).toBool();
 }
 
 bool OnlineClient::challengeWaiting() const
@@ -1434,6 +1439,144 @@ void OnlineClient::updateSeekWaited()
     emit seekWaitedChanged();
 }
 
+void OnlineClient::setSeekNearTiming(int firstMs, int againMs)
+{
+    _seekNearFirstMs = firstMs;
+    _seekNearAgainMs = againMs;
+}
+
+// static
+QVariantList OnlineClient::parseNearSeeks(const QJsonObject& answer)
+{
+    QVariantList rows;
+    for (const QJsonValue& value : answer.value(QStringLiteral("nearMisses")).toArray()) {
+        const QJsonObject other = value.toObject();
+        const QString id = other.value(QStringLiteral("id")).toString();
+        if (id.isEmpty())
+            continue;
+        rows.append(QVariantMap{
+            { QStringLiteral("id"),          id },
+            { QStringLiteral("name"),        other.value(QStringLiteral("name")).toString() },
+            { QStringLiteral("rating"),      other.value(QStringLiteral("rating")).toInt() }, // null: a guest
+            { QStringLiteral("provisional"), other.value(QStringLiteral("provisional")).toBool() },
+            { QStringLiteral("clock"),       other.value(QStringLiteral("clock")).toString() },
+            { QStringLiteral("speed"),       other.value(QStringLiteral("speed")).toString() },
+            { QStringLiteral("rated"),       other.value(QStringLiteral("rated")).toBool() },
+            { QStringLiteral("botLevel"),    other.value(QStringLiteral("botLevel")).toInt() },
+        });
+    }
+    return rows;
+}
+
+void OnlineClient::fixSeekNearby(const QVariantList& rows)
+{
+    _seekNearTimer.stop();
+    _seekNearby = rows;
+    _seekOwnId = QStringLiteral("scene");
+    emit seekNearbyChanged();
+}
+
+void OnlineClient::askSeekNearby()
+{
+    if (!seeking() || _seekNearReply)
+        return;
+    if (_seekActionReply) { // its answer changes the list
+        _seekNearTimer.start(_seekNearAgainMs);
+        return;
+    }
+    auto* reply = _nam.get(makeRequest(QStringLiteral("/x/seek/near")));
+    _seekNearReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        if (reply != _seekNearReply)
+            return; // the seek ended meanwhile
+        _seekNearReply = nullptr;
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto doc = QJsonDocument::fromJson(reply->readAll());
+        const bool answered = reply->error() == QNetworkReply::NoError && doc.isObject();
+        if (_seekActionReply || (!answered && (status < 400 || status >= 500))) {
+            _seekNearTimer.start(_seekNearAgainMs); // an old list, or none this time (the server restarting)
+            return;
+        }
+        // A server without it (404), or no seek of ours waiting there any more: no more questions.
+        const QString ownId = doc.object().value(QStringLiteral("search")).toString();
+        const QVariantList rows = answered && !ownId.isEmpty() ? parseNearSeeks(doc.object()) : QVariantList();
+        if (!answered)
+            qDebug() << "OnlineClient: who else is waiting: refused | HTTP" << status;
+        if (rows != _seekNearby || ownId != _seekOwnId) {
+            _seekNearby = rows;
+            _seekOwnId = ownId;
+            emit seekNearbyChanged();
+        }
+        if (!ownId.isEmpty())
+            _seekNearTimer.start(_seekNearAgainMs);
+    });
+}
+
+void OnlineClient::joinNearSeek(const QString& id)
+{
+    if (id.isEmpty())
+        return;
+    postNearAction(id, QStringLiteral("/x/seek/") + QString::fromLatin1(QUrl::toPercentEncoding(id)) + QStringLiteral("/join"),
+                   [this](const QJsonObject& answer) {
+        const QString gameId = answer.value(QStringLiteral("gameId")).toString();
+        if (!gameId.isEmpty()) // else the seek's own answer names it
+            startSeekGame(gameId);
+    });
+}
+
+void OnlineClient::widenSeek()
+{
+    if (!seekCanWiden())
+        return;
+    postNearAction(QStringLiteral("widen"), QStringLiteral("/x/seek/") + QString::fromLatin1(QUrl::toPercentEncoding(_seekOwnId))
+                   + QStringLiteral("/widen"), [this](const QJsonObject&) {
+        _seek.insert(QStringLiteral("anyClock"), true);
+        _seek.insert(QStringLiteral("limitSec"), 0);
+        _seek.insert(QStringLiteral("incrementSec"), 0);
+        _seekNearby.clear(); // those of its speed fit now
+        emit seekChanged();
+        emit seekNearbyChanged();
+    });
+}
+
+// One at a time. The seek may end before the answer (its own answer, or a gameStart, names the game first): endSeek
+// drops the reply then.
+void OnlineClient::postNearAction(const QString& action, const QString& path,
+                                  const std::function<void(const QJsonObject&)>& done)
+{
+    if (!seeking() || _seekActionReply || _offline)
+        return;
+    qDebug() << "OnlineClient: near seek:" << action;
+    auto* reply = _nam.post(makeRequest(path), QByteArray());
+    _seekActionReply = reply;
+    _seekNearAction = action;
+    _seekTakesAnyGame = true;
+    emit seekNearbyChanged();
+    connect(reply, &QNetworkReply::finished, this, [this, reply, action, done]() {
+        reply->deleteLater();
+        if (reply != _seekActionReply)
+            return;
+        _seekActionReply = nullptr;
+        _seekNearAction.clear();
+        const QByteArray raw = reply->readAll();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        qDebug() << "OnlineClient: near seek:" << action << "| HTTP" << status << raw.left(300);
+        if (reply->error() == QNetworkReply::NoError) {
+            emit seekNearbyChanged();
+            done(QJsonDocument::fromJson(raw).object());
+            return;
+        }
+        // Without an answer it may have been done all the same: its game is still taken then.
+        if (status >= 400) {
+            _seekTakesAnyGame = false;
+            _seekNearby.removeIf([&](const QVariant& row) { return row.toMap().value(QStringLiteral("id")).toString() == action; });
+        }
+        emit seekNearbyChanged();
+        emit seekNearFailed(errorMessage(raw, reply));
+    });
+}
+
 void OnlineClient::cancelSeek()
 {
     if (!seeking() && !_seekReply)
@@ -1451,6 +1594,15 @@ void OnlineClient::endSeek(bool notify)
     _seekClosedByLichess = false;
     _seekConnectionLost = false;
     _seekGamesBefore.clear();
+    _seekNearTimer.stop();
+    _seekTakesAnyGame = false;
+    const bool hadNearby = !_seekNearby.isEmpty() || !_seekOwnId.isEmpty() || !_seekNearAction.isEmpty();
+    _seekNearby.clear();
+    _seekOwnId.clear();
+    _seekNearAction.clear();
+    for (QNetworkReply** pending : { &_seekNearReply, &_seekActionReply })
+        if (auto* reply = std::exchange(*pending, nullptr)) // before abort(): its finished handler must ignore it
+            reply->abort();
     if (_seekPollReply) {
         auto* reply = _seekPollReply;
         _seekPollReply = nullptr; // before abort(): its finished handler must ignore it
@@ -1468,6 +1620,8 @@ void OnlineClient::endSeek(bool notify)
     if (notify) {
         emit seekChanged();
         emit seekWaitedChanged();
+        if (hadNearby)
+            emit seekNearbyChanged();
     }
 }
 
@@ -2124,13 +2278,20 @@ void OnlineClient::seekAgain()
         emit seekFailed(QStringLiteral("There is no quick pairing game to repeat"));
         return;
     }
-    // A game the server made casual (casualReason, LI-35) was asked for rated: the seek again is rated too.
-    const bool rated     = _lastGame.rated || !_lastGame.casualReason.isEmpty();
-    const bool allowBots = _lastGame.seek.value(QStringLiteral("allowBots")).toBool();
-    if (_lastGame.seek.value(QStringLiteral("anyClock")).toBool())
-        startSpeedSeek(_lastGame.seek.value(QStringLiteral("speed")).toString(), rated, allowBots);
+    // As it was asked for, whatever game it met: one the server made casual (casualReason, LI-35), any clock, or a near
+    // seek joined (LI-40).
+    const QVariantMap seek = _lastGame.seek;
+    if (seek.isEmpty()) { // not known: the lichess-new-opponent scene
+        startSeek(_lastGame.clockLimitSec, _lastGame.clockIncrementSec, 0, _lastGame.rated, _lastGame.variant);
+        return;
+    }
+    const bool rated     = seek.value(QStringLiteral("rated")).toBool();
+    const bool allowBots = seek.value(QStringLiteral("allowBots")).toBool();
+    if (seek.value(QStringLiteral("anyClock")).toBool())
+        startSpeedSeek(seek.value(QStringLiteral("speed")).toString(), rated, allowBots);
     else
-        startSeek(_lastGame.clockLimitSec, _lastGame.clockIncrementSec, 0, rated, _lastGame.variant, allowBots);
+        startSeek(seek.value(QStringLiteral("limitSec")).toInt(), seek.value(QStringLiteral("incrementSec")).toInt(), 0,
+                  rated, seek.value(QStringLiteral("variant")).toString(), allowBots);
 }
 
 void OnlineClient::challengePlayer(const QString& username, int limitSec, int incrementSec, int days, const QString& color,

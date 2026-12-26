@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Screenshots of ChessGui views, without clicking through the app.
 
@@ -33,7 +33,7 @@ param(
     # welcome, welcome-servers, create-user, profiles, home, continue, continue-online, game, leave-online, review, result, ended, moves, select, drag, drag-off, settings, about, shortcuts, restore, levels,
     # profile, profile-local, profile-expired, import, online, online-empty, online-disconnected, computer, players, captures, games, games-empty, games-filter,
     # chess960, chess960-select, chess960-castled, computer-960 (LI-01A), computer-characters, computer-maia, character (BL-54), home-robots, robots-setup, robots-game, games-robots (BL-52), engines-networks, engines-download, engines-download-ask, engines-downloading (BL-53), capture, capture-ep, premove-capture (BL-21), online-game-menu (LI-10), online-recent (LI-15), broadcast (BL-22),
-    # quick-pairing, quick-pairing-waiting, quick-pairing-indicator, seek-dialog, seek-dialog-blitz, seek-dialog-days (LI-09),
+    # quick-pairing, quick-pairing-waiting, quick-pairing-nearby (LI-40), quick-pairing-indicator, seek-dialog, seek-dialog-blitz, seek-dialog-days (LI-09),
     # pieces, game-chessnut, game-obsidian (BL-43), or all
     # A scene can name its own window size and side: scene@WxH[@black], e.g. game@1920x1080 (all runs
     # the list in $sizedScenes after the others).
@@ -85,7 +85,7 @@ $allScenes = 'welcome', 'welcome-servers', 'create-user', 'profiles', 'home', 'c
              'games', 'games-empty', 'games-filter', 'games-lichess', 'play-from-here', 'play-from-here-menu', 'replay', 'analysis', 'robot', 'premove-robot',
              'chess960', 'chess960-select', 'chess960-castled', 'computer-960', 'computer-characters', 'computer-maia', 'character', 'capture', 'capture-ep', 'premove-capture', 'online-game-menu', 'online-recent', 'broadcast',
              'home-robots', 'robots-setup', 'robots-game', 'games-robots',
-             'quick-pairing', 'quick-pairing-waiting', 'quick-pairing-indicator', 'seek-dialog', 'seek-dialog-blitz', 'seek-dialog-days',
+             'quick-pairing', 'quick-pairing-waiting', 'quick-pairing-nearby', 'quick-pairing-indicator', 'seek-dialog', 'seek-dialog-blitz', 'seek-dialog-days',
              'pieces', 'game-chessnut', 'game-obsidian'
 # The scenes with the robot play against FakeUci (BL-05 step 3), the game it follows: robot (White)
 # mates with Qh5#; premove-robot: 1... e5 after e4, then Nc6 after the premoved Nf3; play: its first

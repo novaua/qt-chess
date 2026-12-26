@@ -206,6 +206,7 @@ Page {
             if (UserManager.currentAccount.connected)
                 errorBar.show("Quick pairing: " + message, "critical")
         }
+        function onSeekNearFailed(message) { errorBar.show(message, "caution") }   // LI-40: the seek waits on
         function onSeekSent(message) {   // D6: correspondence
             errorBar.visible = false
             seekSentBar.show(message, "success")
@@ -556,6 +557,7 @@ Page {
                         onClicked: Online.current.cancelSeek()
                     }
                 }
+                NearSeeks { Layout.fillWidth: true }   // LI-40
                 Label {
                     visible: !quickGrid.seeking && !ChessConnector.CanAcceptChallenge
                     text: "Finish your game first: one real-time game at a time."

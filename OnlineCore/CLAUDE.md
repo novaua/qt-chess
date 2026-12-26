@@ -147,13 +147,18 @@ root's Key Conventions). Its tests: `ChessQtTests/` (`Lichess*Test.cpp`, with a 
   `acceptChallenge`, a real-time challenge of ours, a new token, Switch user (`ChessConnector::switchUser`).
   Hand tests: `docs/LI-09-ManualTests.md`. LI-16: the seek's game is remembered (`_seekGameId`; its `gameFull`
   sets `RematchInfo::fromSeek`, with `rated`): `canSeekAgain()`, `seekAgain()` (the same clock, rating and
-  variant; rated again after a game the server made casual); a rejoin of it after a restart isn't known as one. Hand tests: `docs/LI-16-ManualTests.md`.
+  variant, as they were asked for, whatever game it met); a rejoin of it after a restart isn't known as one. Hand tests: `docs/LI-16-ManualTests.md`.
 - **Quick pairing's wishes (LI-40; only where the traits have `seekWishes`):** `startSeek(…, allowBots)` (a free bot takes the seat
   when nobody comes; always casual) and `startSpeedSeek(speed, rated, allowBots)` (any clock of a speed, or `any`; `seek` has
   `anyClock`, no clock of its own) go to `POST /x/seek`, a seek without either stays on `/api/board/seek`. There a search's own
   answer names its game (`seekAnswered`: `{"gameId"}`, whatever its speed; `{"error"}`: nobody came), on both paths; the
   `gameStart` may come first, and `seekMatches` doesn't ask an any-clock seek's speed. `seekAgain()` repeats the wish
   (`RematchInfo::seek`), not the clock it met.
+- **Who else is waiting (LI-40; there too, on either path):** 10 s into a real-time seek, then every 3 s (the server's limit),
+  `GET /x/seek/near` → `seekNearby`, up to three searches that nearly fit, and our own search's id; no search of ours, or a 4xx: not
+  asked again. `joinNearSeek(id)` and `widenSeek()` (`seekCanWiden`; the seek's state becomes any clock of its speed), one at a time
+  (`seekNearAction`); refused: `seekNearFailed`, the seek waits on. A joined game has the other's clock and rating: from the sending on
+  `seekMatches` asks neither (`_seekTakesAnyGame`).
 - **Screenshot mode:** no refreshes of its own, our moves aren't posted, the token is a placeholder.
 
 ## Invariants

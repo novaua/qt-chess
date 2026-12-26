@@ -25,7 +25,8 @@ link and statistics from `seedScreenshotProfiles()` in `main.cpp`). Read this fi
   `online-days` (BL-23: Correspondence, 14 days per move and a username, all inside the card; also `online-days@640x900` in `all`, the narrowest window),
   `quick-pairing` (LI-09: the Online page's Quick pairing tiles, Rapid, Classical and Custom, and the link for Bullet and Blitz),
   `quick-pairing-waiting` (a 10+0 seek waiting 0:12: the tile, its line and the command bar's indicator; offline,
-  nothing is sent), `quick-pairing-indicator` (Home while a 10+0 seek waits 0:42, the `SeekIndicator`'s menu open;
+  nothing is sent), `quick-pairing-nearby` (LI-40: the same with three others waiting, "Play 10+5" and "Any rapid"; Viger Chess's, shown on
+  Lichess's page), `quick-pairing-indicator` (Home while a 10+0 seek waits 0:42, the `SeekIndicator`'s menu open;
   at `640x560` the icon without the time), `seek-dialog` (Custom: a 20+0 Rapid seek), `seek-dialog-blitz` (5+3:
   Seek off, the reason shown), `seek-dialog-days` (3 days per move); the first three and `seek-dialog` also at
   `640x560` in `all`,

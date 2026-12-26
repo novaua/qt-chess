@@ -100,6 +100,14 @@ Item {
                 || (name.startsWith("quick-pairing") && name !== "quick-pairing-indicator")) {
             // main.cpp: Tester with a Lichess account for online and online-empty, the games for online.
             window.openOnline()
+            if (name === "quick-pairing-nearby") {   // LI-40: who else is waiting (Viger Chess; its rows given here)
+                Online.current.startSeek(600, 0, 0, false, "standard")
+                Online.current.fixSeekWaited(14)
+                Online.current.fixSeekNearby([
+                    { id: "a", name: "Player", rating: 0, provisional: false, clock: "10+5", speed: "rapid", rated: false, botLevel: 0 },
+                    { id: "b", name: "Marie-Antoinette de Montmorency", rating: 1642, provisional: true, clock: "15+10", speed: "rapid", rated: false, botLevel: 0 },
+                    { id: "c", name: "Rook Robot", rating: 1310, provisional: false, clock: "5+3", speed: "blitz", rated: false, botLevel: 2 }])
+            }
             if (name === "quick-pairing-waiting") {   // LI-09: 10+0 waits 0:12 (offline: nothing is sent)
                 Online.current.startSeek(600, 0, 0, true, "standard")
                 Online.current.fixSeekWaited(12)   // the tile's, the line's and the command bar's

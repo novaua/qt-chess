@@ -101,7 +101,7 @@ static void seedScreenshotProfiles(UserManager* um, const OnlineClient* lichess,
 	}
 	if (!QStringList{ "profiles", "login", "profile", "profile-local", "profile-expired", "import",
 	                  "online", "online-game-menu", "online-recent", "online-empty", "online-blitz", "online-challenge", "online-960", "online-days", "continue", "continue-online",
-	                  "quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days", "continue-list", "continue-list-online", "continue-list-starting", "continue-starting", "takeback",
+	                  "quick-pairing", "quick-pairing-waiting", "quick-pairing-nearby", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days", "continue-list", "continue-list-online", "continue-list-starting", "continue-starting", "takeback",
 	                  "clock-online", "clock-correspondence", "premove", "premove-capture", "premove-played", "premove-dropped", "reconnecting", "rejoin",
 	                  "challenge", "challenge-accepting", "challenge-unplayable", "challenge-ingame", "online-challenges", "online-challenges-decline",
 	                  "draw-offer", "messages", "opponent-left", "opponent-left-claim", "opponent-left-turn",
@@ -688,7 +688,7 @@ int main(int argc, char* argv[])
 		"opponent-left-error", "lichess-result", "lichess-new-opponent", "first-move", "first-move-aborted", "chat-badge", "chat-open", "chat-open-ended", "timing", "more-menu", "play", "games", "games-empty", "games-filter", "games-lichess", "play-from-here", "play-from-here-menu", "replay", "analysis",
 		"chess960", "chess960-select", "chess960-castled", "computer-960", "computer-characters", "computer-maia", "character", "capture", "capture-ep",
 		"home-robots", "robots-setup", "robots-game", "games-robots",
-		"quick-pairing", "quick-pairing-waiting", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days",
+		"quick-pairing", "quick-pairing-waiting", "quick-pairing-nearby", "quick-pairing-indicator", "seek-dialog", "seek-dialog-blitz", "seek-dialog-days",
 		"pieces", "game-chessnut", "game-obsidian"
 	};
 	QCommandLineParser parser;

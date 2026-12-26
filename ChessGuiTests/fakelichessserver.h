@@ -58,6 +58,10 @@ public:
 	// LI-39, rookrelay mode: a bot online (GET /x/bots, free ones first); rated: its /api/user says "botRated".
 	Q_INVOKABLE void addBot(const QString& name, int level, bool playing, bool rated = false);
 	Q_INVOKABLE void clearBots() { _bots.clear(); }
+	// LI-40, rookrelay mode: another player's search that nearly fits the open seek (GET /x/seek/near): joining it
+	// starts gameId with its clock; gameId "": it is gone (409). Widening makes the open seek one of any clock.
+	Q_INVOKABLE void addNearSeek(const QString& id, const QString& name, int minutes, int increment, const QString& gameId);
+	Q_INVOKABLE void clearNearSeeks() { _nearSeeks.clear(); }
 	// An unfinished game of the player's, already under way: in /api/account/playing, and its stream
 	// starts with these moves (UCI, "e2e4 e7e5"). fen: its position, for the Continue card's picture.
 	// variant, startFen: as for challenge().
@@ -111,8 +115,8 @@ public:
 	Q_INVOKABLE int chatLines(const QString& gameId) const { return int(_games.value(gameId).chat.size()); }
 	// LI-09: someone takes the open seek: its game starts (a gameStart of source "lobby" on the event
 	// stream, the player White) and its request is closed, as Lichess does; its gameFull has the seek's clock,
-	// rating and variant. False without an open seek. LI-40: a seek with any clock (/x/seek, speed=…) gets `minutes` +
-	// `increment`; rookrelay names the game in the seek's own answer too.
+	// rating and variant. False without an open seek. LI-40: with `minutes` (needed for a seek of any clock, /x/seek, speed=…) `minutes` +
+	// `increment` is its clock; rookrelay names the game in the seek's own answer too.
 	Q_INVOKABLE bool pairSeek(const QString& gameId, const QString& opponent, int minutes = 0, int increment = 0);
 	// The next seeks are refused with this HTTP status and Lichess's {"error": message}; 0: taken again.
 	Q_INVOKABLE void refuseSeeks(int status, const QString& message = {});
@@ -197,6 +201,8 @@ private:
 	void finishSent(const QByteArray& done);    // {"done": …} on it
 	QList<QJsonObject> _bots; // LI-39: as /x/bots lists them
 	QStringList _ratedBots;
+	struct NearSeek { QString id, name, gameId; int minutes = 0, increment = 0; };
+	QList<NearSeek> _nearSeeks; // LI-40
 	int _sentCount = 0;
 	QHash<QString, Game> _games;
 	struct Player

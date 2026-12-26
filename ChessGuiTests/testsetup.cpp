@@ -89,8 +89,10 @@ void TestSetup::applicationAvailable()
 	}
 	// LI-18 step 5b: rookrelay plays at the address its account was linked at (a test links FakeRookrelay.url);
 	// until then at the plugin's default, where nothing is asked without a token. The same short waits.
-	if (OnlineClient* rookrelay = _services->onlineHub()->client(QStringLiteral("rookrelay")))
+	if (OnlineClient* rookrelay = _services->onlineHub()->client(QStringLiteral("rookrelay"))) {
 		rookrelay->setStreamTiming(10000, 200, 3000, 1000, 2000);
+		rookrelay->setSeekNearTiming(500, 300); // LI-40
+	}
 	_services->start();
 	_services->registerQmlTypes();
 	qmlRegisterSingletonInstance("ChessGuiTests", 1, 0, "TestRun", this);
