@@ -1,12 +1,12 @@
 # BL-52 Robot vs robot: hand tests
 
 For the owner, with the real Stockfish (a Release build). The automatic tests play such games with a stand-in engine; only a person
-can tell whether they are good to watch. First turn on **Settings → Computer → Robot vs robot games**.
+can tell whether they are good to watch. **Settings → Computer → Robot vs robot games** is on by default.
 
 | # | Do | Look for | Result |
 |---|---|---|---|
 | 1 | Home → Robot vs robot, Ember against Merlin, Start game | They play on their own; it is clear who is thinking | |
-| 2 | The speed (the clock in the command bar): Slow, Normal, Fast | 7, 3 and 1 second from move to move feel right; changing it works at once | |
+| 2 | The speed (the clock in the command bar): Slow, Normal, Fast | 7, 3 and 1 second from move to move feel right; changing it works at once; a Bullet game starts at Fast | OK, 2026-12-27 (before Bullet had its own) |
 | 3 | Pause, wait, Go on; the same with P | Nothing moves while paused | |
 | 4 | Step back through the moves while they play, then Back to live | No new move comes meanwhile; the game goes on after | |
 | 5 | Watch one game to its end | The result names the winner, never "You won"; Rematch swaps the colours | |

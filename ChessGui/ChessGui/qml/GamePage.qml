@@ -147,7 +147,7 @@ Page {
     // the page is in the window (no Window.window yet), once it is.
     function _reportShown(created) {
         if (page.Window.window) ChessConnector.gameShown(page.Window.window, created)
-        else                    Qt.callLater(() => ChessConnector.gameShown(page.Window.window, created))
+        else                    Qt.callLater(() => { if (page) ChessConnector.gameShown(page.Window.window, created) })   // left at once: no page
     }
 
     Component.onCompleted: {
@@ -367,7 +367,10 @@ Page {
                         checkable: true
                         checked: ChessConnector.RobotsSpeed === index
                         onTriggered: {
-                            AppSettings.robotsSpeed = index   // ChessGame.qml passes it on
+                            if (ChessConnector.RobotsBullet)   // ChessGame.qml passes it on
+                                AppSettings.robotsBulletSpeed = index
+                            else
+                                AppSettings.robotsSpeed = index
                             checked = Qt.binding(() => ChessConnector.RobotsSpeed === index)
                         }
                     }
@@ -556,7 +559,7 @@ Page {
         name:      robot ? robot.name : isPlayer ? ChessConnector.PlayerName : ChessConnector.OpponentName
         title:     isPlayer ? ChessConnector.PlayerTitle : ChessConnector.OpponentTitle   // LI-07: Lichess's
         // BL-06: another engine than the bundled one is named; the levels' ratings are the bundled one's.
-        detail:    robot ? (robot.level === 0 ? robot.strength : "Level " + robot.level + (robot.engineBundled ? " · " + ChessConnector.Levels[robot.level - 1].rating : ""))
+        detail:    robot ? (robot.level === 0 ? robot.strength + " · " + robot.engineName : "Level " + robot.level + (robot.engineBundled ? " · " + ChessConnector.Levels[robot.level - 1].rating : ""))
                  : isCharacter ? character.strength
                  : isRobot ? (ChessConnector.RobotEngineBundled ? "Level " + level.level + " · " + level.rating
                                                                 : ChessConnector.RobotEngineName + " · level " + level.level)

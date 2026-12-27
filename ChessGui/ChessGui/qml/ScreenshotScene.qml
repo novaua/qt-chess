@@ -33,9 +33,6 @@ Item {
         var name = ({ menu: "home", board: "game", login: "profiles", pieces: "settings",
                       "game-chessnut": "game", "game-obsidian": "game", "welcome-servers": "welcome" })[shot.scene] ?? shot.scene
 
-        // BL-52: the setting (off in the other scenes: the profile is shared).
-        AppSettings.robotGames = ["home-robots", "robots-setup", "robots-game", "games-robots"].includes(name)
-
         // welcome and create-user: first run. profiles and import: profiles made by main.cpp, nobody
         // logged in. The profile scenes: main.cpp's profiles, logged in as Tester.
         if (shot.scene === "welcome-servers")

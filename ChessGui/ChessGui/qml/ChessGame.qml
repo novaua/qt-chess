@@ -953,7 +953,8 @@ ApplicationWindow {
         onMessage: (text, severity, external) => root.notify(text, severity, external)
     }
     Binding { target: ChessConnector; property: "AnalysisDepth"; value: AppSettings.analysisDepth } // BL-19 step 6
-    Binding { target: ChessConnector; property: "RobotsSpeed"; value: AppSettings.robotsSpeed } // BL-52
+    Binding { target: ChessConnector; property: "RobotsSpeed" // BL-52
+              value: ChessConnector.RobotsBullet ? AppSettings.robotsBulletSpeed : AppSettings.robotsSpeed }
     Binding { target: ChessConnector; property: "RematchSwapsColours"; value: AppSettings.rematchSwapsColours }
 
     // BL-06 step 3: Continue of a robot game whose engine isn't there any more (ChessConnector.continueWithoutEngine).

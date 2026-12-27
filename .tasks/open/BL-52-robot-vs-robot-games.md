@@ -69,3 +69,20 @@ Context: `docs/BL-06-EnginesPlan.md` (point 6, B).
   which read the dialog's moved `engineId`; corrected, passed. Every light screenshot and the new scenes in dark taken; the new and changed
   ones looked at, not compared with the baselines (stale). Not run: Debug.
 - Left: the owner's hand tests, `docs/BL-52-ManualTests.md`. The ticket is closed when they passed.
+
+### 2026-12-27 — two of the same robot told apart (branch: bugs/sameRobotsNames_271226)
+- The owner's hand test: Merlin against Merlin, and nothing on the screen says which one won, or on which engine each plays.
+- When both have the same name, the colour goes with it: "Merlin (Black) wins by checkmate", "Merlin (White) is thinking…"
+  (`ChessConnector::sideName`); a level against itself on one engine too. A game finished before this keeps its old result text.
+- A character's card names its engine: "Strong · Stockfish". A character always plays on its own one (Merlin: the bundled Stockfish), so both
+  Merlins were the same engine; two engines against each other: Levels, with an engine chosen for each side.
+- Checked, Release: `tst_robots` (new: test 17), `tst_robot`, `tst_characters`, `tst_games`; the scene `robots-game` in three sizes, dark.
+- The owner's results: the speeds and the characters are fine.
+
+### 2026-12-27 — on by default, Bullet is Fast (branch: bugs/sameRobotsNames_271226)
+- The owner: the card on Home by default; the switch stays, for those who never want such games.
+- Bullet looked wrong at Normal: the clock runs only while a robot thinks, so with 3 s from move to move it barely moved. A Bullet
+  game (under 3 minutes for 40 moves, as lichess.org counts) now has a speed of its own, `AppSettings.robotsBulletSpeed`, Fast at first;
+  the menu changes the one of the game on the board. `ChessConnector::robotsBullet`.
+- Found on the way: a game left in the moment it opened logged a `TypeError` (`GamePage._reportShown`).
+- The scene `home-robots` went: `home` shows the card now.

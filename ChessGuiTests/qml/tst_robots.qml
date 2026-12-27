@@ -42,7 +42,7 @@ TestCase {
         tryCompare(Engines, "state", "ok", 5000)
         ownAvatar = AvatarProvider.playerUrl
         TestRun.setEngine(mate, 0)
-        ChessConnector.RobotsSpeed = ChessConnector.FastRobots
+        AppSettings.robotsSpeed = ChessConnector.FastRobots
         start(ember, merlin)
         compare(ChessConnector.GameTitle, "Ember vs Merlin")
         compare(ChessConnector.PlayerName, "Ember", "White, at the bottom")
@@ -142,20 +142,20 @@ TestCase {
         app.leaveToHome()
     }
 
-    // One minute each, 3 s from move to move: the pause between the moves isn't taken from their time.
+    // Three minutes each, 3 s from move to move: the pause between the moves isn't taken from their time.
     function test_07_theClockRunsOnlyWhileOneThinks() {
-        ChessConnector.RobotsSpeed = ChessConnector.NormalRobots
-        start(ember, merlin, 60)
+        AppSettings.robotsSpeed = ChessConnector.NormalRobots
+        start(ember, merlin, 180)
         tryVerify(() => ChessConnector.MoveCount >= 5, 20000)
         ChessConnector.pauseRobots(true)
         const clock = ChessConnector.Clock
-        verify(["01:00", "00:59", "00:58"].indexOf(clock.whiteText) >= 0, clock.whiteText)
-        verify(["01:00", "00:59", "00:58"].indexOf(clock.blackText) >= 0, clock.blackText)
+        verify(["03:00", "02:59", "02:58"].indexOf(clock.whiteText) >= 0, clock.whiteText)
+        verify(["03:00", "02:59", "02:58"].indexOf(clock.blackText) >= 0, clock.blackText)
         compare(clock.whiteRunning || clock.blackRunning, false)
         verify(AvatarProvider.playerUrl.endsWith("/dragon.png") && AvatarProvider.playerUrl !== ownAvatar, "Ember's")
         app.leaveToHome()
         compare(AvatarProvider.playerUrl, ownAvatar, "the player's own again")
-        ChessConnector.RobotsSpeed = ChessConnector.FastRobots
+        AppSettings.robotsSpeed = ChessConnector.FastRobots
     }
 
     // Black on an engine of its own, whose file goes away before its first move.
@@ -195,8 +195,8 @@ TestCase {
         app.clickIn("continueWithoutEngineConfirm", "acceptButton")
         app.waitForPage("game", 10000)
         app.waitClosed(confirm)
-        compare(ChessConnector.PlayerName, white)
-        compare(ChessConnector.OpponentName, white, "the bundled engine at level 3 too")
+        compare(ChessConnector.PlayerName, white + " (White)")
+        compare(ChessConnector.OpponentName, white + " (Black)", "the bundled engine at level 3 too")
         verify(ChessConnector.pgn("").indexOf('[Black "FakeUci') >= 0, ChessConnector.pgn(""))
         app.leaveToHome()
     }
@@ -226,15 +226,17 @@ TestCase {
     }
 
     function test_11_theSettingGivesHomeItsCard() {
-        compare(AppSettings.robotGames, false, "off by default")
-        verify(!app.item("robotsCard").visible)
+        compare(AppSettings.robotGames, true, "on by default")
+        verify(app.item("robotsCard").visible)
         app.click("settingsButton")
         app.waitForPage("settings")
         app.scrollIntoView("robotGamesSwitch")
         app.click("robotGamesSwitch")
-        compare(AppSettings.robotGames, true)
+        compare(AppSettings.robotGames, false)
         keyClick(Qt.Key_Escape)
         app.waitForPage("home")
+        verify(!app.item("robotsCard").visible)
+        AppSettings.robotGames = true
         verify(app.item("robotsCard").visible)
         app.laidOut()
         const cards = app.item("gamesCard").parent
@@ -380,5 +382,37 @@ TestCase {
         app.click("backButton")
         app.waitForPage("home")
         verify(!app.item("robotsCard").visible, "the card is gone, the games stay")
+    }
+
+    // The same robot on both sides: its colour tells who is thinking and who won; the card names the engine.
+    function test_17_theSameRobotTwice() {
+        TestRun.setEngine(mate, 0)
+        start(merlin, merlin)
+        compare(ChessConnector.PlayerName, "Merlin (White)")
+        compare(ChessConnector.OpponentName, "Merlin (Black)")
+        compare(app.item("playerCard").name, "Merlin")
+        verify(app.item("playerCard").detail.endsWith(" · " + ChessConnector.Robots[0].engineName), app.item("playerCard").detail)
+        tryCompare(ChessConnector, "ResultText", "Merlin (Black) wins by checkmate", 20000)
+        compare(GameLibrary.games[0].whiteName, "Merlin")
+        app.leaveToHome()
+    }
+
+    // A Bullet clock (under 3 minutes for 40 moves): Fast, whatever the speed of the other games; chosen apart from it.
+    function test_18_bulletIsFast() {
+        TestRun.setEngine(line, 0)
+        AppSettings.robotsSpeed = ChessConnector.SlowRobots
+        start(ember, merlin, 180)
+        verify(!ChessConnector.RobotsBullet, "3+0 is Blitz")
+        compare(ChessConnector.RobotsSpeed, ChessConnector.SlowRobots)
+        app.leaveToHome()
+        start(ember, merlin, 60)
+        verify(ChessConnector.RobotsBullet)
+        compare(ChessConnector.RobotsSpeed, ChessConnector.FastRobots)
+        app.chooseFromMenu("robotsSpeedButton", "robotsSpeed_1")
+        compare(ChessConnector.RobotsSpeed, ChessConnector.NormalRobots)
+        compare(AppSettings.robotsBulletSpeed, ChessConnector.NormalRobots)
+        compare(AppSettings.robotsSpeed, ChessConnector.SlowRobots, "the other games' as it was")
+        app.leaveToHome()
+        compare(ChessConnector.RobotsSpeed, ChessConnector.SlowRobots)
     }
 }

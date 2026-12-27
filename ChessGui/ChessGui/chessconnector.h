@@ -88,6 +88,7 @@ class ChessConnector : public QObject
 		Q_PROPERTY(QVariantList Robots READ robots NOTIFY gameInfoChanged)
 		Q_PROPERTY(bool RobotsPaused READ robotsPaused NOTIFY robotsPausedChanged)
 		Q_PROPERTY(int  RobotsSpeed  READ robotsSpeed WRITE setRobotsSpeed NOTIFY robotsSpeedChanged) // RobotsPace
+		Q_PROPERTY(bool RobotsBullet READ robotsBullet NOTIFY gameInfoChanged) // a robot vs robot game with a Bullet clock
 		Q_PROPERTY(bool UseFen            READ useFen            WRITE setUseFen NOTIFY useFenChanged)
 		Q_PROPERTY(bool PlayerPlaysWhite  READ playerPlaysWhite  NOTIFY playerPlaysWhiteChanged)
 		// One row per move number: { n, wPly, wPiece, wText, bPly, bPiece, bText } (MoveListModel);
@@ -242,6 +243,7 @@ public:
 	Q_ENUM(RobotsPace)
 	bool robotsPaused() const { return _robotsPaused; }
 	int  robotsSpeed()  const { return _robotsSpeed; }
+	bool robotsBullet() const; // lichess.org's Bullet: under 3 minutes for 40 moves
 	QVariantList robots() const;
 	void setRobotsSpeed(int speed);
 	bool chess960() const { return _game->GetStartPosition().IsChess960(); }

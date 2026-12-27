@@ -13,14 +13,14 @@ robots' position while they play (Play from here does it once the game is over).
 
 ## The player's view
 
-- **Settings → Computer → "Robot vs robot games"**, off by default (the owner, 2026-12-22). On: Home gets a card "Robot vs
+- **Settings → Computer → "Robot vs robot games"**, off by default (the owner, 2026-12-22); on by default since 2026-12-27. On: Home gets a card "Robot vs
   robot". Off: the card goes; kept games stay in Games.
 - **The setup:** White and Black, each with the choice of the vs-computer dialog (Levels with the engine, or
   Characters), a swap button, Standard or Chess960 (only when both can play it), and the clock, "No clock" by default. The last
   choice is remembered.
 - **The board:** watch only: no moves, dots or premoves. Both cards show their robot and which one is thinking.
   - **Pause / Go on.** A paused game waits before the next move; the clock stops too.
-  - **Speed:** Slow, Normal, Fast: the pause between moves. A robot that thinks longer than that is not hurried.
+  - **Speed:** Slow, Normal, Fast: the pause between moves. Bullet has its own, Fast at first (2026-12-27). A robot that thinks longer than that is not hurried.
   - Reviewing earlier moves works as today; new moves wait until the review is left.
   - No Resign, takeback or draw offer. Home leaves the game and keeps it; **Continue** goes on, paused.
 - **The end:** the result card says "Ember wins by checkmate", never "You won". Rematch swaps the colours.
